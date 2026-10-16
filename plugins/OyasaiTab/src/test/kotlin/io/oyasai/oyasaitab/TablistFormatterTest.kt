@@ -67,7 +67,7 @@ class TablistFormatterTest {
         listOf(
                 "&8&m=============================",
                 "&7&l&o&nOYASAI&f&l&oSERVER &7&l&o26.2",
-                "&bLikes&7：&643791",
+                "&bあなたのLikes&7：&643791",
             )
             .joinToString("\n"),
         TablistFormatter.headerLegacy("26.2", 43791),

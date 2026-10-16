@@ -88,7 +88,7 @@ TAB プラグインの本番で使っている部分（ヘッダー・フッタ�
 - **別サーバー向けの名前（`playerNameNoBadgeLegacy`、Velocity の `remoteDisplayNameLegacy`）:** Likes のバッジを外し、Velocity 側で `§7<§6サーバー名§7>§f ` を付ける。サーバー名は `serverName.replaceFirstChar { uppercase }`（`main` → `Main`）。
 - **並び（`TabOrder.calculate`）:** AFK（0/1）→ `sort-groups` の順位（無ければ `Int.MAX_VALUE`）→ 名前の大文字小文字を無視した比較 → 名前の完全一致。`baseOrder`（1000）＋ 人数 − 順位 − 1 を listOrder にする。ローカルは 1000 以上、別サーバーは 1 から 999 の帯。
 - **別サーバーの並び（`remoteOrders`）:** サーバー名 → 名前 → UUID の順。最大 999 件まで（超えた分は表示されない）。
-- **フッター:** 所持金は `#,##0.##`、トークンは `#,##0`、TPS は `Bukkit.getTPS()` の先頭（1 分平均）を `#.##` で上限 20。人数は Velocity から過去 5 秒以内に受け取ったネットワーク全体の人数を使い、未受信・期限切れなら自サーバーのオンライン数に戻す。Likes 合計は `Data.userLikesInt` の全員分の合計（オンラインに限らない）。ヘッダーの `Likes：` は閲覧者本人の Likes、バージョンは `Bukkit.getMinecraftVersion()`。
+- **フッター:** 所持金は `#,##0.##`、トークンは `#,##0`、TPS は `Bukkit.getTPS()` の先頭（1 分平均）を `#.##` で上限 20。人数は Velocity から過去 5 秒以内に受け取ったネットワーク全体の人数を使い、未受信・期限切れなら自サーバーのオンライン数に戻す。Likes 合計は `Data.userLikesInt` の全員分の合計（オンラインに限らない）。ヘッダーの `あなたのLikes：` は閲覧者本人の Likes、バージョンは `Bukkit.getMinecraftVersion()`。
 - **名前タグ:** テンプレートは `group-prefixes[group]`、無ければ `group-prefixes.default`。後置きは `group-suffixes[group]` で、`default` には戻らない。ping は自サーバーのスコアボードにだけ出すので、Velocity が足した別サーバーの entry には付かない（コードの読み）。
 - **称号（`normalizeSuffix`）:** MiniMessage のタグを含むときは legacy 形式に変換して保存する（hex の形式を崩さないため）。
 

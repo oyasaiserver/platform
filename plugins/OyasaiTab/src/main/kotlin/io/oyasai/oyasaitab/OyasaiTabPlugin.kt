@@ -459,7 +459,7 @@ object TablistFormatter {
       listOf(
               "&8&m=============================",
               "&7&l&o&nOYASAI&f&l&oSERVER &7&l&o$version",
-              "&bLikes&7：&6$receivedLikes",
+              "&bあなたのLikes&7：&6$receivedLikes",
           )
           .joinToString("\n")
 
