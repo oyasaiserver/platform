@@ -68,7 +68,7 @@ internal fun migrateEconomy(y: YamlConfiguration): List<String>? {
       }
     }
     aliases.forEach { (key, target) ->
-      if (old.contains(key)) y.set("modules.economy.$target", old.get(key))
+      if (old.contains(key) && !old.contains(target)) y.set("modules.economy.$target", old.get(key))
     }
     dropped +=
         old.getKeys(false).filter { it !in aliases && it !in setOf("bet", "conditions", "reward") }

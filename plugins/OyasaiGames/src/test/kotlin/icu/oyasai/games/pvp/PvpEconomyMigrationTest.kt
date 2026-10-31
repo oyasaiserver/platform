@@ -21,8 +21,8 @@ class PvpEconomyMigrationTest {
         mapOf(
             "structured-classic" to 3000L,
             "structured-sumo" to 100L,
-            "flat-arena" to 10000L,
-            "flat-snipe" to 8000L,
+            "flat-arena" to 0L,
+            "flat-snipe" to 4000L,
         )) {
       val file = sample(folder, name)
       val original = file.readBytes()
@@ -54,12 +54,13 @@ class PvpEconomyMigrationTest {
       if (name.startsWith("flat")) {
         assertTrue(messages.any { "permfactors" in it })
         assertFalse(c.yaml.contains("modules.economy.reward.playerWin"))
-        assertEquals(60, c.int("modules.economy.bet.time"))
+        // Structured keys win over the older flat keys when both are present.
+        assertEquals(if (name == "flat-arena") 60 else 5, c.int("modules.economy.bet.time"))
+        assertEquals(0L, c.yaml.getLong("modules.economy.conditions.entryFee"))
         assertEquals(
-            if (name == "flat-arena") 3000L else 2000L,
-            c.yaml.getLong("modules.economy.conditions.entryFee"),
+            if (name == "flat-arena") 0L else 1000L,
+            c.yaml.getLong("modules.economy.bet.minAmount"),
         )
-        assertEquals(0L, c.yaml.getLong("modules.economy.bet.minAmount"))
       } else {
         assertEquals(BigDecimal("1.4"), c.betWinFactor)
         assertEquals(500L, c.yaml.get("modules.economy.bet.minAmount"))
@@ -75,6 +76,22 @@ class PvpEconomyMigrationTest {
       assertContentEquals(original, backup.readBytes())
       assertEquals(count, messages.size)
     }
+  }
+
+  @Test
+  fun `flat keys fill only items missing from the structured sections`(@TempDir folder: File) {
+    val file = sample(folder, "flat-snipe")
+    val y =
+        YamlConfiguration().apply {
+          load(file)
+          set("modules.vault.conditions.entryFee", null)
+          set("modules.vault.reward.win", null)
+        }
+    file.writeText(y.saveToString())
+    val c = ArenaConfig.load(file)
+    assertEquals(2000L, c.yaml.getLong("modules.economy.conditions.entryFee"))
+    assertEquals(8000L, c.yaml.getLong("modules.economy.reward.win"))
+    assertEquals(1000L, c.yaml.getLong("modules.economy.bet.minAmount"))
   }
 
   @Test

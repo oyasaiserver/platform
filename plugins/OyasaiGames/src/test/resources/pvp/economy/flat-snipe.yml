@@ -16,7 +16,7 @@ modules:
     vminplayers: 2
     minplaytime: 0
     winFactor: 1.0
-    permfactors: ['example.vip:2.0']
+    permfactors: ["example.vip:2.0"]
     reward: {playerWin: 1.0, death: 0.0, kill: 0.0, score: 0.0, win: 4000.0, winFactor: 1.0}
     bet: {enabled: true, time: 5, winFactor: 2.0, minAmount: 1000.0, maxAmount: 10000.0}
     conditions: {entryFee: 0.0, minPlayers: 2, minPlayTime: 0}
