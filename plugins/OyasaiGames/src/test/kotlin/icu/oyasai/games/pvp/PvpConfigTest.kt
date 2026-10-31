@@ -38,7 +38,7 @@ class PvpConfigTest {
           .trimIndent()
 
   @Test
-  fun `economy settings require integers and reject retired module names`(@TempDir folder: File) {
+  fun `economy settings require integers and migrate retired module names`(@TempDir folder: File) {
     val file = File(folder, "arena.yml")
     file.writeText(
         fixture + "\nmods: [Economy]\nmodules: {economy: {conditions: {entryFee: 10}}}\n"
@@ -47,7 +47,7 @@ class PvpConfigTest {
     file.writeText(file.readText().replace("entryFee: 10", "entryFee: 1.5"))
     assertFailsWith<IllegalArgumentException> { ArenaConfig.load(file) }
     file.writeText(fixture + "\nmods: [Vault]\n")
-    assertFailsWith<IllegalArgumentException> { ArenaConfig.load(file) }
+    assertTrue(ArenaConfig.load(file).has("Economy"))
   }
 
   @Test

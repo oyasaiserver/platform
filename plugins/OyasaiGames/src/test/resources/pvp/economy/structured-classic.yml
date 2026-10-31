@@ -1,0 +1,11 @@
+general: {goal: PlayerLives}
+spawns:
+  fight: arena,0,1,0
+  lounge: arena,0,1,0
+classitems: {Example: {items: []}}
+mods: [StandardSpectate, Vault]
+modules:
+  vault:
+    bet: {enabled: true, time: 30, winFactor: 1.4, minAmount: 500.0, maxAmount: 1000.0}
+    conditions: {entryFee: 0.0, winFeePot: false, minPlayTime: 0, minPlayers: 6}
+    reward: {death: 0.0, kill: 0.0, score: 0.0, win: 3000.0, winFactor: 1.0}
