@@ -3,9 +3,11 @@ package io.oyasai.worldgen.world
 import io.oyasai.worldgen.config.OwgConfig
 import io.oyasai.worldgen.config.OwgWorldConfig
 import io.oyasai.worldgen.config.OwgWorldKind
+import io.oyasai.worldgen.config.withProperty
 import io.oyasai.worldgen.gen.VoidGenerator
 import io.oyasai.worldgen.height.HeightSpec
 import io.oyasai.worldgen.height.NmsHeightProvider
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
@@ -19,6 +21,7 @@ import org.bukkit.World
 import org.bukkit.WorldCreator
 import org.bukkit.WorldType
 import org.bukkit.command.CommandSender
+import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -28,7 +31,7 @@ import org.bukkit.event.world.WorldInitEvent
 import org.bukkit.event.world.WorldLoadEvent
 import org.bukkit.plugin.java.JavaPlugin
 
-class WorldLifecycle(
+internal class WorldLifecycle(
     private val plugin: JavaPlugin,
     private val heightProvider: NmsHeightProvider,
     initialConfig: OwgConfig,
@@ -124,7 +127,14 @@ class WorldLifecycle(
 
   @EventHandler(priority = EventPriority.MONITOR)
   fun onServerLoad(event: ServerLoadEvent) {
-    Bukkit.getScheduler().runTask(plugin, Runnable { runStartup() })
+    Bukkit.getScheduler()
+        .runTask(
+            plugin,
+            Runnable {
+              normalWorlds?.loadDeferredGenerators()
+              runStartup()
+            },
+        )
   }
 
   fun runCheck(sender: CommandSender): Boolean {
@@ -264,13 +274,30 @@ class WorldLifecycle(
     }
     val moved =
         player.teleport(Location(world, 0.5, entry.spawnY.toDouble(), 0.5)) && player.world == world
-    if (moved) {
-      player.gameMode = entry.gameMode
-      player.allowFlight = entry.allowFlight
-      if (!entry.allowFlight) player.isFlying = false
-    }
     player.sendMessage(if (moved) "[OWG] ${entry.name} に移動しました" else "[OWG] 移動に失敗しました")
     return moved
+  }
+
+  fun setWorldConfig(name: String, property: String, value: String) {
+    val current =
+        currentConfig.worlds[name] ?: throw IllegalArgumentException("有効な高さ管理ワールドが見つかりません: $name")
+    val updated = current.withProperty(property, value)
+    val file = File(plugin.dataFolder, "config.yml")
+    val config = YamlConfiguration().apply { load(file) }
+    val section =
+        config.getConfigurationSection("worlds.$name")
+            ?: throw IllegalArgumentException("config.yml のワールドが見つかりません: $name")
+    section.set(
+        property,
+        when (property) {
+          "gamemode" -> updated.gameMode.name.lowercase()
+          "allow-flight" -> updated.allowFlight
+          else -> updated.spawnY
+        },
+    )
+    config.save(file)
+    plugin.reloadConfig()
+    currentConfig = currentConfig.copy(worlds = currentConfig.worlds + (name to updated))
   }
 
   fun statusLines(): List<String> {

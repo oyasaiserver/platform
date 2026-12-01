@@ -8,26 +8,20 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.logging.Level
-import net.kyori.adventure.util.TriState
 import org.bukkit.Bukkit
 import org.bukkit.Difficulty
 import org.bukkit.GameMode
+import org.bukkit.GameRules
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.World
 import org.bukkit.WorldCreator
-import org.bukkit.WorldType
 import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.entity.Player
-import org.bukkit.event.EventHandler
-import org.bukkit.event.EventPriority
-import org.bukkit.event.Listener
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.event.player.PlayerRespawnEvent
+import org.bukkit.entity.SpawnCategory
 import org.bukkit.plugin.java.JavaPlugin
 
-data class NormalWorld(
+internal data class NormalWorld(
     val name: String,
     val key: NamespacedKey,
     var environment: World.Environment = World.Environment.NORMAL,
@@ -47,7 +41,29 @@ data class NormalWorld(
           World.Environment.THE_END -> "the_end"
           else -> "normal"
         },
-)
+    var generation: WorldGeneration = WorldGeneration(),
+    var gameMode: GameMode = GameMode.SURVIVAL,
+    var hunger: Boolean = true,
+    var autoHeal: Boolean = true,
+    var bedRespawn: Boolean = true,
+    var anchorRespawn: Boolean = true,
+    var adjustSpawn: Boolean = true,
+    var allowWeather: Boolean = true,
+    var allowAdvancementGrant: Boolean = true,
+    var hidden: Boolean = false,
+    var playerLimit: Int = -1,
+    var portalForm: String = "all",
+    var scale: Double = if (environment == World.Environment.NETHER) 8.0 else 1.0,
+    var spawnCategories: Map<SpawnCategory, Boolean> = emptyMap(),
+    var gameRules: Map<String, String> = emptyMap(),
+) {
+  fun allowsSpawn(category: SpawnCategory): Boolean =
+      when (category) {
+        SpawnCategory.MONSTER -> monsterSpawn
+        SpawnCategory.ANIMAL -> animalSpawn
+        else -> spawnCategories[category] ?: true
+      }
+}
 
 internal fun loadNormalYaml(file: File): YamlConfiguration =
     YamlConfiguration().apply {
@@ -81,17 +97,35 @@ internal fun primaryWorldStorageRoot(): Path? {
   } else path
 }
 
-class NormalWorlds(private val plugin: JavaPlugin, private val heightConfig: () -> OwgConfig) :
-    Listener {
+internal class NormalWorlds(
+    private val plugin: JavaPlugin,
+    private val heightConfig: () -> OwgConfig,
+) {
   private val file = File(plugin.dataFolder, "normal-worlds.yml")
   private val worlds = linkedMapOf<String, NormalWorld>()
+  private val deferredGeneratorWorlds = mutableSetOf<String>()
   private var yaml = YamlConfiguration().apply { options().pathSeparator('\u0000') }
 
   fun entries(): Collection<NormalWorld> = worlds.values
 
   fun find(name: String): NormalWorld? =
       worlds[name]
-          ?: worlds.values.firstOrNull { it.alias.equals(name, true) && it.alias.isNotEmpty() }
+          ?: worlds.values.firstOrNull {
+            it.name.equals(name, true) || it.alias.equals(name, true) && it.alias.isNotEmpty()
+          }
+
+  fun entry(world: World): NormalWorld? =
+      worlds[world.name]?.takeIf { it.key == world.key && it.environment == world.environment }
+
+  fun reload() {
+    val previouslyManaged = worlds.keys.toSet()
+    readFile()
+    Bukkit.getWorlds().forEach { world ->
+      val entry = entry(world)
+      if (entry != null) apply(entry, world)
+      else if (world.name in previouslyManaged) world.removePluginChunkTickets(plugin)
+    }
+  }
 
   fun hasName(name: String): Boolean =
       find(name) != null || yaml.getKeys(false).any { it.equals(name, true) }
@@ -99,6 +133,20 @@ class NormalWorlds(private val plugin: JavaPlugin, private val heightConfig: () 
   fun folder(key: NamespacedKey): File? {
     return primaryWorldStorageRoot()?.let { normalWorldFolder(it, key) }
   }
+
+  fun importCandidates(): List<String> =
+      primaryWorldStorageRoot()
+          ?.resolve("dimensions/minecraft")
+          ?.toFile()
+          ?.listFiles { file ->
+            file.isDirectory &&
+                !hasName(file.name) &&
+                NamespacedKey.fromString("minecraft:${file.name}")?.let {
+                  Bukkit.getWorld(it) == null
+                } == true
+          }
+          ?.map { it.name }
+          .orEmpty()
 
   fun initialize() {
     if (!file.exists()) {
@@ -109,8 +157,8 @@ class NormalWorlds(private val plugin: JavaPlugin, private val heightConfig: () 
   }
 
   private fun readFile() {
-    worlds.clear()
     val config = loadNormalYaml(file)
+    worlds.clear()
     yaml = config
     for (name in config.getKeys(false)) {
       val section = config.getConfigurationSection(name) ?: continue
@@ -140,7 +188,7 @@ class NormalWorlds(private val plugin: JavaPlugin, private val heightConfig: () 
         plugin.logger.warning("[OWG][normal] Conflicting or invalid entry skipped: $name")
         continue
       }
-      worlds[name] =
+      val entry =
           NormalWorld(
               name,
               key,
@@ -157,27 +205,34 @@ class NormalWorlds(private val plugin: JavaPlugin, private val heightConfig: () 
               section.getBoolean("auto-load", true),
               kind,
           )
+      try {
+        entry.readProperties(section)
+      } catch (e: IllegalArgumentException) {
+        plugin.logger.warning("[OWG][normal] Invalid setting in $name: ${e.message}")
+        continue
+      }
+      worlds[name] = entry
     }
     plugin.logger.info("[OWG][normal] Registry loaded: ${worlds.size}")
   }
 
-  fun save() {
-    val config = yaml
-    for (entry in worlds.values) {
+  private fun save(entries: Map<String, NormalWorld> = worlds, removed: String? = null) {
+    val config =
+        YamlConfiguration().apply {
+          options().pathSeparator('\u0000')
+          loadFromString(yaml.saveToString())
+        }
+    removed?.let { config.set(it, null) }
+    for (entry in entries.values) {
       val section = config.getConfigurationSection(entry.name) ?: config.createSection(entry.name)
       section.set("key", entry.key.toString())
       section.set("environment", entry.environment.name.lowercase(Locale.ROOT))
       section.set("generator", entry.generator)
       section.set("kind", entry.kind)
-      section.set("difficulty", entry.difficulty.name.lowercase(Locale.ROOT))
-      section.set("pvp", entry.pvp)
-      section.set("allow-flight", entry.allowFlight)
       section.set("monster-spawn", entry.monsterSpawn)
       section.set("animal-spawn", entry.animalSpawn)
       section.set("spawn", entry.spawn)
-      if (entry.alias.isNotEmpty()) section.set("alias", entry.alias)
-      section.set("keep-spawn-in-memory", entry.keepSpawnInMemory)
-      section.set("auto-load", entry.autoLoad)
+      entry.writeProperties(section)
     }
     file.parentFile.mkdirs()
     val temporary = File(file.parentFile, "${file.name}.tmp")
@@ -192,17 +247,29 @@ class NormalWorlds(private val plugin: JavaPlugin, private val heightConfig: () 
     } finally {
       temporary.delete()
     }
+    yaml = config
   }
 
-  fun add(entry: NormalWorld) {
+  fun store(entry: NormalWorld) {
+    save(worlds + (entry.name to entry))
     worlds[entry.name] = entry
-    save()
   }
 
   fun remove(name: String) {
+    save(worlds - name, removed = name)
     worlds.remove(name)
-    yaml.set(name, null)
-    save()
+  }
+
+  fun validateAlias(entry: NormalWorld) {
+    require(
+        entry.alias.isEmpty() ||
+            (worlds.values.none {
+              it.name != entry.name &&
+                  (it.name.equals(entry.alias, true) || it.alias.equals(entry.alias, true))
+            } && heightConfig().configuredWorldNames.none { it.equals(entry.alias, true) })
+    ) {
+      "その別名は別のワールドで使われています: ${entry.alias}"
+    }
   }
 
   fun loadStartup() {
@@ -230,11 +297,25 @@ class NormalWorlds(private val plugin: JavaPlugin, private val heightConfig: () 
         )
         continue
       }
-      load(entry)
+      val generator =
+          entry.generator
+              .takeIf(String::isNotBlank)
+              ?.substringBefore(':')
+              ?.let(Bukkit.getPluginManager()::getPlugin)
+      if (generator?.isEnabled == false) deferredGeneratorWorlds += entry.name else load(entry)
     }
   }
 
-  fun load(entry: NormalWorld, create: Boolean = false): Boolean {
+  fun loadDeferredGenerators() {
+    deferredGeneratorWorlds.mapNotNull(worlds::get).forEach { load(it) }
+    deferredGeneratorWorlds.clear()
+  }
+
+  fun load(
+      entry: NormalWorld,
+      create: Boolean = false,
+      registering: Boolean = false,
+  ): Boolean {
     if (entry.name in heightConfig().configuredWorldNames) return false
     Bukkit.getWorld(entry.key)?.let {
       if (it.name != entry.name) {
@@ -253,66 +334,89 @@ class NormalWorlds(private val plugin: JavaPlugin, private val heightConfig: () 
     if (!create && folder(entry.key)?.isDirectory != true) return false
     return try {
       val creator = WorldCreator.ofNameAndKey(entry.name, entry.key).environment(entry.environment)
-      creator.keepSpawnLoaded(if (entry.keepSpawnInMemory) TriState.TRUE else TriState.FALSE)
-      when (entry.kind) {
-        "flat" -> creator.type(WorldType.FLAT)
-        "void" -> creator.generator(VoidGenerator(64))
-        else -> if (entry.generator.isNotBlank()) creator.generator(entry.generator)
+      entry.generation.configure(creator, entry, create)
+      val generator =
+          entry.generator.takeIf(String::isNotBlank)?.let {
+            WorldCreator.getGeneratorForName(entry.name, it, Bukkit.getConsoleSender())
+          }
+      if (registering && entry.generator.isNotBlank()) {
+        requireNotNull(generator) { "生成器が使えません: ${entry.generator}" }
       }
+      if (generator != null) creator.generator(generator)
+      else if (entry.kind == "void") creator.generator(VoidGenerator(64))
       val world = Bukkit.createWorld(creator) ?: return false
+      if (registering && !create) entry.pvp = world.getGameRuleValue(GameRules.PVP)
       apply(entry, world)
       plugin.logger.info("[OWG][normal] Loaded ${entry.name} key=${entry.key}")
       true
     } catch (e: Exception) {
       plugin.logger.log(Level.WARNING, "[OWG][normal] Failed to load ${entry.name}", e)
+      if (registering && e is IllegalArgumentException) throw e
       false
     }
+  }
+
+  private fun adjustedSpawn(entry: NormalWorld, world: World): Location? {
+    if (!entry.adjustSpawn || entry.spawn != null || entry.kind == "void") return null
+    val spawn = world.spawnLocation
+    if (isSafeSpawn(spawn)) return null
+    val range = world.minHeight + 1 until world.maxHeight - 1
+    // Prefer the closest safe height to the spawn chosen by the server.
+    return range
+        .sortedBy { kotlin.math.abs(it - spawn.blockY) }
+        .asSequence()
+        .map { y -> spawn.clone().apply { this.y = y.toDouble() } }
+        .firstOrNull(::isSafeSpawn)
+  }
+
+  private fun isSafeSpawn(location: Location): Boolean {
+    val feet = location.block
+    val head = feet.getRelative(0, 1, 0)
+    val floor = feet.getRelative(0, -1, 0)
+    return feet.isPassable &&
+        !feet.isLiquid &&
+        feet.type != Material.FIRE &&
+        head.isPassable &&
+        !head.isLiquid &&
+        head.type != Material.FIRE &&
+        floor.type.isSolid
   }
 
   fun apply(entry: NormalWorld, world: World) {
     world.difficulty = entry.difficulty
     world.pvp = entry.pvp
-    world.setSpawnFlags(entry.monsterSpawn, entry.animalSpawn)
-    entry.spawn?.let {
-      world.setSpawnLocation(Location(world, it[0], it[1], it[2], it[3].toFloat(), it[4].toFloat()))
+    world.setSpawnFlags(entry.monsterSpawn, true)
+    (entry.spawn?.location(world) ?: adjustedSpawn(entry, world))?.let(world::setSpawnLocation)
+    applySpawnTicket(entry, world)
+    entry.gameRules.forEach { (key, value) ->
+      val rule = gameRule(key)
+      val applied = rule != null && runCatching { setRule(world, rule, value) }.getOrDefault(false)
+      if (!applied)
+          plugin.logger.warning("[OWG][normal] Could not apply $key=$value to ${entry.name}")
     }
-    world.players.forEach(::enforceFlight)
-  }
-
-  private fun enforceFlight(player: Player) {
-    if (player.world.name in heightConfig().configuredWorldNames) return
-    val entry = worlds[player.world.name] ?: return
-    if (player.gameMode == GameMode.SPECTATOR) {
-      player.allowFlight = true
-      player.isFlying = true
-      return
+    if (!entry.allowWeather) {
+      world.setStorm(false)
+      world.isThundering = false
     }
-    if (entry.allowFlight) {
-      if (player.gameMode == GameMode.CREATIVE) player.allowFlight = true
-    } else if (player.gameMode != GameMode.CREATIVE && player.allowFlight) {
-      if (player.isFlying) player.isFlying = false
-      player.allowFlight = false
+    world.players.forEach { enforceWorldEntry(it, heightConfig().worlds[it.world.name], entry) }
+  }
+
+  fun applySpawnTicket(entry: NormalWorld, world: World) {
+    // Recent Paper versions no longer implement World#setKeepSpawnInMemory.
+    val spawn = world.spawnLocation
+    val x = spawn.blockX shr 4
+    val z = spawn.blockZ shr 4
+    val tickets = world.pluginChunkTickets[plugin].orEmpty()
+    tickets
+        .filter { !entry.keepSpawnInMemory || it.x != x || it.z != z }
+        .forEach { world.removePluginChunkTicket(it.x, it.z, plugin) }
+    if (entry.keepSpawnInMemory && tickets.none { it.x == x && it.z == z }) {
+      world.addPluginChunkTicket(x, z, plugin)
     }
   }
 
-  @EventHandler(priority = EventPriority.MONITOR)
-  fun onJoin(event: PlayerJoinEvent) {
-    Bukkit.getScheduler().runTask(plugin, Runnable { enforceFlight(event.player) })
-  }
-
-  @EventHandler(priority = EventPriority.MONITOR)
-  fun onChangedWorld(event: PlayerChangedWorldEvent) {
-    Bukkit.getScheduler().runTask(plugin, Runnable { enforceFlight(event.player) })
-  }
-
-  @EventHandler(priority = EventPriority.LOW)
-  fun onRespawn(event: PlayerRespawnEvent) {
-    if (event.player.world.name in heightConfig().configuredWorldNames) return
-    val entry = worlds[event.player.world.name] ?: return
-    if (event.isBedSpawn || event.isAnchorSpawn) return
-    val world = Bukkit.getWorld(entry.name) ?: return
-    event.respawnLocation =
-        entry.spawn?.let { Location(world, it[0], it[1], it[2], it[3].toFloat(), it[4].toFloat()) }
-            ?: world.spawnLocation
-  }
+  fun spawn(world: World): Location =
+      heightConfig().worlds[world.name]?.let { Location(world, 0.5, it.spawnY.toDouble(), 0.5) }
+          ?: entry(world)?.spawn?.location(world)
+          ?: world.spawnLocation
 }
