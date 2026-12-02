@@ -1,6 +1,7 @@
 package io.oyasai.worldgen.command
 
 import io.oyasai.worldgen.config.OwgConfig
+import io.oyasai.worldgen.config.worldGameModeValues
 import io.oyasai.worldgen.portal.Portals
 import io.oyasai.worldgen.world.NormalWorld
 import io.oyasai.worldgen.world.NormalWorlds
@@ -23,7 +24,6 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import org.bukkit.Bukkit
 import org.bukkit.Difficulty
-import org.bukkit.GameMode
 import org.bukkit.GameRules
 import org.bukkit.Location
 import org.bukkit.NamespacedKey
@@ -63,7 +63,6 @@ internal class MultiverseCommand(
   private val importKinds = listOf("normal", "nether", "the_end")
   private val categories = SpawnCategory.entries.map { it.name.lowercase(Locale.ROOT) }
   private val booleans = listOf("true", "false")
-  private val gameModes = GameMode.entries.map { it.name.lowercase(Locale.ROOT) }
 
   private fun node(sub: String, action: String?) =
       when {
@@ -218,7 +217,7 @@ internal class MultiverseCommand(
       when (property) {
         in booleanProperties -> booleans
         "difficulty" -> Difficulty.entries.map { it.name.lowercase() }
-        "gamemode" -> gameModes
+        "gamemode" -> worldGameModeValues
         "portal-form" -> portalForms
         "player-limit" -> listOf("-1")
         "scale" -> listOf("1.0", "8.0")
@@ -340,7 +339,7 @@ internal class MultiverseCommand(
               height != null ->
                   "[MV] ${height.name}: 高さ用、範囲=${height.heightSpec.minY}..${height.heightSpec.maxHeight - 1}、種類=${height.kind.id}、読み込み済み=${Bukkit.getWorld(height.name) != null}"
               entry != null ->
-                  "[MV] ${entry.name}: 種類=${entry.kind}、環境=${entry.environment}、難易度=${entry.difficulty}、PVP=${entry.pvp}、飛行=${entry.allowFlight}、別名=${entry.alias}、モード=${entry.gameMode}、自動読込=${entry.autoLoad}、縮尺=${entry.scale}、読み込み済み=${Bukkit.getWorld(entry.name) != null}"
+                  "[MV] ${entry.name}: 種類=${entry.kind}、環境=${entry.environment}、難易度=${entry.difficulty}、PVP=${entry.pvp}、飛行=${entry.allowFlight}、別名=${entry.alias}、モード=${entry.gameMode?.name?.lowercase() ?: "指定なし"}、自動読込=${entry.autoLoad}、縮尺=${entry.scale}、読み込み済み=${Bukkit.getWorld(entry.name) != null}"
               else -> "[MV] ワールドが見つかりません: ${args[1]}"
             }
         )
@@ -632,7 +631,7 @@ internal class MultiverseCommand(
             )
             ?: target.copy(
                 gameRules = rules,
-                gameMode = height?.gameMode ?: target.gameMode,
+                gameMode = if (height != null) height.gameMode else target.gameMode,
                 allowFlight = height?.allowFlight ?: target.allowFlight,
             )
     registry.store(copied)

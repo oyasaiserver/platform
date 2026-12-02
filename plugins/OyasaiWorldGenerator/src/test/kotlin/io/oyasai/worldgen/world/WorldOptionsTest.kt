@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.bukkit.GameMode
 import org.bukkit.NamespacedKey
@@ -97,5 +98,21 @@ class WorldOptionsTest {
     } finally {
       file.delete()
     }
+  }
+
+  @Test
+  fun unsetGameModeIsNotWrittenAndNoneClearsIt() {
+    val world = NormalWorld("plain", NamespacedKey.minecraft("plain"))
+    assertNull(world.gameMode)
+    val yaml = YamlConfiguration().apply { options().pathSeparator('\u0000') }
+    val section = yaml.createSection(world.name)
+    world.writeProperties(section)
+    assertFalse(section.contains("gamemode"))
+
+    world.setProperty("gamemode", "creative")
+    assertEquals(GameMode.CREATIVE, world.gameMode)
+    world.setProperty("gamemode", "none")
+    assertNull(world.gameMode)
+    assertFailsWith<IllegalArgumentException> { world.setProperty("gamemode", "fly") }
   }
 }

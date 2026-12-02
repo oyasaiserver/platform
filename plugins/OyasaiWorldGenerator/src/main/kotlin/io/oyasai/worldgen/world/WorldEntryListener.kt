@@ -18,8 +18,14 @@ internal fun Player.hasWorldBypass(type: String, worldName: String): Boolean {
 }
 
 internal fun enforceWorldEntry(player: Player, height: OwgWorldConfig?, normal: NormalWorld?) {
-  val mode = height?.gameMode ?: normal?.gameMode ?: return
-  if (player.gameMode != mode && !player.hasWorldBypass("gamemode", player.world.name)) {
+  if (height == null && normal == null) return
+  // Only worlds with an explicit game mode change it; others keep the player's own mode.
+  val mode = if (height != null) height.gameMode else normal?.gameMode
+  if (
+      mode != null &&
+          player.gameMode != mode &&
+          !player.hasWorldBypass("gamemode", player.world.name)
+  ) {
     player.gameMode = mode
   }
   when (player.gameMode) {

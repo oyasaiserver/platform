@@ -290,7 +290,7 @@ internal class WorldLifecycle(
     section.set(
         property,
         when (property) {
-          "gamemode" -> updated.gameMode.name.lowercase()
+          "gamemode" -> updated.gameMode?.name?.lowercase()
           "allow-flight" -> updated.allowFlight
           else -> updated.spawnY
         },
@@ -636,7 +636,7 @@ internal class WorldLifecycle(
     plugin.config.set("$path.height", entry.heightSpec.height)
     plugin.config.set("$path.logical-height", entry.heightSpec.logicalHeight)
     plugin.config.set("$path.spawn-y", entry.spawnY)
-    plugin.config.set("$path.gamemode", entry.gameMode.name.lowercase())
+    plugin.config.set("$path.gamemode", entry.gameMode?.name?.lowercase())
     plugin.config.set("$path.allow-flight", entry.allowFlight)
     plugin.saveConfig()
     plugin.logger.info("[OWG][config] Added ${entry.name} (${entry.kind.id}) to config.yml")
