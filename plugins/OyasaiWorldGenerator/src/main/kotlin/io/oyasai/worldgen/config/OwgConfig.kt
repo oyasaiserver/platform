@@ -16,6 +16,35 @@ data class OwgWorldConfig(
     val allowFlight: Boolean,
 )
 
+internal val editableHeightProperties = listOf("gamemode", "allow-flight", "spawn-y")
+
+internal fun OwgWorldConfig.withProperty(property: String, value: String): OwgWorldConfig =
+    when (property) {
+      "gamemode" ->
+          copy(
+              gameMode =
+                  GameMode.entries.firstOrNull { it.name.equals(value, true) }
+                      ?: throw IllegalArgumentException("不明なゲームモードです: $value")
+          )
+      "allow-flight" ->
+          copy(
+              allowFlight =
+                  value.lowercase().toBooleanStrictOrNull()
+                      ?: throw IllegalArgumentException("allow-flight は true または false を指定してください")
+          )
+      "spawn-y" -> {
+        val range = heightSpec.minY until heightSpec.maxHeight
+        val y = value.toIntOrNull()
+        require(y != null && y in range) { "spawn-y は ${range.first}〜${range.last} の整数を指定してください" }
+        copy(spawnY = y)
+      }
+      "min-y",
+      "height",
+      "logical-height",
+      "generator" -> throw IllegalArgumentException("SSH で config.yml を編集して完全再起動してください")
+      else -> throw IllegalArgumentException("不明な項目です: $property")
+    }
+
 enum class OwgWorldKind(
     val id: String,
     val environment: World.Environment,

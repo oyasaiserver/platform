@@ -10,8 +10,8 @@ related_paths:
 project_kind: plugin
 runtime_kind: paper-plugin
 minecraft_related: true
-last_validated: "2026-10-13"
-source: plugins/OyasaiWorldGenerator/（コードから作成。ゲーム内での確認は未実施）
+last_validated: "2026-12-01"
+source: plugins/OyasaiWorldGenerator/（実装、単体テスト、検証サーバーのコンソール）
 ---
 
 # OyasaiWorldGenerator
@@ -26,7 +26,7 @@ source: plugins/OyasaiWorldGenerator/（コードから作成。ゲーム内で�
 |---|---|
 | 実装の正本 | `plugins/OyasaiWorldGenerator/` |
 | 主要コード | `OyasaiWorldGenerator.kt`（起動・コマンド登録）、`config/OwgConfig.kt`（高さ管理設定）、`world/WorldLifecycle.kt`（自己テスト・高さ管理ワールドの起動/作成/ロード）、`height/NmsHeightProvider.kt`（Purpur 26.3 の高さ適用）、`world/NormalWorlds.kt`・`command/MultiverseCommand.kt`（通常ワールド台帳と操作）、`portal/Portals.kt`・`portal/PortalCommand.kt`（ポータル台帳と操作） |
-| テスト | `src/test/kotlin/io/oyasai/worldgen/`。設定既定値、Multiverse の通常ワールド台帳取り込み、ポータル台帳取り込みを確認します。`src/failureTest/` と生成されるテスト専用 Provider は failure injection 用です。 |
+| テスト | `src/test/kotlin/io/oyasai/worldgen/`。設定既定値、通常ワールドのフォルダ解決、ポータル YAML の読み込み、生成オプション、設定の保存と読み戻し、高さ項目の変更拒否を確認します。`src/failureTest/` と生成されるテスト専用 Provider は failure injection 用です。 |
 | ビルド | `nix develop --command gradle :plugins:OyasaiWorldGenerator:build` |
 | Nix package | `packages/oyasai-plugins.nix` が `plugins/OyasaiWorldGenerator/` から `oyasaiworldgenerator` 属性を作ります。`packages/oyasai-minecraft-main.nix` と `packages/oyasai-minecraft-axiom.nix` に登録されています。 |
 
@@ -36,7 +36,7 @@ source: plugins/OyasaiWorldGenerator/（コードから作成。ゲーム内で�
 
 - `plugin.yml` の名前は `OyasaiWorldGenerator`、入口は `io.oyasai.worldgen.OyasaiWorldGenerator`、ロード段階は `STARTUP`、`api-version` は `1.21`。`/owg` の既定権限は OP です。FastAsyncWorldEdit を soft dependency として宣言します。
 - `onEnable` は Multiverse-Core / Multiverse-Portals の存在を調べます。どちらか一方でも見つかれば通常ワールド台帳・ポータル台帳の初期化と `/mv`・`/mvtp`・`/mvp` 登録を行いません。高さ管理のライフサイクルと `/owg` は別に初期化します。
-- Multiverse がない場合、`NormalWorlds` と `Portals` がそれぞれ台帳を初期化し、イベントを登録します。続いて `WorldLifecycle.primeDeclarations()` が有効な高さ設定を Provider へ宣言してから `WorldInitEvent` リスナーを登録します。
+- Multiverse がない場合、`NormalWorlds` と `Portals` がそれぞれ台帳を初期化し、通常ワールドの設定とポータルをイベントで適用します。続いて `WorldLifecycle.primeDeclarations()` が有効な高さ設定を Provider へ宣言してから `WorldInitEvent` リスナーを登録します。
 - 高さ管理対象の `WorldInitEvent` で Provider を同期適用し、直後に照合します。初期ワールドの `WorldLoadEvent` 完了後に通常ワールドの自動ロードを始め、`ServerLoadEvent` では次のサーバータスクで設定再読込・自己テスト・対象ワールド検査を実行します。
 - 高さ管理対象があり自己テスト有効な起動時と `/owg create` 前に `owg_selftest` を新規作成し、高さを照合して `minY + 1` と `maxHeight - 2` にブロックを置き、保存・アンロード・再ロード後の高さとブロックを照合してから作成したフォルダを削除します。対象がない起動ではスキップします。既存の同名ワールド・フォルダは再利用も削除もしません。
 - 高さ適用や照合の失敗時に未検証ワールドをアンロードしません。失敗ワールドは同じ起動中に再ロードしない集合へ記録します。`/owg unload` は適用結果と現在の高さが両方照合できた場合だけ保存してアンロードします。
@@ -72,27 +72,53 @@ source: plugins/OyasaiWorldGenerator/（コードから作成。ゲーム内で�
 
 ### 通常ワールド・ポータルのデータ
 
-- `normal-worlds.yml` は `NormalWorlds` の正本です。再読込は初期化時だけで、手動編集には再起動が必要です。`/owg check` の再読込対象は高さ用設定だけです。名前ごとの `NamespacedKey`、環境、生成器、`kind`、難易度、PVP、飛行、モンスター/動物湧き、スポーン位置、別名、スポーンチャンク保持、自動ロードを YAML に保存します。起動時ロードは高さ管理対象との重複とキー/環境の不一致を拒みます。未ロードで `auto-load: false` またはキーに対応するフォルダがなければ飛ばします。
+- `normal-worlds.yml` は `NormalWorlds` の正本です。名前ごとのキー、環境、生成器、種別、生成オプション、スポーン、別名、ワールド設定、カテゴリ別の湧き設定、OWG で設定したゲームルールを YAML に保存します。`/mv reload` は両台帳を読み直してロード済み通常ワールドへ設定を適用します。`/owg check` の再読込対象は高さ用設定です。起動時ロードは高さ管理対象との重複とキー/環境の不一致を拒みます。未ロードで `auto-load: false` またはキーに対応するフォルダがなければ飛ばします。
 - 通常ワールドのフォルダは `world/NormalWorlds.kt` の `primaryWorldStorageRoot` / `normalWorldFolder` が主ワールドの保存ルートから `dimensions/<namespace>/<key>` として解決します。主ワールドのパスが `dimensions/minecraft/overworld` ならその3階層上、そうでなければ主ワールドのパス自体がルートです。`/mv create`・`import` の新規キーは `minecraft:<小文字名>` なので、表示名とフォルダ名が一致しない場合があります。
 - `portals.yml` は `portals.<name>.location`（ワールド名と両端座標）、`action.type=multiverse-destination`、`action.value`、`safe-teleport` を保存します。範囲へ入るプレイヤーの移動先は、他ポータル `p:<name>[:方向]` またはワールド座標 `e:<world>:x,y,z[:pitch:yaw]` です。目的ワールドはロード済みである必要があります。
-- 両台帳の初回作成時、対応する旧 Multiverse ファイルがあり OWG 台帳がまだない場合だけ選択項目を取り込んで新台帳を保存します。既存台帳があると再取り込みません。旧ファイルは削除しません。`loadNormalYaml` は `==:` で始まる Multiverse のクラス識別行を除いて読み込みます。
-- 台帳は一時ファイルへの保存後 `ATOMIC_MOVE` と `REPLACE_EXISTING` を試みます。保存失敗を捕捉してメモリ状態を戻す処理はありません。高さ設定の `/owg create` は `config.yml` を `saveConfig()` して追記します。独自 DB や非同期書込み executor はありません。
-- `/mv gamerule` はロード済みワールドへ `setGameRuleValue` を呼びますが、OWG の台帳には保存しません。Minecraft ワールドデータ側の再起動後の永続性はこのプラグインのテストで確認していません。
+- 通常ワールドとポータルの台帳が存在しない場合は空で初期化します。`loadNormalYaml` は `==:` で始まる Multiverse のクラス識別行を除いて読み込みます。
+- 台帳は一時ファイルへの保存後 `ATOMIC_MOVE` と `REPLACE_EXISTING` を試みます。通常ワールドの台帳更新は保存成功後にメモリへ反映します。高さ設定の `/owg create` は `config.yml` を `saveConfig()` して追記します。独自 DB や非同期書込み executor はありません。
+- `/mv gamerule set` と `reset` は Paper のゲームルール API で適用し、通常ワールドでは台帳にも保存します。台帳を読み直すと OWG の保存値を再適用します。ゲームルール PVP と `modify ... set pvp` は同じ設定を操作します。
 
 ### 同期・非同期とイベント
 
 - 高さパッチ、自己テストのワールド作成/保存/ロード、コマンド処理、YAML の読込・保存は Bukkit/Paper の起動・イベント・コマンド呼出し内で同期実行します。非同期 executor や DB は使いません。
 - `WorldInitEvent` は `NORMAL` 優先度で高さ対象を適用します。先行ロードであっても適用を試み、OWG が開始したロードでない場合は `EXTERNAL PRELOAD` を記録します。
 - `WorldLoadEvent` は `MONITOR` で初期ロードの完了を追跡し、通常台帳の自動ロードを開始します。`ServerLoadEvent` は `runTask` で起動検査を次のサーバータスクへ送ります。
-- `NormalWorlds` は `PlayerJoinEvent` / `PlayerChangedWorldEvent` (`MONITOR`) 後のサーバータスクで飛行状態を適用し、`PlayerRespawnEvent` (`LOW`) でベッド・アンカー以外のスポーン地点を変更します。
+- `WorldEntryListener` はログイン・ワールド変更後のサーバータスクでゲームモードと飛行設定を適用します。`WorldRulesListener` は通常ワールドのリスポーン、湧き、空腹、回復、天候、進捗、ポータル生成と入場上限をイベントで制御します。
 - `Portals` はプレイヤーの範囲移動を `PlayerMoveEvent` (`MONITOR`, `ignoreCancelled=true`) から次のサーバータスクで処理し、Nether portal は `PlayerPortalEvent` (`HIGHEST`, `ignoreCancelled=true`) で移動先を書き換えます。テレポート後の到着ポータル再発動抑止（範囲外へ出るまで）、ログアウト時のプレイヤー状態破棄があります。成功後1秒の使用間隔は `use()` を通る徒歩・乗り物経由だけで、`PlayerPortalEvent` 経由にはありません。乗り物は `VehicleMoveEvent` で乗客を降ろして移動させますが、乗り物自体は移動しません。
 
 ### 入場経路と安全制御
 
 - `MultiverseCommand.teleport` は通常ワールドと高さ管理対象の両方を検索します。権限の `self` / `other` は引数数ではなく実行者と対象プレイヤーの同一性で決まります。高さ対象は `WorldLifecycle.teleport` へ渡し、通常ワールドは保存済みスポーン（未設定ならワールドのスポーン）へ移動します。
 - `WorldLifecycle.teleport` は有効な設定とロード済みワールドを確認しますが、`startupInspectionPassed`・`failedWorlds`・高さ検証結果は確認しません。起動安全ゲートと入場制限は独立しており、失敗ワールドもロード済みならコマンドから入れます。ポータルの移動先解決も高さ安全ゲートを参照しません。
-- 高さ用ゲームモードと `allowFlight` は `/owg tp` と高さ対象への `/mvtp` 成功時だけ設定します。`allow-flight=true` は飛行許可だけで `isFlying=true` にはしません。ポータル・他プラグインからの入場にはこの適用処理がなく、通常ワールドの飛行イベントも高さ管理対象を除外します。退出時に入場前の状態を復元する処理はありません（通常ワールドへ出ればそちらの飛行制御を受けます）。
+- 通常ワールドと高さ管理ワールドに入ると、コマンド、ポータル、他プラグインからの移動、ログインのいずれでもワールドのゲームモードを適用します。`mv.bypass.gamemode.<ワールド名>` を付与されたプレイヤーは現在のモードを維持します。高さ管理ワールドの `allow-flight` はサバイバルとアドベンチャーに適用します。通常ワールドの `allow-flight: true` は他のプラグインが付与した飛行を維持します。
 - `Portals` の通過処理には権限チェックがなく、`/mvtp` のワールド別権限を入場制限に使いません。`p:` の安全位置探索は X/Z 中央列の Y 候補だけです。`safe` は足元・頭が固体でも `FIRE` でもないこと、下が固体であること、足元がワールド境界内であることだけを確認します。範囲全体の探索や溶岩等すべての危険ブロックの排除は行いません。
+
+### 通常ワールドの管理コマンド
+
+| 操作 | 構文と挙動 |
+|---|---|
+| 作成 | `/mv create <名前> <normal\|flat\|void\|nether\|the_end> [オプション]` |
+| 取り込み | `/mv import <名前> <normal\|nether\|the_end> [オプション]`。既存フォルダが必要です。カスタム生成器を使うワールドは `--generator` を明示してください。 |
+| 登録解除 | `/mv remove <ワールド>`。通常ワールドを保存してアンロードし、成功後に台帳から外します。ワールドフォルダは残り、`/mv import` で再登録できます。 |
+| 設定 | `/mv modify <ワールド> set <項目> <値>`。下記の項目を台帳に保存します。 |
+| 湧き | `/mv entity-spawn-config modify <ワールド> <カテゴリ> set spawn <true\|false>`。カテゴリは `monster`、`animal`、`water_animal`、`water_ambient`、`water_underground_creature`、`ambient`、`axolotl`、`misc` です。 |
+| ゲームルール | `/mv gamerule list [ワールド]`、`/mv gamerule set <ルール> <値> [ワールド]`、`/mv gamerule reset <ルール> [ワールド]`。コンソールからはワールドを指定します。ルール名の `minecraft:` は省略できます。 |
+| 設定コピー | `/mv copysettings <コピー元> <コピー先>`。ロード済みのコピー元からゲームルール一式と該当する台帳設定を通常ワールドにコピーします。コピー先の名前、キー、環境、種別、生成器、スポーン、別名を維持します。コピー先が未ロードなら次回ロード時に適用します。 |
+| スポーン | `/mv setspawn [<ワールド> <x> <y> <z> [yaw] [pitch]]`。設定先はロード済み通常ワールドです。引数省略時はプレイヤーの現在地を保存します。`/mv spawn [プレイヤー]` は対象プレイヤーをそのワールドのスポーンへ移動します。 |
+| プレイヤー一覧 | `/mv who [ワールド]`。ワールド指定を省くと、非表示設定のないロード済みワールドが対象です。 |
+| 再読込 | `/mv reload`。通常ワールドとポータルの台帳を再読込します。個々のワールドのロード状態と高さ管理設定は維持します。 |
+
+作成と取り込みの共通オプションは `--generator <plugin[:id]>`、`--generator-settings <json>`、`--biome <biome>`、`--no-adjust-spawn` です。単一バイオーム設定はこれから生成するチャンクに適用します。作成には `--no-structures`、`--world-type <type>`、`--seed <seed>`、`--generate-bonus-chest`、`--force-spawn-position <x,y,z[:pitch:yaw]>`、`--properties <項目=値,...>` も使えます。強制座標を省略した場合、スポーン調整は既定のスポーン地点と同じ X/Z 列で安全な Y を探します。
+指定した生成器が使えない場合は作成・取り込みを中断します。既存台帳のワールドは、生成器プラグインが見つからない場合も従来どおりサーバーの生成器でロードを試みます。インストール済みで起動処理中の生成器はサーバー初期化完了まで待ちます。
+
+`modify` と作成時の `--properties` は次の設定を受け付けます。
+
+- `difficulty`、`gamemode`、`pvp`、`allow-flight`、`alias`、`auto-load`、`keep-spawn-in-memory`。スポーン保持には Paper のプラグインチャンクチケットを使います。
+- `hunger`、`auto-heal`、`bed-respawn`、`anchor-respawn`、`adjust-spawn`、`allow-weather`、`allow-advancement-grant`。自然回復の `REGEN` を `auto-heal` で制御し、`adjust-spawn` はスポーン未指定時の自動補正に使います。
+- `hidden`、`player-limit`（`-1` で無制限）、`portal-form`（`all`、`none`、`nether`、`end`）、`scale`。縮尺は台帳・情報表示・設定コピーに使います。バニラの移動倍率はディメンションの値に従います。
+
+`/owg config <ワールド> set <gamemode|allow-flight|spawn-y> <値>` は高さ管理ワールドの対象項目だけを `config.yml` に保存し、次の入場に適用します。スポーン Y は設定上の高さ範囲に収まる整数を指定します。高さや生成器を変更するにはファイル編集後にサーバーを完全再起動します。
 
 ### 外部 API・依存
 
@@ -106,11 +132,12 @@ source: plugins/OyasaiWorldGenerator/（コードから作成。ゲーム内で�
 | テスト | 確認内容 |
 |---|---|
 | `OwgDefaultConfigTest` | 同梱 `config.yml` が高さ管理ワールドなしで正常に読み込めること。 |
-| `LegacyImportTest` | 旧通常ワールド YAML の名前・キー・種別・一部設定、無効登録の読み飛ばし、高さワールド重複の除外、キーからのフォルダ解決。 |
+| `NormalWorldFolderTest` | 通常ワールドのキーから保存フォルダを解決する処理。 |
+| `WorldOptionsTest`、`OwgConfigEditTest` | 生成オプションの解析、通常台帳の設定の保存と読み戻し、高さ項目の変更拒否。 |
 | `PortalImportTest` | 旧ポータル YAML の座標/移動先形式、旧 `==:` 行の無視、不正範囲と未対応 action の読み飛ばし。 |
 | `failureTest` source set | NMS Provider の before-apply、after-level、final-verify 段階に統合試験用失敗を注入する別 JAR の生成経路。failure injection source は通常 production source set に含めません。 |
 
-このテスト群は NMS の実適用・ロールバック、実サーバーの起動検査、コマンド権限/メッセージ、プレイヤー移動、ポータルイベント、台帳の実ファイル保存失敗、他プラグインとの競合を保証しません。この作業ではテストやゲーム内動作を実行していません。
+このテスト群は NMS の実適用・ロールバック、実サーバーの起動検査、コマンド権限/メッセージ、プレイヤー移動、ポータルイベント、台帳の実ファイル保存失敗、他プラグインとの競合を保証しません。
 
 ### 既知の制限と判断の記録
 

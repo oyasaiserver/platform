@@ -8,7 +8,9 @@ import io.oyasai.worldgen.height.NmsHeightProvider
 import io.oyasai.worldgen.portal.PortalCommand
 import io.oyasai.worldgen.portal.Portals
 import io.oyasai.worldgen.world.NormalWorlds
+import io.oyasai.worldgen.world.WorldEntryListener
 import io.oyasai.worldgen.world.WorldLifecycle
+import io.oyasai.worldgen.world.WorldRulesListener
 import io.papermc.paper.command.brigadier.BasicCommand
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import java.util.logging.Level
@@ -49,7 +51,6 @@ class OyasaiWorldGenerator : JavaPlugin() {
       try {
         normalWorlds = NormalWorlds(this) { lifecycle?.configSnapshot() ?: preliminaryConfig }
         normalWorlds.initialize()
-        server.pluginManager.registerEvents(normalWorlds, this)
       } catch (throwable: Throwable) {
         logger.log(Level.SEVERE, "[OWG] Normal world registry failed", throwable)
         normalWorlds = null
@@ -74,6 +75,16 @@ class OyasaiWorldGenerator : JavaPlugin() {
       logger.log(Level.SEVERE, "[OWG] Listener registration failed", throwable)
     }
 
+    server.pluginManager.registerEvents(
+        WorldEntryListener(
+            this,
+            { lifecycle?.configSnapshot() ?: preliminaryConfig },
+            normalWorlds,
+        ),
+        this,
+    )
+    normalWorlds?.let { server.pluginManager.registerEvents(WorldRulesListener(it), this) }
+
     try {
       val command = OwgCommand(checkNotNull(lifecycle) { "lifecycle is unavailable" })
       val owgCommand = getCommand("owg") ?: error("owg command is missing from plugin.yml")
@@ -81,7 +92,7 @@ class OyasaiWorldGenerator : JavaPlugin() {
       owgCommand.tabCompleter = command
       logger.info("[OWG] Command registered")
       if (normalWorlds != null) {
-        val mvCommand = MultiverseCommand(normalWorlds, checkNotNull(lifecycle))
+        val mvCommand = MultiverseCommand(normalWorlds, checkNotNull(lifecycle), portals, logger)
         for (name in listOf("mv", "mvtp")) {
           registerCommand(
               name,
