@@ -12,20 +12,33 @@ data class OwgWorldConfig(
     val kind: OwgWorldKind,
     val heightSpec: HeightSpec,
     val spawnY: Int,
-    val gameMode: GameMode,
+    /** null: do not change the entering player's mode. */
+    val gameMode: GameMode?,
     val allowFlight: Boolean,
 )
+
+/** Value that clears a world's game mode so entering players keep their own mode. */
+internal const val NO_GAME_MODE = "none"
+
+internal val worldGameModeValues =
+    GameMode.entries.map { it.name.lowercase(Locale.ROOT) } + NO_GAME_MODE
+
+/**
+ * Parses a world game mode setting. [NO_GAME_MODE] returns null (keep the player's mode).
+ *
+ * @throws IllegalArgumentException when the value is not a game mode.
+ */
+internal fun parseWorldGameMode(value: String): GameMode? =
+    if (value.equals(NO_GAME_MODE, true)) null
+    else
+        GameMode.entries.firstOrNull { it.name.equals(value, true) }
+            ?: throw IllegalArgumentException("不明なゲームモードです: $value")
 
 internal val editableHeightProperties = listOf("gamemode", "allow-flight", "spawn-y")
 
 internal fun OwgWorldConfig.withProperty(property: String, value: String): OwgWorldConfig =
     when (property) {
-      "gamemode" ->
-          copy(
-              gameMode =
-                  GameMode.entries.firstOrNull { it.name.equals(value, true) }
-                      ?: throw IllegalArgumentException("不明なゲームモードです: $value")
-          )
+      "gamemode" -> copy(gameMode = parseWorldGameMode(value))
       "allow-flight" ->
           copy(
               allowFlight =
@@ -83,7 +96,7 @@ data class OwgConfig(
             kind = kind,
             heightSpec = HeightSpec(0, 2032, 256),
             spawnY = 64,
-            gameMode = GameMode.ADVENTURE,
+            gameMode = null,
             allowFlight = true,
         )
 
@@ -161,13 +174,15 @@ data class OwgConfig(
           continue
         }
 
-        val gameModeName = section.getString("gamemode", "adventure")!!.uppercase(Locale.ROOT)
-        val gameMode = runCatching { GameMode.valueOf(gameModeName) }.getOrNull()
-        if (gameMode == null) {
-          errors += "$worldName: unknown gamemode '$gameModeName'"
-          logger.warning("[OWG][config] Ignoring $worldName: unknown gamemode '$gameModeName'")
-          continue
-        }
+        val gameModeName = section.getString("gamemode")
+        val gameMode =
+            try {
+              gameModeName?.let(::parseWorldGameMode)
+            } catch (_: IllegalArgumentException) {
+              errors += "$worldName: unknown gamemode '$gameModeName'"
+              logger.warning("[OWG][config] Ignoring $worldName: unknown gamemode '$gameModeName'")
+              continue
+            }
 
         parsed[worldName] =
             OwgWorldConfig(

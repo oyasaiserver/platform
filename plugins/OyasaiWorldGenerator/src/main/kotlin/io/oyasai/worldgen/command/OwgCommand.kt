@@ -1,9 +1,9 @@
 package io.oyasai.worldgen.command
 
 import io.oyasai.worldgen.config.editableHeightProperties
+import io.oyasai.worldgen.config.worldGameModeValues
 import io.oyasai.worldgen.world.WorldLifecycle
 import java.io.IOException
-import org.bukkit.GameMode
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -106,7 +106,7 @@ internal class OwgCommand(private val lifecycle: WorldLifecycle) : CommandExecut
           5 ->
               if (admin && sub == "config")
                   when (args[3].lowercase()) {
-                    "gamemode" -> GameMode.entries.map { it.name.lowercase() }
+                    "gamemode" -> worldGameModeValues
                     "allow-flight" -> listOf("true", "false")
                     "spawn-y" ->
                         listOfNotNull(

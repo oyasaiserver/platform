@@ -52,10 +52,10 @@ source: plugins/OyasaiWorldGenerator/（実装、単体テスト、検証サー�
 | `height` | `0` | 正数、16 の倍数。`min-y + height` は `-2032..2032`。既定値のままでは無効。 |
 | `logical-height` | `height` | 正数かつ `height` 以下。 |
 | `spawn-y` | `min-y` | `[min-y, min-y + height)` の範囲。 |
-| `gamemode` | `adventure` | Bukkit `GameMode` 名として解決できる値。 |
+| `gamemode` | なし | Bukkit `GameMode` 名として解決できる値。省略するとゲームモードを変えません。 |
 | `allow-flight` | `false` | boolean。 |
 
-ワールド名の許可パターンは `[A-Za-z0-9_.-]+` です。不正項目は設定一覧から外して `validationErrors` と警告へ記録しますが、起動安全ゲートはエラーが1件でもあると全対象ワールドのロードを拒否します。`worlds` セクションがない場合は設定エラーになり、対象を空にします。`/owg create` が作る既定 `HeightSpec` は `(minY=0, height=2032, logicalHeight=256)`、スポーンY=64、ADVENTURE、飛行可です。
+ワールド名の許可パターンは `[A-Za-z0-9_.-]+` です。不正項目は設定一覧から外して `validationErrors` と警告へ記録しますが、起動安全ゲートはエラーが1件でもあると全対象ワールドのロードを拒否します。`worlds` セクションがない場合は設定エラーになり、対象を空にします。`/owg create` が作る既定 `HeightSpec` は `(minY=0, height=2032, logicalHeight=256)`、スポーンY=64、ゲームモード指定なし、飛行可です。
 
 `void-end` は `VoidGenerator` を使い、ノイズ・地表・岩盤・洞窟・装飾・Mob・構造物の生成を無効にします。固定スポーンは `(0.5, spawnY, 0.5)` です。`flat` は `WorldType.FLAT` を使用します。高さはバニラ DimensionType を複製した OWG 固有登録へ設定します。`getDefaultWorldGenerator()` が受け付ける ID は null/空・`void`・`void-end` だけで、`flat` は拒否ログを出して `null` を返します。設定上の生成種別と生成器入口の ID を区別してください。ボイドの足場は生成しません。
 
@@ -91,7 +91,7 @@ source: plugins/OyasaiWorldGenerator/（実装、単体テスト、検証サー�
 
 - `MultiverseCommand.teleport` は通常ワールドと高さ管理対象の両方を検索します。権限の `self` / `other` は引数数ではなく実行者と対象プレイヤーの同一性で決まります。高さ対象は `WorldLifecycle.teleport` へ渡し、通常ワールドは保存済みスポーン（未設定ならワールドのスポーン）へ移動します。
 - `WorldLifecycle.teleport` は有効な設定とロード済みワールドを確認しますが、`startupInspectionPassed`・`failedWorlds`・高さ検証結果は確認しません。起動安全ゲートと入場制限は独立しており、失敗ワールドもロード済みならコマンドから入れます。ポータルの移動先解決も高さ安全ゲートを参照しません。
-- 通常ワールドと高さ管理ワールドに入ると、コマンド、ポータル、他プラグインからの移動、ログインのいずれでもワールドのゲームモードを適用します。`mv.bypass.gamemode.<ワールド名>` を付与されたプレイヤーは現在のモードを維持します。高さ管理ワールドの `allow-flight` はサバイバルとアドベンチャーに適用します。通常ワールドの `allow-flight: true` は他のプラグインが付与した飛行を維持します。
+- 通常ワールドと高さ管理ワールドに入ると、コマンド、ポータル、他プラグインからの移動、ログインのいずれでも、ゲームモードが指定されたワールドだけそのモードを適用します。指定のないワールド（台帳・`config.yml` に `gamemode` がない）ではプレイヤーのモードを変えません。新しく作るワールドも指定なしで始まります。`mv.bypass.gamemode.<ワールド名>` を付与されたプレイヤーは現在のモードを維持します。高さ管理ワールドの `allow-flight` はサバイバルとアドベンチャーに適用します。通常ワールドの `allow-flight: true` は他のプラグインが付与した飛行を維持します。
 - `Portals` の通過処理には権限チェックがなく、`/mvtp` のワールド別権限を入場制限に使いません。`p:` の安全位置探索は X/Z 中央列の Y 候補だけです。`safe` は足元・頭が固体でも `FIRE` でもないこと、下が固体であること、足元がワールド境界内であることだけを確認します。範囲全体の探索や溶岩等すべての危険ブロックの排除は行いません。
 
 ### 通常ワールドの管理コマンド
@@ -118,7 +118,7 @@ source: plugins/OyasaiWorldGenerator/（実装、単体テスト、検証サー�
 - `hunger`、`auto-heal`、`bed-respawn`、`anchor-respawn`、`adjust-spawn`、`allow-weather`、`allow-advancement-grant`。自然回復の `REGEN` を `auto-heal` で制御し、`adjust-spawn` はスポーン未指定時の自動補正に使います。
 - `hidden`、`player-limit`（`-1` で無制限）、`portal-form`（`all`、`none`、`nether`、`end`）、`scale`。縮尺は台帳・情報表示・設定コピーに使います。バニラの移動倍率はディメンションの値に従います。
 
-`/owg config <ワールド> set <gamemode|allow-flight|spawn-y> <値>` は高さ管理ワールドの対象項目だけを `config.yml` に保存し、次の入場に適用します。スポーン Y は設定上の高さ範囲に収まる整数を指定します。高さや生成器を変更するにはファイル編集後にサーバーを完全再起動します。
+`/owg config <ワールド> set <gamemode|allow-flight|spawn-y> <値>` は高さ管理ワールドの対象項目だけを `config.yml` に保存し、次の入場に適用します。`gamemode` に `none` を指定すると指定を外します（`/mv modify <ワールド> set gamemode none` も同じ）。スポーン Y は設定上の高さ範囲に収まる整数を指定します。高さや生成器を変更するにはファイル編集後にサーバーを完全再起動します。
 
 ### 外部 API・依存
 

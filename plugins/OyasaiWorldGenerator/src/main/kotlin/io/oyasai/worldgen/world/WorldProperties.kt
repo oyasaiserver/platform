@@ -1,7 +1,7 @@
 package io.oyasai.worldgen.world
 
+import io.oyasai.worldgen.config.parseWorldGameMode
 import org.bukkit.Difficulty
-import org.bukkit.GameMode
 import org.bukkit.WorldType
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.entity.SpawnCategory
@@ -38,7 +38,12 @@ internal fun NormalWorld.setProperty(property: String, value: String) {
     "keep-spawn-in-memory" -> keepSpawnInMemory = boolean()
     "auto-load" -> autoLoad = boolean()
     "gamemode" ->
-        gameMode = GameMode.entries.firstOrNull { it.name.equals(value, true) } ?: invalid()
+        gameMode =
+            try {
+              parseWorldGameMode(value)
+            } catch (_: IllegalArgumentException) {
+              invalid()
+            }
     "hunger" -> hunger = boolean()
     "auto-heal" -> autoHeal = boolean()
     "bed-respawn" -> bedRespawn = boolean()
@@ -87,7 +92,7 @@ internal fun NormalWorld.writeProperties(section: ConfigurationSection) {
           "alias" to alias.ifEmpty { null },
           "keep-spawn-in-memory" to keepSpawnInMemory,
           "auto-load" to autoLoad,
-          "gamemode" to gameMode.name.lowercase(),
+          "gamemode" to gameMode?.name?.lowercase(),
           "hunger" to hunger,
           "auto-heal" to autoHeal,
           "bed-respawn" to bedRespawn,

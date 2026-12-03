@@ -42,7 +42,8 @@ internal data class NormalWorld(
           else -> "normal"
         },
     var generation: WorldGeneration = WorldGeneration(),
-    var gameMode: GameMode = GameMode.SURVIVAL,
+    /** null: entering players keep their own mode. */
+    var gameMode: GameMode? = null,
     var hunger: Boolean = true,
     var autoHeal: Boolean = true,
     var bedRespawn: Boolean = true,
