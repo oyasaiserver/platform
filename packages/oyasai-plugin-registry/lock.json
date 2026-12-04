@@ -10,8 +10,8 @@
   "bluemap": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/swbUV1cr/versions/uHQIrUdf/bluemap-5.29-paper.jar",
-        "hash": "sha256-e/R1k2wmEH1HbGMVHHbVtJ6GXuvq2hLJ59khVd6He58="
+        "url": "https://cdn.modrinth.com/data/swbUV1cr/versions/kSz1wwu8/bluemap-5.30-paper.jar",
+        "hash": "sha256-VgvB3spTQjuqAO13AxTXSMdwUU17My39rX7BDRqk9k4="
       }
     }
   },
@@ -53,8 +53,8 @@
   },
   "geyser": {
     "velocity": {
-      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1313/downloads/velocity",
-      "hash": "sha256-iEYx3oKnmNSIbG1sKra9P9uQMWPWF47Qno2mGMQ+vWU="
+      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1318/downloads/velocity",
+      "hash": "sha256-3CBh+tcCaMggM7q5Uk62hkYCTG/cCcS+2kgE0pyDnso="
     }
   },
   "luckperms": {
@@ -88,16 +88,16 @@
   "skript": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/xFNYAvMk/versions/md6XoYzV/Skript-2.17.1.jar",
-        "hash": "sha256-7ZHgH0ysVeE0lXfTa91tU2/loCKRrrvc/lSyc1BcIAA="
+        "url": "https://cdn.modrinth.com/data/xFNYAvMk/versions/Wd3A3JB4/Skript-2.17.2.jar",
+        "hash": "sha256-BG0o+Amx2INNrTTqkdcn5LJeiitYfLucgL2YSCZZhmo="
       }
     }
   },
   "viaversion": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/Me2ctjQK/ViaVersion-5.12.4-SNAPSHOT.jar",
-        "hash": "sha256-djtQeg4mDJSmqujhzVB5LqTnhGimE0IN0aFumL0TjTo="
+        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/EVXIEu0H/ViaVersion-5.12.4-SNAPSHOT.jar",
+        "hash": "sha256-K2+EKgaRss6b8ZI9OaOp6cSyYKpEr/YeMLIY62MuGmI="
       }
     }
   },
