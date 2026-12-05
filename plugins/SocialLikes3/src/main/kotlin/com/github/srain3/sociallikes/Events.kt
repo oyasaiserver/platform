@@ -370,7 +370,7 @@ object Events : Listener {
         UserBuild.updateSLSignData(data)
 
         block.location.world?.playSound(block.location, Sound.BLOCK_NOTE_BLOCK_CHIME, 2F, 1.225F)
-        val text = TextComponent("イイねしました！")
+        val text = TextComponent("&aこの建築にいいねしました！".color())
         e.player.spigot().sendMessage(ChatMessageType.ACTION_BAR, text)
       } else {
         // すでにいいねをしている
