@@ -28,6 +28,7 @@ public final class SurvivalHarvest extends SurvivalFeature implements Listener {
     @Override
     public void onEnable() {
         registerEvents(this);
+        registerEvents(new PlacedBlocks());
         getLogger().info("Enabled SurvivalHarvest");
     }
 
