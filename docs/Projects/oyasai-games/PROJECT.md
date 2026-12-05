@@ -141,6 +141,9 @@ T-34-85（`t34`）: 6.1×3.0×2.72 m、32 t、500 hp、54 km/h。85mm ZiS-S-53�
 
 ## 判断の記録
 
+- 2026-10-31: 旧経済設定は `ArenaConfig.load` で変換し、会場全体の検証成功後に保存する。旧 `Vault` / `Vaultre` は両方 `Economy` にする。統合前の実装は両モジュールを同じ参加費・報酬・賭けの条件で扱い、現行の `EconomyRefund` にも専用の返金分岐はないため、返金機能を追加する意味を持たない標準名を選んだ。
+- 2026-10-31: 平らな旧経済キーと構造化キーが混在する場合は、構造化キーの値を優先し、平らなキーは構造化側に無い項目だけを埋める（人の判断）。構造化は旧 PvPArena の新しい形式で、最後に動いていた版が読んでいた可能性が高いため。本番の `l1l1Arena_v2`・`snipe_v2` は参加費・賞金・賭けの範囲などが食い違っていた。旧 `modules.vault` と新 `modules.economy` が併存する場合は、意図が判断できないため保存せず拒否する。
+
 - 2026-10-28: Display の `setInterpolationDelay` は値が同じでも毎回クライアントへ送られ（`SynchedEntityData.set` の force）、クライアントは受け取るたびに補間の開始時刻を戻す。毎 tick 呼ぶと、止まっていても直前の向きとの間で回転方向に揺れ続けた。変換（`setTransformation`）が変わった tick だけ、変換と一緒に呼ぶ（`Tank.render`）。座席の teleport も位置が変わった tick だけにする。実機で揺れが消えたことを確認。
 - 2026-10-28: 戦車（`tank/`）を OyasaiGames のモジュールとして試作した。独立プラグインにしなかったのは、後で PvP のアリーナ・退避・決済を使い回すため。入力は NMS のパケットではなく Paper の `Player.getCurrentInput()` を毎 tick 読む。砲弾はエンティティではなく自前のレイで判定する。既定は無効・OP 限定。
 - 2026-10-28: BDEngine で作ったモデル（ティーガーI H 型と III 号戦車）を読めるようにし、III 号戦車を 4 つ目の車種にした。表示が 1 台 400 枚前後になるので、全表示を土台の乗客にして土台だけを動かす。分類はサーバーで毎回推定せず、手元のツールで一度だけ行い、色分け図で確かめる。
@@ -157,6 +160,27 @@ T-34-85（`t34`）: 6.1×3.0×2.72 m、32 t、500 hp、54 km/h。85mm ZiS-S-53�
 経済連携は `io.oyasai.economy.api.OyasaiEconomyApi` を ServicesManager から取得する。金額はLongで、通貨IDを引数に渡す。円とトークンに別のAPIサービスは使わない。参照は既存口座だけを扱い、APIによる口座の自動作成はない。詳細は [OyasaiEconomy](../oyasai-economy/PROJECT.md) を参照。
 
 PvPの倍率設定modules.economy.bet.winFactorだけは有限で0以上の小数を許し、省略時は1とする。それ以外の金額設定と支払い記録は整数型だけを受け付ける。PvPの経済モジュールはEconomy/EconomyRefund、設定はmodules.economy、BedWarsの経済設定はeconomy。比例配当は倍率を掛けてから四捨五入（HALF_UP）してLongにし、Longの範囲を超えた試合は全員へ元金を返す。PvPの保存結果が不明な取引は自動再送しない。
+
+### PvP の旧経済設定の読み込み
+
+`PvpEconomyMigration.kt` が旧 `mods` の `Vault` / `Vaultre`（大文字小文字を区別しない）を `Economy` に置換し、他のモジュールを保持する。`modules.vault` の `bet`・`conditions`・`reward` は同じキーで `modules.economy` へ移す。構造化設定の `conditions.winFeePot`・`reward.score`・`reward.winFactor` も保持するが、現在の試合処理はこれらを使用しない。
+
+平らなキーは、構造化側に同じ項目が無いときだけ次の対応で移す（表中のパスは各モジュールの下）。表にない平らな項目と旧イベント倍率 `reward.playerDeath/playerKill/playerScore/trigger/playerWin` は移さず、破棄したキーをアリーナごとに1行で警告する。`permfactors`・`betpot`・`betWinTeamFactor`・`betWinPlayerFactor`・`winrewardPlayerFactor` には対応する処理がない。
+
+| 旧キー | 新キー |
+|---|---|
+| `entryfee` | `conditions.entryFee` |
+| `winreward` / `killreward` | `reward.win` / `reward.kill` |
+| `minbet` / `maxbet` | `bet.minAmount` / `bet.maxAmount` |
+| `bettime` / `betWinFactor` | `bet.time` / `bet.winFactor` |
+| `vminplayers` / `minplaytime` | `conditions.minPlayers` / `conditions.minPlayTime` |
+| `winFactor` | `reward.winFactor`（保持のみ） |
+
+参加費・賭け上下限・`reward` の各値は、数値の小数部が0なら Long に変換する。小数部が0でない金額、非有限値、負の金額、Long 範囲外は項目名付きのエラーで拒否し、元ファイルを変更しない。`bet.winFactor` は従来どおり有限で0以上の小数を許す。新形式だけの設定の金額型検査は従来どおり整数型に限定する。
+
+会場全体の検証後、同じフォルダへ `<名前>.yml.bak-pre-economy` を上書きせず作り、一時ファイルから atomic move で元ファイルを置換する。成功時は「移行した」を1行記録する。旧キーがなくなった2回目以降は、ファイル・バックアップ・移行ログに触れない。旧プラグインからの初回取り込みは staging 上のコピーを変換し、旧プラグイン側の原本を変更しない。
+
+4形態を簡略化した合成 YAML により、構造化設定・平らな設定・混在時の優先順位・不正金額の拒否・バックアップ保持・再実行・旧原本の不変性を単体テストする。実サーバーでの移行と決済は別途確認が必要。
 
 ## 持ち物隔離との連携（2026-11-25）
 

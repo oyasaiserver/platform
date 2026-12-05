@@ -175,7 +175,7 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
         ?.sortedBy { it.name }
         ?.forEach { file ->
           try {
-            val config = ArenaConfig.load(file)
+            val config = ArenaConfig.load(file, plugin.logger)
             val match = ArenaMatch(config, folder)
             match.terrain.restore()
             if (match.matchFile.exists()) {

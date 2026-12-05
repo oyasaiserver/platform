@@ -200,14 +200,9 @@ internal data class ArenaConfig(
   }
 
   companion object {
-    fun load(file: File): ArenaConfig {
+    fun load(file: File, logger: Logger = Logger.getLogger("OyasaiGames")): ArenaConfig {
       val y = YamlConfiguration().also { it.load(file) }
-      require(
-          y.getStringList("mods").none { it.equals("Vault", true) || it.equals("Vaultre", true) } &&
-              !y.contains("modules.vault")
-      ) {
-        "経済設定をEconomy/EconomyRefundとmodules.economyへ変更し、金額を整数で指定してください"
-      }
+      val migration = migrateEconomy(y)
       listOf("conditions.entryFee", "bet.minAmount", "bet.maxAmount").forEach { key ->
         if (y.contains("modules.economy.$key")) y.wholeMoney("modules.economy.$key")
       }
@@ -229,6 +224,7 @@ internal data class ArenaConfig(
         config.spawn(it, "fight")
         config.spawn(it, "lounge")
       }
+      if (migration != null) saveEconomyMigration(file, y, migration, logger)
       return config
     }
   }
@@ -247,15 +243,17 @@ internal fun importLegacy(destination: File, legacy: File, logger: Logger): Int 
         ?.sortedBy { it.name }
         ?.forEach { file ->
           if (file.extension == "yml" && file.nameWithoutExtension.lowercase() in legacyArenas) {
+            val copy = File(staging, "arenas/${file.name}")
+            Files.copy(file.toPath(), copy.toPath())
             try {
-              ArenaConfig.load(file)
+              ArenaConfig.load(copy, logger)
             } catch (failure: Exception) {
               logger.warning(
                   "PvP: arena ${file.nameWithoutExtension} was skipped (${failure.javaClass.simpleName})"
               )
+              copy.delete()
               return@forEach
             }
-            Files.copy(file.toPath(), File(staging, "arenas/${file.name}").toPath())
             count++
           }
         }
