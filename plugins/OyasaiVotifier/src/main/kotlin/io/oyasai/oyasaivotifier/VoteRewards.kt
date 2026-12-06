@@ -177,7 +177,7 @@ internal fun recordPartyVote(progress: Int, votesNeeded: Int): PartyVoteProgress
 }
 
 // 統合版のプレイヤー名の頭には「.」がつくため、a-Z,0-9のみでは拒否されてしまう。
-internal val MINECRAFT_USERNAME = Regex("[A-Za-z0-9_.]{1,16}")
+internal val MINECRAFT_USERNAME = Regex("(?:\\.[A-Za-z0-9_]{1,15}|[A-Za-z0-9_]{1,16})")
 
 private val Vote.username: String
   get() = getUsername() ?: ""
