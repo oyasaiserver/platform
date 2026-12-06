@@ -1,0 +1,75 @@
+name: Codegen
+
+on:
+  pull_request:
+    types:
+      - labeled
+      - opened
+      - synchronize
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: codegen-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  codegen:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'codegen') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: "nix-eval-cache-${{ runner.os }}-${{ runner.arch }}"
+          path: "~/.cache/nix"
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        with:
+          extra_nix_config: |
+            extra-substituters = ${{ vars.NIX_CACHE_SUBSTITUTER }}
+            extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
+      - uses: ./packages/oyasai-secrets-action
+        with:
+          env-slug: common
+          project-slug: platform
+          identity-id: "c3685c4e-acbd-4668-aca0-1920d1e0c83d"
+          secrets: |
+            CLOUDFLARE_ACCESS_KEY_ID
+            CLOUDFLARE_SECRET_ACCESS_KEY
+            NIX_CACHE_SIGNING_KEY
+      - name: Configure Cloudflare R2 credentials
+        run: |
+          sudo -i aws configure set aws_access_key_id "$CLOUDFLARE_ACCESS_KEY_ID"
+          sudo -i aws configure set aws_secret_access_key "$CLOUDFLARE_SECRET_ACCESS_KEY"
+      - name: Run codegen
+        run: nix run .#codegen
+      - name: Update Gradle lockfiles
+        run: |
+          nix profile add .#gradle
+          gradle lock
+        env:
+          _JAVA_OPTIONS: -Xmx8g -Xms1g -XX:MaxMetaspaceSize=512m
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if ! git status --porcelain | grep -q .; then
+            echo "No changes"
+            exit 0
+          fi
+
+          git commit -m "build: run codegen and update gradle lockfiles"
+          git push
+      - run: nix run .#nix-copy-to-s3
+        if: always()
+        env:
+          NIX_CACHE_SUBSTITUTER: ${{ vars.NIX_CACHE_SUBSTITUTER }}
