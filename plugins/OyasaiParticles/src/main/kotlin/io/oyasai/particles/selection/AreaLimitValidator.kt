@@ -3,6 +3,7 @@ package io.oyasai.particles.selection
 import io.oyasai.particles.integration.ProtectionResult
 import io.oyasai.particles.integration.WorldGuardHook
 import io.oyasai.particles.model.AreaShape
+import io.oyasai.particles.security.ParticlePermissions
 import io.oyasai.particles.service.AreaService
 import org.bukkit.World
 import org.bukkit.configuration.file.FileConfiguration
@@ -39,20 +40,34 @@ class AreaLimitValidator(
     private val areaService: AreaService,
     private val worldGuardHook: WorldGuardHook,
 ) {
+  val maxCylinderRadius: Double
+    get() = limits.maxCylinderRadius
 
   fun validateNewArea(player: Player, world: World, shape: AreaShape): ValidationResult {
-    val isAdmin = player.hasPermission("oyasaiparticles.admin")
+    val isAdmin = ParticlePermissions.isAdmin(player)
     if (!isAdmin && areaService.countAreasOwnedBy(player.uniqueId) >= limits.maxAreasPerPlayer) {
       return ValidationResult.Error("所持できるパーティクルエリアの上限 (${limits.maxAreasPerPlayer}個) に達しています。")
     }
-    return validateShapeAndProtection(player, world, shape)
+    return validateShapeAndProtection(player, world, shape, excludeAreaId = null)
   }
 
-  fun validateShapeAndProtection(player: Player, world: World, shape: AreaShape): ValidationResult {
-    val isAdmin = player.hasPermission("oyasaiparticles.admin")
+  fun validateShapeAndProtection(
+      player: Player,
+      world: World,
+      shape: AreaShape,
+      excludeAreaId: String? = null,
+  ): ValidationResult {
+    val isAdmin = ParticlePermissions.isAdmin(player)
     if (!isAdmin) {
       val shapeError = validateShapeLimits(shape)
       if (shapeError != null) return ValidationResult.Error(shapeError)
+      val overlap =
+          areaService.findOverlappingOtherArea(world.name, player.uniqueId, shape, excludeAreaId)
+      if (overlap != null) {
+        return ValidationResult.Error(
+            "選択範囲が他プレイヤー (${overlap.ownerName}) のパーティクルエリアと重なっているため作成・変更できません。"
+        )
+      }
     }
 
     return when (val wgResult = worldGuardHook.canModifyArea(player, world, shape)) {

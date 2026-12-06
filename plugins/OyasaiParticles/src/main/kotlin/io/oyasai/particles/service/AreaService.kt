@@ -78,9 +78,35 @@ class AreaService(
   fun findByIdOrName(query: String): ParticleArea? =
       areas[query] ?: areas.values.firstOrNull { it.name.equals(query, ignoreCase = true) }
 
-  fun generateItemAreaId(): String {
+  fun findOwnedByIdOrName(ownerUuid: UUID, query: String): ParticleArea? =
+      areas[query]?.takeIf { it.ownerUuid == ownerUuid }
+          ?: areas.values.firstOrNull {
+            it.ownerUuid == ownerUuid && it.name.equals(query, ignoreCase = true)
+          }
+
+  fun hasOwnedAreaNamed(ownerUuid: UUID, name: String): Boolean =
+      areas.values.any { it.ownerUuid == ownerUuid && it.name.equals(name, ignoreCase = true) }
+
+  fun findOverlappingOtherArea(
+      worldName: String,
+      ownerUuid: UUID,
+      shape: AreaShape,
+      excludeAreaId: String? = null,
+  ): ParticleArea? =
+      areas.values.firstOrNull {
+        it.worldName == worldName &&
+            it.id != excludeAreaId &&
+            it.ownerUuid != ownerUuid &&
+            it.shape.intersects(shape)
+      }
+
+  fun generateItemAreaId(): String = generateAreaId("item")
+
+  fun generateCommandAreaId(): String = generateAreaId("area")
+
+  private fun generateAreaId(prefix: String): String {
     while (true) {
-      val candidate = "item_${UUID.randomUUID().toString().replace("-", "").take(8)}"
+      val candidate = "${prefix}_${UUID.randomUUID().toString().replace("-", "").take(8)}"
       if (!areas.containsKey(candidate)) return candidate
     }
   }

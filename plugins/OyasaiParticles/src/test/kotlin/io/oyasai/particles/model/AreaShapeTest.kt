@@ -56,4 +56,37 @@ class AreaShapeTest {
     assertTrue(points.any { it.second == 64 })
     assertTrue(points.any { it.second == 70 })
   }
+
+  @Test
+  fun `box and cylinder intersection detects overlap and non-overlap accurately`() {
+    val boxA = AreaShape.Box.of(0, 64, 0, 10, 70, 10)
+    val boxOverlap = AreaShape.Box.of(10, 68, 10, 20, 75, 20)
+    val boxAdjacent = AreaShape.Box.of(11, 64, 0, 20, 70, 10)
+    val boxDiffY = AreaShape.Box.of(0, 71, 0, 10, 80, 10)
+
+    assertTrue(boxA.intersects(boxOverlap))
+    assertTrue(boxOverlap.intersects(boxA))
+    assertFalse(boxA.intersects(boxAdjacent))
+    assertFalse(boxA.intersects(boxDiffY))
+
+    val cylA = AreaShape.Cylinder.of(centerX = 0.5, centerZ = 0.5, y1 = 64, y2 = 70, radius = 5.0)
+    val cylOverlap =
+        AreaShape.Cylinder.of(centerX = 9.5, centerZ = 0.5, y1 = 66, y2 = 72, radius = 5.0)
+    val cylSeparate =
+        AreaShape.Cylinder.of(centerX = 11.0, centerZ = 0.5, y1 = 64, y2 = 70, radius = 5.0)
+    val cylDiffY =
+        AreaShape.Cylinder.of(centerX = 0.5, centerZ = 0.5, y1 = 71, y2 = 75, radius = 5.0)
+
+    assertTrue(cylA.intersects(cylOverlap))
+    assertFalse(cylA.intersects(cylSeparate))
+    assertFalse(cylA.intersects(cylDiffY))
+
+    val boxNearCorner = AreaShape.Box.of(4, 64, 4, 8, 70, 8)
+    val boxOutsideCorner = AreaShape.Box.of(5, 64, 5, 8, 70, 8)
+    assertTrue(boxNearCorner.intersects(cylA))
+    assertTrue(cylA.intersects(boxNearCorner))
+    // 中心(0.5, 0.5)から最も近い点(5.0, 5.0)までの距離^2 = 4.5^2 + 4.5^2 = 40.5 > 25.0
+    assertFalse(boxOutsideCorner.intersects(cylA))
+    assertFalse(cylA.intersects(boxOutsideCorner))
+  }
 }

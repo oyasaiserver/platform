@@ -8,7 +8,7 @@ related_paths:
 project_kind: plugin
 runtime_kind: paper-plugin
 minecraft_related: true
-last_validated: "2026-11-26"
+last_validated: "2026-12-06"
 ---
 
 # OyasaiParticles
@@ -22,8 +22,8 @@ last_validated: "2026-11-26"
 | 項目 | 内容 |
 |---|---|
 | 実装の正本 | `plugins/OyasaiParticles/` |
-| 主要コード | `OyasaiParticlesPlugin.kt`（起動・タスク・WorldGuard フラグ登録）、`engine/ParticleRenderEngine.kt`（個人描画・疑似天候・個人時間・個人天気CLEAR固定・環境音）、`engine/AreaVisualizer.kt`（境界線・中心マーカー描画・視線判定）、`gui/AreaGuiManager.kt`（一覧・設定・項目選択・回収 GUI）、`service/AreaService.kt`（エリア・履歴・ロールバック管理） |
-| テスト | `src/test/kotlin/io/oyasai/particles/`（`AreaShapeTest`, `AreaIdValidatorTest`, `AreaServiceAndHistoryTest`, `GuiSafetyTest`） |
+| 主要コード | `OyasaiParticlesPlugin.kt`（起動・タスク・WorldGuard フラグ登録）、`security/ParticlePermissions.kt`（権限・`group.jokyu` ランク判定）、`engine/ParticleRenderEngine.kt`（個人描画・疑似天候・個人時間・個人天気CLEAR固定・環境音）、`engine/AreaVisualizer.kt`（境界線・中心マーカー描画・視線判定）、`gui/AreaGuiManager.kt`（一覧・設定・項目選択・回収 GUI）、`service/AreaService.kt`（エリア・履歴・ロールバック管理） |
+| テスト | `src/test/kotlin/io/oyasai/particles/`（`AreaShapeTest`, `AreaIdValidatorTest`, `AreaServiceAndHistoryTest`, `GuiSafetyTest`, `ParticlePermissionsAndValidatorTest`） |
 | ビルド | `nix develop --command gradle :plugins:OyasaiParticles:build`（`OyasaiParticles.jar`） |
 | Nix package | `packages/oyasai-plugins.nix` が `oyasaiparticles` として公開し、`packages/oyasai-minecraft-main.nix` に登録 |
 
@@ -37,8 +37,14 @@ last_validated: "2026-11-26"
   - 疑似天候（`RAIN` / `SNOW` / `STORM`）はパーティクルで降らせるため、砂漠など本来のバイオームに依存せず雨や雪を表示できる。
 - **ワンドと非設置アイテムのハイブリッド操作**:
   - 専用ワンド（PDC タグ付きブレイズロッド）で四角（`BOX`）または円柱（`CYLINDER`）の範囲を指定し、コマンド（`/opart create`）または非設置のパーティクルアイテム（染料等の素材に PDC で設定を埋め込んだもの）の右クリックで空間へエリアを登録する。ブロックは設置しない。
+  - コマンド作成時は一意な内部 ID（`area_<8桁>`）を自動生成し、`name` は同一オーナー内でのみ一意とする（別プレイヤー間で同じ名前を共存でき、一般/上級プレイヤーの検索・タブ補完は自エリアのみに限定する）。
   - 設定変更・範囲更新・アイテム回収（`RECLAIM`）・削除（`DELETE`）は共通 GUI（`AreaGuiManager`）から操作できる。項目変更時は一覧選択サブメニュー（`AreaOptionSelectHolder`）が開く。
+  - ただしアイテム増殖を防ぐため、回収（`RECLAIM`）ボタンはアイテムから設置したエリア（`createdFromItem = true`）にのみ表示・許可し、コマンド作成エリア（`createdFromItem = false`）は削除のみ行える。
   - 可視化中にエリア中心の白いパーティクル（`END_ROD`）を視線で狙って `Shift + 右クリック` すると、直接そのエリアの設定 GUI を開ける。
+- **権限と上級ランク解放・他プレイヤー保護**:
+  - 権限判定は `ParticlePermissions` に集約する。個人表示の ON/OFF（`oyasaiparticles.use` / `/opart toggle`）のみ全プレイヤー（`default: true`）に開放し、ワンド・作成・編集・削除・一覧・アイテム使用（`oyasaiparticles.wand` / `oyasaiparticles.create`）は `default: op` としつつ、上級ランク以上（`group.jokyu`、上位グループへ継承される前提）にも利用を許可する。明示的な否定（`isPermissionSet && !hasPermission`）がある場合は `group.jokyu` より拒否を優先する。
+  - 他プレイヤーのエリアは一覧・可視化・視線クリック・コマンド検索・GUI の全経路で操作不可とし、GUI の `openEditor` 入口とクリック実行時の双方で所有権を再検証する（`oyasaiparticles.admin` のみ例外）。
+  - 一般/上級プレイヤーによる新規作成および GUI からの範囲更新（`SLOT_UPDATE_SHAPE`）時は、`AreaShape.intersects`（`Box` / `Cylinder` の幾何学的交差判定）により、同ワールド内の他プレイヤー所有エリアと少しでも重なる範囲をブロックする（自分自身のエリアとの重複および `oyasaiparticles.admin` は除外）。
 - **悪用・セキュリティ・不具合対策**:
   - `ItemProtectionListener` により、ワンドおよびパーティクルアイテムのクラフト・金床・砥石・鍛冶台・かまど燃料・エンティティ相互作用・看板/大釜等へのバニラ使用をブロックする。
   - `GuiListener` は専用 `InventoryHolder`（`AreaListHolder`, `AreaEditorHolder`, `AreaOptionSelectHolder`）のみで判定し、クリック（`COLLECT_TO_CURSOR`・`SHIFT_CLICK`・`HOTBAR_SWAP` 含む）およびドラッグを全面キャンセルした上で操作を処理する。回収時はインベントリの空き枠を事前検証する。

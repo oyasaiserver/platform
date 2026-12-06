@@ -127,4 +127,78 @@ class AreaServiceAndHistoryTest {
     }
     assertEquals(3, service.listHistory(limit = 100).size)
   }
+
+  @Test
+  fun `same name allowed across different owners and overlap only detects other owners`() {
+    val ownerA = UUID.randomUUID()
+    val ownerB = UUID.randomUUID()
+    val service = AreaService(YamlAreaRepository(tempDir.toFile()), maxHistoryEntries = 20)
+    service.load()
+
+    val areaA =
+        service.createArea(
+            id = service.generateCommandAreaId(),
+            name = "sakura",
+            worldName = "lifeworld",
+            ownerUuid = ownerA,
+            ownerName = "PlayerA",
+            shape = AreaShape.Box.of(0, 64, 0, 10, 70, 10),
+            effect = ParticleEffectConfig(),
+            createdFromItem = false,
+        )
+    val areaB =
+        service.createArea(
+            id = service.generateCommandAreaId(),
+            name = "sakura",
+            worldName = "lifeworld",
+            ownerUuid = ownerB,
+            ownerName = "PlayerB",
+            shape = AreaShape.Box.of(50, 64, 50, 60, 70, 60),
+            effect = ParticleEffectConfig(),
+            createdFromItem = false,
+        )
+
+    assertTrue(service.hasOwnedAreaNamed(ownerA, "SAKURA"))
+    assertTrue(service.hasOwnedAreaNamed(ownerB, "sakura"))
+    assertEquals(areaA.id, service.findOwnedByIdOrName(ownerA, "sakura")?.id)
+    assertEquals(areaB.id, service.findOwnedByIdOrName(ownerB, "sakura")?.id)
+    assertNull(service.findOwnedByIdOrName(ownerA, areaB.id))
+
+    // 自分自身との重複は許容される
+    assertNull(
+        service.findOverlappingOtherArea(
+            worldName = "lifeworld",
+            ownerUuid = ownerA,
+            shape = AreaShape.Box.of(0, 64, 0, 5, 70, 5),
+        )
+    )
+    // 他人のエリアとの重複は検知される
+    assertEquals(
+        areaA.id,
+        service
+            .findOverlappingOtherArea(
+                worldName = "lifeworld",
+                ownerUuid = ownerB,
+                shape = AreaShape.Box.of(8, 66, 8, 15, 72, 15),
+            )
+            ?.id,
+    )
+    // excludeAreaId で対象自身は除外される
+    assertNull(
+        service.findOverlappingOtherArea(
+            worldName = "lifeworld",
+            ownerUuid = ownerB,
+            shape = AreaShape.Box.of(0, 64, 0, 10, 70, 10),
+            excludeAreaId = areaA.id,
+        )
+    )
+    // 別ワールドは対象外
+    assertNull(
+        service.findOverlappingOtherArea(
+            worldName = "nether",
+            ownerUuid = ownerB,
+            shape = AreaShape.Box.of(0, 64, 0, 10, 70, 10),
+        )
+    )
+  }
 }

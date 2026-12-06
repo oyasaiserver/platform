@@ -4,6 +4,7 @@ import io.oyasai.particles.engine.AreaVisualizer
 import io.oyasai.particles.gui.AreaGuiManager
 import io.oyasai.particles.item.ParticleItemFactory
 import io.oyasai.particles.model.ShapeMode
+import io.oyasai.particles.security.ParticlePermissions
 import io.oyasai.particles.selection.AreaLimitValidator
 import io.oyasai.particles.selection.SelectionManager
 import io.oyasai.particles.selection.ValidationResult
@@ -74,8 +75,8 @@ class WandAndItemUseListener(
   }
 
   private fun handleWand(player: Player, event: PlayerInteractEvent) {
-    if (!player.hasPermission("oyasaiparticles.wand")) {
-      player.sendMessage(Component.text("ワンドを使用する権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("ワンドの使用は上級ランク以上が必要です。", NamedTextColor.RED))
       return
     }
 
@@ -130,8 +131,8 @@ class WandAndItemUseListener(
       item: org.bukkit.inventory.ItemStack,
       effectConfig: io.oyasai.particles.model.ParticleEffectConfig,
   ) {
-    if (!player.hasPermission("oyasaiparticles.wand")) {
-      player.sendMessage(Component.text("パーティクルアイテムを使用する権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("パーティクルアイテムの使用は上級ランク以上が必要です。", NamedTextColor.RED))
       return
     }
 

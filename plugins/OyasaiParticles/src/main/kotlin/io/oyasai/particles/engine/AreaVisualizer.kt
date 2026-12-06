@@ -3,6 +3,7 @@ package io.oyasai.particles.engine
 import io.oyasai.particles.item.ParticleItemFactory
 import io.oyasai.particles.model.AreaShape
 import io.oyasai.particles.model.ParticleArea
+import io.oyasai.particles.security.ParticlePermissions
 import io.oyasai.particles.selection.SelectionManager
 import io.oyasai.particles.service.AreaService
 import java.util.UUID
@@ -47,6 +48,7 @@ class AreaVisualizer(
   }
 
   fun isVisualizing(player: Player): Boolean {
+    if (!ParticlePermissions.canUseEditor(player)) return false
     val holdingWand =
         itemFactory.isWand(player.inventory.itemInMainHand) ||
             itemFactory.isWand(player.inventory.itemInOffHand)
@@ -63,7 +65,7 @@ class AreaVisualizer(
     val world = player.world
     val eye = player.eyeLocation
     val dir = eye.direction.clone().normalize()
-    val isAdmin = player.hasPermission("oyasaiparticles.admin")
+    val isAdmin = ParticlePermissions.isAdmin(player)
 
     var bestArea: ParticleArea? = null
     var bestAlong = Double.MAX_VALUE
@@ -107,7 +109,7 @@ class AreaVisualizer(
         drawOutline(player, world, selectionShape, dustParticle, selectionDust)
       }
 
-      val isAdmin = player.hasPermission("oyasaiparticles.admin")
+      val isAdmin = ParticlePermissions.isAdmin(player)
       val pLoc = player.location
       for (area in areaService.areasInWorld(world.name)) {
         if (!isAdmin && area.ownerUuid != player.uniqueId) continue
