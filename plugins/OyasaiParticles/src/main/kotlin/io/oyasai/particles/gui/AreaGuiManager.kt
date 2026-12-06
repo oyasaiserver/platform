@@ -7,6 +7,7 @@ import io.oyasai.particles.model.ParticlePreset
 import io.oyasai.particles.model.PseudoWeather
 import io.oyasai.particles.model.TimePreset
 import io.oyasai.particles.model.resolveMaterialSafely
+import io.oyasai.particles.security.ParticlePermissions
 import io.oyasai.particles.selection.AreaLimitValidator
 import io.oyasai.particles.selection.SelectionManager
 import io.oyasai.particles.selection.ValidationResult
@@ -51,7 +52,7 @@ class AreaGuiManager(
   }
 
   fun openList(player: Player, showAll: Boolean = false, page: Int = 0) {
-    val canViewAll = showAll && player.hasPermission("oyasaiparticles.admin")
+    val canViewAll = showAll && ParticlePermissions.isAdmin(player)
     val areas =
         if (canViewAll) {
           areaService.allAreas()
@@ -110,6 +111,10 @@ class AreaGuiManager(
   }
 
   fun openEditor(player: Player, area: ParticleArea, returnShowAll: Boolean = false) {
+    if (!canEdit(player, area)) {
+      player.sendMessage(Component.text("このエリアを編集する権限がありません。", NamedTextColor.RED))
+      return
+    }
     val holder = AreaEditorHolder(areaId = area.id, returnShowAll = returnShowAll)
     val inv =
         Bukkit.createInventory(
@@ -252,7 +257,15 @@ class AreaGuiManager(
           player.sendMessage(Component.text("ワールド「${area.worldName}」が見つかりません。", NamedTextColor.RED))
           return
         }
-        when (val check = limitValidator.validateShapeAndProtection(player, world, newShape)) {
+        when (
+            val check =
+                limitValidator.validateShapeAndProtection(
+                    player,
+                    world,
+                    newShape,
+                    excludeAreaId = area.id,
+                )
+        ) {
           is ValidationResult.Error -> {
             player.sendMessage(Component.text(check.message, NamedTextColor.RED))
             return
@@ -268,6 +281,7 @@ class AreaGuiManager(
       }
       SLOT_BACK -> openList(player, holder.returnShowAll, 0)
       SLOT_RECLAIM -> {
+        if (!area.createdFromItem) return
         holder.confirmDelete = false
         if (!holder.confirmReclaim) {
           holder.confirmReclaim = true
@@ -318,7 +332,8 @@ class AreaGuiManager(
   }
 
   private fun canEdit(player: Player, area: ParticleArea): Boolean =
-      area.ownerUuid == player.uniqueId || player.hasPermission("oyasaiparticles.admin")
+      ParticlePermissions.isAdmin(player) ||
+          (ParticlePermissions.canUseEditor(player) && area.ownerUuid == player.uniqueId)
 
   private fun resetConfirmFlags(holder: AreaEditorHolder) {
     holder.confirmReclaim = false
@@ -397,24 +412,26 @@ class AreaGuiManager(
         createButton(Material.ARROW, "一覧へ戻る", listOf("エリア一覧メニューへ戻ります"), NamedTextColor.WHITE),
     )
 
-    inv.setItem(
-        SLOT_RECLAIM,
-        if (holder.confirmReclaim) {
-          createButton(
-              Material.EMERALD_BLOCK,
-              "【確認】もう一度クリックで回収！",
-              listOf("エリアを撤去し、現在の設定で", "パーティクルアイテムを1個返却します"),
-              NamedTextColor.GREEN,
-          )
-        } else {
-          createButton(
-              Material.CHEST,
-              "撤去してアイテムとして回収",
-              listOf("空間から撤去してアイテムに戻します", "※アイテムはインベントリへ入ります"),
-              NamedTextColor.GOLD,
-          )
-        },
-    )
+    if (area.createdFromItem) {
+      inv.setItem(
+          SLOT_RECLAIM,
+          if (holder.confirmReclaim) {
+            createButton(
+                Material.EMERALD_BLOCK,
+                "【確認】もう一度クリックで回収！",
+                listOf("エリアを撤去し、現在の設定で", "パーティクルアイテムを1個返却します"),
+                NamedTextColor.GREEN,
+            )
+          } else {
+            createButton(
+                Material.CHEST,
+                "撤去してアイテムとして回収",
+                listOf("空間から撤去してアイテムに戻します", "※アイテムはインベントリへ入ります"),
+                NamedTextColor.GOLD,
+            )
+          },
+      )
+    }
 
     inv.setItem(
         SLOT_DELETE,
@@ -602,7 +619,7 @@ class AreaGuiManager(
             "パーティクル: ${area.effect.particle.displayName}",
             "疑似天候: ${area.effect.weather.displayName} / 時間: ${area.effect.time.displayName}",
             "環境音: ${area.effect.sound.displayName} (密度 ${area.effect.density})",
-            "クリックで設定・回収メニューを開く",
+            if (area.createdFromItem) "クリックで設定・回収メニューを開く" else "クリックで設定メニューを開く",
         ),
         NamedTextColor.LIGHT_PURPLE,
     )

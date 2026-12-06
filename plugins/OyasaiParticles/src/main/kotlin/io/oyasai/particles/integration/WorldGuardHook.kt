@@ -6,6 +6,7 @@ import com.sk89q.worldguard.bukkit.WorldGuardPlugin
 import com.sk89q.worldguard.protection.flags.StateFlag
 import com.sk89q.worldguard.protection.flags.registry.FlagConflictException
 import io.oyasai.particles.model.AreaShape
+import io.oyasai.particles.security.ParticlePermissions
 import java.util.logging.Level
 import org.bukkit.Location
 import org.bukkit.World
@@ -32,7 +33,7 @@ class WorldGuardHook(private val plugin: JavaPlugin) {
   }
 
   fun canModifyArea(player: Player, world: World, shape: AreaShape): ProtectionResult {
-    if (player.hasPermission("oyasaiparticles.admin")) {
+    if (ParticlePermissions.isAdmin(player)) {
       return ProtectionResult.Allowed
     }
     val wgPlugin = plugin.server.pluginManager.getPlugin("WorldGuard")

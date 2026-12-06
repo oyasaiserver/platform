@@ -9,6 +9,7 @@ import io.oyasai.particles.model.BuiltInItemPresets
 import io.oyasai.particles.model.ParticleEffectConfig
 import io.oyasai.particles.model.ParticlePreset
 import io.oyasai.particles.model.ShapeMode
+import io.oyasai.particles.security.ParticlePermissions
 import io.oyasai.particles.selection.AreaLimitValidator
 import io.oyasai.particles.selection.SelectionManager
 import io.oyasai.particles.selection.ValidationResult
@@ -73,7 +74,7 @@ class OpartCommand(
 
   private fun handleToggle(sender: CommandSender) {
     val player = requirePlayer(sender) ?: return
-    if (!player.hasPermission("oyasaiparticles.use")) {
+    if (!ParticlePermissions.canToggleVisual(player)) {
       player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
       return
     }
@@ -91,8 +92,8 @@ class OpartCommand(
 
   private fun handleWand(sender: CommandSender) {
     val player = requirePlayer(sender) ?: return
-    if (!player.hasPermission("oyasaiparticles.wand")) {
-      player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("この機能は上級ランク以上で利用できます。", NamedTextColor.RED))
       return
     }
     if (player.inventory.firstEmpty() == -1) {
@@ -105,8 +106,8 @@ class OpartCommand(
 
   private fun handleShape(sender: CommandSender, args: Array<out String>) {
     val player = requirePlayer(sender) ?: return
-    if (!player.hasPermission("oyasaiparticles.wand")) {
-      player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("この機能は上級ランク以上で利用できます。", NamedTextColor.RED))
       return
     }
     val rawMode = args.getOrNull(1)?.lowercase()
@@ -131,13 +132,17 @@ class OpartCommand(
 
   private fun handleRadius(sender: CommandSender, args: Array<out String>) {
     val player = requirePlayer(sender) ?: return
-    if (!player.hasPermission("oyasaiparticles.wand")) {
-      player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("この機能は上級ランク以上で利用できます。", NamedTextColor.RED))
       return
     }
+    val maxRadius =
+        if (ParticlePermissions.isAdmin(player)) 128.0 else limitValidator.maxCylinderRadius
     val radius = args.getOrNull(1)?.toDoubleOrNull()
-    if (radius == null || radius < 1.0 || radius > 128.0) {
-      player.sendMessage(Component.text("使い方: /opart radius <1..32>", NamedTextColor.YELLOW))
+    if (radius == null || radius < 1.0 || radius > maxRadius) {
+      player.sendMessage(
+          Component.text("使い方: /opart radius <1..${maxRadius.toInt()}>", NamedTextColor.YELLOW)
+      )
       return
     }
     selectionManager.setCylinderRadius(player.uniqueId, player.world.name, radius)
@@ -146,8 +151,8 @@ class OpartCommand(
 
   private fun handleHeight(sender: CommandSender, args: Array<out String>) {
     val player = requirePlayer(sender) ?: return
-    if (!player.hasPermission("oyasaiparticles.wand")) {
-      player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("この機能は上級ランク以上で利用できます。", NamedTextColor.RED))
       return
     }
     val minY = args.getOrNull(1)?.toIntOrNull()
@@ -162,8 +167,8 @@ class OpartCommand(
 
   private fun handleVisualize(sender: CommandSender) {
     val player = requirePlayer(sender) ?: return
-    if (!player.hasPermission("oyasaiparticles.wand")) {
-      player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("この機能は上級ランク以上で利用できます。", NamedTextColor.RED))
       return
     }
     val enabled = visualizer.toggle(player.uniqueId)
@@ -177,13 +182,13 @@ class OpartCommand(
 
   private fun handleCreate(sender: CommandSender, args: Array<out String>) {
     val player = requirePlayer(sender) ?: return
-    if (!player.hasPermission("oyasaiparticles.create")) {
-      player.sendMessage(Component.text("コマンドでの新規作成権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canCreateArea(player)) {
+      player.sendMessage(Component.text("パーティクルエリアの作成は上級ランク以上で利用できます。", NamedTextColor.RED))
       return
     }
     val rawName = args.getOrNull(1)
-    val safeId = AreaIdValidator.sanitizeOrNull(rawName)
-    if (safeId == null) {
+    val safeName = AreaIdValidator.sanitizeOrNull(rawName)
+    if (safeName == null) {
       player.sendMessage(
           Component.text(
               "エリア名は半角英数字・アンダースコア・ハイフンのみ (1〜32文字) で指定してください。",
@@ -192,8 +197,8 @@ class OpartCommand(
       )
       return
     }
-    if (areaService.findById(safeId) != null) {
-      player.sendMessage(Component.text("同名のエリア「$safeId」が既に存在します。", NamedTextColor.RED))
+    if (areaService.hasOwnedAreaNamed(player.uniqueId, safeName)) {
+      player.sendMessage(Component.text("同名のエリア「$safeName」が既に存在します。", NamedTextColor.RED))
       return
     }
     val shape = selectionManager.buildShape(player.uniqueId, player.world.name)
@@ -212,8 +217,8 @@ class OpartCommand(
 
     val area =
         areaService.createArea(
-            id = safeId,
-            name = safeId,
+            id = areaService.generateCommandAreaId(),
+            name = safeName,
             worldName = player.world.name,
             ownerUuid = player.uniqueId,
             ownerName = player.name,
@@ -227,12 +232,12 @@ class OpartCommand(
 
   private fun handleList(sender: CommandSender, args: Array<out String>) {
     val player = requirePlayer(sender) ?: return
-    if (!player.hasPermission("oyasaiparticles.wand")) {
-      player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("この機能は上級ランク以上で利用できます。", NamedTextColor.RED))
       return
     }
     val showAll = args.getOrNull(1).equals("all", ignoreCase = true)
-    if (showAll && !player.hasPermission("oyasaiparticles.admin")) {
+    if (showAll && !ParticlePermissions.isAdmin(player)) {
       player.sendMessage(Component.text("全体一覧を見る権限がありません。", NamedTextColor.RED))
       return
     }
@@ -241,17 +246,27 @@ class OpartCommand(
 
   private fun handleEdit(sender: CommandSender, args: Array<out String>) {
     val player = requirePlayer(sender) ?: return
+    if (!ParticlePermissions.canUseEditor(player)) {
+      player.sendMessage(Component.text("この機能は上級ランク以上で利用できます。", NamedTextColor.RED))
+      return
+    }
     val query = args.getOrNull(1)
     if (query.isNullOrBlank()) {
       player.sendMessage(Component.text("使い方: /opart edit <エリア名またはID>", NamedTextColor.YELLOW))
       return
     }
-    val area = areaService.findByIdOrName(query)
+    val isAdmin = ParticlePermissions.isAdmin(player)
+    val area =
+        if (isAdmin) {
+          areaService.findByIdOrName(query)
+        } else {
+          areaService.findOwnedByIdOrName(player.uniqueId, query)
+        }
     if (area == null) {
       player.sendMessage(Component.text("エリア「$query」が見つかりません。", NamedTextColor.RED))
       return
     }
-    if (area.ownerUuid != player.uniqueId && !player.hasPermission("oyasaiparticles.admin")) {
+    if (area.ownerUuid != player.uniqueId && !isAdmin) {
       player.sendMessage(Component.text("このエリアを編集する権限がありません。", NamedTextColor.RED))
       return
     }
@@ -259,21 +274,27 @@ class OpartCommand(
   }
 
   private fun handleRemove(sender: CommandSender, args: Array<out String>) {
+    if (sender is Player && !ParticlePermissions.canUseEditor(sender)) {
+      sender.sendMessage(Component.text("この機能は上級ランク以上で利用できます。", NamedTextColor.RED))
+      return
+    }
     val query = args.getOrNull(1)
     if (query.isNullOrBlank()) {
       sender.sendMessage(Component.text("使い方: /opart remove <エリア名またはID>", NamedTextColor.YELLOW))
       return
     }
-    val area = areaService.findByIdOrName(query)
+    val isAdmin = sender !is Player || ParticlePermissions.isAdmin(sender)
+    val area =
+        if (isAdmin) {
+          areaService.findByIdOrName(query)
+        } else {
+          areaService.findOwnedByIdOrName(sender.uniqueId, query)
+        }
     if (area == null) {
       sender.sendMessage(Component.text("エリア「$query」が見つかりません。", NamedTextColor.RED))
       return
     }
-    if (
-        sender is Player &&
-            area.ownerUuid != sender.uniqueId &&
-            !sender.hasPermission("oyasaiparticles.admin")
-    ) {
+    if (sender is Player && area.ownerUuid != sender.uniqueId && !isAdmin) {
       sender.sendMessage(Component.text("このエリアを削除する権限がありません。", NamedTextColor.RED))
       return
     }
@@ -283,7 +304,7 @@ class OpartCommand(
   }
 
   private fun handleGive(sender: CommandSender, args: Array<out String>) {
-    if (!sender.hasPermission("oyasaiparticles.give")) {
+    if (!ParticlePermissions.canGive(sender)) {
       sender.sendMessage(Component.text("アイテム発行権限がありません。", NamedTextColor.RED))
       return
     }
@@ -328,7 +349,7 @@ class OpartCommand(
   }
 
   private fun handleHistory(sender: CommandSender, args: Array<out String>) {
-    if (!sender.hasPermission("oyasaiparticles.history")) {
+    if (!ParticlePermissions.canViewHistory(sender)) {
       sender.sendMessage(Component.text("操作履歴の閲覧権限がありません。", NamedTextColor.RED))
       return
     }
@@ -354,7 +375,7 @@ class OpartCommand(
   }
 
   private fun handleRollback(sender: CommandSender, args: Array<out String>) {
-    if (!sender.hasPermission("oyasaiparticles.rollback")) {
+    if (!ParticlePermissions.canRollback(sender)) {
       sender.sendMessage(Component.text("ロールバック権限がありません。", NamedTextColor.RED))
       return
     }
@@ -389,22 +410,38 @@ class OpartCommand(
 
   private fun sendHelp(sender: CommandSender) {
     sender.sendMessage(Component.text("=== OyasaiParticles (/opart) ===", NamedTextColor.AQUA))
-    sender.sendMessage(Component.text("/opart toggle - 自分への表示 ON/OFF を切り替え", NamedTextColor.GRAY))
-    sender.sendMessage(Component.text("/opart wand - 範囲指定ワンド (特殊ブレイズロッド) を取得", NamedTextColor.GRAY))
-    sender.sendMessage(
-        Component.text("/opart shape <box|cylinder> - 四角 / 円柱モード切替", NamedTextColor.GRAY)
-    )
-    sender.sendMessage(
-        Component.text("/opart radius <数値> / height <minY> <maxY> - 円柱サイズ指定", NamedTextColor.GRAY)
-    )
-    sender.sendMessage(
-        Component.text("/opart visualize - エリア境界線の常時可視化 ON/OFF", NamedTextColor.GRAY)
-    )
-    sender.sendMessage(Component.text("/opart list [all] - エリア一覧・設定・回収GUIを開く", NamedTextColor.GRAY))
-    if (sender.hasPermission("oyasaiparticles.create")) {
+    if (ParticlePermissions.canToggleVisual(sender)) {
+      sender.sendMessage(Component.text("/opart toggle - 自分への表示 ON/OFF を切り替え", NamedTextColor.GRAY))
+    }
+    if (ParticlePermissions.canUseEditor(sender)) {
+      sender.sendMessage(
+          Component.text("/opart wand - 範囲指定ワンド (特殊ブレイズロッド) を取得", NamedTextColor.GRAY)
+      )
+      sender.sendMessage(
+          Component.text("/opart shape <box|cylinder> - 四角 / 円柱モード切替", NamedTextColor.GRAY)
+      )
+      sender.sendMessage(
+          Component.text("/opart radius <数値> / height <minY> <maxY> - 円柱サイズ指定", NamedTextColor.GRAY)
+      )
+      sender.sendMessage(
+          Component.text("/opart visualize - エリア境界線の常時可視化 ON/OFF", NamedTextColor.GRAY)
+      )
+      sender.sendMessage(
+          Component.text(
+              if (ParticlePermissions.isAdmin(sender)) "/opart list [all] - エリア一覧・設定・回収GUIを開く"
+              else "/opart list - 自分のエリア一覧・設定GUIを開く",
+              NamedTextColor.GRAY,
+          )
+      )
+      sender.sendMessage(Component.text("/opart edit <名前> - 指定エリアの設定GUIを開く", NamedTextColor.GRAY))
+      sender.sendMessage(Component.text("/opart remove <名前> - 指定エリアを削除", NamedTextColor.GRAY))
+    } else {
+      sender.sendMessage(Component.text("※ エリアの作成・編集機能は上級ランク以上で利用できます。", NamedTextColor.YELLOW))
+    }
+    if (ParticlePermissions.canCreateArea(sender)) {
       sender.sendMessage(Component.text("/opart create <名前> - 選択範囲に新規エリアを作成", NamedTextColor.GRAY))
     }
-    if (sender.hasPermission("oyasaiparticles.give")) {
+    if (ParticlePermissions.canGive(sender)) {
       sender.sendMessage(
           Component.text(
               "/opart give <プレイヤー> <プリセット> [個数] - パーティクルアイテム配布",
@@ -412,10 +449,10 @@ class OpartCommand(
           )
       )
     }
-    if (sender.hasPermission("oyasaiparticles.history")) {
+    if (ParticlePermissions.canViewHistory(sender)) {
       sender.sendMessage(Component.text("/opart history [エリア名|件数] - 操作履歴を表示", NamedTextColor.GRAY))
     }
-    if (sender.hasPermission("oyasaiparticles.rollback")) {
+    if (ParticlePermissions.canRollback(sender)) {
       sender.sendMessage(Component.text("/opart rollback <履歴ID> - 変更前の状態へ復元", NamedTextColor.GRAY))
     }
   }
@@ -427,45 +464,50 @@ class OpartCommand(
       args: Array<out String>,
   ): List<String> {
     if (args.size == 1) {
-      val sub =
-          mutableListOf(
-              "help",
-              "toggle",
-              "wand",
-              "shape",
-              "radius",
-              "height",
-              "visualize",
-              "list",
-              "edit",
-              "remove",
-          )
-      if (sender.hasPermission("oyasaiparticles.create")) sub.add("create")
-      if (sender.hasPermission("oyasaiparticles.give")) sub.add("give")
-      if (sender.hasPermission("oyasaiparticles.history")) sub.add("history")
-      if (sender.hasPermission("oyasaiparticles.rollback")) sub.add("rollback")
+      val sub = mutableListOf("help")
+      if (ParticlePermissions.canToggleVisual(sender)) sub.add("toggle")
+      if (ParticlePermissions.canUseEditor(sender)) {
+        sub.addAll(
+            listOf("wand", "shape", "radius", "height", "visualize", "list", "edit", "remove")
+        )
+      }
+      if (ParticlePermissions.canCreateArea(sender)) sub.add("create")
+      if (ParticlePermissions.canGive(sender)) sub.add("give")
+      if (ParticlePermissions.canViewHistory(sender)) sub.add("history")
+      if (ParticlePermissions.canRollback(sender)) sub.add("rollback")
       return sub.filter { it.startsWith(args[0], ignoreCase = true) }
     }
     if (args.size == 2) {
       return when (args[0].lowercase()) {
-        "shape" -> listOf("box", "cylinder").filter { it.startsWith(args[1], ignoreCase = true) }
-        "list" -> if (sender.hasPermission("oyasaiparticles.admin")) listOf("all") else emptyList()
+        "shape" ->
+            if (ParticlePermissions.canUseEditor(sender)) {
+              listOf("box", "cylinder").filter { it.startsWith(args[1], ignoreCase = true) }
+            } else {
+              emptyList()
+            }
+        "list" -> if (ParticlePermissions.isAdmin(sender)) listOf("all") else emptyList()
         "edit",
-        "remove",
-        "history" -> {
+        "remove" -> {
+          if (!ParticlePermissions.canUseEditor(sender)) return emptyList()
           val player = sender as? Player
+          val canViewAll = player == null || ParticlePermissions.isAdmin(player)
           areaService
               .allAreas()
-              .filter {
-                player == null ||
-                    it.ownerUuid == player.uniqueId ||
-                    player.hasPermission("oyasaiparticles.admin")
-              }
+              .filter { canViewAll || it.ownerUuid == player.uniqueId }
               .map { it.name }
+              .distinct()
+              .filter { it.startsWith(args[1], ignoreCase = true) }
+        }
+        "history" -> {
+          if (!ParticlePermissions.canViewHistory(sender)) return emptyList()
+          areaService
+              .allAreas()
+              .map { it.name }
+              .distinct()
               .filter { it.startsWith(args[1], ignoreCase = true) }
         }
         "give" ->
-            if (sender.hasPermission("oyasaiparticles.give")) {
+            if (ParticlePermissions.canGive(sender)) {
               Bukkit.getOnlinePlayers()
                   .filter { sender !is Player || sender.canSee(it) }
                   .map { it.name }
@@ -477,7 +519,7 @@ class OpartCommand(
       }
     }
     if (args.size == 3 && args[0].equals("give", ignoreCase = true)) {
-      if (sender.hasPermission("oyasaiparticles.give")) {
+      if (ParticlePermissions.canGive(sender)) {
         return BuiltInItemPresets.presets.keys.filter { it.startsWith(args[2], ignoreCase = true) }
       }
     }

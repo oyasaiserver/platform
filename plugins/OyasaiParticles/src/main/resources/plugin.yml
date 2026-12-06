@@ -17,10 +17,10 @@ permissions:
     description: パーティクル等の個人表示トグルと基本利用
     default: true
   oyasaiparticles.wand:
-    description: ワンド取得・範囲選択・専用アイテム使用・自エリア編集と回収
-    default: true
+    description: ワンド取得・範囲選択・専用アイテム使用・自エリア編集と回収（上級ランク以上 group.jokyu も利用可）
+    default: op
   oyasaiparticles.create:
-    description: コマンドによるパーティクルエリアの作成・編集
+    description: コマンドによるパーティクルエリアの作成（上級ランク以上 group.jokyu も利用可）
     default: op
   oyasaiparticles.give:
     description: パーティクルアイテムの配布

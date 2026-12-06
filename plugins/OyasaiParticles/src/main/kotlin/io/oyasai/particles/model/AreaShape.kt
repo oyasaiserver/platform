@@ -22,6 +22,8 @@ sealed interface AreaShape {
 
   fun contains(x: Double, y: Double, z: Double): Boolean
 
+  fun intersects(other: AreaShape): Boolean
+
   fun volume(): Long
 
   fun center(): Triple<Double, Double, Double>
@@ -50,6 +52,18 @@ sealed interface AreaShape {
           z >= minZ.toDouble() &&
           z <= (maxZ + 1).toDouble()
     }
+
+    override fun intersects(other: AreaShape): Boolean =
+        when (other) {
+          is Box ->
+              minX <= other.maxX &&
+                  maxX >= other.minX &&
+                  minY <= other.maxY &&
+                  maxY >= other.minY &&
+                  minZ <= other.maxZ &&
+                  maxZ >= other.minZ
+          is Cylinder -> boxIntersectsCylinder(this, other)
+        }
 
     override fun volume(): Long {
       val dx = Math.addExact((maxX - minX).toLong(), 1L)
@@ -129,6 +143,21 @@ sealed interface AreaShape {
       return dx * dx + dz * dz <= radius * radius
     }
 
+    override fun intersects(other: AreaShape): Boolean =
+        when (other) {
+          is Box -> boxIntersectsCylinder(other, this)
+          is Cylinder -> {
+            if (minY > other.maxY || maxY < other.minY) {
+              false
+            } else {
+              val dx = centerX - other.centerX
+              val dz = centerZ - other.centerZ
+              val limit = radius + other.radius
+              dx * dx + dz * dz < limit * limit
+            }
+          }
+        }
+
     override fun volume(): Long {
       val h = Math.addExact((maxY - minY).toLong(), 1L)
       val area = max(1L, ceil(PI * radius * radius).toLong())
@@ -193,4 +222,13 @@ private fun sampleAxis(minVal: Int, maxVal: Int, step: Int): List<Int> {
   }
   result.add(maxVal)
   return result.toList()
+}
+
+private fun boxIntersectsCylinder(box: AreaShape.Box, cyl: AreaShape.Cylinder): Boolean {
+  if (box.minY > cyl.maxY || box.maxY < cyl.minY) return false
+  val closestX = cyl.centerX.coerceIn(box.minX.toDouble(), (box.maxX + 1).toDouble())
+  val closestZ = cyl.centerZ.coerceIn(box.minZ.toDouble(), (box.maxZ + 1).toDouble())
+  val dx = cyl.centerX - closestX
+  val dz = cyl.centerZ - closestZ
+  return dx * dx + dz * dz < cyl.radius * cyl.radius
 }
