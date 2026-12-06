@@ -9,18 +9,18 @@
       "hash": "sha256-JugjMBV9a4RLZ6gGSUXiBlgedyl3GD4+Mf7GBYqppZs="
     }
   },
-  "at.yawk.lz4:lz4-java:1.12.0": {
-    "lz4-java-1.12.0.jar": {
-      "url": "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.12.0/lz4-java-1.12.0.jar",
-      "hash": "sha256-McKHBB6rQfJFnpNlnUkWLv8BWg64WId+HF6dzOGhDCY="
+  "at.yawk.lz4:lz4-java:1.12.1": {
+    "lz4-java-1.12.1.jar": {
+      "url": "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.12.1/lz4-java-1.12.1.jar",
+      "hash": "sha256-x1v7xpgOi5DudsdexbZwWLa5v6Hhmvajz3XczeUz51A="
     },
-    "lz4-java-1.12.0.module": {
-      "url": "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.12.0/lz4-java-1.12.0.module",
-      "hash": "sha256-mIlTVqL/WqxaB4ELYbIQ+5/NG1eT96bTsz+Gx+HHc1c="
+    "lz4-java-1.12.1.module": {
+      "url": "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.12.1/lz4-java-1.12.1.module",
+      "hash": "sha256-pC2cWIhydiwyqCQdLZUsvgKOdOG9SdVoTI0nDIRWAV4="
     },
-    "lz4-java-1.12.0.pom": {
-      "url": "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.12.0/lz4-java-1.12.0.pom",
-      "hash": "sha256-UusxkvioR2bY22EBvd44jnD7/MQFJdWVgjy/FCaTC44="
+    "lz4-java-1.12.1.pom": {
+      "url": "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.12.1/lz4-java-1.12.1.pom",
+      "hash": "sha256-Un6y71v4YOoj2bQFhp6u5L4yEtrt6M62YvOzAhmbq58="
     }
   },
   "at.yawk.lz4:lz4-java:1.10.1": {
@@ -261,60 +261,60 @@
       "hash": "sha256-P27PcgoKdnXLawjTx1UGEjOssh+gHejP9fuHR5si0vU="
     }
   },
-  "com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit:2.16.1": {
-    "FastAsyncWorldEdit-Bukkit-2.16.1.jar": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Bukkit/2.16.1/FastAsyncWorldEdit-Bukkit-2.16.1.jar",
-      "hash": "sha256-F4EtY1p6AA/4R8OWZkHoLu7cmFsaTnhgWzQQmGSy+/Q="
+  "com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit:2.16.2": {
+    "FastAsyncWorldEdit-Bukkit-2.16.2.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Bukkit/2.16.2/FastAsyncWorldEdit-Bukkit-2.16.2.jar",
+      "hash": "sha256-Dp6mnk7GKMouuHJKfPwcz6O0Obt8gV9+RpiVUgzBK/U="
     },
-    "FastAsyncWorldEdit-Bukkit-2.16.1.module": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Bukkit/2.16.1/FastAsyncWorldEdit-Bukkit-2.16.1.module",
-      "hash": "sha256-OwP0CG6Q5t6h6i/F+vjeL6vDOKvgTgR0PaunaQG5o1o="
+    "FastAsyncWorldEdit-Bukkit-2.16.2.module": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Bukkit/2.16.2/FastAsyncWorldEdit-Bukkit-2.16.2.module",
+      "hash": "sha256-P/42v6udpJe4hsjWoIMSAgS/ZXdeaQDQt4bbm9eo8KU="
     },
-    "FastAsyncWorldEdit-Bukkit-2.16.1.pom": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Bukkit/2.16.1/FastAsyncWorldEdit-Bukkit-2.16.1.pom",
-      "hash": "sha256-39F6m3QqllH1Hvxeg89v8w+ZASDua1TqGQYhwKXPiZo="
+    "FastAsyncWorldEdit-Bukkit-2.16.2.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Bukkit/2.16.2/FastAsyncWorldEdit-Bukkit-2.16.2.pom",
+      "hash": "sha256-xFb6BiFyrxjOgC2h2zWm3K2DOiOyCKvAXFIYeksdp9U="
     }
   },
-  "com.fastasyncworldedit:FastAsyncWorldEdit-Core:2.16.1": {
-    "FastAsyncWorldEdit-Core-2.16.1.jar": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Core/2.16.1/FastAsyncWorldEdit-Core-2.16.1.jar",
-      "hash": "sha256-sWlJXIiEFBgKEc1f0BRAKQxsQhRf4md06RFfbpgSb5o="
+  "com.fastasyncworldedit:FastAsyncWorldEdit-Core:2.16.2": {
+    "FastAsyncWorldEdit-Core-2.16.2.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Core/2.16.2/FastAsyncWorldEdit-Core-2.16.2.jar",
+      "hash": "sha256-0koGgWzi62aZRP2X2+8MpqEI9D9f3Tlc0y01BrGW/dE="
     },
-    "FastAsyncWorldEdit-Core-2.16.1.module": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Core/2.16.1/FastAsyncWorldEdit-Core-2.16.1.module",
-      "hash": "sha256-S4X3gXvHzd7c/2I5M1HuEDfm7PXmvIEH+iBAvEwW9bc="
+    "FastAsyncWorldEdit-Core-2.16.2.module": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Core/2.16.2/FastAsyncWorldEdit-Core-2.16.2.module",
+      "hash": "sha256-VG6m+rkKvlSo8XCtyw1Lnhb15GzUVAY1k/cAffO8uGU="
     },
-    "FastAsyncWorldEdit-Core-2.16.1.pom": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Core/2.16.1/FastAsyncWorldEdit-Core-2.16.1.pom",
-      "hash": "sha256-Dou6t5BKmtpK4uVcCijQO0fp9MLRR+b7Jxd7JWW0zk4="
+    "FastAsyncWorldEdit-Core-2.16.2.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Core/2.16.2/FastAsyncWorldEdit-Core-2.16.2.pom",
+      "hash": "sha256-pXP93QnZVTA7pYdOJhnLUn0tRsbsWWVMc1uNZ6o/8ms="
     }
   },
-  "com.fastasyncworldedit:FastAsyncWorldEdit-Libs-Bukkit:2.16.1": {
-    "FastAsyncWorldEdit-Libs-Bukkit-2.16.1.jar": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Bukkit/2.16.1/FastAsyncWorldEdit-Libs-Bukkit-2.16.1.jar",
+  "com.fastasyncworldedit:FastAsyncWorldEdit-Libs-Bukkit:2.16.2": {
+    "FastAsyncWorldEdit-Libs-Bukkit-2.16.2.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Bukkit/2.16.2/FastAsyncWorldEdit-Libs-Bukkit-2.16.2.jar",
       "hash": "sha256-mdM+2TPQZKDw0GEXJezp8/CyqSrniYAXPqz/rCVAQfc="
     },
-    "FastAsyncWorldEdit-Libs-Bukkit-2.16.1.module": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Bukkit/2.16.1/FastAsyncWorldEdit-Libs-Bukkit-2.16.1.module",
-      "hash": "sha256-NGa/mx/u5ipOQmoCKHNqLxnl+4VYJFOCA8Dvtzht6Ks="
+    "FastAsyncWorldEdit-Libs-Bukkit-2.16.2.module": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Bukkit/2.16.2/FastAsyncWorldEdit-Libs-Bukkit-2.16.2.module",
+      "hash": "sha256-S3TsWKYeU9ASH9arup6Mk/qjva/B4mmFn59L9k9N7YU="
     },
-    "FastAsyncWorldEdit-Libs-Bukkit-2.16.1.pom": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Bukkit/2.16.1/FastAsyncWorldEdit-Libs-Bukkit-2.16.1.pom",
-      "hash": "sha256-qAFnrm3VgRvRq/FQzEm8Hhy9N49UQ+oWNnWkXp9P4iA="
+    "FastAsyncWorldEdit-Libs-Bukkit-2.16.2.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Bukkit/2.16.2/FastAsyncWorldEdit-Libs-Bukkit-2.16.2.pom",
+      "hash": "sha256-dk3o8ym5tQRyfMVeKyFLeLl3WpALmVig8HjLWCebPnY="
     }
   },
-  "com.fastasyncworldedit:FastAsyncWorldEdit-Libs-Core:2.16.1": {
-    "FastAsyncWorldEdit-Libs-Core-2.16.1.jar": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Core/2.16.1/FastAsyncWorldEdit-Libs-Core-2.16.1.jar",
+  "com.fastasyncworldedit:FastAsyncWorldEdit-Libs-Core:2.16.2": {
+    "FastAsyncWorldEdit-Libs-Core-2.16.2.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Core/2.16.2/FastAsyncWorldEdit-Libs-Core-2.16.2.jar",
       "hash": "sha256-B13RIHU1YdXxTRmIlc3F9TzDO3cYYJ+5JkdQ79rmuhE="
     },
-    "FastAsyncWorldEdit-Libs-Core-2.16.1.module": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Core/2.16.1/FastAsyncWorldEdit-Libs-Core-2.16.1.module",
-      "hash": "sha256-bT9nVFlIESpacLaZ6WHOl5WjdItysrltM5jbcr5AHEw="
+    "FastAsyncWorldEdit-Libs-Core-2.16.2.module": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Core/2.16.2/FastAsyncWorldEdit-Libs-Core-2.16.2.module",
+      "hash": "sha256-eJOG/bF3bYVaF9WHK78tZsXC2dvZIScUkr28R4czAyU="
     },
-    "FastAsyncWorldEdit-Libs-Core-2.16.1.pom": {
-      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Core/2.16.1/FastAsyncWorldEdit-Libs-Core-2.16.1.pom",
-      "hash": "sha256-GdtaBKlMasdhvQ8iquDfQc36Gcok7ZGl4ck1iiha2/g="
+    "FastAsyncWorldEdit-Libs-Core-2.16.2.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/fastasyncworldedit/FastAsyncWorldEdit-Libs-Core/2.16.2/FastAsyncWorldEdit-Libs-Core-2.16.2.pom",
+      "hash": "sha256-VaAL/ew4CtF1kZ9cUkgIrdfFmvK6+VbZpl1Yp7htWR4="
     }
   },
   "com.fasterxml:oss-parent:69": {
@@ -507,14 +507,14 @@
       "hash": "sha256-tRHwy9KXGCZWE0ImjyX3pot4maOncgKjbJmOVeFm0+c="
     }
   },
-  "com.github.luben:zstd-jni:1.5.7-24": {
-    "zstd-jni-1.5.7-24.jar": {
-      "url": "https://repo.maven.apache.org/maven2/com/github/luben/zstd-jni/1.5.7-24/zstd-jni-1.5.7-24.jar",
-      "hash": "sha256-efXmeM5DfwnVq1XfHG5/yM9qLrjnMFLzSxQ0ZAYvyws="
+  "com.github.luben:zstd-jni:1.5.7-28": {
+    "zstd-jni-1.5.7-28.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/github/luben/zstd-jni/1.5.7-28/zstd-jni-1.5.7-28.jar",
+      "hash": "sha256-lVBu4nfoMIUmWLZXE7cUJiphcRIcfkXwkwDrEJ9EoDg="
     },
-    "zstd-jni-1.5.7-24.pom": {
-      "url": "https://repo.maven.apache.org/maven2/com/github/luben/zstd-jni/1.5.7-24/zstd-jni-1.5.7-24.pom",
-      "hash": "sha256-hsbUWqOskII1etBewyJu3JsKs2ufZhTo6+6tunLElq4="
+    "zstd-jni-1.5.7-28.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/github/luben/zstd-jni/1.5.7-28/zstd-jni-1.5.7-28.pom",
+      "hash": "sha256-hj8w4NyKd7cEp9xr85GKCthUbwC1UVeIRhTxkBvQq+k="
     }
   },
   "com.github.luben:zstd-jni:1.4.8-1": {
@@ -591,6 +591,16 @@
       "hash": "sha256-GYidvfGyVLJgGl7mRbgUepdGRIgil2hMeYr+XWPXjf4="
     }
   },
+  "com.google.code.gson:gson:2.15.0": {
+    "gson-2.15.0.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.15.0/gson-2.15.0.jar",
+      "hash": "sha256-ltPdhD3CkR3gHNq81QBky56GA1MQKgp4yW/YM9OW/H0="
+    },
+    "gson-2.15.0.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.15.0/gson-2.15.0.pom",
+      "hash": "sha256-QmvJaKTlIYZaWN0XpgOJ/tYZWhw1fj64vLfK4xOHvK4="
+    }
+  },
   "com.google.code.gson:gson:2.14.0": {
     "gson-2.14.0.jar": {
       "url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.jar",
@@ -609,6 +619,12 @@
     "gson-2.11.0.pom": {
       "url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom",
       "hash": "sha256-wOVHvqmYiI5uJcWIapDnYicryItSdTQ90sBd7Wyi42A="
+    }
+  },
+  "com.google.code.gson:gson-parent:2.15.0": {
+    "gson-parent-2.15.0.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson-parent/2.15.0/gson-parent-2.15.0.pom",
+      "hash": "sha256-M3Zkswrem2bjc7bvyhq6dCHB+P9jZDuKqLbQXY7+jos="
     }
   },
   "com.google.code.gson:gson-parent:2.14.0": {
@@ -1043,32 +1059,32 @@
       "hash": "sha256-EzY4pvaLR0cMJZnqazHgvKMkMQCt7mFGP9ZoNbHEVxI="
     }
   },
-  "com.sk89q.worldguard:worldguard-bukkit:7.0.20": {
-    "worldguard-bukkit-7.0.20.jar": {
-      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-bukkit/7.0.20/worldguard-bukkit-7.0.20.jar",
-      "hash": "sha256-x/xu7RiiAGbYRh84CcL4Lsd+kFTLIemOxfC4XiRBBXQ="
+  "com.sk89q.worldguard:worldguard-bukkit:7.0.21": {
+    "worldguard-bukkit-7.0.21.jar": {
+      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-bukkit/7.0.21/worldguard-bukkit-7.0.21.jar",
+      "hash": "sha256-KifMUFiKxUcUGm6R/spAeoYrad5hF/s38+pIgzjMOcU="
     },
-    "worldguard-bukkit-7.0.20.module": {
-      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-bukkit/7.0.20/worldguard-bukkit-7.0.20.module",
-      "hash": "sha256-mKa6j+H1weNWV6k2wlKhZsNibN1FiuwLIOsmZLy+Rpc="
+    "worldguard-bukkit-7.0.21.module": {
+      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-bukkit/7.0.21/worldguard-bukkit-7.0.21.module",
+      "hash": "sha256-WcKM5/La3HOAuOE2avJltD+dkfi+0U2XT0IqH7OugMg="
     },
-    "worldguard-bukkit-7.0.20.pom": {
-      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-bukkit/7.0.20/worldguard-bukkit-7.0.20.pom",
-      "hash": "sha256-OVPInIEeTlO5WK6NFIroZ1+RATUXCp5LpNvzN19tz8c="
+    "worldguard-bukkit-7.0.21.pom": {
+      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-bukkit/7.0.21/worldguard-bukkit-7.0.21.pom",
+      "hash": "sha256-8H5Em83zoe4K84sI7OKbPMxjsZ7xkIPrrrMV8fb6o5c="
     }
   },
-  "com.sk89q.worldguard:worldguard-core:7.0.20": {
-    "worldguard-core-7.0.20.jar": {
-      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.20/worldguard-core-7.0.20.jar",
-      "hash": "sha256-lNsR/zGRsHgEL2gUm7dowvtVtvYepE9dKcktSOqZw/o="
+  "com.sk89q.worldguard:worldguard-core:7.0.21": {
+    "worldguard-core-7.0.21.jar": {
+      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.21/worldguard-core-7.0.21.jar",
+      "hash": "sha256-h9tLkhBFieBa3N8HCoTDvDUek/dZ9x8YLRWs3d35Z4g="
     },
-    "worldguard-core-7.0.20.module": {
-      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.20/worldguard-core-7.0.20.module",
-      "hash": "sha256-KDH3qWOoA1cp9vYhO47nFbfR8obpVv7QQR0twtIE1jo="
+    "worldguard-core-7.0.21.module": {
+      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.21/worldguard-core-7.0.21.module",
+      "hash": "sha256-dJCD6Nzf5vPlPpMgTgVY9552cfJ7XrcmZ3BBeva2/uY="
     },
-    "worldguard-core-7.0.20.pom": {
-      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.20/worldguard-core-7.0.20.pom",
-      "hash": "sha256-H+2xYMG4mPWR85CPA9AQsERYMD6LBU74kk4Mv9nCgcU="
+    "worldguard-core-7.0.21.pom": {
+      "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.21/worldguard-core-7.0.21.pom",
+      "hash": "sha256-mKycPYnfgJoxulycLbu8BFOg6Q988cRl6UgRveVuSsY="
     }
   },
   "com.squareup.okhttp3:logging-interceptor:4.9.3": {
@@ -1277,18 +1293,18 @@
       "hash": "sha256-w6Jdg3Ki6lnDuVTQYu9kSFOKvwWC2IY+PCMl5BKmfk4="
     }
   },
-  "com.velocitypowered:velocity-api:4.3.0": {
-    "velocity-api-4.3.0.jar": {
-      "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-api/4.3.0/velocity-api-4.3.0.jar",
+  "com.velocitypowered:velocity-api:4.3.1": {
+    "velocity-api-4.3.1.jar": {
+      "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-api/4.3.1/velocity-api-4.3.1.jar",
       "hash": "sha256-wMZi6aVjpFMIlKgcfCzwuPFJ0krWJjclu2ySwg2OjdM="
     },
-    "velocity-api-4.3.0.module": {
-      "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-api/4.3.0/velocity-api-4.3.0.module",
-      "hash": "sha256-s17yopofTLlYyh7b3KlQ2TVR8QE+1C613SW7A4mwrKU="
+    "velocity-api-4.3.1.module": {
+      "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-api/4.3.1/velocity-api-4.3.1.module",
+      "hash": "sha256-9e0fvX9QdJii44sjCImQQY0rHroq9lbLLduGBFgBnao="
     },
-    "velocity-api-4.3.0.pom": {
-      "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-api/4.3.0/velocity-api-4.3.0.pom",
-      "hash": "sha256-r/oFEi8dEln5Bbt5Kej4piLkqaMumNTKOsJ4WFXQoBs="
+    "velocity-api-4.3.1.pom": {
+      "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-api/4.3.1/velocity-api-4.3.1.pom",
+      "hash": "sha256-2SxvjbBBrGTD2x1Nemlc5tcMB6+W5UVrFBdLr/2pWpg="
     }
   },
   "com.velocitypowered:velocity-brigadier:1.0.0-SNAPSHOT": {
@@ -2411,12 +2427,6 @@
       "hash": "sha256-1K8Y0C3O/GV/Wkl/M5wUuf3lVGhsfIHF+Acr4WXbdXg="
     }
   },
-  "org.apache.logging.log4j:log4j-bom:2.25.2": {
-    "log4j-bom-2.25.2.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-bom/2.25.2/log4j-bom-2.25.2.pom",
-      "hash": "sha256-Tym32cLZcP0qZpcXa/fd3EFQifYNaW0ov98xsk6S8Rw="
-    }
-  },
   "org.apache.logging.log4j:log4j-bom:2.17.1": {
     "log4j-bom-2.17.1.pom": {
       "url": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-bom/2.17.1/log4j-bom-2.17.1.pom",
@@ -3089,32 +3099,32 @@
       "hash": "sha256-llrrK+3/NpgZvd4b96CzuJuCR91pyIuGN112Fju4w5c="
     }
   },
-  "org.jetbrains.exposed:exposed-core:1.6.0": {
-    "exposed-core-1.6.0.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-core/1.6.0/exposed-core-1.6.0.jar",
-      "hash": "sha256-eo2+40fTV38eTyBOlA9fPjGm/pM5WvIDsnJj/5n9iuM="
+  "org.jetbrains.exposed:exposed-core:1.6.1": {
+    "exposed-core-1.6.1.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-core/1.6.1/exposed-core-1.6.1.jar",
+      "hash": "sha256-j3NmMVssylqS9ywQEVg7dNSSa+slmK4tUM6NGmIziRk="
     },
-    "exposed-core-1.6.0.module": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-core/1.6.0/exposed-core-1.6.0.module",
-      "hash": "sha256-zx0h8SdfWuLahlixOsXz7R6wr4LJjxK3nQboqchA1BI="
+    "exposed-core-1.6.1.module": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-core/1.6.1/exposed-core-1.6.1.module",
+      "hash": "sha256-lKM0L3A7roDVhMep81pVYNtyWCV/hKq0NCp3Kwyx+9o="
     },
-    "exposed-core-1.6.0.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-core/1.6.0/exposed-core-1.6.0.pom",
-      "hash": "sha256-QsVZ+xIDjNFRw2Lub8ZmxQ7N4MN1x6/dCa/nuOciNI4="
+    "exposed-core-1.6.1.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-core/1.6.1/exposed-core-1.6.1.pom",
+      "hash": "sha256-mn51ouMNJWob+iCY1bVCS8FMWXois5L/nOgNKgQq1nI="
     }
   },
-  "org.jetbrains.exposed:exposed-jdbc:1.6.0": {
-    "exposed-jdbc-1.6.0.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-jdbc/1.6.0/exposed-jdbc-1.6.0.jar",
-      "hash": "sha256-TjZPzsCa+jaoHsKzYCuzF5ae7eZZ7Vc6NuTT/bRSdfU="
+  "org.jetbrains.exposed:exposed-jdbc:1.6.1": {
+    "exposed-jdbc-1.6.1.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-jdbc/1.6.1/exposed-jdbc-1.6.1.jar",
+      "hash": "sha256-n6mN9ShJvdYXSkf57nLnlKCpMCbQMGL5TuCpJq5Rbgg="
     },
-    "exposed-jdbc-1.6.0.module": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-jdbc/1.6.0/exposed-jdbc-1.6.0.module",
-      "hash": "sha256-GWfkjIFVZoW018uOTADWH+KBH0Lvcs7hBO0z/hjMWFQ="
+    "exposed-jdbc-1.6.1.module": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-jdbc/1.6.1/exposed-jdbc-1.6.1.module",
+      "hash": "sha256-Vrsyc8Fi3O9RPU1ky/zF3Ht8n9XWogqO7OCSihuEUAk="
     },
-    "exposed-jdbc-1.6.0.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-jdbc/1.6.0/exposed-jdbc-1.6.0.pom",
-      "hash": "sha256-NaO+5niHg6x7AAwFH+XWLX9A4LqkvSuoNOGZvBRUW1Q="
+    "exposed-jdbc-1.6.1.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/exposed/exposed-jdbc/1.6.1/exposed-jdbc-1.6.1.pom",
+      "hash": "sha256-JG6CuPBZCEbttU91iST2Kr1eMM5m/vpuDE0e5l+JU0A="
     }
   },
   "org.jetbrains.kotlin:fus-statistics-gradle-plugin:2.4.21": {
@@ -4089,14 +4099,14 @@
       "hash": "sha256-2FMadGyYj39o7V8YjN6pRQBq6pk+xd+eUk4NJ9YUkdo="
     }
   },
-  "org.mockito:mockito-core:5.23.0": {
-    "mockito-core-5.23.0.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar",
-      "hash": "sha256-rilb69XRH6uXqyl4Fdx2FxiLhgA8vOPf1cDVw6bMSgw="
+  "org.mockito:mockito-core:5.24.0": {
+    "mockito-core-5.24.0.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/mockito/mockito-core/5.24.0/mockito-core-5.24.0.jar",
+      "hash": "sha256-l6H4Na2EB1JVqjeAnkN57/VBJzwCxiAcutSb1ZUJMs0="
     },
-    "mockito-core-5.23.0.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.pom",
-      "hash": "sha256-wC4pALknetv+EnVtfQuUcua55Zcq4fKNGaQaplE3d+M="
+    "mockito-core-5.24.0.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/mockito/mockito-core/5.24.0/mockito-core-5.24.0.pom",
+      "hash": "sha256-cYB0v8ujWS4yg6HLz/LrAWPd3XQuLtItVKeOr+2twGI="
     }
   },
   "org.mozilla:rhino:1.7.14": {
@@ -4485,14 +4495,14 @@
       "hash": "sha256-uE+s5oNduUwT3hFygXy5/8MgA846qgcwTxXens04Sqc="
     }
   },
-  "org.xerial:sqlite-jdbc:3.53.4.0": {
-    "sqlite-jdbc-3.53.4.0.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.53.4.0/sqlite-jdbc-3.53.4.0.jar",
-      "hash": "sha256-vLH1Hjb5QIZ+gzQvnvv1lorESmvvTTl7tK97F7Rc0vs="
+  "org.xerial:sqlite-jdbc:3.54.1.0": {
+    "sqlite-jdbc-3.54.1.0.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.54.1.0/sqlite-jdbc-3.54.1.0.jar",
+      "hash": "sha256-+NzkIKYBYnhJf08FYPZWArnbhY3hQbVBz5GkZE6+Rjk="
     },
-    "sqlite-jdbc-3.53.4.0.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.53.4.0/sqlite-jdbc-3.53.4.0.pom",
-      "hash": "sha256-/1iFVroGqmilaAYvLLnSQ93h9jHq/SAQz+8jyrBqerk="
+    "sqlite-jdbc-3.54.1.0.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.54.1.0/sqlite-jdbc-3.54.1.0.pom",
+      "hash": "sha256-fGlmsiWu3wEQsRpozL5dBTpFB05PRaouk6SJAeMdZ34="
     }
   },
   "org.xerial:sqlite-jdbc:3.49.1.0": {
