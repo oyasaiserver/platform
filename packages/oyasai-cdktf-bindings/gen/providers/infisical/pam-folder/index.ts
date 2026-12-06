@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface PamFolderConfig extends cdktf.TerraformMetaArguments {
   /**
   * An optional description of the folder.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder#description PamFolder#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder#description PamFolder#description}
   */
   readonly description?: string;
   /**
   * The name of the folder, unique in the organization. Must be lowercase letters, numbers and hyphens, at most 64 characters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder#name PamFolder#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder#name PamFolder#name}
   */
   readonly name: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder infisical_pam_folder}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder infisical_pam_folder}
 */
 export class PamFolder extends cdktf.TerraformResource {
 
@@ -38,7 +38,7 @@ export class PamFolder extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamFolder resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamFolder to import
-  * @param importFromId The id of the existing PamFolder that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamFolder that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamFolder to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -50,7 +50,7 @@ export class PamFolder extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder infisical_pam_folder} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder infisical_pam_folder} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -61,7 +61,7 @@ export class PamFolder extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_folder',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

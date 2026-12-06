@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface IncidentRoleConfig extends cdktf.TerraformMetaArguments {
   /**
   * Whether the role is archived. Archived roles cannot be assigned on new incidents, but remain on historical ones. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role#archived IncidentRole#archived}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role#archived IncidentRole#archived}
   */
   readonly archived?: boolean | cdktf.IResolvable;
   /**
   * A description of what the role is responsible for.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role#description IncidentRole#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role#description IncidentRole#description}
   */
   readonly description?: string;
   /**
   * Whether assigning this role is recorded as an important activity on the incident. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role#important IncidentRole#important}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role#important IncidentRole#important}
   */
   readonly important?: boolean | cdktf.IResolvable;
   /**
   * Whether this role must be assigned on every incident. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role#mandatory IncidentRole#mandatory}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role#mandatory IncidentRole#mandatory}
   */
   readonly mandatory?: boolean | cdktf.IResolvable;
   /**
   * The name of the role, for example `Commander`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role#name IncidentRole#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role#name IncidentRole#name}
   */
   readonly name: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role grafana_incident_role}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role grafana_incident_role}
 */
 export class IncidentRole extends cdktf.TerraformResource {
 
@@ -56,7 +56,7 @@ export class IncidentRole extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a IncidentRole resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the IncidentRole to import
-  * @param importFromId The id of the existing IncidentRole that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing IncidentRole that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the IncidentRole to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -68,7 +68,7 @@ export class IncidentRole extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_role grafana_incident_role} Resource
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_role grafana_incident_role} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -79,7 +79,7 @@ export class IncidentRole extends cdktf.TerraformResource {
       terraformResourceType: 'grafana_incident_role',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

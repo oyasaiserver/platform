@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,55 +10,55 @@ export interface PamAccountWindowsAdConfig extends cdktf.TerraformMetaArguments 
   /**
   * How to reach the Windows Active Directory target.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#connection_details PamAccountWindowsAd#connection_details}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#connection_details PamAccountWindowsAd#connection_details}
   */
   readonly connectionDetails: PamAccountWindowsAdConnectionDetails;
   /**
   * The credentials of the account. Secrets are never read back, so changes made outside of Terraform, such as rotation, aren't detected.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#credentials PamAccountWindowsAd#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#credentials PamAccountWindowsAd#credentials}
   */
   readonly credentials: PamAccountWindowsAdCredentials;
   /**
   * An optional description of the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#description PamAccountWindowsAd#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#description PamAccountWindowsAd#description}
   */
   readonly description?: string;
   /**
   * The ID of the folder the account is in. Changing it moves the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#folder_id PamAccountWindowsAd#folder_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#folder_id PamAccountWindowsAd#folder_id}
   */
   readonly folderId: string;
   /**
   * The ID of the gateway to connect through instead of the template's.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#gateway_id PamAccountWindowsAd#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#gateway_id PamAccountWindowsAd#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The ID of the gateway pool to connect through instead of the template's.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#gateway_pool_id PamAccountWindowsAd#gateway_pool_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#gateway_pool_id PamAccountWindowsAd#gateway_pool_id}
   */
   readonly gatewayPoolId?: string;
   /**
   * The name of the account, unique in its folder. Must be lowercase letters, numbers and hyphens, at most 64 characters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#name PamAccountWindowsAd#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#name PamAccountWindowsAd#name}
   */
   readonly name: string;
   /**
   * The ID of another account of the same type and target that rotates this account's password, or `self` for the account to rotate its own. Rotation is enabled on the template.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#rotation_account_id PamAccountWindowsAd#rotation_account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#rotation_account_id PamAccountWindowsAd#rotation_account_id}
   */
   readonly rotationAccountId?: string;
   /**
   * The ID of the account template the account uses, which must be a `windows-ad` template.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#template_id PamAccountWindowsAd#template_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#template_id PamAccountWindowsAd#template_id}
   */
   readonly templateId: string;
 }
@@ -66,79 +66,79 @@ export interface PamAccountWindowsAdConnectionDetails {
   /**
   * The hostname or IP address of a domain controller, used for LDAP connections.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#dc_address PamAccountWindowsAd#dc_address}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#dc_address PamAccountWindowsAd#dc_address}
   */
   readonly dcAddress: string;
   /**
   * The fully qualified domain name of the Active Directory domain, e.g. corp.example.com.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#domain PamAccountWindowsAd#domain}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#domain PamAccountWindowsAd#domain}
   */
   readonly domain: string;
   /**
   * The hostnames or IP addresses the account may open sessions to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#hosts PamAccountWindowsAd#hosts}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#hosts PamAccountWindowsAd#hosts}
   */
   readonly hosts: string[];
   /**
   * The PEM-encoded CA certificate to verify the domain controller with over LDAPS.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#ldap_ca_cert PamAccountWindowsAd#ldap_ca_cert}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#ldap_ca_cert PamAccountWindowsAd#ldap_ca_cert}
   */
   readonly ldapCaCert?: string;
   /**
   * The LDAP port of the domain controller. Defaults to 389.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#ldap_port PamAccountWindowsAd#ldap_port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#ldap_port PamAccountWindowsAd#ldap_port}
   */
   readonly ldapPort?: number;
   /**
   * Whether to reject a domain controller certificate that isn't trusted. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#ldap_reject_unauthorized PamAccountWindowsAd#ldap_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#ldap_reject_unauthorized PamAccountWindowsAd#ldap_reject_unauthorized}
   */
   readonly ldapRejectUnauthorized?: boolean | cdktf.IResolvable;
   /**
   * The server name to verify the domain controller's certificate against over LDAPS.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#ldap_tls_server_name PamAccountWindowsAd#ldap_tls_server_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#ldap_tls_server_name PamAccountWindowsAd#ldap_tls_server_name}
   */
   readonly ldapTlsServerName?: string;
   /**
   * The RDP port of the hosts. Defaults to 3389.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#rdp_port PamAccountWindowsAd#rdp_port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#rdp_port PamAccountWindowsAd#rdp_port}
   */
   readonly rdpPort?: number;
   /**
   * Whether to connect to the domain controller over LDAPS. Defaults to false.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#use_ldaps PamAccountWindowsAd#use_ldaps}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#use_ldaps PamAccountWindowsAd#use_ldaps}
   */
   readonly useLdaps?: boolean | cdktf.IResolvable;
   /**
   * Whether to use WinRM over HTTPS. Defaults to false.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#use_winrm_https PamAccountWindowsAd#use_winrm_https}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#use_winrm_https PamAccountWindowsAd#use_winrm_https}
   */
   readonly useWinrmHttps?: boolean | cdktf.IResolvable;
   /**
   * The PEM-encoded CA certificate to verify WinRM over HTTPS with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#winrm_ca_cert PamAccountWindowsAd#winrm_ca_cert}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#winrm_ca_cert PamAccountWindowsAd#winrm_ca_cert}
   */
   readonly winrmCaCert?: string;
   /**
   * The WinRM port of the hosts, used for credential rotation. Defaults to 5985.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#winrm_port PamAccountWindowsAd#winrm_port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#winrm_port PamAccountWindowsAd#winrm_port}
   */
   readonly winrmPort?: number;
   /**
   * Whether to reject a WinRM certificate that isn't trusted. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#winrm_reject_unauthorized PamAccountWindowsAd#winrm_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#winrm_reject_unauthorized PamAccountWindowsAd#winrm_reject_unauthorized}
   */
   readonly winrmRejectUnauthorized?: boolean | cdktf.IResolvable;
 }
@@ -573,13 +573,13 @@ export interface PamAccountWindowsAdCredentials {
   /**
   * The password of the domain user.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#password PamAccountWindowsAd#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#password PamAccountWindowsAd#password}
   */
   readonly password?: string;
   /**
   * The domain user, in DOMAIN\username form (e.g. CORP\Administrator).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#username PamAccountWindowsAd#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#username PamAccountWindowsAd#username}
   */
   readonly username: string;
 }
@@ -699,7 +699,7 @@ export class PamAccountWindowsAdCredentialsOutputReference extends cdktf.Complex
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad infisical_pam_account_windows_ad}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad infisical_pam_account_windows_ad}
 */
 export class PamAccountWindowsAd extends cdktf.TerraformResource {
 
@@ -715,7 +715,7 @@ export class PamAccountWindowsAd extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamAccountWindowsAd resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamAccountWindowsAd to import
-  * @param importFromId The id of the existing PamAccountWindowsAd that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamAccountWindowsAd that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamAccountWindowsAd to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -727,7 +727,7 @@ export class PamAccountWindowsAd extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_windows_ad infisical_pam_account_windows_ad} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_windows_ad infisical_pam_account_windows_ad} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -738,7 +738,7 @@ export class PamAccountWindowsAd extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_account_windows_ad',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

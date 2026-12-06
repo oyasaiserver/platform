@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/data-sources/oncall_users
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/data-sources/oncall_users
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -7,6 +7,12 @@ import * as cdktf from 'cdktf';
 // Configuration
 
 export interface DataGrafanaOncallUsersConfig extends cdktf.TerraformMetaArguments {
+  /**
+  * Return only the members of this team, using the ID from the `grafana_oncall_team` data source. A team ID that does not exist returns no users instead of an error, so reference the data source rather than writing an ID by hand. Unlike `grafana_oncall_integration`, this attribute does not accept `"null"`: there is no filter for users who belong to no team.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/data-sources/oncall_users#team_id DataGrafanaOncallUsers#team_id}
+  */
+  readonly teamId?: string;
 }
 export interface DataGrafanaOncallUsersUsers {
 }
@@ -74,6 +80,11 @@ export class DataGrafanaOncallUsersUsersOutputReference extends cdktf.ComplexObj
     return this.getStringAttribute('role');
   }
 
+  // teams - computed: true, optional: false, required: false
+  public get teams() {
+    return this.getListAttribute('teams');
+  }
+
   // username - computed: true, optional: false, required: false
   public get username() {
     return this.getStringAttribute('username');
@@ -100,7 +111,7 @@ export class DataGrafanaOncallUsersUsersList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/data-sources/oncall_users grafana_oncall_users}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/data-sources/oncall_users grafana_oncall_users}
 */
 export class DataGrafanaOncallUsers extends cdktf.TerraformDataSource {
 
@@ -116,7 +127,7 @@ export class DataGrafanaOncallUsers extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataGrafanaOncallUsers resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataGrafanaOncallUsers to import
-  * @param importFromId The id of the existing DataGrafanaOncallUsers that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/data-sources/oncall_users#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataGrafanaOncallUsers that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/data-sources/oncall_users#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataGrafanaOncallUsers to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -128,7 +139,7 @@ export class DataGrafanaOncallUsers extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/data-sources/oncall_users grafana_oncall_users} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/data-sources/oncall_users grafana_oncall_users} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -139,7 +150,7 @@ export class DataGrafanaOncallUsers extends cdktf.TerraformDataSource {
       terraformResourceType: 'grafana_oncall_users',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -149,6 +160,7 @@ export class DataGrafanaOncallUsers extends cdktf.TerraformDataSource {
       connection: config.connection,
       forEach: config.forEach
     });
+    this._teamId = config.teamId;
   }
 
   // ==========
@@ -158,6 +170,22 @@ export class DataGrafanaOncallUsers extends cdktf.TerraformDataSource {
   // id - computed: true, optional: false, required: false
   public get id() {
     return this.getStringAttribute('id');
+  }
+
+  // team_id - computed: false, optional: true, required: false
+  private _teamId?: string; 
+  public get teamId() {
+    return this.getStringAttribute('team_id');
+  }
+  public set teamId(value: string) {
+    this._teamId = value;
+  }
+  public resetTeamId() {
+    this._teamId = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get teamIdInput() {
+    return this._teamId;
   }
 
   // users - computed: true, optional: false, required: false
@@ -172,12 +200,21 @@ export class DataGrafanaOncallUsers extends cdktf.TerraformDataSource {
 
   protected synthesizeAttributes(): { [name: string]: any } {
     return {
+      team_id: cdktf.stringToTerraform(this._teamId),
     };
   }
 
   protected synthesizeHclAttributes(): { [name: string]: any } {
     const attrs = {
+      team_id: {
+        value: cdktf.stringToHclTerraform(this._teamId),
+        isBlock: false,
+        type: "simple",
+        storageClassType: "string",
+      },
     };
-    return attrs;
+
+    // remove undefined attributes
+    return Object.fromEntries(Object.entries(attrs).filter(([_, value]) => value !== undefined && value.value !== undefined ))
   }
 }

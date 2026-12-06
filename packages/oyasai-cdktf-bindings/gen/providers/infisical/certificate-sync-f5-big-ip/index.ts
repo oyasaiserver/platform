@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface CertificateSyncF5BigIpConfig extends cdktf.TerraformMetaArgumen
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#application_id CertificateSyncF5BigIp#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#application_id CertificateSyncF5BigIp#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#auto_sync_enabled CertificateSyncF5BigIp#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#auto_sync_enabled CertificateSyncF5BigIp#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#certificate_filters CertificateSyncF5BigIp#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#certificate_filters CertificateSyncF5BigIp#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncF5BigIpCertificateFilters;
   /**
   * The ID of the f5-big-ip Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#connection_id CertificateSyncF5BigIp#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#connection_id CertificateSyncF5BigIp#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the F5 BIG-IP sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#description CertificateSyncF5BigIp#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#description CertificateSyncF5BigIp#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#destination_config CertificateSyncF5BigIp#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#destination_config CertificateSyncF5BigIp#destination_config}
   */
   readonly destinationConfig: CertificateSyncF5BigIpDestinationConfig;
   /**
   * The name of the F5 BIG-IP sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#name CertificateSyncF5BigIp#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#name CertificateSyncF5BigIp#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#sync_options CertificateSyncF5BigIp#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#sync_options CertificateSyncF5BigIp#sync_options}
   */
   readonly syncOptions: CertificateSyncF5BigIpSyncOptions;
 }
@@ -60,13 +60,13 @@ export interface CertificateSyncF5BigIpCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#key CertificateSyncF5BigIp#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#key CertificateSyncF5BigIp#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#value CertificateSyncF5BigIp#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#value CertificateSyncF5BigIp#value}
   */
   readonly value?: string;
 }
@@ -210,19 +210,19 @@ export interface CertificateSyncF5BigIpCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#certificate_order_ids CertificateSyncF5BigIp#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#certificate_order_ids CertificateSyncF5BigIp#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#metadata CertificateSyncF5BigIp#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#metadata CertificateSyncF5BigIp#metadata}
   */
   readonly metadata?: CertificateSyncF5BigIpCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#profile_ids CertificateSyncF5BigIp#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#profile_ids CertificateSyncF5BigIp#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -376,31 +376,31 @@ export interface CertificateSyncF5BigIpDestinationConfig {
   /**
   * Whether to create the SSL profile when it does not exist. Only applies when `profile_type` is `client-ssl` or `server-ssl`. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#create_profile_if_missing CertificateSyncF5BigIp#create_profile_if_missing}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#create_profile_if_missing CertificateSyncF5BigIp#create_profile_if_missing}
   */
   readonly createProfileIfMissing?: boolean | cdktf.IResolvable;
   /**
   * The parent profile a newly created SSL profile inherits from. Only allowed when `create_profile_if_missing` is `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#parent_profile CertificateSyncF5BigIp#parent_profile}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#parent_profile CertificateSyncF5BigIp#parent_profile}
   */
   readonly parentProfile?: string;
   /**
   * The F5 BIG-IP partition to sync certificates to. Defaults to the `Common` partition when unset.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#partition CertificateSyncF5BigIp#partition}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#partition CertificateSyncF5BigIp#partition}
   */
   readonly partition?: string;
   /**
   * The name of the SSL profile to bind synced certificates to. Required when `profile_type` is `client-ssl` or `server-ssl`, and not allowed otherwise.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#profile_name CertificateSyncF5BigIp#profile_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#profile_name CertificateSyncF5BigIp#profile_name}
   */
   readonly profileName?: string;
   /**
   * The type of SSL profile to bind synced certificates to. Supported values: `none`, `client-ssl`, `server-ssl`. Leave unset or set to `none` to sync certificates without binding them to a profile.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#profile_type CertificateSyncF5BigIp#profile_type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#profile_type CertificateSyncF5BigIp#profile_type}
   */
   readonly profileType?: string;
 }
@@ -612,25 +612,25 @@ export interface CertificateSyncF5BigIpSyncOptions {
   /**
   * Whether Infisical should remove certificates from F5 BIG-IP when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#can_remove_certificates CertificateSyncF5BigIp#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#can_remove_certificates CertificateSyncF5BigIp#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for synced certificates, which must compile to 1-255 alphanumeric characters, hyphens, underscores, or periods. Available placeholders: {{certificateId}}, {{shortCertificateId}}, {{profileId}}, {{applicationId}}, {{applicationName}}, {{commonName}}. A schema with no placeholder can be linked to only one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#certificate_name_schema CertificateSyncF5BigIp#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#certificate_name_schema CertificateSyncF5BigIp#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * Whether to include the root CA certificate in the synced certificate chain. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#include_root_ca CertificateSyncF5BigIp#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#include_root_ca CertificateSyncF5BigIp#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether a renewed certificate replaces its existing F5 BIG-IP certificate instead of creating a new one. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#preserve_item_on_renewal CertificateSyncF5BigIp#preserve_item_on_renewal}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#preserve_item_on_renewal CertificateSyncF5BigIp#preserve_item_on_renewal}
   */
   readonly preserveItemOnRenewal?: boolean | cdktf.IResolvable;
 }
@@ -808,7 +808,7 @@ export class CertificateSyncF5BigIpSyncOptionsOutputReference extends cdktf.Comp
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip infisical_certificate_sync_f5_big_ip}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip infisical_certificate_sync_f5_big_ip}
 */
 export class CertificateSyncF5BigIp extends cdktf.TerraformResource {
 
@@ -824,7 +824,7 @@ export class CertificateSyncF5BigIp extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a CertificateSyncF5BigIp resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncF5BigIp to import
-  * @param importFromId The id of the existing CertificateSyncF5BigIp that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncF5BigIp that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncF5BigIp to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -836,7 +836,7 @@ export class CertificateSyncF5BigIp extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_f5_big_ip infisical_certificate_sync_f5_big_ip} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_f5_big_ip infisical_certificate_sync_f5_big_ip} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -847,7 +847,7 @@ export class CertificateSyncF5BigIp extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_certificate_sync_f5_big_ip',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

@@ -12,6 +12,7 @@ export * as appsDashboardDashboardV2Beta1 from './apps-dashboard-dashboard-v2bet
 export * as appsGenericResource from './apps-generic-resource';
 export * as appsNotificationsInhibitionruleV1Beta1 from './apps-notifications-inhibitionrule-v1beta1';
 export * as appsNotificationsRoutingtreeV1Beta1 from './apps-notifications-routingtree-v1beta1';
+export * as appsNotificationsTimeintervalV1Beta1 from './apps-notifications-timeinterval-v1beta1';
 export * as appsPlaylistPlaylistV0Alpha1 from './apps-playlist-playlist-v0alpha1';
 export * as appsPlaylistPlaylistV1 from './apps-playlist-playlist-v1';
 export * as appsProductactivationAppo11YconfigV1Alpha1 from './apps-productactivation-appo11yconfig-v1alpha1';
@@ -79,6 +80,7 @@ export * as folder from './folder';
 export * as folderPermission from './folder-permission';
 export * as folderPermissionItem from './folder-permission-item';
 export * as frontendO11YApp from './frontend-o11y-app';
+export * as incidentCustomField from './incident-custom-field';
 export * as incidentRole from './incident-role';
 export * as incidentSeverity from './incident-severity';
 export * as k6Installation from './k6-installation';

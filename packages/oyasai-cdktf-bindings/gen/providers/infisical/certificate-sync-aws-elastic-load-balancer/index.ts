@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,55 +10,55 @@ export interface CertificateSyncAwsElasticLoadBalancerConfig extends cdktf.Terra
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#application_id CertificateSyncAwsElasticLoadBalancer#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#application_id CertificateSyncAwsElasticLoadBalancer#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#auto_sync_enabled CertificateSyncAwsElasticLoadBalancer#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#auto_sync_enabled CertificateSyncAwsElasticLoadBalancer#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#certificate_filters CertificateSyncAwsElasticLoadBalancer#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#certificate_filters CertificateSyncAwsElasticLoadBalancer#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncAwsElasticLoadBalancerCertificateFilters;
   /**
   * The ID of the aws Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#connection_id CertificateSyncAwsElasticLoadBalancer#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#connection_id CertificateSyncAwsElasticLoadBalancer#connection_id}
   */
   readonly connectionId: string;
   /**
   * The certificate order whose newest certificate is the default certificate on every listener, from the `order_id` attribute of `infisical_cert_manager_certificate`. The load balancer serves it when a client's SNI matches no other certificate. It must be one of the orders the sync holds. Leave unset to leave the listeners' default unmanaged; removing it later stops managing the default without changing it.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#default_certificate_order_id CertificateSyncAwsElasticLoadBalancer#default_certificate_order_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#default_certificate_order_id CertificateSyncAwsElasticLoadBalancer#default_certificate_order_id}
   */
   readonly defaultCertificateOrderId?: string;
   /**
   * An optional description for the AWS Elastic Load Balancer sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#description CertificateSyncAwsElasticLoadBalancer#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#description CertificateSyncAwsElasticLoadBalancer#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#destination_config CertificateSyncAwsElasticLoadBalancer#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#destination_config CertificateSyncAwsElasticLoadBalancer#destination_config}
   */
   readonly destinationConfig: CertificateSyncAwsElasticLoadBalancerDestinationConfig;
   /**
   * The name of the AWS Elastic Load Balancer sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#name CertificateSyncAwsElasticLoadBalancer#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#name CertificateSyncAwsElasticLoadBalancer#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#sync_options CertificateSyncAwsElasticLoadBalancer#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#sync_options CertificateSyncAwsElasticLoadBalancer#sync_options}
   */
   readonly syncOptions: CertificateSyncAwsElasticLoadBalancerSyncOptions;
 }
@@ -66,13 +66,13 @@ export interface CertificateSyncAwsElasticLoadBalancerCertificateFiltersMetadata
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#key CertificateSyncAwsElasticLoadBalancer#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#key CertificateSyncAwsElasticLoadBalancer#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#value CertificateSyncAwsElasticLoadBalancer#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#value CertificateSyncAwsElasticLoadBalancer#value}
   */
   readonly value?: string;
 }
@@ -216,19 +216,19 @@ export interface CertificateSyncAwsElasticLoadBalancerCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#certificate_order_ids CertificateSyncAwsElasticLoadBalancer#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#certificate_order_ids CertificateSyncAwsElasticLoadBalancer#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#metadata CertificateSyncAwsElasticLoadBalancer#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#metadata CertificateSyncAwsElasticLoadBalancer#metadata}
   */
   readonly metadata?: CertificateSyncAwsElasticLoadBalancerCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#profile_ids CertificateSyncAwsElasticLoadBalancer#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#profile_ids CertificateSyncAwsElasticLoadBalancer#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -382,19 +382,19 @@ export interface CertificateSyncAwsElasticLoadBalancerDestinationConfigListeners
   /**
   * The ARN of the listener.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#listener_arn CertificateSyncAwsElasticLoadBalancer#listener_arn}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#listener_arn CertificateSyncAwsElasticLoadBalancer#listener_arn}
   */
   readonly listenerArn: string;
   /**
   * The port the listener serves on (e.g. 443).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#port CertificateSyncAwsElasticLoadBalancer#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#port CertificateSyncAwsElasticLoadBalancer#port}
   */
   readonly port: number;
   /**
   * The protocol of the listener (e.g. HTTPS or TLS).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#protocol CertificateSyncAwsElasticLoadBalancer#protocol}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#protocol CertificateSyncAwsElasticLoadBalancer#protocol}
   */
   readonly protocol: string;
 }
@@ -561,19 +561,19 @@ export interface CertificateSyncAwsElasticLoadBalancerDestinationConfig {
   /**
   * The AWS region of the load balancer (e.g. us-east-1).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#aws_region CertificateSyncAwsElasticLoadBalancer#aws_region}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#aws_region CertificateSyncAwsElasticLoadBalancer#aws_region}
   */
   readonly awsRegion: string;
   /**
   * The HTTPS or TLS listeners on the load balancer to attach synced certificates to. At least one listener is required.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#listeners CertificateSyncAwsElasticLoadBalancer#listeners}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#listeners CertificateSyncAwsElasticLoadBalancer#listeners}
   */
   readonly listeners: CertificateSyncAwsElasticLoadBalancerDestinationConfigListeners[] | cdktf.IResolvable;
   /**
   * The ARN of the load balancer to sync certificates to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#load_balancer_arn CertificateSyncAwsElasticLoadBalancer#load_balancer_arn}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#load_balancer_arn CertificateSyncAwsElasticLoadBalancer#load_balancer_arn}
   */
   readonly loadBalancerArn: string;
 }
@@ -718,25 +718,25 @@ export interface CertificateSyncAwsElasticLoadBalancerSyncOptions {
   /**
   * Whether Infisical should remove certificates from the load balancer when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to false.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#can_remove_certificates CertificateSyncAwsElasticLoadBalancer#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#can_remove_certificates CertificateSyncAwsElasticLoadBalancer#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for certificates imported into ACM for the listeners. When set, it must include the {{certificateId}} placeholder; {{shortCertificateId}} is not supported for this destination. Names may contain letters, digits, spaces, hyphens and underscores (1-256 characters). When unset, the sync holds only one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#certificate_name_schema CertificateSyncAwsElasticLoadBalancer#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#certificate_name_schema CertificateSyncAwsElasticLoadBalancer#certificate_name_schema}
   */
   readonly certificateNameSchema?: string;
   /**
   * Whether to include the root CA certificate in the synced certificate chain. Defaults to false.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#include_root_ca CertificateSyncAwsElasticLoadBalancer#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#include_root_ca CertificateSyncAwsElasticLoadBalancer#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether to preserve the certificate ARN when a certificate is renewed, reimporting into the existing certificate instead of creating a new one. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#preserve_arn CertificateSyncAwsElasticLoadBalancer#preserve_arn}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#preserve_arn CertificateSyncAwsElasticLoadBalancer#preserve_arn}
   */
   readonly preserveArn?: boolean | cdktf.IResolvable;
 }
@@ -917,7 +917,7 @@ export class CertificateSyncAwsElasticLoadBalancerSyncOptionsOutputReference ext
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer infisical_certificate_sync_aws_elastic_load_balancer}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer infisical_certificate_sync_aws_elastic_load_balancer}
 */
 export class CertificateSyncAwsElasticLoadBalancer extends cdktf.TerraformResource {
 
@@ -933,7 +933,7 @@ export class CertificateSyncAwsElasticLoadBalancer extends cdktf.TerraformResour
   * Generates CDKTF code for importing a CertificateSyncAwsElasticLoadBalancer resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncAwsElasticLoadBalancer to import
-  * @param importFromId The id of the existing CertificateSyncAwsElasticLoadBalancer that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncAwsElasticLoadBalancer that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncAwsElasticLoadBalancer to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -945,7 +945,7 @@ export class CertificateSyncAwsElasticLoadBalancer extends cdktf.TerraformResour
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_aws_elastic_load_balancer infisical_certificate_sync_aws_elastic_load_balancer} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_aws_elastic_load_balancer infisical_certificate_sync_aws_elastic_load_balancer} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -956,7 +956,7 @@ export class CertificateSyncAwsElasticLoadBalancer extends cdktf.TerraformResour
       terraformResourceType: 'infisical_certificate_sync_aws_elastic_load_balancer',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

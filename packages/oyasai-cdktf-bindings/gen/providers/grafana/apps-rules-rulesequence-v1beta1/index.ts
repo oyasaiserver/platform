@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface AppsRulesRulesequenceV1Beta1Config extends cdktf.TerraformMetaA
   /**
   * metadata block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#metadata AppsRulesRulesequenceV1Beta1#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#metadata AppsRulesRulesequenceV1Beta1#metadata}
   */
   readonly metadata?: AppsRulesRulesequenceV1Beta1Metadata;
   /**
   * options block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#options AppsRulesRulesequenceV1Beta1#options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#options AppsRulesRulesequenceV1Beta1#options}
   */
   readonly options?: AppsRulesRulesequenceV1Beta1Options;
   /**
   * spec block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#spec AppsRulesRulesequenceV1Beta1#spec}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#spec AppsRulesRulesequenceV1Beta1#spec}
   */
   readonly spec?: AppsRulesRulesequenceV1Beta1Spec;
 }
@@ -30,19 +30,19 @@ export interface AppsRulesRulesequenceV1Beta1Metadata {
   /**
   * The UID of the folder to save the resource in. For example, it's supported for dashboards and folders. To know if it's supported for the specific resource you're using check the documentation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#folder_uid AppsRulesRulesequenceV1Beta1#folder_uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#folder_uid AppsRulesRulesequenceV1Beta1#folder_uid}
   */
   readonly folderUid?: string;
   /**
   * The Grafana organization ID this resource belongs to, for self-hosted OSS or Enterprise Grafana. When set, it overrides the provider's `org_id` for this resource only, so a single provider configuration can manage App Platform resources across multiple organizations. Not supported on Grafana Cloud (configure a stack with `stack_id` instead). Changing this value forces the resource to be recreated in the new organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#org_id AppsRulesRulesequenceV1Beta1#org_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#org_id AppsRulesRulesequenceV1Beta1#org_id}
   */
   readonly orgId?: number;
   /**
   * The unique identifier of the resource.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#uid AppsRulesRulesequenceV1Beta1#uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#uid AppsRulesRulesequenceV1Beta1#uid}
   */
   readonly uid: string;
 }
@@ -214,13 +214,13 @@ export interface AppsRulesRulesequenceV1Beta1Options {
   /**
   * Override the identity stamped on this resource's manager metadata. Defaults to "grafana-terraform-provider". Use this to distinguish resources managed by different Terraform workspaces targeting the same Grafana instance.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#manager_identity AppsRulesRulesequenceV1Beta1#manager_identity}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#manager_identity AppsRulesRulesequenceV1Beta1#manager_identity}
   */
   readonly managerIdentity?: string;
   /**
   * Set to true if you want to overwrite existing resource with newer version, same resource title in folder or same resource uid.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#overwrite AppsRulesRulesequenceV1Beta1#overwrite}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#overwrite AppsRulesRulesequenceV1Beta1#overwrite}
   */
   readonly overwrite?: boolean | cdktf.IResolvable;
 }
@@ -343,7 +343,7 @@ export class AppsRulesRulesequenceV1Beta1OptionsOutputReference extends cdktf.Co
 }
 export interface AppsRulesRulesequenceV1Beta1SpecAlertRules {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#name AppsRulesRulesequenceV1Beta1#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#name AppsRulesRulesequenceV1Beta1#name}
   */
   readonly name?: string;
 }
@@ -459,7 +459,7 @@ export class AppsRulesRulesequenceV1Beta1SpecAlertRulesList extends cdktf.Comple
 }
 export interface AppsRulesRulesequenceV1Beta1SpecRecordingRules {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#name AppsRulesRulesequenceV1Beta1#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#name AppsRulesRulesequenceV1Beta1#name}
   */
   readonly name: string;
 }
@@ -574,7 +574,7 @@ export interface AppsRulesRulesequenceV1Beta1SpecTrigger {
   /**
   * The interval at which the rules in the sequence should be evaluated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#interval AppsRulesRulesequenceV1Beta1#interval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#interval AppsRulesRulesequenceV1Beta1#interval}
   */
   readonly interval: string;
 }
@@ -667,19 +667,19 @@ export interface AppsRulesRulesequenceV1Beta1Spec {
   /**
   * The alert rules that belong to this sequence, evaluated in the order listed. Each entry references an alert rule by its `name` (the rule's UID).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#alert_rules AppsRulesRulesequenceV1Beta1#alert_rules}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#alert_rules AppsRulesRulesequenceV1Beta1#alert_rules}
   */
   readonly alertRules?: AppsRulesRulesequenceV1Beta1SpecAlertRules[] | cdktf.IResolvable;
   /**
   * The recording rules that belong to this sequence, evaluated in the order listed. At least one recording rule is required. Each entry references a recording rule by its `name` (the rule's UID).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#recording_rules AppsRulesRulesequenceV1Beta1#recording_rules}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#recording_rules AppsRulesRulesequenceV1Beta1#recording_rules}
   */
   readonly recordingRules: AppsRulesRulesequenceV1Beta1SpecRecordingRules[] | cdktf.IResolvable;
   /**
   * trigger block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#trigger AppsRulesRulesequenceV1Beta1#trigger}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#trigger AppsRulesRulesequenceV1Beta1#trigger}
   */
   readonly trigger: AppsRulesRulesequenceV1Beta1SpecTrigger;
 }
@@ -825,7 +825,7 @@ export class AppsRulesRulesequenceV1Beta1SpecOutputReference extends cdktf.Compl
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1 grafana_apps_rules_rulesequence_v1beta1}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1 grafana_apps_rules_rulesequence_v1beta1}
 */
 export class AppsRulesRulesequenceV1Beta1 extends cdktf.TerraformResource {
 
@@ -841,7 +841,7 @@ export class AppsRulesRulesequenceV1Beta1 extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppsRulesRulesequenceV1Beta1 resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppsRulesRulesequenceV1Beta1 to import
-  * @param importFromId The id of the existing AppsRulesRulesequenceV1Beta1 that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppsRulesRulesequenceV1Beta1 that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppsRulesRulesequenceV1Beta1 to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -853,7 +853,7 @@ export class AppsRulesRulesequenceV1Beta1 extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_rulesequence_v1beta1 grafana_apps_rules_rulesequence_v1beta1} Resource
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_rulesequence_v1beta1 grafana_apps_rules_rulesequence_v1beta1} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -864,7 +864,7 @@ export class AppsRulesRulesequenceV1Beta1 extends cdktf.TerraformResource {
       terraformResourceType: 'grafana_apps_rules_rulesequence_v1beta1',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

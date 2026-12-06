@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,75 +10,87 @@ export interface SecretSync1PasswordConfig extends cdktf.TerraformMetaArguments 
   /**
   * Whether secrets should be automatically synced when changes occur at the source location or not.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#auto_sync_enabled SecretSync1Password#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#auto_sync_enabled SecretSync1Password#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * The ID of the 1password Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#connection_id SecretSync1Password#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#connection_id SecretSync1Password#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the 1Password sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#description SecretSync1Password#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#description SecretSync1Password#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the secret sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#destination_config SecretSync1Password#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#destination_config SecretSync1Password#destination_config}
   */
   readonly destinationConfig: SecretSync1PasswordDestinationConfig;
   /**
   * The slug of the project environment to sync secrets from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#environment SecretSync1Password#environment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#environment SecretSync1Password#environment}
   */
   readonly environment: string;
   /**
   * Whether to sync secrets from folders beneath the source path as well. Requires initial_sync_behavior to be 'overwrite-destination'.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#include_all_sub_folders SecretSync1Password#include_all_sub_folders}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#include_all_sub_folders SecretSync1Password#include_all_sub_folders}
   */
   readonly includeAllSubFolders?: boolean | cdktf.IResolvable;
   /**
   * The name of the 1Password sync to create. Must be slug-friendly.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#name SecretSync1Password#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#name SecretSync1Password#name}
   */
   readonly name: string;
   /**
   * The ID of the Infisical project to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#project_id SecretSync1Password#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#project_id SecretSync1Password#project_id}
   */
   readonly projectId: string;
   /**
   * The folder path to sync secrets from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#secret_path SecretSync1Password#secret_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#secret_path SecretSync1Password#secret_path}
   */
   readonly secretPath: string;
   /**
   * Parameters to modify how secrets are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#sync_options SecretSync1Password#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#sync_options SecretSync1Password#sync_options}
   */
   readonly syncOptions: SecretSync1PasswordSyncOptions;
+  /**
+  * How long Terraform waits for syncs when wait_for_sync_completion is true.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#timeouts SecretSync1Password#timeouts}
+  */
+  readonly timeouts?: SecretSync1PasswordTimeouts;
+  /**
+  * Whether Terraform waits for the sync to finish before it continues. On create, Terraform waits for the first sync. On update, Terraform first waits for a sync that is already in progress, then sends the update and waits for the sync that the update starts. If the sync fails, the apply fails with the error from Infisical. If the wait fails on create, Terraform marks the resource as tainted, and the next apply deletes and recreates the secret sync. The recreated sync runs initial_sync_behavior again: the import behaviors bring secrets that exist only in the destination back into Infisical, and import-prioritize-destination also overwrites Infisical values with the values in the destination. If the configuration is correct and only the destination needs a fix, run `terraform untaint` on the resource instead. The wait has no effect when auto_sync_enabled is false, because Infisical then doesn't run a sync. Terraform waits up to the create and update values in timeouts (default: 10m). Every change to a secret in the source folder also starts a sync, so if those secrets change often, an update can wait longer for a sync that is already in progress. Set larger timeouts in that case. Defaults to false.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#wait_for_sync_completion SecretSync1Password#wait_for_sync_completion}
+  */
+  readonly waitForSyncCompletion?: boolean | cdktf.IResolvable;
 }
 export interface SecretSync1PasswordDestinationConfig {
   /**
   * The label of the 1Password item field which will hold your secret value. For example, if you were to sync Infisical secret 'foo: bar', the 1Password item equivalent would have an item title of 'foo', and a field on that item 'value: bar'. The field label 'value' is what gets changed by this option
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#value_label SecretSync1Password#value_label}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#value_label SecretSync1Password#value_label}
   */
   readonly valueLabel?: string;
   /**
   * The ID of the 1Password vault to sync secrets to
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#vault_id SecretSync1Password#vault_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#vault_id SecretSync1Password#vault_id}
   */
   readonly vaultId: string;
 }
@@ -200,19 +212,19 @@ export interface SecretSync1PasswordSyncOptions {
   /**
   * When set to true, Infisical will not remove secrets from 1Password. Enable this option if you intend to manage some secrets manually outside of Infisical.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#disable_secret_deletion SecretSync1Password#disable_secret_deletion}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#disable_secret_deletion SecretSync1Password#disable_secret_deletion}
   */
   readonly disableSecretDeletion?: boolean | cdktf.IResolvable;
   /**
   * Specify how Infisical should resolve the initial sync to the destination. Supported options: overwrite-destination, import-prioritize-source, import-prioritize-destination
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#initial_sync_behavior SecretSync1Password#initial_sync_behavior}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#initial_sync_behavior SecretSync1Password#initial_sync_behavior}
   */
   readonly initialSyncBehavior: string;
   /**
   * The format to use for structuring secret keys in the 1Password destination.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#key_schema SecretSync1Password#key_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#key_schema SecretSync1Password#key_schema}
   */
   readonly keySchema?: string;
 }
@@ -359,9 +371,140 @@ export class SecretSync1PasswordSyncOptionsOutputReference extends cdktf.Complex
     return this._keySchema;
   }
 }
+export interface SecretSync1PasswordTimeouts {
+  /**
+  * How long Terraform waits for Infisical to finish the sync that creating the secret sync starts, when wait_for_sync_completion is true. A duration of at least 1m, such as "5m" or "15m". Defaults to 10m.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#create SecretSync1Password#create}
+  */
+  readonly create?: string;
+  /**
+  * How long Terraform waits during an update for a sync that is already running to finish, and then for the sync that the update starts to finish, when wait_for_sync_completion is true. Both waits share this one timeout, and Terraform does not send the update until the running sync has finished. A duration of at least 1m, such as "5m" or "15m". Defaults to 10m.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#update SecretSync1Password#update}
+  */
+  readonly update?: string;
+}
+
+export function secretSync1PasswordTimeoutsToTerraform(struct?: SecretSync1PasswordTimeouts | cdktf.IResolvable): any {
+  if (!cdktf.canInspect(struct) || cdktf.Tokenization.isResolvable(struct)) { return struct; }
+  if (cdktf.isComplexElement(struct)) {
+    throw new Error("A complex element was used as configuration, this is not supported: https://cdk.tf/complex-object-as-configuration");
+  }
+  return {
+    create: cdktf.stringToTerraform(struct!.create),
+    update: cdktf.stringToTerraform(struct!.update),
+  }
+}
+
+
+export function secretSync1PasswordTimeoutsToHclTerraform(struct?: SecretSync1PasswordTimeouts | cdktf.IResolvable): any {
+  if (!cdktf.canInspect(struct) || cdktf.Tokenization.isResolvable(struct)) { return struct; }
+  if (cdktf.isComplexElement(struct)) {
+    throw new Error("A complex element was used as configuration, this is not supported: https://cdk.tf/complex-object-as-configuration");
+  }
+  const attrs = {
+    create: {
+      value: cdktf.stringToHclTerraform(struct!.create),
+      isBlock: false,
+      type: "simple",
+      storageClassType: "string",
+    },
+    update: {
+      value: cdktf.stringToHclTerraform(struct!.update),
+      isBlock: false,
+      type: "simple",
+      storageClassType: "string",
+    },
+  };
+
+  // remove undefined attributes
+  return Object.fromEntries(Object.entries(attrs).filter(([_, value]) => value !== undefined && value.value !== undefined));
+}
+
+export class SecretSync1PasswordTimeoutsOutputReference extends cdktf.ComplexObject {
+  private isEmptyObject = false;
+  private resolvableValue?: cdktf.IResolvable;
+
+  /**
+  * @param terraformResource The parent resource
+  * @param terraformAttribute The attribute on the parent resource this class is referencing
+  */
+  public constructor(terraformResource: cdktf.IInterpolatingParent, terraformAttribute: string) {
+    super(terraformResource, terraformAttribute, false);
+  }
+
+  public get internalValue(): SecretSync1PasswordTimeouts | cdktf.IResolvable | undefined {
+    if (this.resolvableValue) {
+      return this.resolvableValue;
+    }
+    let hasAnyValues = this.isEmptyObject;
+    const internalValueResult: any = {};
+    if (this._create !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.create = this._create;
+    }
+    if (this._update !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.update = this._update;
+    }
+    return hasAnyValues ? internalValueResult : undefined;
+  }
+
+  public set internalValue(value: SecretSync1PasswordTimeouts | cdktf.IResolvable | undefined) {
+    if (value === undefined) {
+      this.isEmptyObject = false;
+      this.resolvableValue = undefined;
+      this._create = undefined;
+      this._update = undefined;
+    }
+    else if (cdktf.Tokenization.isResolvable(value)) {
+      this.isEmptyObject = false;
+      this.resolvableValue = value;
+    }
+    else {
+      this.isEmptyObject = Object.keys(value).length === 0;
+      this.resolvableValue = undefined;
+      this._create = value.create;
+      this._update = value.update;
+    }
+  }
+
+  // create - computed: false, optional: true, required: false
+  private _create?: string; 
+  public get create() {
+    return this.getStringAttribute('create');
+  }
+  public set create(value: string) {
+    this._create = value;
+  }
+  public resetCreate() {
+    this._create = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get createInput() {
+    return this._create;
+  }
+
+  // update - computed: false, optional: true, required: false
+  private _update?: string; 
+  public get update() {
+    return this.getStringAttribute('update');
+  }
+  public set update(value: string) {
+    this._update = value;
+  }
+  public resetUpdate() {
+    this._update = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get updateInput() {
+    return this._update;
+  }
+}
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password infisical_secret_sync_1password}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password infisical_secret_sync_1password}
 */
 export class SecretSync1Password extends cdktf.TerraformResource {
 
@@ -377,7 +520,7 @@ export class SecretSync1Password extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a SecretSync1Password resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the SecretSync1Password to import
-  * @param importFromId The id of the existing SecretSync1Password that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing SecretSync1Password that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the SecretSync1Password to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -389,7 +532,7 @@ export class SecretSync1Password extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_sync_1password infisical_secret_sync_1password} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_1password infisical_secret_sync_1password} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -400,7 +543,7 @@ export class SecretSync1Password extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_secret_sync_1password',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -420,6 +563,8 @@ export class SecretSync1Password extends cdktf.TerraformResource {
     this._projectId = config.projectId;
     this._secretPath = config.secretPath;
     this._syncOptions.internalValue = config.syncOptions;
+    this._timeouts.internalValue = config.timeouts;
+    this._waitForSyncCompletion = config.waitForSyncCompletion;
   }
 
   // ==========
@@ -570,6 +715,38 @@ export class SecretSync1Password extends cdktf.TerraformResource {
     return this._syncOptions.internalValue;
   }
 
+  // timeouts - computed: false, optional: true, required: false
+  private _timeouts = new SecretSync1PasswordTimeoutsOutputReference(this, "timeouts");
+  public get timeouts() {
+    return this._timeouts;
+  }
+  public putTimeouts(value: SecretSync1PasswordTimeouts) {
+    this._timeouts.internalValue = value;
+  }
+  public resetTimeouts() {
+    this._timeouts.internalValue = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get timeoutsInput() {
+    return this._timeouts.internalValue;
+  }
+
+  // wait_for_sync_completion - computed: true, optional: true, required: false
+  private _waitForSyncCompletion?: boolean | cdktf.IResolvable; 
+  public get waitForSyncCompletion() {
+    return this.getBooleanAttribute('wait_for_sync_completion');
+  }
+  public set waitForSyncCompletion(value: boolean | cdktf.IResolvable) {
+    this._waitForSyncCompletion = value;
+  }
+  public resetWaitForSyncCompletion() {
+    this._waitForSyncCompletion = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get waitForSyncCompletionInput() {
+    return this._waitForSyncCompletion;
+  }
+
   // =========
   // SYNTHESIS
   // =========
@@ -586,6 +763,8 @@ export class SecretSync1Password extends cdktf.TerraformResource {
       project_id: cdktf.stringToTerraform(this._projectId),
       secret_path: cdktf.stringToTerraform(this._secretPath),
       sync_options: secretSync1PasswordSyncOptionsToTerraform(this._syncOptions.internalValue),
+      timeouts: secretSync1PasswordTimeoutsToTerraform(this._timeouts.internalValue),
+      wait_for_sync_completion: cdktf.booleanToTerraform(this._waitForSyncCompletion),
     };
   }
 
@@ -650,6 +829,18 @@ export class SecretSync1Password extends cdktf.TerraformResource {
         isBlock: true,
         type: "struct",
         storageClassType: "SecretSync1PasswordSyncOptions",
+      },
+      timeouts: {
+        value: secretSync1PasswordTimeoutsToHclTerraform(this._timeouts.internalValue),
+        isBlock: true,
+        type: "struct",
+        storageClassType: "SecretSync1PasswordTimeouts",
+      },
+      wait_for_sync_completion: {
+        value: cdktf.booleanToHclTerraform(this._waitForSyncCompletion),
+        isBlock: false,
+        type: "simple",
+        storageClassType: "boolean",
       },
     };
 

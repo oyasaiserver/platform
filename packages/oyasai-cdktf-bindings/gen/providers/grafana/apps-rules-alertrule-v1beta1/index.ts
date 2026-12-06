@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface AppsRulesAlertruleV1Beta1Config extends cdktf.TerraformMetaArgu
   /**
   * metadata block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#metadata AppsRulesAlertruleV1Beta1#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#metadata AppsRulesAlertruleV1Beta1#metadata}
   */
   readonly metadata?: AppsRulesAlertruleV1Beta1Metadata;
   /**
   * options block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#options AppsRulesAlertruleV1Beta1#options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#options AppsRulesAlertruleV1Beta1#options}
   */
   readonly options?: AppsRulesAlertruleV1Beta1Options;
   /**
   * spec block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#spec AppsRulesAlertruleV1Beta1#spec}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#spec AppsRulesAlertruleV1Beta1#spec}
   */
   readonly spec?: AppsRulesAlertruleV1Beta1Spec;
 }
@@ -30,19 +30,19 @@ export interface AppsRulesAlertruleV1Beta1Metadata {
   /**
   * The UID of the folder to save the resource in. For example, it's supported for dashboards and folders. To know if it's supported for the specific resource you're using check the documentation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#folder_uid AppsRulesAlertruleV1Beta1#folder_uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#folder_uid AppsRulesAlertruleV1Beta1#folder_uid}
   */
   readonly folderUid?: string;
   /**
   * The Grafana organization ID this resource belongs to, for self-hosted OSS or Enterprise Grafana. When set, it overrides the provider's `org_id` for this resource only, so a single provider configuration can manage App Platform resources across multiple organizations. Not supported on Grafana Cloud (configure a stack with `stack_id` instead). Changing this value forces the resource to be recreated in the new organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#org_id AppsRulesAlertruleV1Beta1#org_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#org_id AppsRulesAlertruleV1Beta1#org_id}
   */
   readonly orgId?: number;
   /**
   * The unique identifier of the resource.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#uid AppsRulesAlertruleV1Beta1#uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#uid AppsRulesAlertruleV1Beta1#uid}
   */
   readonly uid: string;
 }
@@ -214,13 +214,13 @@ export interface AppsRulesAlertruleV1Beta1Options {
   /**
   * Override the identity stamped on this resource's manager metadata. Defaults to "grafana-terraform-provider". Use this to distinguish resources managed by different Terraform workspaces targeting the same Grafana instance.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#manager_identity AppsRulesAlertruleV1Beta1#manager_identity}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#manager_identity AppsRulesAlertruleV1Beta1#manager_identity}
   */
   readonly managerIdentity?: string;
   /**
   * Set to true if you want to overwrite existing resource with newer version, same resource title in folder or same resource uid.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#overwrite AppsRulesAlertruleV1Beta1#overwrite}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#overwrite AppsRulesAlertruleV1Beta1#overwrite}
   */
   readonly overwrite?: boolean | cdktf.IResolvable;
 }
@@ -343,11 +343,11 @@ export class AppsRulesAlertruleV1Beta1OptionsOutputReference extends cdktf.Compl
 }
 export interface AppsRulesAlertruleV1Beta1SpecExpressionsRelativeTimeRange {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#from AppsRulesAlertruleV1Beta1#from}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#from AppsRulesAlertruleV1Beta1#from}
   */
   readonly from: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#to AppsRulesAlertruleV1Beta1#to}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#to AppsRulesAlertruleV1Beta1#to}
   */
   readonly to: string;
 }
@@ -464,23 +464,23 @@ export class AppsRulesAlertruleV1Beta1SpecExpressionsRelativeTimeRangeOutputRefe
 }
 export interface AppsRulesAlertruleV1Beta1SpecExpressions {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#datasource_uid AppsRulesAlertruleV1Beta1#datasource_uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#datasource_uid AppsRulesAlertruleV1Beta1#datasource_uid}
   */
   readonly datasourceUid: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#model AppsRulesAlertruleV1Beta1#model}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#model AppsRulesAlertruleV1Beta1#model}
   */
   readonly model: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#query_type AppsRulesAlertruleV1Beta1#query_type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#query_type AppsRulesAlertruleV1Beta1#query_type}
   */
   readonly queryType: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#relative_time_range AppsRulesAlertruleV1Beta1#relative_time_range}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#relative_time_range AppsRulesAlertruleV1Beta1#relative_time_range}
   */
   readonly relativeTimeRange: AppsRulesAlertruleV1Beta1SpecExpressionsRelativeTimeRange;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#source AppsRulesAlertruleV1Beta1#source}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#source AppsRulesAlertruleV1Beta1#source}
   */
   readonly source: boolean | cdktf.IResolvable;
 }
@@ -695,11 +695,11 @@ export class AppsRulesAlertruleV1Beta1SpecExpressionsMap extends cdktf.ComplexMa
 }
 export interface AppsRulesAlertruleV1Beta1SpecPanelRef {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#dashboard_uid AppsRulesAlertruleV1Beta1#dashboard_uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#dashboard_uid AppsRulesAlertruleV1Beta1#dashboard_uid}
   */
   readonly dashboardUid?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#panel_id AppsRulesAlertruleV1Beta1#panel_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#panel_id AppsRulesAlertruleV1Beta1#panel_id}
   */
   readonly panelId?: number;
 }
@@ -824,7 +824,7 @@ export interface AppsRulesAlertruleV1Beta1SpecNotificationSettingsNamedRoutingTr
   /**
   * The name of the routing tree to use.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#routing_tree AppsRulesAlertruleV1Beta1#routing_tree}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#routing_tree AppsRulesAlertruleV1Beta1#routing_tree}
   */
   readonly routingTree?: string;
 }
@@ -920,43 +920,43 @@ export interface AppsRulesAlertruleV1Beta1SpecNotificationSettingsSimplifiedRout
   /**
   * A list of time interval names to apply to alerts that match this policy to suppress them unless they are sent at the specified time.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#active_timings AppsRulesAlertruleV1Beta1#active_timings}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#active_timings AppsRulesAlertruleV1Beta1#active_timings}
   */
   readonly activeTimings?: string[];
   /**
   * The contact point to route notifications that match this rule to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#contact_point AppsRulesAlertruleV1Beta1#contact_point}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#contact_point AppsRulesAlertruleV1Beta1#contact_point}
   */
   readonly contactPoint?: string;
   /**
   * A list of alert labels to group alerts into notifications by.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#group_by AppsRulesAlertruleV1Beta1#group_by}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#group_by AppsRulesAlertruleV1Beta1#group_by}
   */
   readonly groupBy?: string[];
   /**
   * Minimum time interval between two notifications for the same group.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#group_interval AppsRulesAlertruleV1Beta1#group_interval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#group_interval AppsRulesAlertruleV1Beta1#group_interval}
   */
   readonly groupInterval?: string;
   /**
   * Time to wait to buffer alerts of the same group before sending a notification.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#group_wait AppsRulesAlertruleV1Beta1#group_wait}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#group_wait AppsRulesAlertruleV1Beta1#group_wait}
   */
   readonly groupWait?: string;
   /**
   * A list of mute timing names to apply to alerts that match this policy.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#mute_timings AppsRulesAlertruleV1Beta1#mute_timings}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#mute_timings AppsRulesAlertruleV1Beta1#mute_timings}
   */
   readonly muteTimings?: string[];
   /**
   * Minimum time interval for re-sending a notification if an alert is still firing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#repeat_interval AppsRulesAlertruleV1Beta1#repeat_interval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#repeat_interval AppsRulesAlertruleV1Beta1#repeat_interval}
   */
   readonly repeatInterval?: string;
 }
@@ -1226,13 +1226,13 @@ export interface AppsRulesAlertruleV1Beta1SpecNotificationSettings {
   /**
   * named_routing_tree block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#named_routing_tree AppsRulesAlertruleV1Beta1#named_routing_tree}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#named_routing_tree AppsRulesAlertruleV1Beta1#named_routing_tree}
   */
   readonly namedRoutingTree?: AppsRulesAlertruleV1Beta1SpecNotificationSettingsNamedRoutingTree;
   /**
   * simplified_routing block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#simplified_routing AppsRulesAlertruleV1Beta1#simplified_routing}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#simplified_routing AppsRulesAlertruleV1Beta1#simplified_routing}
   */
   readonly simplifiedRouting?: AppsRulesAlertruleV1Beta1SpecNotificationSettingsSimplifiedRouting;
 }
@@ -1357,7 +1357,7 @@ export interface AppsRulesAlertruleV1Beta1SpecTrigger {
   /**
   * The interval at which the alert rule should be evaluated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#interval AppsRulesAlertruleV1Beta1#interval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#interval AppsRulesAlertruleV1Beta1#interval}
   */
   readonly interval: string;
 }
@@ -1450,79 +1450,79 @@ export interface AppsRulesAlertruleV1Beta1Spec {
   /**
   * Key-value pairs of metadata to attach to the alert rule. They add additional information, such as a `summary` or `runbook_url`, to help identify and investigate alerts.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#annotations AppsRulesAlertruleV1Beta1#annotations}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#annotations AppsRulesAlertruleV1Beta1#annotations}
   */
   readonly annotations?: { [key: string]: string };
   /**
   * Describes what state to enter when the rule's query is invalid and the rule cannot be executed. Options are OK, Error, KeepLast, and Alerting.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#exec_err_state AppsRulesAlertruleV1Beta1#exec_err_state}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#exec_err_state AppsRulesAlertruleV1Beta1#exec_err_state}
   */
   readonly execErrState: string;
   /**
   * The stages of the rule, keyed by reference ID. Each expression is an object with `model` (the query or expression model as a JSON string, for example from `jsonencode`), `datasource_uid` (the datasource to run against; `__expr__` for server-side expressions), `query_type`, `relative_time_range` (an object with `from` and `to` durations) and `source`. Exactly one expression must set `source = true`. Every field must be set; use `null` for unused fields.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#expressions AppsRulesAlertruleV1Beta1#expressions}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#expressions AppsRulesAlertruleV1Beta1#expressions}
   */
   readonly expressions: { [key: string]: AppsRulesAlertruleV1Beta1SpecExpressions } | cdktf.IResolvable;
   /**
   * The amount of time for which the rule must be breached for the rule to be considered to be Firing. Before this time has elapsed, the rule is only considered to be Pending.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#for AppsRulesAlertruleV1Beta1#for}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#for AppsRulesAlertruleV1Beta1#for}
   */
   readonly for?: string;
   /**
   * The amount of time for which the rule will considered to be Recovering after initially Firing. Before this time has elapsed, the rule will continue to fire once it's been triggered.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#keep_firing_for AppsRulesAlertruleV1Beta1#keep_firing_for}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#keep_firing_for AppsRulesAlertruleV1Beta1#keep_firing_for}
   */
   readonly keepFiringFor?: string;
   /**
   * Key-value pairs to attach to the alert rule that can be used in matching, grouping, and routing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#labels AppsRulesAlertruleV1Beta1#labels}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#labels AppsRulesAlertruleV1Beta1#labels}
   */
   readonly labels?: { [key: string]: string };
   /**
   * The number of missing series evaluations that must occur before the rule is considered to be resolved.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#missing_series_evals_to_resolve AppsRulesAlertruleV1Beta1#missing_series_evals_to_resolve}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#missing_series_evals_to_resolve AppsRulesAlertruleV1Beta1#missing_series_evals_to_resolve}
   */
   readonly missingSeriesEvalsToResolve?: number;
   /**
   * Describes what state to enter when the rule's query returns No Data. Options are OK, NoData, KeepLast, and Alerting.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#no_data_state AppsRulesAlertruleV1Beta1#no_data_state}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#no_data_state AppsRulesAlertruleV1Beta1#no_data_state}
   */
   readonly noDataState: string;
   /**
   * Reference to the dashboard panel this alert rule is associated with, as an object with `dashboard_uid` (string) and `panel_id` (number).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#panel_ref AppsRulesAlertruleV1Beta1#panel_ref}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#panel_ref AppsRulesAlertruleV1Beta1#panel_ref}
   */
   readonly panelRef?: AppsRulesAlertruleV1Beta1SpecPanelRef;
   /**
   * Sets whether the rule should be paused or not.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#paused AppsRulesAlertruleV1Beta1#paused}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#paused AppsRulesAlertruleV1Beta1#paused}
   */
   readonly paused?: boolean | cdktf.IResolvable;
   /**
   * The title of the alert rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#title AppsRulesAlertruleV1Beta1#title}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#title AppsRulesAlertruleV1Beta1#title}
   */
   readonly title: string;
   /**
   * notification_settings block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#notification_settings AppsRulesAlertruleV1Beta1#notification_settings}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#notification_settings AppsRulesAlertruleV1Beta1#notification_settings}
   */
   readonly notificationSettings?: AppsRulesAlertruleV1Beta1SpecNotificationSettings;
   /**
   * trigger block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#trigger AppsRulesAlertruleV1Beta1#trigger}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#trigger AppsRulesAlertruleV1Beta1#trigger}
   */
   readonly trigger: AppsRulesAlertruleV1Beta1SpecTrigger;
 }
@@ -1949,7 +1949,7 @@ export class AppsRulesAlertruleV1Beta1SpecOutputReference extends cdktf.ComplexO
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1 grafana_apps_rules_alertrule_v1beta1}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1 grafana_apps_rules_alertrule_v1beta1}
 */
 export class AppsRulesAlertruleV1Beta1 extends cdktf.TerraformResource {
 
@@ -1965,7 +1965,7 @@ export class AppsRulesAlertruleV1Beta1 extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppsRulesAlertruleV1Beta1 resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppsRulesAlertruleV1Beta1 to import
-  * @param importFromId The id of the existing AppsRulesAlertruleV1Beta1 that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppsRulesAlertruleV1Beta1 that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppsRulesAlertruleV1Beta1 to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -1977,7 +1977,7 @@ export class AppsRulesAlertruleV1Beta1 extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_alertrule_v1beta1 grafana_apps_rules_alertrule_v1beta1} Resource
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_alertrule_v1beta1 grafana_apps_rules_alertrule_v1beta1} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -1988,7 +1988,7 @@ export class AppsRulesAlertruleV1Beta1 extends cdktf.TerraformResource {
       terraformResourceType: 'grafana_apps_rules_alertrule_v1beta1',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

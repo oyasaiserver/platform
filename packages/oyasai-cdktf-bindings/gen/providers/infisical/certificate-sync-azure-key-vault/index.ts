@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface CertificateSyncAzureKeyVaultConfig extends cdktf.TerraformMetaA
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#application_id CertificateSyncAzureKeyVault#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#application_id CertificateSyncAzureKeyVault#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#auto_sync_enabled CertificateSyncAzureKeyVault#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#auto_sync_enabled CertificateSyncAzureKeyVault#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#certificate_filters CertificateSyncAzureKeyVault#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#certificate_filters CertificateSyncAzureKeyVault#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncAzureKeyVaultCertificateFilters;
   /**
   * The ID of the azure-key-vault Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#connection_id CertificateSyncAzureKeyVault#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#connection_id CertificateSyncAzureKeyVault#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Azure Key Vault sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#description CertificateSyncAzureKeyVault#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#description CertificateSyncAzureKeyVault#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#destination_config CertificateSyncAzureKeyVault#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#destination_config CertificateSyncAzureKeyVault#destination_config}
   */
   readonly destinationConfig: CertificateSyncAzureKeyVaultDestinationConfig;
   /**
   * The name of the Azure Key Vault sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#name CertificateSyncAzureKeyVault#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#name CertificateSyncAzureKeyVault#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#sync_options CertificateSyncAzureKeyVault#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#sync_options CertificateSyncAzureKeyVault#sync_options}
   */
   readonly syncOptions: CertificateSyncAzureKeyVaultSyncOptions;
 }
@@ -60,13 +60,13 @@ export interface CertificateSyncAzureKeyVaultCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#key CertificateSyncAzureKeyVault#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#key CertificateSyncAzureKeyVault#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#value CertificateSyncAzureKeyVault#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#value CertificateSyncAzureKeyVault#value}
   */
   readonly value?: string;
 }
@@ -210,19 +210,19 @@ export interface CertificateSyncAzureKeyVaultCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#certificate_order_ids CertificateSyncAzureKeyVault#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#certificate_order_ids CertificateSyncAzureKeyVault#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#metadata CertificateSyncAzureKeyVault#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#metadata CertificateSyncAzureKeyVault#metadata}
   */
   readonly metadata?: CertificateSyncAzureKeyVaultCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#profile_ids CertificateSyncAzureKeyVault#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#profile_ids CertificateSyncAzureKeyVault#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -376,7 +376,7 @@ export interface CertificateSyncAzureKeyVaultDestinationConfig {
   /**
   * The URL of the Azure Key Vault to sync certificates to (e.g. https://<vault-name>.vault.azure.net).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#vault_base_url CertificateSyncAzureKeyVault#vault_base_url}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#vault_base_url CertificateSyncAzureKeyVault#vault_base_url}
   */
   readonly vaultBaseUrl: string;
 }
@@ -469,25 +469,25 @@ export interface CertificateSyncAzureKeyVaultSyncOptions {
   /**
   * Whether Infisical should remove certificates from Azure Key Vault when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#can_remove_certificates CertificateSyncAzureKeyVault#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#can_remove_certificates CertificateSyncAzureKeyVault#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for synced certificates. Must include the {{certificateId}} or {{shortCertificateId}} placeholder, and compiled names may contain only alphanumeric characters and hyphens (1-127 characters). Available placeholders: {{certificateId}}, {{shortCertificateId}}, {{profileId}}, {{applicationId}}, {{applicationName}}, {{commonName}}.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#certificate_name_schema CertificateSyncAzureKeyVault#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#certificate_name_schema CertificateSyncAzureKeyVault#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * Whether a renewed certificate is added as a new version of the existing Azure Key Vault certificate instead of a new certificate. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#enable_versioning CertificateSyncAzureKeyVault#enable_versioning}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#enable_versioning CertificateSyncAzureKeyVault#enable_versioning}
   */
   readonly enableVersioning?: boolean | cdktf.IResolvable;
   /**
   * Whether to include the root CA certificate in the synced certificate chain. Defaults to false.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#include_root_ca CertificateSyncAzureKeyVault#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#include_root_ca CertificateSyncAzureKeyVault#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
 }
@@ -665,7 +665,7 @@ export class CertificateSyncAzureKeyVaultSyncOptionsOutputReference extends cdkt
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault infisical_certificate_sync_azure_key_vault}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault infisical_certificate_sync_azure_key_vault}
 */
 export class CertificateSyncAzureKeyVault extends cdktf.TerraformResource {
 
@@ -681,7 +681,7 @@ export class CertificateSyncAzureKeyVault extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a CertificateSyncAzureKeyVault resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncAzureKeyVault to import
-  * @param importFromId The id of the existing CertificateSyncAzureKeyVault that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncAzureKeyVault that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncAzureKeyVault to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -693,7 +693,7 @@ export class CertificateSyncAzureKeyVault extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_azure_key_vault infisical_certificate_sync_azure_key_vault} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_azure_key_vault infisical_certificate_sync_azure_key_vault} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -704,7 +704,7 @@ export class CertificateSyncAzureKeyVault extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_certificate_sync_azure_key_vault',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

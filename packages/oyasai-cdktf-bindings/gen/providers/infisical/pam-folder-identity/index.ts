@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder_identity
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder_identity
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,25 +10,25 @@ export interface PamFolderIdentityConfig extends cdktf.TerraformMetaArguments {
   /**
   * The ID of the PAM folder. Changing it creates a new membership.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder_identity#folder_id PamFolderIdentity#folder_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder_identity#folder_id PamFolderIdentity#folder_id}
   */
   readonly folderId: string;
   /**
   * The ID of the machine identity. Changing it creates a new membership.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder_identity#identity_id PamFolderIdentity#identity_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder_identity#identity_id PamFolderIdentity#identity_id}
   */
   readonly identityId: string;
   /**
   * The role on every account in the folder: `admin`, `operator` (sessions and credentials), `connector` (sessions only) or `auditor` (audit logs and recordings).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder_identity#role PamFolderIdentity#role}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder_identity#role PamFolderIdentity#role}
   */
   readonly role: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder_identity infisical_pam_folder_identity}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder_identity infisical_pam_folder_identity}
 */
 export class PamFolderIdentity extends cdktf.TerraformResource {
 
@@ -44,7 +44,7 @@ export class PamFolderIdentity extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamFolderIdentity resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamFolderIdentity to import
-  * @param importFromId The id of the existing PamFolderIdentity that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder_identity#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamFolderIdentity that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder_identity#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamFolderIdentity to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -56,7 +56,7 @@ export class PamFolderIdentity extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_folder_identity infisical_pam_folder_identity} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_folder_identity infisical_pam_folder_identity} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -67,7 +67,7 @@ export class PamFolderIdentity extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_folder_identity',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

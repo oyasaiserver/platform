@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface AppsRulesRecordingruleV1Beta1Config extends cdktf.TerraformMeta
   /**
   * metadata block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#metadata AppsRulesRecordingruleV1Beta1#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#metadata AppsRulesRecordingruleV1Beta1#metadata}
   */
   readonly metadata?: AppsRulesRecordingruleV1Beta1Metadata;
   /**
   * options block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#options AppsRulesRecordingruleV1Beta1#options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#options AppsRulesRecordingruleV1Beta1#options}
   */
   readonly options?: AppsRulesRecordingruleV1Beta1Options;
   /**
   * spec block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#spec AppsRulesRecordingruleV1Beta1#spec}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#spec AppsRulesRecordingruleV1Beta1#spec}
   */
   readonly spec?: AppsRulesRecordingruleV1Beta1Spec;
 }
@@ -30,19 +30,19 @@ export interface AppsRulesRecordingruleV1Beta1Metadata {
   /**
   * The UID of the folder to save the resource in. For example, it's supported for dashboards and folders. To know if it's supported for the specific resource you're using check the documentation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#folder_uid AppsRulesRecordingruleV1Beta1#folder_uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#folder_uid AppsRulesRecordingruleV1Beta1#folder_uid}
   */
   readonly folderUid?: string;
   /**
   * The Grafana organization ID this resource belongs to, for self-hosted OSS or Enterprise Grafana. When set, it overrides the provider's `org_id` for this resource only, so a single provider configuration can manage App Platform resources across multiple organizations. Not supported on Grafana Cloud (configure a stack with `stack_id` instead). Changing this value forces the resource to be recreated in the new organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#org_id AppsRulesRecordingruleV1Beta1#org_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#org_id AppsRulesRecordingruleV1Beta1#org_id}
   */
   readonly orgId?: number;
   /**
   * The unique identifier of the resource.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#uid AppsRulesRecordingruleV1Beta1#uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#uid AppsRulesRecordingruleV1Beta1#uid}
   */
   readonly uid: string;
 }
@@ -214,13 +214,13 @@ export interface AppsRulesRecordingruleV1Beta1Options {
   /**
   * Override the identity stamped on this resource's manager metadata. Defaults to "grafana-terraform-provider". Use this to distinguish resources managed by different Terraform workspaces targeting the same Grafana instance.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#manager_identity AppsRulesRecordingruleV1Beta1#manager_identity}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#manager_identity AppsRulesRecordingruleV1Beta1#manager_identity}
   */
   readonly managerIdentity?: string;
   /**
   * Set to true if you want to overwrite existing resource with newer version, same resource title in folder or same resource uid.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#overwrite AppsRulesRecordingruleV1Beta1#overwrite}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#overwrite AppsRulesRecordingruleV1Beta1#overwrite}
   */
   readonly overwrite?: boolean | cdktf.IResolvable;
 }
@@ -343,11 +343,11 @@ export class AppsRulesRecordingruleV1Beta1OptionsOutputReference extends cdktf.C
 }
 export interface AppsRulesRecordingruleV1Beta1SpecExpressionsRelativeTimeRange {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#from AppsRulesRecordingruleV1Beta1#from}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#from AppsRulesRecordingruleV1Beta1#from}
   */
   readonly from: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#to AppsRulesRecordingruleV1Beta1#to}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#to AppsRulesRecordingruleV1Beta1#to}
   */
   readonly to: string;
 }
@@ -464,23 +464,23 @@ export class AppsRulesRecordingruleV1Beta1SpecExpressionsRelativeTimeRangeOutput
 }
 export interface AppsRulesRecordingruleV1Beta1SpecExpressions {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#datasource_uid AppsRulesRecordingruleV1Beta1#datasource_uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#datasource_uid AppsRulesRecordingruleV1Beta1#datasource_uid}
   */
   readonly datasourceUid: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#model AppsRulesRecordingruleV1Beta1#model}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#model AppsRulesRecordingruleV1Beta1#model}
   */
   readonly model: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#query_type AppsRulesRecordingruleV1Beta1#query_type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#query_type AppsRulesRecordingruleV1Beta1#query_type}
   */
   readonly queryType: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#relative_time_range AppsRulesRecordingruleV1Beta1#relative_time_range}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#relative_time_range AppsRulesRecordingruleV1Beta1#relative_time_range}
   */
   readonly relativeTimeRange: AppsRulesRecordingruleV1Beta1SpecExpressionsRelativeTimeRange;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#source AppsRulesRecordingruleV1Beta1#source}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#source AppsRulesRecordingruleV1Beta1#source}
   */
   readonly source: boolean | cdktf.IResolvable;
 }
@@ -697,7 +697,7 @@ export interface AppsRulesRecordingruleV1Beta1SpecTrigger {
   /**
   * The interval at which the recording rule should be evaluated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#interval AppsRulesRecordingruleV1Beta1#interval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#interval AppsRulesRecordingruleV1Beta1#interval}
   */
   readonly interval: string;
 }
@@ -790,43 +790,43 @@ export interface AppsRulesRecordingruleV1Beta1Spec {
   /**
   * The stages of the rule, keyed by reference ID. Each expression is an object with `model` (the query or expression model as a JSON string, for example from `jsonencode`), `datasource_uid` (the datasource to run against; `__expr__` for server-side expressions), `query_type`, `relative_time_range` (an object with `from` and `to` durations) and `source`. Exactly one expression must set `source = true`. Every field must be set; use `null` for unused fields.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#expressions AppsRulesRecordingruleV1Beta1#expressions}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#expressions AppsRulesRecordingruleV1Beta1#expressions}
   */
   readonly expressions: { [key: string]: AppsRulesRecordingruleV1Beta1SpecExpressions } | cdktf.IResolvable;
   /**
   * Key-value pairs to attach to the recorded metric.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#labels AppsRulesRecordingruleV1Beta1#labels}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#labels AppsRulesRecordingruleV1Beta1#labels}
   */
   readonly labels?: { [key: string]: string };
   /**
   * The name of the metric to write to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#metric AppsRulesRecordingruleV1Beta1#metric}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#metric AppsRulesRecordingruleV1Beta1#metric}
   */
   readonly metric: string;
   /**
   * Sets whether the recording rule should be paused or not.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#paused AppsRulesRecordingruleV1Beta1#paused}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#paused AppsRulesRecordingruleV1Beta1#paused}
   */
   readonly paused?: boolean | cdktf.IResolvable;
   /**
   * The UID of the datasource to write the metric to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#target_datasource_uid AppsRulesRecordingruleV1Beta1#target_datasource_uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#target_datasource_uid AppsRulesRecordingruleV1Beta1#target_datasource_uid}
   */
   readonly targetDatasourceUid: string;
   /**
   * The title of the recording rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#title AppsRulesRecordingruleV1Beta1#title}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#title AppsRulesRecordingruleV1Beta1#title}
   */
   readonly title: string;
   /**
   * trigger block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#trigger AppsRulesRecordingruleV1Beta1#trigger}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#trigger AppsRulesRecordingruleV1Beta1#trigger}
   */
   readonly trigger: AppsRulesRecordingruleV1Beta1SpecTrigger;
 }
@@ -1079,7 +1079,7 @@ export class AppsRulesRecordingruleV1Beta1SpecOutputReference extends cdktf.Comp
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1 grafana_apps_rules_recordingrule_v1beta1}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1 grafana_apps_rules_recordingrule_v1beta1}
 */
 export class AppsRulesRecordingruleV1Beta1 extends cdktf.TerraformResource {
 
@@ -1095,7 +1095,7 @@ export class AppsRulesRecordingruleV1Beta1 extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppsRulesRecordingruleV1Beta1 resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppsRulesRecordingruleV1Beta1 to import
-  * @param importFromId The id of the existing AppsRulesRecordingruleV1Beta1 that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppsRulesRecordingruleV1Beta1 that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppsRulesRecordingruleV1Beta1 to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -1107,7 +1107,7 @@ export class AppsRulesRecordingruleV1Beta1 extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_rules_recordingrule_v1beta1 grafana_apps_rules_recordingrule_v1beta1} Resource
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_rules_recordingrule_v1beta1 grafana_apps_rules_recordingrule_v1beta1} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -1118,7 +1118,7 @@ export class AppsRulesRecordingruleV1Beta1 extends cdktf.TerraformResource {
       terraformResourceType: 'grafana_apps_rules_recordingrule_v1beta1',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

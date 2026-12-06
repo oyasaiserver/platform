@@ -28,6 +28,7 @@ Object.defineProperty(exports, 'appConnectionMysql', { get: function () { return
 Object.defineProperty(exports, 'appConnectionNetscaler', { get: function () { return require('./app-connection-netscaler'); } });
 Object.defineProperty(exports, 'appConnectionNutanixPrismCentral', { get: function () { return require('./app-connection-nutanix-prism-central'); } });
 Object.defineProperty(exports, 'appConnectionOracledb', { get: function () { return require('./app-connection-oracledb'); } });
+Object.defineProperty(exports, 'appConnectionPaloAltoNetworks', { get: function () { return require('./app-connection-palo-alto-networks'); } });
 Object.defineProperty(exports, 'appConnectionPostgres', { get: function () { return require('./app-connection-postgres'); } });
 Object.defineProperty(exports, 'appConnectionRender', { get: function () { return require('./app-connection-render'); } });
 Object.defineProperty(exports, 'appConnectionSpacelift', { get: function () { return require('./app-connection-spacelift'); } });
@@ -64,6 +65,8 @@ Object.defineProperty(exports, 'certificateSyncKempLoadmaster', { get: function 
 Object.defineProperty(exports, 'certificateSyncLinuxServer', { get: function () { return require('./certificate-sync-linux-server'); } });
 Object.defineProperty(exports, 'certificateSyncNetscaler', { get: function () { return require('./certificate-sync-netscaler'); } });
 Object.defineProperty(exports, 'certificateSyncNutanixPrismCentral', { get: function () { return require('./certificate-sync-nutanix-prism-central'); } });
+Object.defineProperty(exports, 'certificateSyncPaloAltoNetworks', { get: function () { return require('./certificate-sync-palo-alto-networks'); } });
+Object.defineProperty(exports, 'certificateSyncPaloAltoNetworksSslTlsProfile', { get: function () { return require('./certificate-sync-palo-alto-networks-ssl-tls-profile'); } });
 Object.defineProperty(exports, 'certificateSyncWindowsServer', { get: function () { return require('./certificate-sync-windows-server'); } });
 Object.defineProperty(exports, 'dynamicSecretAwsIam', { get: function () { return require('./dynamic-secret-aws-iam'); } });
 Object.defineProperty(exports, 'dynamicSecretKubernetes', { get: function () { return require('./dynamic-secret-kubernetes'); } });
