@@ -236,10 +236,10 @@ items:
     icon: PURPLE_GLAZED_TERRACOTTA
     name: "&d案内モード"
     lore:
-      - "&7/annnaimode <player> をチャット欄に入力"
+      - "&7/annaimode <player> をチャット欄に入力"
       - "&7JAVAではチャットをクリックで途中まで自動入力されます"
     actions:
-      - {suggest_command: "/annnaimode ",}
+      - {suggest_command: "/annaimode ",}
 
   language:
     slot: 28

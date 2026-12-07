@@ -52,6 +52,8 @@ YAML で定義したメニュー、Popup、通常ショップ、ポイントシ�
 
 ### アクション設定契約
 
+同梱のユーティリティの「案内モード」は、OyasaiUtilities の登録コマンドに合わせて `/annaimode ` をチャット入力欄に提案します。プレイヤー名は利用者が補います。
+
 通常メニューの各 item の `actions` は、次の type と引数を持つ map のリストです。type は大文字化し、ハイフンをアンダースコアへ置換して解釈します。未知の type は警告します。正本は `loader/MenuLoader.kt` の parseActionMap と `engine/ActionEngine.kt` です。
 
 | type | 引数キー | 実行内容 |
