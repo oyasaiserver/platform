@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,43 +10,43 @@ export interface SecretValidationRuleSecretRotationsConfig extends cdktf.Terrafo
   /**
   * The constraints this Secret Rotations rule enforces.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#constraints SecretValidationRuleSecretRotations#constraints}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#constraints SecretValidationRuleSecretRotations#constraints}
   */
   readonly constraints: SecretValidationRuleSecretRotationsConstraints;
   /**
   * An optional description of the secret validation rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#description SecretValidationRuleSecretRotations#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#description SecretValidationRuleSecretRotations#description}
   */
   readonly description?: string;
   /**
   * The slug of the environment to scope this rule to. Omit to enforce the rule in every environment of the project.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#environment SecretValidationRuleSecretRotations#environment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#environment SecretValidationRuleSecretRotations#environment}
   */
   readonly environment?: string;
   /**
   * Whether the rule is enforced. An inactive rule is kept but ignored. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#is_active SecretValidationRuleSecretRotations#is_active}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#is_active SecretValidationRuleSecretRotations#is_active}
   */
   readonly isActive?: boolean | cdktf.IResolvable;
   /**
   * The name of the secret validation rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#name SecretValidationRuleSecretRotations#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#name SecretValidationRuleSecretRotations#name}
   */
   readonly name: string;
   /**
   * The ID of the Infisical project to create the secret validation rule in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#project_id SecretValidationRuleSecretRotations#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#project_id SecretValidationRuleSecretRotations#project_id}
   */
   readonly projectId: string;
   /**
   * The secret path to scope this rule to. Supports glob patterns such as `/apps/**`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#secret_path SecretValidationRuleSecretRotations#secret_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#secret_path SecretValidationRuleSecretRotations#secret_path}
   */
   readonly secretPath: string;
 }
@@ -54,31 +54,31 @@ export interface SecretValidationRuleSecretRotationsConstraintsPasswordConstrain
   /**
   * The maximum number of characters the generated password may contain.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#max_length SecretValidationRuleSecretRotations#max_length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#max_length SecretValidationRuleSecretRotations#max_length}
   */
   readonly maxLength?: number;
   /**
   * The minimum number of characters the generated password must contain.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#min_length SecretValidationRuleSecretRotations#min_length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#min_length SecretValidationRuleSecretRotations#min_length}
   */
   readonly minLength?: number;
   /**
   * A regular expression the generated password must match. Setting this makes Infisical build the password from the pattern and ignore the length constraints on the same rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#regex_pattern SecretValidationRuleSecretRotations#regex_pattern}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#regex_pattern SecretValidationRuleSecretRotations#regex_pattern}
   */
   readonly regexPattern?: string;
   /**
   * A string the generated password must start with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#required_prefix SecretValidationRuleSecretRotations#required_prefix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#required_prefix SecretValidationRuleSecretRotations#required_prefix}
   */
   readonly requiredPrefix?: string;
   /**
   * A string the generated password must end with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#required_suffix SecretValidationRuleSecretRotations#required_suffix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#required_suffix SecretValidationRuleSecretRotations#required_suffix}
   */
   readonly requiredSuffix?: string;
 }
@@ -290,13 +290,13 @@ export interface SecretValidationRuleSecretRotationsConstraints {
   /**
   * Constraints the generated password must satisfy. These replace any password requirements configured on the resource itself.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#password_constraints SecretValidationRuleSecretRotations#password_constraints}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#password_constraints SecretValidationRuleSecretRotations#password_constraints}
   */
   readonly passwordConstraints: SecretValidationRuleSecretRotationsConstraintsPasswordConstraints;
   /**
   * The secret rotation providers this rule applies to. Supported: postgres-credentials, mysql-credentials, mssql-credentials, oracledb-credentials, unix-linux-local-account, ldap-password.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#providers SecretValidationRuleSecretRotations#providers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#providers SecretValidationRuleSecretRotations#providers}
   */
   readonly providers: string[];
 }
@@ -413,7 +413,7 @@ export class SecretValidationRuleSecretRotationsConstraintsOutputReference exten
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations infisical_secret_validation_rule_secret_rotations}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations infisical_secret_validation_rule_secret_rotations}
 */
 export class SecretValidationRuleSecretRotations extends cdktf.TerraformResource {
 
@@ -429,7 +429,7 @@ export class SecretValidationRuleSecretRotations extends cdktf.TerraformResource
   * Generates CDKTF code for importing a SecretValidationRuleSecretRotations resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the SecretValidationRuleSecretRotations to import
-  * @param importFromId The id of the existing SecretValidationRuleSecretRotations that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing SecretValidationRuleSecretRotations that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the SecretValidationRuleSecretRotations to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -441,7 +441,7 @@ export class SecretValidationRuleSecretRotations extends cdktf.TerraformResource
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_validation_rule_secret_rotations infisical_secret_validation_rule_secret_rotations} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_secret_rotations infisical_secret_validation_rule_secret_rotations} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -452,7 +452,7 @@ export class SecretValidationRuleSecretRotations extends cdktf.TerraformResource
       terraformResourceType: 'infisical_secret_validation_rule_secret_rotations',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

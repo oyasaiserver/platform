@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface CertificateSyncNetscalerConfig extends cdktf.TerraformMetaArgum
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#application_id CertificateSyncNetscaler#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#application_id CertificateSyncNetscaler#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#auto_sync_enabled CertificateSyncNetscaler#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#auto_sync_enabled CertificateSyncNetscaler#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#certificate_filters CertificateSyncNetscaler#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#certificate_filters CertificateSyncNetscaler#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncNetscalerCertificateFilters;
   /**
   * The ID of the netscaler Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#connection_id CertificateSyncNetscaler#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#connection_id CertificateSyncNetscaler#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the NetScaler sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#description CertificateSyncNetscaler#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#description CertificateSyncNetscaler#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#destination_config CertificateSyncNetscaler#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#destination_config CertificateSyncNetscaler#destination_config}
   */
   readonly destinationConfig: CertificateSyncNetscalerDestinationConfig;
   /**
   * The name of the NetScaler sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#name CertificateSyncNetscaler#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#name CertificateSyncNetscaler#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#sync_options CertificateSyncNetscaler#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#sync_options CertificateSyncNetscaler#sync_options}
   */
   readonly syncOptions: CertificateSyncNetscalerSyncOptions;
 }
@@ -60,13 +60,13 @@ export interface CertificateSyncNetscalerCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#key CertificateSyncNetscaler#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#key CertificateSyncNetscaler#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#value CertificateSyncNetscaler#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#value CertificateSyncNetscaler#value}
   */
   readonly value?: string;
 }
@@ -210,19 +210,19 @@ export interface CertificateSyncNetscalerCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#certificate_order_ids CertificateSyncNetscaler#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#certificate_order_ids CertificateSyncNetscaler#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#metadata CertificateSyncNetscaler#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#metadata CertificateSyncNetscaler#metadata}
   */
   readonly metadata?: CertificateSyncNetscalerCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#profile_ids CertificateSyncNetscaler#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#profile_ids CertificateSyncNetscaler#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -376,7 +376,7 @@ export interface CertificateSyncNetscalerDestinationConfig {
   /**
   * The name of the NetScaler SSL vServer to bind synced certificates to. Leave unset to sync certificates without binding them to a vServer.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#vserver_name CertificateSyncNetscaler#vserver_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#vserver_name CertificateSyncNetscaler#vserver_name}
   */
   readonly vserverName?: string;
 }
@@ -472,25 +472,25 @@ export interface CertificateSyncNetscalerSyncOptions {
   /**
   * Whether Infisical should remove certificates from NetScaler when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#can_remove_certificates CertificateSyncNetscaler#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#can_remove_certificates CertificateSyncNetscaler#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for synced certkeys, which must compile to 1-63 alphanumeric characters, hyphens, underscores, or periods. Available placeholders: {{certificateId}}, {{shortCertificateId}}, {{profileId}}, {{applicationId}}, {{applicationName}}, {{commonName}}. A schema with no placeholder can be linked to only one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#certificate_name_schema CertificateSyncNetscaler#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#certificate_name_schema CertificateSyncNetscaler#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * Whether to include the root CA certificate in the synced certificate chain. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#include_root_ca CertificateSyncNetscaler#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#include_root_ca CertificateSyncNetscaler#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether a renewed certificate replaces its existing NetScaler certkey instead of creating a new one. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#preserve_item_on_renewal CertificateSyncNetscaler#preserve_item_on_renewal}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#preserve_item_on_renewal CertificateSyncNetscaler#preserve_item_on_renewal}
   */
   readonly preserveItemOnRenewal?: boolean | cdktf.IResolvable;
 }
@@ -668,7 +668,7 @@ export class CertificateSyncNetscalerSyncOptionsOutputReference extends cdktf.Co
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler infisical_certificate_sync_netscaler}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler infisical_certificate_sync_netscaler}
 */
 export class CertificateSyncNetscaler extends cdktf.TerraformResource {
 
@@ -684,7 +684,7 @@ export class CertificateSyncNetscaler extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a CertificateSyncNetscaler resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncNetscaler to import
-  * @param importFromId The id of the existing CertificateSyncNetscaler that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncNetscaler that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncNetscaler to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -696,7 +696,7 @@ export class CertificateSyncNetscaler extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_netscaler infisical_certificate_sync_netscaler} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_netscaler infisical_certificate_sync_netscaler} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -707,7 +707,7 @@ export class CertificateSyncNetscaler extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_certificate_sync_netscaler',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

@@ -28,6 +28,7 @@ export * as appConnectionMysql from './app-connection-mysql';
 export * as appConnectionNetscaler from './app-connection-netscaler';
 export * as appConnectionNutanixPrismCentral from './app-connection-nutanix-prism-central';
 export * as appConnectionOracledb from './app-connection-oracledb';
+export * as appConnectionPaloAltoNetworks from './app-connection-palo-alto-networks';
 export * as appConnectionPostgres from './app-connection-postgres';
 export * as appConnectionRender from './app-connection-render';
 export * as appConnectionSpacelift from './app-connection-spacelift';
@@ -64,6 +65,8 @@ export * as certificateSyncKempLoadmaster from './certificate-sync-kemp-loadmast
 export * as certificateSyncLinuxServer from './certificate-sync-linux-server';
 export * as certificateSyncNetscaler from './certificate-sync-netscaler';
 export * as certificateSyncNutanixPrismCentral from './certificate-sync-nutanix-prism-central';
+export * as certificateSyncPaloAltoNetworks from './certificate-sync-palo-alto-networks';
+export * as certificateSyncPaloAltoNetworksSslTlsProfile from './certificate-sync-palo-alto-networks-ssl-tls-profile';
 export * as certificateSyncWindowsServer from './certificate-sync-windows-server';
 export * as dynamicSecretAwsIam from './dynamic-secret-aws-iam';
 export * as dynamicSecretKubernetes from './dynamic-secret-kubernetes';

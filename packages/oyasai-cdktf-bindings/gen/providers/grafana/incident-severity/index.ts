@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface IncidentSeverityConfig extends cdktf.TerraformMetaArguments {
   /**
   * Whether the severity is archived. Archived severities cannot be assigned to new incidents, but remain on historical ones. The Pending severity cannot be archived. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity#archived IncidentSeverity#archived}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity#archived IncidentSeverity#archived}
   */
   readonly archived?: boolean | cdktf.IResolvable;
   /**
   * The color of the severity in dark mode, as a CSS color such as `#FF5286` or `rgb(255, 82, 134)`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity#dark_color IncidentSeverity#dark_color}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity#dark_color IncidentSeverity#dark_color}
   */
   readonly darkColor?: string;
   /**
   * A description of when the severity applies.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity#description IncidentSeverity#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity#description IncidentSeverity#description}
   */
   readonly description?: string;
   /**
   * The name of the icon shown for the severity in the UI and in Slack. One of `angle-double-down`, `angle-double-up`, `bolt`, `bug`, `exclamation`, `exclamation-triangle`, `fire`, `question-circle` or `shield`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity#icon IncidentSeverity#icon}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity#icon IncidentSeverity#icon}
   */
   readonly icon?: string;
   /**
   * The display label of the severity, for example `Critical`. Incidents reference the severity by this label. It must be unique within the organization, including archived severities.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity#label IncidentSeverity#label}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity#label IncidentSeverity#label}
   */
   readonly label: string;
   /**
   * The level of the severity, from `1` to `5`; lower is more severe. It must be unique within the organization, including archived severities. Level `-1` belongs to the system-managed Pending severity, which can be imported but not created. Changing it forces a new severity to be created.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity#level IncidentSeverity#level}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity#level IncidentSeverity#level}
   */
   readonly level: number;
   /**
   * The color of the severity in light mode, as a CSS color such as `#FF5286` or `rgb(255, 82, 134)`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity#light_color IncidentSeverity#light_color}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity#light_color IncidentSeverity#light_color}
   */
   readonly lightColor?: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity grafana_incident_severity}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity grafana_incident_severity}
 */
 export class IncidentSeverity extends cdktf.TerraformResource {
 
@@ -68,7 +68,7 @@ export class IncidentSeverity extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a IncidentSeverity resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the IncidentSeverity to import
-  * @param importFromId The id of the existing IncidentSeverity that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing IncidentSeverity that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the IncidentSeverity to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -80,7 +80,7 @@ export class IncidentSeverity extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/incident_severity grafana_incident_severity} Resource
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/incident_severity grafana_incident_severity} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -91,7 +91,7 @@ export class IncidentSeverity extends cdktf.TerraformResource {
       terraformResourceType: 'grafana_incident_severity',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

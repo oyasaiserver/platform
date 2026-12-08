@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/oncall_team_access_management
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/oncall_team_access_management
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface OncallTeamAccessManagementConfig extends cdktf.TerraformMetaArg
   /**
   * Whether the team's resources are visible to all users (`true`), or only to team members and admins (`false`).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/oncall_team_access_management#is_sharing_resources_to_all OncallTeamAccessManagement#is_sharing_resources_to_all}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/oncall_team_access_management#is_sharing_resources_to_all OncallTeamAccessManagement#is_sharing_resources_to_all}
   */
   readonly isSharingResourcesToAll: boolean | cdktf.IResolvable;
   /**
   * The ID of the OnCall team, for example from the `grafana_oncall_team` data source.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/oncall_team_access_management#team_id OncallTeamAccessManagement#team_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/oncall_team_access_management#team_id OncallTeamAccessManagement#team_id}
   */
   readonly teamId: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/oncall_team_access_management grafana_oncall_team_access_management}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/oncall_team_access_management grafana_oncall_team_access_management}
 */
 export class OncallTeamAccessManagement extends cdktf.TerraformResource {
 
@@ -38,7 +38,7 @@ export class OncallTeamAccessManagement extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a OncallTeamAccessManagement resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the OncallTeamAccessManagement to import
-  * @param importFromId The id of the existing OncallTeamAccessManagement that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/oncall_team_access_management#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing OncallTeamAccessManagement that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/oncall_team_access_management#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the OncallTeamAccessManagement to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -50,7 +50,7 @@ export class OncallTeamAccessManagement extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/oncall_team_access_management grafana_oncall_team_access_management} Resource
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/oncall_team_access_management grafana_oncall_team_access_management} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -61,7 +61,7 @@ export class OncallTeamAccessManagement extends cdktf.TerraformResource {
       terraformResourceType: 'grafana_oncall_team_access_management',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

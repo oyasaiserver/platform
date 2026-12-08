@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,67 +10,67 @@ export interface CertificateSyncLinuxServerConfig extends cdktf.TerraformMetaArg
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#application_id CertificateSyncLinuxServer#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#application_id CertificateSyncLinuxServer#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#auto_sync_enabled CertificateSyncLinuxServer#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#auto_sync_enabled CertificateSyncLinuxServer#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#certificate_filters CertificateSyncLinuxServer#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#certificate_filters CertificateSyncLinuxServer#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncLinuxServerCertificateFilters;
   /**
   * The ID of the App Connection to use for syncing. Supported connection types: ssh, ldap.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#connection_id CertificateSyncLinuxServer#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#connection_id CertificateSyncLinuxServer#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Linux Server sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#description CertificateSyncLinuxServer#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#description CertificateSyncLinuxServer#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#destination_config CertificateSyncLinuxServer#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#destination_config CertificateSyncLinuxServer#destination_config}
   */
   readonly destinationConfig: CertificateSyncLinuxServerDestinationConfig;
   /**
   * The password protecting the exported PKCS#12 or Java KeyStore file. Required when `export_format` is `pkcs12` or `jks`, unless `export_password_wo` is set. Stored in state.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#export_password CertificateSyncLinuxServer#export_password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#export_password CertificateSyncLinuxServer#export_password}
   */
   readonly exportPassword?: string;
   /**
   * The keystore export password as a write-only value that is never stored in state. Requires Terraform 1.11 or higher.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#export_password_wo CertificateSyncLinuxServer#export_password_wo}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#export_password_wo CertificateSyncLinuxServer#export_password_wo}
   */
   readonly exportPasswordWo?: string;
   /**
   * Used together with `export_password_wo` to trigger an update. Increment this value to send a new `export_password_wo`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#export_password_wo_version CertificateSyncLinuxServer#export_password_wo_version}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#export_password_wo_version CertificateSyncLinuxServer#export_password_wo_version}
   */
   readonly exportPasswordWoVersion?: number;
   /**
   * The name of the Linux Server sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#name CertificateSyncLinuxServer#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#name CertificateSyncLinuxServer#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#sync_options CertificateSyncLinuxServer#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#sync_options CertificateSyncLinuxServer#sync_options}
   */
   readonly syncOptions: CertificateSyncLinuxServerSyncOptions;
 }
@@ -78,13 +78,13 @@ export interface CertificateSyncLinuxServerCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#key CertificateSyncLinuxServer#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#key CertificateSyncLinuxServer#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#value CertificateSyncLinuxServer#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#value CertificateSyncLinuxServer#value}
   */
   readonly value?: string;
 }
@@ -228,19 +228,19 @@ export interface CertificateSyncLinuxServerCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#certificate_order_ids CertificateSyncLinuxServer#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#certificate_order_ids CertificateSyncLinuxServer#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#metadata CertificateSyncLinuxServer#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#metadata CertificateSyncLinuxServer#metadata}
   */
   readonly metadata?: CertificateSyncLinuxServerCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#profile_ids CertificateSyncLinuxServer#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#profile_ids CertificateSyncLinuxServer#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -394,25 +394,25 @@ export interface CertificateSyncLinuxServerDestinationConfig {
   /**
   * The absolute directory on the server to write certificate files to (e.g. /etc/ssl/infisical).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#destination_path CertificateSyncLinuxServer#destination_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#destination_path CertificateSyncLinuxServer#destination_path}
   */
   readonly destinationPath: string;
   /**
   * The hostname or IP address of the server to sync to. Required with an LDAP connection and not allowed with any other connection type.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#host CertificateSyncLinuxServer#host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#host CertificateSyncLinuxServer#host}
   */
   readonly host?: string;
   /**
   * The SSH port to reach the server on. Only valid with an LDAP connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#port CertificateSyncLinuxServer#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#port CertificateSyncLinuxServer#port}
   */
   readonly port?: number;
   /**
   * The trusted SSH host keys of the server, as produced by `ssh-keyscan <host>`. The sync refuses to connect when the server presents a different key, and at least one RSA or ECDSA key must be included. Only valid with an LDAP connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#ssh_host_keys CertificateSyncLinuxServer#ssh_host_keys}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#ssh_host_keys CertificateSyncLinuxServer#ssh_host_keys}
   */
   readonly sshHostKeys?: string;
 }
@@ -592,91 +592,91 @@ export interface CertificateSyncLinuxServerSyncOptions {
   /**
   * Whether Infisical should delete certificate files from the server when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#can_remove_certificates CertificateSyncLinuxServer#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#can_remove_certificates CertificateSyncLinuxServer#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The file base name for synced certificates. It must resolve to a single file name of 1-200 characters using only letters, digits, dots (.), dashes (-), and underscores (_). Available placeholders: {{certificateId}}, {{shortCertificateId}}, {{profileId}}, {{applicationId}}, {{applicationName}}, {{commonName}}. A schema with no placeholder can be linked to only one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#certificate_name_schema CertificateSyncLinuxServer#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#certificate_name_schema CertificateSyncLinuxServer#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * Whether to write the leaf certificate followed by the chain into a single PEM file instead of a separate chain file. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#combine_certificate_chain CertificateSyncLinuxServer#combine_certificate_chain}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#combine_certificate_chain CertificateSyncLinuxServer#combine_certificate_chain}
   */
   readonly combineCertificateChain?: boolean | cdktf.IResolvable;
   /**
   * The file format to deliver certificates in. Supported values: `pem`, `pkcs12`, `jks`. Defaults to `pem`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#export_format CertificateSyncLinuxServer#export_format}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#export_format CertificateSyncLinuxServer#export_format}
   */
   readonly exportFormat?: string;
   /**
   * The octal file mode applied to delivered certificate files (e.g. 0644).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#file_mode CertificateSyncLinuxServer#file_mode}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#file_mode CertificateSyncLinuxServer#file_mode}
   */
   readonly fileMode?: string;
   /**
   * The Linux group that should own the delivered files.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#group CertificateSyncLinuxServer#group}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#group CertificateSyncLinuxServer#group}
   */
   readonly group?: string;
   /**
   * A command run on the server to check the health of the delivered certificates. Requires a gateway on the connection. Available variables: `{{certificateFiles}}`, `{{certificateDirectory}}`, `{{certificatePath}}`, `{{commonName}}`, `{{exportPassword}}`. Using `{{certificatePath}}` or `{{commonName}}` limits the sync to one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#health_check_command CertificateSyncLinuxServer#health_check_command}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#health_check_command CertificateSyncLinuxServer#health_check_command}
   */
   readonly healthCheckCommand?: string;
   /**
   * Whether to deliver the certificate's private key alongside the certificate. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#include_private_key CertificateSyncLinuxServer#include_private_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#include_private_key CertificateSyncLinuxServer#include_private_key}
   */
   readonly includePrivateKey?: boolean | cdktf.IResolvable;
   /**
   * Whether to include the root CA certificate in the delivered certificate chain. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#include_root_ca CertificateSyncLinuxServer#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#include_root_ca CertificateSyncLinuxServer#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether to also deliver a `<name>.truststore.jks` file holding the chain and root CA as trusted certificates. Only valid when `export_format` is `jks`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#include_truststore CertificateSyncLinuxServer#include_truststore}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#include_truststore CertificateSyncLinuxServer#include_truststore}
   */
   readonly includeTruststore?: boolean | cdktf.IResolvable;
   /**
   * The alias of the private key entry in a PKCS#12 or JKS keystore, using only letters, digits, dots (.), dashes (-), and underscores (_). Only valid when `export_format` is `pkcs12` or `jks`, and defaults to the certificate's file base name.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#keystore_alias CertificateSyncLinuxServer#keystore_alias}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#keystore_alias CertificateSyncLinuxServer#keystore_alias}
   */
   readonly keystoreAlias?: string;
   /**
   * The Linux user that should own the delivered files.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#owner CertificateSyncLinuxServer#owner}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#owner CertificateSyncLinuxServer#owner}
   */
   readonly owner?: string;
   /**
   * The file extension of PEM certificate and chain files. Supported values: `pem`, `crt`. Defaults to `pem`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#pem_certificate_extension CertificateSyncLinuxServer#pem_certificate_extension}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#pem_certificate_extension CertificateSyncLinuxServer#pem_certificate_extension}
   */
   readonly pemCertificateExtension?: string;
   /**
   * A command run on the server after certificates are delivered, for example to reload a service. Requires a gateway on the connection. Available variables: `{{certificateFiles}}`, `{{certificateDirectory}}`, `{{certificatePath}}`, `{{commonName}}`, `{{exportPassword}}`. Using `{{certificatePath}}` or `{{commonName}}` limits the sync to one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#post_sync_command CertificateSyncLinuxServer#post_sync_command}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#post_sync_command CertificateSyncLinuxServer#post_sync_command}
   */
   readonly postSyncCommand?: string;
   /**
   * The octal file mode applied to delivered private key files (e.g. 0600).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#private_key_file_mode CertificateSyncLinuxServer#private_key_file_mode}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#private_key_file_mode CertificateSyncLinuxServer#private_key_file_mode}
   */
   readonly privateKeyFileMode?: string;
 }
@@ -1173,7 +1173,7 @@ export class CertificateSyncLinuxServerSyncOptionsOutputReference extends cdktf.
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server infisical_certificate_sync_linux_server}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server infisical_certificate_sync_linux_server}
 */
 export class CertificateSyncLinuxServer extends cdktf.TerraformResource {
 
@@ -1189,7 +1189,7 @@ export class CertificateSyncLinuxServer extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a CertificateSyncLinuxServer resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncLinuxServer to import
-  * @param importFromId The id of the existing CertificateSyncLinuxServer that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncLinuxServer that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncLinuxServer to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -1201,7 +1201,7 @@ export class CertificateSyncLinuxServer extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_linux_server infisical_certificate_sync_linux_server} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_linux_server infisical_certificate_sync_linux_server} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -1212,7 +1212,7 @@ export class CertificateSyncLinuxServer extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_certificate_sync_linux_server',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

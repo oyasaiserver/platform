@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface CertificateSyncKempLoadmasterConfig extends cdktf.TerraformMeta
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#application_id CertificateSyncKempLoadmaster#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#application_id CertificateSyncKempLoadmaster#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#auto_sync_enabled CertificateSyncKempLoadmaster#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#auto_sync_enabled CertificateSyncKempLoadmaster#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#certificate_filters CertificateSyncKempLoadmaster#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#certificate_filters CertificateSyncKempLoadmaster#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncKempLoadmasterCertificateFilters;
   /**
   * The ID of the kemp-loadmaster Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#connection_id CertificateSyncKempLoadmaster#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#connection_id CertificateSyncKempLoadmaster#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Kemp LoadMaster sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#description CertificateSyncKempLoadmaster#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#description CertificateSyncKempLoadmaster#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#destination_config CertificateSyncKempLoadmaster#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#destination_config CertificateSyncKempLoadmaster#destination_config}
   */
   readonly destinationConfig: CertificateSyncKempLoadmasterDestinationConfig;
   /**
   * The name of the Kemp LoadMaster sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#name CertificateSyncKempLoadmaster#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#name CertificateSyncKempLoadmaster#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#sync_options CertificateSyncKempLoadmaster#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#sync_options CertificateSyncKempLoadmaster#sync_options}
   */
   readonly syncOptions: CertificateSyncKempLoadmasterSyncOptions;
 }
@@ -60,13 +60,13 @@ export interface CertificateSyncKempLoadmasterCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#key CertificateSyncKempLoadmaster#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#key CertificateSyncKempLoadmaster#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#value CertificateSyncKempLoadmaster#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#value CertificateSyncKempLoadmaster#value}
   */
   readonly value?: string;
 }
@@ -210,19 +210,19 @@ export interface CertificateSyncKempLoadmasterCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#certificate_order_ids CertificateSyncKempLoadmaster#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#certificate_order_ids CertificateSyncKempLoadmaster#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#metadata CertificateSyncKempLoadmaster#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#metadata CertificateSyncKempLoadmaster#metadata}
   */
   readonly metadata?: CertificateSyncKempLoadmasterCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#profile_ids CertificateSyncKempLoadmaster#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#profile_ids CertificateSyncKempLoadmaster#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -376,7 +376,7 @@ export interface CertificateSyncKempLoadmasterDestinationConfig {
   /**
   * The numeric index of the Virtual Service to bind synced certificates to, as shown on the LoadMaster. Leave unset to sync certificates without binding them to a Virtual Service.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#virtual_service_id CertificateSyncKempLoadmaster#virtual_service_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#virtual_service_id CertificateSyncKempLoadmaster#virtual_service_id}
   */
   readonly virtualServiceId?: string;
 }
@@ -472,31 +472,31 @@ export interface CertificateSyncKempLoadmasterSyncOptions {
   /**
   * The naming scheme for synced CA certificates, which must compile to 1-251 alphanumeric characters, hyphens, underscores, or periods. Available placeholders: {{fingerprint}} (recommended so each CA gets a unique name) and {{commonName}}. Defaults to `Infisical-ca-{{fingerprint}}`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#ca_certificate_name_schema CertificateSyncKempLoadmaster#ca_certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#ca_certificate_name_schema CertificateSyncKempLoadmaster#ca_certificate_name_schema}
   */
   readonly caCertificateNameSchema?: string;
   /**
   * Whether Infisical should remove certificates from Kemp LoadMaster when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#can_remove_certificates CertificateSyncKempLoadmaster#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#can_remove_certificates CertificateSyncKempLoadmaster#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for synced certificates. Must include the {{certificateId}} or {{shortCertificateId}} placeholder and compile to 1-251 alphanumeric characters, hyphens, underscores, or periods. Available placeholders: {{certificateId}}, {{shortCertificateId}}, {{profileId}}, {{applicationId}}, {{applicationName}}, {{commonName}}.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#certificate_name_schema CertificateSyncKempLoadmaster#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#certificate_name_schema CertificateSyncKempLoadmaster#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * Whether to include the root CA certificate in the synced certificate chain. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#include_root_ca CertificateSyncKempLoadmaster#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#include_root_ca CertificateSyncKempLoadmaster#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether a renewed certificate replaces its existing Kemp LoadMaster certificate instead of creating a new one. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#preserve_item_on_renewal CertificateSyncKempLoadmaster#preserve_item_on_renewal}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#preserve_item_on_renewal CertificateSyncKempLoadmaster#preserve_item_on_renewal}
   */
   readonly preserveItemOnRenewal?: boolean | cdktf.IResolvable;
 }
@@ -703,7 +703,7 @@ export class CertificateSyncKempLoadmasterSyncOptionsOutputReference extends cdk
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster infisical_certificate_sync_kemp_loadmaster}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster infisical_certificate_sync_kemp_loadmaster}
 */
 export class CertificateSyncKempLoadmaster extends cdktf.TerraformResource {
 
@@ -719,7 +719,7 @@ export class CertificateSyncKempLoadmaster extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a CertificateSyncKempLoadmaster resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncKempLoadmaster to import
-  * @param importFromId The id of the existing CertificateSyncKempLoadmaster that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncKempLoadmaster that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncKempLoadmaster to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -731,7 +731,7 @@ export class CertificateSyncKempLoadmaster extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_kemp_loadmaster infisical_certificate_sync_kemp_loadmaster} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_kemp_loadmaster infisical_certificate_sync_kemp_loadmaster} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -742,7 +742,7 @@ export class CertificateSyncKempLoadmaster extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_certificate_sync_kemp_loadmaster',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

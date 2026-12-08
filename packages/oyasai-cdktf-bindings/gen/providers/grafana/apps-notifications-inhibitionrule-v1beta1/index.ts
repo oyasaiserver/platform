@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface AppsNotificationsInhibitionruleV1Beta1Config extends cdktf.Terr
   /**
   * metadata block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#metadata AppsNotificationsInhibitionruleV1Beta1#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#metadata AppsNotificationsInhibitionruleV1Beta1#metadata}
   */
   readonly metadata?: AppsNotificationsInhibitionruleV1Beta1Metadata;
   /**
   * options block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#options AppsNotificationsInhibitionruleV1Beta1#options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#options AppsNotificationsInhibitionruleV1Beta1#options}
   */
   readonly options?: AppsNotificationsInhibitionruleV1Beta1Options;
   /**
   * spec block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#spec AppsNotificationsInhibitionruleV1Beta1#spec}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#spec AppsNotificationsInhibitionruleV1Beta1#spec}
   */
   readonly spec?: AppsNotificationsInhibitionruleV1Beta1Spec;
 }
@@ -30,19 +30,19 @@ export interface AppsNotificationsInhibitionruleV1Beta1Metadata {
   /**
   * The UID of the folder to save the resource in. For example, it's supported for dashboards and folders. To know if it's supported for the specific resource you're using check the documentation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#folder_uid AppsNotificationsInhibitionruleV1Beta1#folder_uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#folder_uid AppsNotificationsInhibitionruleV1Beta1#folder_uid}
   */
   readonly folderUid?: string;
   /**
   * The Grafana organization ID this resource belongs to, for self-hosted OSS or Enterprise Grafana. When set, it overrides the provider's `org_id` for this resource only, so a single provider configuration can manage App Platform resources across multiple organizations. Not supported on Grafana Cloud (configure a stack with `stack_id` instead). Changing this value forces the resource to be recreated in the new organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#org_id AppsNotificationsInhibitionruleV1Beta1#org_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#org_id AppsNotificationsInhibitionruleV1Beta1#org_id}
   */
   readonly orgId?: number;
   /**
   * The unique identifier of the resource.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#uid AppsNotificationsInhibitionruleV1Beta1#uid}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#uid AppsNotificationsInhibitionruleV1Beta1#uid}
   */
   readonly uid: string;
 }
@@ -214,13 +214,13 @@ export interface AppsNotificationsInhibitionruleV1Beta1Options {
   /**
   * Override the identity stamped on this resource's manager metadata. Defaults to "grafana-terraform-provider". Use this to distinguish resources managed by different Terraform workspaces targeting the same Grafana instance.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#manager_identity AppsNotificationsInhibitionruleV1Beta1#manager_identity}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#manager_identity AppsNotificationsInhibitionruleV1Beta1#manager_identity}
   */
   readonly managerIdentity?: string;
   /**
   * Set to true if you want to overwrite existing resource with newer version, same resource title in folder or same resource uid.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#overwrite AppsNotificationsInhibitionruleV1Beta1#overwrite}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#overwrite AppsNotificationsInhibitionruleV1Beta1#overwrite}
   */
   readonly overwrite?: boolean | cdktf.IResolvable;
 }
@@ -343,15 +343,15 @@ export class AppsNotificationsInhibitionruleV1Beta1OptionsOutputReference extend
 }
 export interface AppsNotificationsInhibitionruleV1Beta1SpecSourceMatchers {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#label AppsNotificationsInhibitionruleV1Beta1#label}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#label AppsNotificationsInhibitionruleV1Beta1#label}
   */
   readonly label?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#type AppsNotificationsInhibitionruleV1Beta1#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#type AppsNotificationsInhibitionruleV1Beta1#type}
   */
   readonly type?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#value AppsNotificationsInhibitionruleV1Beta1#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#value AppsNotificationsInhibitionruleV1Beta1#value}
   */
   readonly value?: string;
 }
@@ -525,15 +525,15 @@ export class AppsNotificationsInhibitionruleV1Beta1SpecSourceMatchersList extend
 }
 export interface AppsNotificationsInhibitionruleV1Beta1SpecTargetMatchers {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#label AppsNotificationsInhibitionruleV1Beta1#label}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#label AppsNotificationsInhibitionruleV1Beta1#label}
   */
   readonly label?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#type AppsNotificationsInhibitionruleV1Beta1#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#type AppsNotificationsInhibitionruleV1Beta1#type}
   */
   readonly type?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#value AppsNotificationsInhibitionruleV1Beta1#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#value AppsNotificationsInhibitionruleV1Beta1#value}
   */
   readonly value?: string;
 }
@@ -709,19 +709,19 @@ export interface AppsNotificationsInhibitionruleV1Beta1Spec {
   /**
   * Labels that must have equal values in source and target alerts for the inhibition to take effect.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#equal AppsNotificationsInhibitionruleV1Beta1#equal}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#equal AppsNotificationsInhibitionruleV1Beta1#equal}
   */
   readonly equal?: string[];
   /**
   * Matchers that must be satisfied for an alert to be a source of inhibition.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#source_matchers AppsNotificationsInhibitionruleV1Beta1#source_matchers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#source_matchers AppsNotificationsInhibitionruleV1Beta1#source_matchers}
   */
   readonly sourceMatchers?: AppsNotificationsInhibitionruleV1Beta1SpecSourceMatchers[] | cdktf.IResolvable;
   /**
   * Matchers that must be satisfied for an alert to be inhibited.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#target_matchers AppsNotificationsInhibitionruleV1Beta1#target_matchers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#target_matchers AppsNotificationsInhibitionruleV1Beta1#target_matchers}
   */
   readonly targetMatchers?: AppsNotificationsInhibitionruleV1Beta1SpecTargetMatchers[] | cdktf.IResolvable;
 }
@@ -873,7 +873,7 @@ export class AppsNotificationsInhibitionruleV1Beta1SpecOutputReference extends c
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1 grafana_apps_notifications_inhibitionrule_v1beta1}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1 grafana_apps_notifications_inhibitionrule_v1beta1}
 */
 export class AppsNotificationsInhibitionruleV1Beta1 extends cdktf.TerraformResource {
 
@@ -889,7 +889,7 @@ export class AppsNotificationsInhibitionruleV1Beta1 extends cdktf.TerraformResou
   * Generates CDKTF code for importing a AppsNotificationsInhibitionruleV1Beta1 resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppsNotificationsInhibitionruleV1Beta1 to import
-  * @param importFromId The id of the existing AppsNotificationsInhibitionruleV1Beta1 that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppsNotificationsInhibitionruleV1Beta1 that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppsNotificationsInhibitionruleV1Beta1 to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -901,7 +901,7 @@ export class AppsNotificationsInhibitionruleV1Beta1 extends cdktf.TerraformResou
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/apps_notifications_inhibitionrule_v1beta1 grafana_apps_notifications_inhibitionrule_v1beta1} Resource
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/apps_notifications_inhibitionrule_v1beta1 grafana_apps_notifications_inhibitionrule_v1beta1} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -912,7 +912,7 @@ export class AppsNotificationsInhibitionruleV1Beta1 extends cdktf.TerraformResou
       terraformResourceType: 'grafana_apps_notifications_inhibitionrule_v1beta1',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

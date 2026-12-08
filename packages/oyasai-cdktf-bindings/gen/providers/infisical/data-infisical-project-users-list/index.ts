@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/data-sources/project_users_list
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/project_users_list
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,13 +10,13 @@ export interface DataInfisicalProjectUsersListConfig extends cdktf.TerraformMeta
   /**
   * The ID of the project to fetch user memberships for.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/data-sources/project_users_list#project_id DataInfisicalProjectUsersList#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/project_users_list#project_id DataInfisicalProjectUsersList#project_id}
   */
   readonly projectId: string;
   /**
   * The usernames to filter by. If omitted or empty, all project members are returned. Usernames that do not match any member are ignored.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/data-sources/project_users_list#usernames DataInfisicalProjectUsersList#usernames}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/project_users_list#usernames DataInfisicalProjectUsersList#usernames}
   */
   readonly usernames?: string[];
 }
@@ -238,7 +238,7 @@ export class DataInfisicalProjectUsersListMembersList extends cdktf.ComplexList 
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/data-sources/project_users_list infisical_project_users_list}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/project_users_list infisical_project_users_list}
 */
 export class DataInfisicalProjectUsersList extends cdktf.TerraformDataSource {
 
@@ -254,7 +254,7 @@ export class DataInfisicalProjectUsersList extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataInfisicalProjectUsersList resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataInfisicalProjectUsersList to import
-  * @param importFromId The id of the existing DataInfisicalProjectUsersList that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/data-sources/project_users_list#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataInfisicalProjectUsersList that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/project_users_list#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataInfisicalProjectUsersList to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -266,7 +266,7 @@ export class DataInfisicalProjectUsersList extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/data-sources/project_users_list infisical_project_users_list} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/project_users_list infisical_project_users_list} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -277,7 +277,7 @@ export class DataInfisicalProjectUsersList extends cdktf.TerraformDataSource {
       terraformResourceType: 'infisical_project_users_list',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

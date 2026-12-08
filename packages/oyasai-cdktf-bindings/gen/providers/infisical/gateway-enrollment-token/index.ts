@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/gateway_enrollment_token
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway_enrollment_token
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface GatewayEnrollmentTokenConfig extends cdktf.TerraformMetaArgumen
   /**
   * The ID of the gateway to mint the token for. The gateway must be configured with `token_auth`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/gateway_enrollment_token#gateway_id GatewayEnrollmentToken#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway_enrollment_token#gateway_id GatewayEnrollmentToken#gateway_id}
   */
   readonly gatewayId: string;
   /**
   * Arbitrary values that force a new token when any of them changes. List whatever forces the machine that consumes the token to be rebuilt, for example the AMI ID and subnet of an EC2 instance. Nothing validates this list, so an input you leave out means the rebuilt machine boots with a token that was already consumed, stays offline, and shows no drift.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/gateway_enrollment_token#keepers GatewayEnrollmentToken#keepers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway_enrollment_token#keepers GatewayEnrollmentToken#keepers}
   */
   readonly keepers?: { [key: string]: string };
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/gateway_enrollment_token infisical_gateway_enrollment_token}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway_enrollment_token infisical_gateway_enrollment_token}
 */
 export class GatewayEnrollmentToken extends cdktf.TerraformResource {
 
@@ -38,7 +38,7 @@ export class GatewayEnrollmentToken extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a GatewayEnrollmentToken resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the GatewayEnrollmentToken to import
-  * @param importFromId The id of the existing GatewayEnrollmentToken that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/gateway_enrollment_token#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing GatewayEnrollmentToken that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway_enrollment_token#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the GatewayEnrollmentToken to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -50,7 +50,7 @@ export class GatewayEnrollmentToken extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/gateway_enrollment_token infisical_gateway_enrollment_token} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway_enrollment_token infisical_gateway_enrollment_token} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -61,7 +61,7 @@ export class GatewayEnrollmentToken extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_gateway_enrollment_token',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

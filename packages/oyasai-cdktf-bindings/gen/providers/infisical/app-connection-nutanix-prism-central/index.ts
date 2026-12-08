@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface AppConnectionNutanixPrismCentralConfig extends cdktf.TerraformM
   /**
   * The credentials for the Nutanix Prism Central App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#credentials AppConnectionNutanixPrismCentral#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#credentials AppConnectionNutanixPrismCentral#credentials}
   */
   readonly credentials: AppConnectionNutanixPrismCentralCredentials;
   /**
   * An optional description for the Nutanix Prism Central App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#description AppConnectionNutanixPrismCentral#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#description AppConnectionNutanixPrismCentral#description}
   */
   readonly description?: string;
   /**
   * The Gateway ID to use for the app connection. If not specified, the Internet Gateway will be used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#gateway_id AppConnectionNutanixPrismCentral#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#gateway_id AppConnectionNutanixPrismCentral#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The method used to authenticate with Nutanix Prism Central. Possible values are: api-key, basic-auth
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#method AppConnectionNutanixPrismCentral#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#method AppConnectionNutanixPrismCentral#method}
   */
   readonly method: string;
   /**
   * The name of the Nutanix Prism Central App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#name AppConnectionNutanixPrismCentral#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#name AppConnectionNutanixPrismCentral#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#project_id AppConnectionNutanixPrismCentral#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#project_id AppConnectionNutanixPrismCentral#project_id}
   */
   readonly projectId?: string;
 }
@@ -48,43 +48,43 @@ export interface AppConnectionNutanixPrismCentralCredentials {
   /**
   * The 32-character lowercase hexadecimal Nutanix Prism Central API key, required for the `api-key` method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#api_key AppConnectionNutanixPrismCentral#api_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#api_key AppConnectionNutanixPrismCentral#api_key}
   */
   readonly apiKey?: string;
   /**
   * The hostname or IP address of Nutanix Prism Central, without scheme, port or path.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#hostname AppConnectionNutanixPrismCentral#hostname}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#hostname AppConnectionNutanixPrismCentral#hostname}
   */
   readonly hostname: string;
   /**
   * The password to authenticate to Nutanix Prism Central with, required for the `basic-auth` method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#password AppConnectionNutanixPrismCentral#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#password AppConnectionNutanixPrismCentral#password}
   */
   readonly password?: string;
   /**
   * The port of Nutanix Prism Central.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#port AppConnectionNutanixPrismCentral#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#port AppConnectionNutanixPrismCentral#port}
   */
   readonly port?: number;
   /**
   * The PEM-encoded CA certificate used to verify the Nutanix Prism Central TLS certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#ssl_certificate AppConnectionNutanixPrismCentral#ssl_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#ssl_certificate AppConnectionNutanixPrismCentral#ssl_certificate}
   */
   readonly sslCertificate?: string;
   /**
   * Whether or not to reject untrusted TLS certificates presented by Nutanix Prism Central.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#ssl_reject_unauthorized AppConnectionNutanixPrismCentral#ssl_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#ssl_reject_unauthorized AppConnectionNutanixPrismCentral#ssl_reject_unauthorized}
   */
   readonly sslRejectUnauthorized?: boolean | cdktf.IResolvable;
   /**
   * The username to authenticate to Nutanix Prism Central with, required for the `basic-auth` method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#username AppConnectionNutanixPrismCentral#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#username AppConnectionNutanixPrismCentral#username}
   */
   readonly username?: string;
 }
@@ -349,7 +349,7 @@ export class AppConnectionNutanixPrismCentralCredentialsOutputReference extends 
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central infisical_app_connection_nutanix_prism_central}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central infisical_app_connection_nutanix_prism_central}
 */
 export class AppConnectionNutanixPrismCentral extends cdktf.TerraformResource {
 
@@ -365,7 +365,7 @@ export class AppConnectionNutanixPrismCentral extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionNutanixPrismCentral resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionNutanixPrismCentral to import
-  * @param importFromId The id of the existing AppConnectionNutanixPrismCentral that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionNutanixPrismCentral that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionNutanixPrismCentral to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -377,7 +377,7 @@ export class AppConnectionNutanixPrismCentral extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_nutanix_prism_central infisical_app_connection_nutanix_prism_central} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_nutanix_prism_central infisical_app_connection_nutanix_prism_central} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -388,7 +388,7 @@ export class AppConnectionNutanixPrismCentral extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_nutanix_prism_central',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

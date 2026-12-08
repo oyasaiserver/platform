@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_group
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_group
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,25 +10,25 @@ export interface PamAccountGroupConfig extends cdktf.TerraformMetaArguments {
   /**
   * The ID of the PAM account. Changing it creates a new membership.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_group#account_id PamAccountGroup#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_group#account_id PamAccountGroup#account_id}
   */
   readonly accountId: string;
   /**
   * The ID of the group. Changing it creates a new membership.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_group#group_id PamAccountGroup#group_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_group#group_id PamAccountGroup#group_id}
   */
   readonly groupId: string;
   /**
   * The role on the account: `admin`, `operator` (sessions and credentials), `connector` (sessions only) or `auditor` (audit logs and recordings).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_group#role PamAccountGroup#role}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_group#role PamAccountGroup#role}
   */
   readonly role: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_group infisical_pam_account_group}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_group infisical_pam_account_group}
 */
 export class PamAccountGroup extends cdktf.TerraformResource {
 
@@ -44,7 +44,7 @@ export class PamAccountGroup extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamAccountGroup resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamAccountGroup to import
-  * @param importFromId The id of the existing PamAccountGroup that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_group#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamAccountGroup that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_group#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamAccountGroup to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -56,7 +56,7 @@ export class PamAccountGroup extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/pam_account_group infisical_pam_account_group} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_group infisical_pam_account_group} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -67,7 +67,7 @@ export class PamAccountGroup extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_account_group',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

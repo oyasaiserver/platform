@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,73 +10,73 @@ export interface SecretRotationLitellmApiKeyConfig extends cdktf.TerraformMetaAr
   /**
   * Whether secrets should be automatically rotated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#auto_rotation_enabled SecretRotationLitellmApiKey#auto_rotation_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#auto_rotation_enabled SecretRotationLitellmApiKey#auto_rotation_enabled}
   */
   readonly autoRotationEnabled?: boolean | cdktf.IResolvable;
   /**
   * The ID of the connection to use for the secret rotation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#connection_id SecretRotationLitellmApiKey#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#connection_id SecretRotationLitellmApiKey#connection_id}
   */
   readonly connectionId: string;
   /**
   * The description of the secret rotation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#description SecretRotationLitellmApiKey#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#description SecretRotationLitellmApiKey#description}
   */
   readonly description?: string;
   /**
   * The slug of the project environment to rotate secrets from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#environment SecretRotationLitellmApiKey#environment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#environment SecretRotationLitellmApiKey#environment}
   */
   readonly environment: string;
   /**
   * The name of the secret rotation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#name SecretRotationLitellmApiKey#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#name SecretRotationLitellmApiKey#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how secrets are rotated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#parameters SecretRotationLitellmApiKey#parameters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#parameters SecretRotationLitellmApiKey#parameters}
   */
   readonly parameters: SecretRotationLitellmApiKeyParameters;
   /**
   * The ID of the Infisical project to create the secret rotation in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#project_id SecretRotationLitellmApiKey#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#project_id SecretRotationLitellmApiKey#project_id}
   */
   readonly projectId: string;
   /**
   * At which UTC time the rotation should occur.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#rotate_at_utc SecretRotationLitellmApiKey#rotate_at_utc}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#rotate_at_utc SecretRotationLitellmApiKey#rotate_at_utc}
   */
   readonly rotateAtUtc?: SecretRotationLitellmApiKeyRotateAtUtc;
   /**
   * How many days to wait between each rotation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#rotation_interval SecretRotationLitellmApiKey#rotation_interval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#rotation_interval SecretRotationLitellmApiKey#rotation_interval}
   */
   readonly rotationInterval?: number;
   /**
   * The folder path to rotate secrets from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#secret_path SecretRotationLitellmApiKey#secret_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#secret_path SecretRotationLitellmApiKey#secret_path}
   */
   readonly secretPath: string;
   /**
   * Secret mappings to modify how secrets are rotated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#secrets_mapping SecretRotationLitellmApiKey#secrets_mapping}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#secrets_mapping SecretRotationLitellmApiKey#secrets_mapping}
   */
   readonly secretsMapping: SecretRotationLitellmApiKeySecretsMapping;
   /**
   * Temporary parameters to modify how secrets are rotated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#temporary_parameters SecretRotationLitellmApiKey#temporary_parameters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#temporary_parameters SecretRotationLitellmApiKey#temporary_parameters}
   */
   readonly temporaryParameters?: SecretRotationLitellmApiKeyTemporaryParameters;
 }
@@ -84,31 +84,31 @@ export interface SecretRotationLitellmApiKeyParameters {
   /**
   * A JSON-encoded object of additional LiteLLM /key/generate options (e.g. max_budget, tpm_limit, metadata). Use jsonencode() to build it. Reserved fields (key_alias, auto_rotate, rotation_interval, duration, send_invite_email, key_type, user_id, team_id, models) and permission fields (allowed_routes, permission, object_permission) cannot be set here.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#additional_options SecretRotationLitellmApiKey#additional_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#additional_options SecretRotationLitellmApiKey#additional_options}
   */
   readonly additionalOptions?: string;
   /**
   * The list of model names the generated key is allowed to access. An empty or omitted list allows all models.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#models SecretRotationLitellmApiKey#models}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#models SecretRotationLitellmApiKey#models}
   */
   readonly models?: string[];
   /**
   * The name for the generated LiteLLM API key. Infisical appends a timestamp to keep each rotated key unique and record its creation time.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#name SecretRotationLitellmApiKey#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#name SecretRotationLitellmApiKey#name}
   */
   readonly name: string;
   /**
   * The ID of the LiteLLM team to associate the generated key with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#team_id SecretRotationLitellmApiKey#team_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#team_id SecretRotationLitellmApiKey#team_id}
   */
   readonly teamId?: string;
   /**
   * The ID of the LiteLLM user to associate the generated key with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#user_id SecretRotationLitellmApiKey#user_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#user_id SecretRotationLitellmApiKey#user_id}
   */
   readonly userId?: string;
 }
@@ -317,13 +317,13 @@ export interface SecretRotationLitellmApiKeyRotateAtUtc {
   /**
   * The hour at which the rotation should occur (UTC).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#hours SecretRotationLitellmApiKey#hours}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#hours SecretRotationLitellmApiKey#hours}
   */
   readonly hours?: number;
   /**
   * The minute at which the rotation should occur (UTC).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#minutes SecretRotationLitellmApiKey#minutes}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#minutes SecretRotationLitellmApiKey#minutes}
   */
   readonly minutes?: number;
 }
@@ -448,7 +448,7 @@ export interface SecretRotationLitellmApiKeySecretsMapping {
   /**
   * The name of the secret that the rotated LiteLLM API key will be mapped to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#api_key SecretRotationLitellmApiKey#api_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#api_key SecretRotationLitellmApiKey#api_key}
   */
   readonly apiKey: string;
 }
@@ -598,7 +598,7 @@ export class SecretRotationLitellmApiKeyTemporaryParametersOutputReference exten
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key infisical_secret_rotation_litellm_api_key}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key infisical_secret_rotation_litellm_api_key}
 */
 export class SecretRotationLitellmApiKey extends cdktf.TerraformResource {
 
@@ -614,7 +614,7 @@ export class SecretRotationLitellmApiKey extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a SecretRotationLitellmApiKey resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the SecretRotationLitellmApiKey to import
-  * @param importFromId The id of the existing SecretRotationLitellmApiKey that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing SecretRotationLitellmApiKey that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the SecretRotationLitellmApiKey to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -626,7 +626,7 @@ export class SecretRotationLitellmApiKey extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/secret_rotation_litellm_api_key infisical_secret_rotation_litellm_api_key} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_litellm_api_key infisical_secret_rotation_litellm_api_key} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -637,7 +637,7 @@ export class SecretRotationLitellmApiKey extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_secret_rotation_litellm_api_key',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

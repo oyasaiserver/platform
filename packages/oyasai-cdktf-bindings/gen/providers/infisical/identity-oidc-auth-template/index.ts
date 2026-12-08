@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface IdentityOidcAuthTemplateConfig extends cdktf.TerraformMetaArgum
   /**
   * The intended recipients that OIDC tokens must carry in their aud claim. Leave empty to accept any audience.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template#bound_audiences IdentityOidcAuthTemplate#bound_audiences}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template#bound_audiences IdentityOidcAuthTemplate#bound_audiences}
   */
   readonly boundAudiences?: string[];
   /**
   * The unique identifier of the identity provider issuing the OIDC tokens.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template#bound_issuer IdentityOidcAuthTemplate#bound_issuer}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template#bound_issuer IdentityOidcAuthTemplate#bound_issuer}
   */
   readonly boundIssuer: string;
   /**
   * The name of the auth template, at most 64 characters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template#name IdentityOidcAuthTemplate#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template#name IdentityOidcAuthTemplate#name}
   */
   readonly name: string;
   /**
   * The PEM-encoded CA certificate for establishing secure communication with the identity provider endpoints.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template#oidc_ca_certificate IdentityOidcAuthTemplate#oidc_ca_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template#oidc_ca_certificate IdentityOidcAuthTemplate#oidc_ca_certificate}
   */
   readonly oidcCaCertificate?: string;
   /**
   * The URL used to retrieve the OpenID Connect configuration from the identity provider, without the `/.well-known/openid-configuration` suffix, which Infisical appends itself.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template#oidc_discovery_url IdentityOidcAuthTemplate#oidc_discovery_url}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template#oidc_discovery_url IdentityOidcAuthTemplate#oidc_discovery_url}
   */
   readonly oidcDiscoveryUrl: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template infisical_identity_oidc_auth_template}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template infisical_identity_oidc_auth_template}
 */
 export class IdentityOidcAuthTemplate extends cdktf.TerraformResource {
 
@@ -56,7 +56,7 @@ export class IdentityOidcAuthTemplate extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a IdentityOidcAuthTemplate resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the IdentityOidcAuthTemplate to import
-  * @param importFromId The id of the existing IdentityOidcAuthTemplate that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing IdentityOidcAuthTemplate that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the IdentityOidcAuthTemplate to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -68,7 +68,7 @@ export class IdentityOidcAuthTemplate extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/identity_oidc_auth_template infisical_identity_oidc_auth_template} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_oidc_auth_template infisical_identity_oidc_auth_template} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -79,7 +79,7 @@ export class IdentityOidcAuthTemplate extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_identity_oidc_auth_template',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

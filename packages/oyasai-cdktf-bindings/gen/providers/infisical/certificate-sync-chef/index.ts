@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface CertificateSyncChefConfig extends cdktf.TerraformMetaArguments 
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#application_id CertificateSyncChef#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#application_id CertificateSyncChef#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#auto_sync_enabled CertificateSyncChef#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#auto_sync_enabled CertificateSyncChef#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#certificate_filters CertificateSyncChef#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#certificate_filters CertificateSyncChef#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncChefCertificateFilters;
   /**
   * The ID of the chef Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#connection_id CertificateSyncChef#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#connection_id CertificateSyncChef#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Chef sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#description CertificateSyncChef#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#description CertificateSyncChef#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#destination_config CertificateSyncChef#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#destination_config CertificateSyncChef#destination_config}
   */
   readonly destinationConfig: CertificateSyncChefDestinationConfig;
   /**
   * The name of the Chef sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#name CertificateSyncChef#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#name CertificateSyncChef#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#sync_options CertificateSyncChef#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#sync_options CertificateSyncChef#sync_options}
   */
   readonly syncOptions: CertificateSyncChefSyncOptions;
 }
@@ -60,13 +60,13 @@ export interface CertificateSyncChefCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#key CertificateSyncChef#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#key CertificateSyncChef#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#value CertificateSyncChef#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#value CertificateSyncChef#value}
   */
   readonly value?: string;
 }
@@ -210,19 +210,19 @@ export interface CertificateSyncChefCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#certificate_order_ids CertificateSyncChef#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#certificate_order_ids CertificateSyncChef#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#metadata CertificateSyncChef#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#metadata CertificateSyncChef#metadata}
   */
   readonly metadata?: CertificateSyncChefCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#profile_ids CertificateSyncChef#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#profile_ids CertificateSyncChef#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -376,7 +376,7 @@ export interface CertificateSyncChefDestinationConfig {
   /**
   * The name of the Chef data bag to sync certificates to. May only contain alphanumeric characters, underscores, and hyphens.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#data_bag_name CertificateSyncChef#data_bag_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#data_bag_name CertificateSyncChef#data_bag_name}
   */
   readonly dataBagName: string;
 }
@@ -469,25 +469,25 @@ export interface CertificateSyncChefSyncOptionsFieldMappings {
   /**
   * The field name that holds the CA certificate. Defaults to `ca_certificate`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#ca_certificate CertificateSyncChef#ca_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#ca_certificate CertificateSyncChef#ca_certificate}
   */
   readonly caCertificate?: string;
   /**
   * The field name that holds the certificate. Defaults to `certificate`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#certificate CertificateSyncChef#certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#certificate CertificateSyncChef#certificate}
   */
   readonly certificate?: string;
   /**
   * The field name that holds the certificate chain. Defaults to `certificate_chain`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#certificate_chain CertificateSyncChef#certificate_chain}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#certificate_chain CertificateSyncChef#certificate_chain}
   */
   readonly certificateChain?: string;
   /**
   * The field name that holds the private key. Defaults to `private_key`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#private_key CertificateSyncChef#private_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#private_key CertificateSyncChef#private_key}
   */
   readonly privateKey?: string;
 }
@@ -670,31 +670,31 @@ export interface CertificateSyncChefSyncOptions {
   /**
   * Whether Infisical should remove data bag items from Chef when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#can_remove_certificates CertificateSyncChef#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#can_remove_certificates CertificateSyncChef#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for the synced data bag items. Must include the {{certificateId}} or {{shortCertificateId}} placeholder and compile to 1-255 alphanumeric characters, underscores, or hyphens. Available placeholders: {{certificateId}}, {{shortCertificateId}}, {{profileId}}, {{applicationId}}, {{applicationName}}, {{commonName}}.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#certificate_name_schema CertificateSyncChef#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#certificate_name_schema CertificateSyncChef#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * The data bag item field names that hold each part of the certificate. Defaults to `certificate`, `private_key`, `certificate_chain`, and `ca_certificate`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#field_mappings CertificateSyncChef#field_mappings}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#field_mappings CertificateSyncChef#field_mappings}
   */
   readonly fieldMappings?: CertificateSyncChefSyncOptionsFieldMappings;
   /**
   * Whether to include the root CA certificate in the synced certificate chain. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#include_root_ca CertificateSyncChef#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#include_root_ca CertificateSyncChef#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether a renewed certificate overwrites its existing data bag item instead of creating a new one. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#preserve_item_on_renewal CertificateSyncChef#preserve_item_on_renewal}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#preserve_item_on_renewal CertificateSyncChef#preserve_item_on_renewal}
   */
   readonly preserveItemOnRenewal?: boolean | cdktf.IResolvable;
 }
@@ -901,7 +901,7 @@ export class CertificateSyncChefSyncOptionsOutputReference extends cdktf.Complex
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef infisical_certificate_sync_chef}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef infisical_certificate_sync_chef}
 */
 export class CertificateSyncChef extends cdktf.TerraformResource {
 
@@ -917,7 +917,7 @@ export class CertificateSyncChef extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a CertificateSyncChef resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncChef to import
-  * @param importFromId The id of the existing CertificateSyncChef that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncChef that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncChef to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -929,7 +929,7 @@ export class CertificateSyncChef extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/certificate_sync_chef infisical_certificate_sync_chef} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef infisical_certificate_sync_chef} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -940,7 +940,7 @@ export class CertificateSyncChef extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_certificate_sync_chef',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

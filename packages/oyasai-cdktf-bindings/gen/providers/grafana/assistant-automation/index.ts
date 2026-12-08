@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation
+// https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,89 +10,89 @@ export interface AssistantAutomationConfig extends cdktf.TerraformMetaArguments 
   /**
   * Context items attached to the prompt, as a JSON array string.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#context_items AssistantAutomation#context_items}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#context_items AssistantAutomation#context_items}
   */
   readonly contextItems?: string;
   /**
   * Optional description.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#description AssistantAutomation#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#description AssistantAutomation#description}
   */
   readonly description?: string;
   /**
   * Whether the automation runs on its schedule. Disabled automations can still be run manually.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#enabled AssistantAutomation#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#enabled AssistantAutomation#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
   /**
   * Run identity: user (default) or service_account. service_account requires scope = tenant and Grafana organization Admin permission, including updates to an existing service-account automation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#execution_mode AssistantAutomation#execution_mode}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#execution_mode AssistantAutomation#execution_mode}
   */
   readonly executionMode?: string;
   /**
   * Operator labels. Omit or use an empty map to remove managed labels.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#labels AssistantAutomation#labels}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#labels AssistantAutomation#labels}
   */
   readonly labels?: { [key: string]: string };
   /**
   * Human-friendly automation name.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#name AssistantAutomation#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#name AssistantAutomation#name}
   */
   readonly name: string;
   /**
   * The prompt sent to Assistant on each run. Prefix with `/<skill-name>` to start from a skill.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#prompt AssistantAutomation#prompt}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#prompt AssistantAutomation#prompt}
   */
   readonly prompt: string;
   /**
   * Standard 5-field cron expression, or multiple expressions separated by semicolons. For example `0 9 * * 1-5; 0 10 * * 0`. Omit for a manual-only automation. Combined firings must be at least 15 minutes apart.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#schedule_cron AssistantAutomation#schedule_cron}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#schedule_cron AssistantAutomation#schedule_cron}
   */
   readonly scheduleCron?: string;
   /**
   * Inclusive schedule deadline in RFC3339 format with second precision. Requires schedule_cron and backend support for bounded schedules. Omit to remove the deadline. New or changed deadlines must be in the future.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#schedule_ends_at AssistantAutomation#schedule_ends_at}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#schedule_ends_at AssistantAutomation#schedule_ends_at}
   */
   readonly scheduleEndsAt?: string;
   /**
   * IANA timezone the schedule is interpreted in, for example `Europe/Paris`. Defaults to UTC when schedule_cron is set; absent for manual-only automations.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#schedule_timezone AssistantAutomation#schedule_timezone}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#schedule_timezone AssistantAutomation#schedule_timezone}
   */
   readonly scheduleTimezone?: string;
   /**
   * Visibility. `user` keeps the automation private to its creator; `tenant` shares it with everybody in the org.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#scope AssistantAutomation#scope}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#scope AssistantAutomation#scope}
   */
   readonly scope?: string;
   /**
   * Event triggers keyed by stable, lowercase UUIDs. Each value requires type (backend trigger type) and config (a JSON object string, normally jsonencode). Keep UUIDs unchanged when editing. Omit or use an empty map to remove all triggers. GitHub and Watcher triggers require service_account execution; Slack triggers run as the mapped event author. Backend defaults and equivalent JSON formatting do not cause drift.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#triggers AssistantAutomation#triggers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#triggers AssistantAutomation#triggers}
   */
   readonly triggers?: { [key: string]: AssistantAutomationTriggers } | cdktf.IResolvable;
   /**
   * notifications block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#notifications AssistantAutomation#notifications}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#notifications AssistantAutomation#notifications}
   */
   readonly notifications?: AssistantAutomationNotifications;
 }
 export interface AssistantAutomationTriggers {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#config AssistantAutomation#config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#config AssistantAutomation#config}
   */
   readonly config?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#type AssistantAutomation#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#type AssistantAutomation#type}
   */
   readonly type?: string;
 }
@@ -237,19 +237,19 @@ export interface AssistantAutomationNotificationsEmail {
   /**
   * Recipient email addresses, up to 25.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#addresses AssistantAutomation#addresses}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#addresses AssistantAutomation#addresses}
   */
   readonly addresses?: string[];
   /**
   * Whether email notifications are sent.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#enabled AssistantAutomation#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#enabled AssistantAutomation#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
   /**
   * Run outcomes that trigger a notification. Defaults to ["completed", "failed"]. Any of `completed`, `failed`, `needs_approval`. Notifications still require enabled = true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#notify_on AssistantAutomation#notify_on}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#notify_on AssistantAutomation#notify_on}
   */
   readonly notifyOn?: string[];
 }
@@ -403,25 +403,25 @@ export interface AssistantAutomationNotificationsSlackTarget {
   /**
   * Slack channel ID. Required for a `channel` target.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#channel_id AssistantAutomation#channel_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#channel_id AssistantAutomation#channel_id}
   */
   readonly channelId?: string;
   /**
   * Slack workspace (team) ID. Omit to let Assistant resolve it; automatically resolved IDs are not managed unless configured.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#team_id AssistantAutomation#team_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#team_id AssistantAutomation#team_id}
   */
   readonly teamId?: string;
   /**
   * Target type. One of `channel` or `dm`. Required when a `target` block is present.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#type AssistantAutomation#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#type AssistantAutomation#type}
   */
   readonly type?: string;
   /**
   * Slack user ID for a `dm` target. Omit to use the creator’s verified Slack mapping.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#user_id AssistantAutomation#user_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#user_id AssistantAutomation#user_id}
   */
   readonly userId?: string;
 }
@@ -604,19 +604,19 @@ export interface AssistantAutomationNotificationsSlack {
   /**
   * Whether Slack notifications are sent.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#enabled AssistantAutomation#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#enabled AssistantAutomation#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
   /**
   * Run outcomes that trigger a notification. Defaults to ["completed", "failed"]. Any of `completed`, `failed`, `needs_approval`. Notifications still require enabled = true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#notify_on AssistantAutomation#notify_on}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#notify_on AssistantAutomation#notify_on}
   */
   readonly notifyOn?: string[];
   /**
   * target block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#target AssistantAutomation#target}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#target AssistantAutomation#target}
   */
   readonly target?: AssistantAutomationNotificationsSlackTarget;
 }
@@ -770,13 +770,13 @@ export interface AssistantAutomationNotifications {
   /**
   * email block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#email AssistantAutomation#email}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#email AssistantAutomation#email}
   */
   readonly email?: AssistantAutomationNotificationsEmail;
   /**
   * slack block
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#slack AssistantAutomation#slack}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#slack AssistantAutomation#slack}
   */
   readonly slack?: AssistantAutomationNotificationsSlack;
 }
@@ -899,7 +899,7 @@ export class AssistantAutomationNotificationsOutputReference extends cdktf.Compl
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation grafana_assistant_automation}
+* Represents a {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation grafana_assistant_automation}
 */
 export class AssistantAutomation extends cdktf.TerraformResource {
 
@@ -915,7 +915,7 @@ export class AssistantAutomation extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AssistantAutomation resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AssistantAutomation to import
-  * @param importFromId The id of the existing AssistantAutomation that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AssistantAutomation that should be imported. Refer to the {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AssistantAutomation to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -927,7 +927,7 @@ export class AssistantAutomation extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.54.0/docs/resources/assistant_automation grafana_assistant_automation} Resource
+  * Create a new {@link https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs/resources/assistant_automation grafana_assistant_automation} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -938,7 +938,7 @@ export class AssistantAutomation extends cdktf.TerraformResource {
       terraformResourceType: 'grafana_assistant_automation',
       terraformGeneratorMetadata: {
         providerName: 'grafana',
-        providerVersion: '4.54.0'
+        providerVersion: '4.55.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

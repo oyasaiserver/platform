@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift
+// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,31 +10,31 @@ export interface AppConnectionSpaceliftConfig extends cdktf.TerraformMetaArgumen
   /**
   * The credentials for the Spacelift App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#credentials AppConnectionSpacelift#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#credentials AppConnectionSpacelift#credentials}
   */
   readonly credentials: AppConnectionSpaceliftCredentials;
   /**
   * An optional description for the Spacelift App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#description AppConnectionSpacelift#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#description AppConnectionSpacelift#description}
   */
   readonly description?: string;
   /**
   * The method used to authenticate with Spacelift. Possible values are: api-key-secret
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#method AppConnectionSpacelift#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#method AppConnectionSpacelift#method}
   */
   readonly method: string;
   /**
   * The name of the Spacelift App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#name AppConnectionSpacelift#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#name AppConnectionSpacelift#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#project_id AppConnectionSpacelift#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#project_id AppConnectionSpacelift#project_id}
   */
   readonly projectId?: string;
 }
@@ -42,19 +42,19 @@ export interface AppConnectionSpaceliftCredentials {
   /**
   * The API Key ID used to authenticate with Spacelift.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#api_key_id AppConnectionSpacelift#api_key_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#api_key_id AppConnectionSpacelift#api_key_id}
   */
   readonly apiKeyId: string;
   /**
   * The API Key Secret used to authenticate with Spacelift.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#api_key_secret AppConnectionSpacelift#api_key_secret}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#api_key_secret AppConnectionSpacelift#api_key_secret}
   */
   readonly apiKeySecret: string;
   /**
   * The Spacelift API URL to connect with (e.g., 'https://mycorp.app.spacelift.io').
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#api_url AppConnectionSpacelift#api_url}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#api_url AppConnectionSpacelift#api_url}
   */
   readonly apiUrl: string;
 }
@@ -197,7 +197,7 @@ export class AppConnectionSpaceliftCredentialsOutputReference extends cdktf.Comp
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift infisical_app_connection_spacelift}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift infisical_app_connection_spacelift}
 */
 export class AppConnectionSpacelift extends cdktf.TerraformResource {
 
@@ -213,7 +213,7 @@ export class AppConnectionSpacelift extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionSpacelift resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionSpacelift to import
-  * @param importFromId The id of the existing AppConnectionSpacelift that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionSpacelift that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionSpacelift to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -225,7 +225,7 @@ export class AppConnectionSpacelift extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.14/docs/resources/app_connection_spacelift infisical_app_connection_spacelift} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_spacelift infisical_app_connection_spacelift} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -236,7 +236,7 @@ export class AppConnectionSpacelift extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_spacelift',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.14'
+        providerVersion: '0.20.16'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
