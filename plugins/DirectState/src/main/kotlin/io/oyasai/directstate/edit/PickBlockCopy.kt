@@ -31,120 +31,125 @@ internal class PickBlockCopy(
     private val relativeDirection: (Player) -> Boolean,
     private val parseBlockData: (String) -> BlockData = Bukkit::createBlockData,
 ) : Listener {
-    private val stateKey = NamespacedKey(plugin, "copied_block_state")
-    private val facingKey = NamespacedKey(plugin, "copied_player_facing")
+  private val stateKey = NamespacedKey(plugin, "copied_block_state")
+  private val facingKey = NamespacedKey(plugin, "copied_player_facing")
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    fun onPickBlock(event: PlayerPickBlockEvent) {
-        if (!event.isIncludeData) return
-        val player = event.player
-        if (!copyEnabled(player)) return
-        val item = event.item
-        if (item.type.isAir) return
-        val blockData = event.block.blockData
-        if (blockData is Skull || blockData is WallSkull) return
+  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+  fun onPickBlock(event: PlayerPickBlockEvent) {
+    if (!event.isIncludeData) return
+    val player = event.player
+    if (!copyEnabled(player)) return
+    val item = event.item
+    if (item.type.isAir) return
+    val blockData = event.block.blockData
+    if (blockData is Skull || blockData is WallSkull) return
 
-        val stateString = blockData.asString
-        val facing = horizontalFacing(player.facing)
-        item.editMeta { meta ->
-            meta.setEnchantmentGlintOverride(true)
-            meta.persistentDataContainer.set(stateKey, PersistentDataType.STRING, stateString)
-            meta.persistentDataContainer.set(facingKey, PersistentDataType.STRING, facing.name)
-        }
-
-        event.isCancelled = true
-        giveOrSelect(player, item, event.targetSlot)
+    val stateString = blockData.asString
+    val facing = horizontalFacing(player.facing)
+    item.editMeta { meta ->
+      meta.setEnchantmentGlintOverride(true)
+      meta.persistentDataContainer.set(stateKey, PersistentDataType.STRING, stateString)
+      meta.persistentDataContainer.set(facingKey, PersistentDataType.STRING, facing.name)
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    fun onBlockPlace(event: BlockPlaceEvent) {
-        if (!event.canBuild()) return
-        val pdc = event.itemInHand.itemMeta?.persistentDataContainer ?: return
-        val stateString = pdc.get(stateKey, PersistentDataType.STRING) ?: return
-        val copied = runCatching { parseBlockData(stateString) }.getOrNull() ?: return
+    event.isCancelled = true
+    giveOrSelect(player, item, event.targetSlot)
+  }
 
-        val player = event.player
-        if (relativeDirection(player)) {
-            val copiedFacing = pdc.get(facingKey, PersistentDataType.STRING)
-                ?.let { runCatching { BlockFace.valueOf(it) }.getOrNull() }
-            if (copiedFacing != null) {
-                val rotation = rotationBetween(copiedFacing, horizontalFacing(player.facing))
-                if (rotation != StructureRotation.NONE) copied.rotate(rotation)
-            }
-        }
+  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+  fun onBlockPlace(event: BlockPlaceEvent) {
+    if (!event.canBuild()) return
+    val pdc = event.itemInHand.itemMeta?.persistentDataContainer ?: return
+    val stateString = pdc.get(stateKey, PersistentDataType.STRING) ?: return
+    val copied = runCatching { parseBlockData(stateString) }.getOrNull() ?: return
 
-        applyPlacedData(event, copied)
+    val player = event.player
+    if (relativeDirection(player)) {
+      val copiedFacing =
+          pdc.get(facingKey, PersistentDataType.STRING)?.let {
+            runCatching { BlockFace.valueOf(it) }.getOrNull()
+          }
+      if (copiedFacing != null) {
+        val rotation = rotationBetween(copiedFacing, horizontalFacing(player.facing))
+        if (rotation != StructureRotation.NONE) copied.rotate(rotation)
+      }
     }
 
-    private fun giveOrSelect(player: Player, item: ItemStack, targetSlot: Int) {
-        val inventory = player.inventory
-        val existingSlot = (0..35).firstOrNull { inventory.getItem(it)?.isSimilar(item) == true } ?: -1
-        if (existingSlot != -1) {
-            if (existingSlot in 0..8) {
-                inventory.heldItemSlot = existingSlot
-            } else {
-                val displaced = inventory.getItem(targetSlot)
-                inventory.setItem(targetSlot, inventory.getItem(existingSlot))
-                inventory.setItem(existingSlot, displaced)
-                inventory.heldItemSlot = targetSlot
-            }
-            return
-        }
-        if (player.gameMode == GameMode.CREATIVE) {
-            inventory.setItem(targetSlot, item)
-            inventory.heldItemSlot = targetSlot
-        }
+    applyPlacedData(event, copied)
+  }
+
+  private fun giveOrSelect(player: Player, item: ItemStack, targetSlot: Int) {
+    val inventory = player.inventory
+    val existingSlot = (0..35).firstOrNull { inventory.getItem(it)?.isSimilar(item) == true } ?: -1
+    if (existingSlot != -1) {
+      if (existingSlot in 0..8) {
+        inventory.heldItemSlot = existingSlot
+      } else {
+        val displaced = inventory.getItem(targetSlot)
+        inventory.setItem(targetSlot, inventory.getItem(existingSlot))
+        inventory.setItem(existingSlot, displaced)
+        inventory.heldItemSlot = targetSlot
+      }
+      return
     }
-
-    private fun applyPlacedData(event: BlockPlaceEvent, copied: BlockData) {
-        val placed = event.blockPlaced
-        if (event is BlockMultiPlaceEvent) {
-            if (copied is Bed) {
-                val otherState = event.replacedBlockStates.firstOrNull { it.block != placed }
-                val targetHead = placed.getRelative(copied.facing)
-                val foot = (copied.clone() as Bed).apply { part = Bed.Part.FOOT }
-                val head = (copied.clone() as Bed).apply { part = Bed.Part.HEAD }
-                if (otherState != null && otherState.block == targetHead) {
-                    placed.setBlockData(foot, false)
-                    targetHead.setBlockData(head, false)
-                } else if (otherState != null && targetHead.y in targetHead.world.minHeight until targetHead.world.maxHeight &&
-                    targetHead.isReplaceable) {
-                    otherState.update(true, false)
-                    placed.setBlockData(foot, false)
-                    targetHead.setBlockData(head, false)
-                }
-                return
-            }
-            if (copied is Bisected && copied !is Stairs && copied !is TrapDoor && copied !is Ageable) {
-                val blocks = event.replacedBlockStates.map { it.block }.sortedBy { it.y }
-                if (blocks.size == 2) {
-                    val bottom = (copied.clone() as Bisected).apply { half = Bisected.Half.BOTTOM }
-                    val top = (copied.clone() as Bisected).apply { half = Bisected.Half.TOP }
-                    blocks[0].setBlockData(bottom, false)
-                    blocks[1].setBlockData(top, false)
-                    return
-                }
-            }
-        }
-        placed.setBlockData(copied, false)
+    if (player.gameMode == GameMode.CREATIVE) {
+      inventory.setItem(targetSlot, item)
+      inventory.heldItemSlot = targetSlot
     }
+  }
 
-    internal companion object {
-        private val clockwise = listOf(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)
-
-        fun horizontalFacing(face: BlockFace): BlockFace =
-            if (face in clockwise) face else BlockFace.NORTH
-
-        fun rotationBetween(from: BlockFace, to: BlockFace): StructureRotation {
-            val fromIndex = clockwise.indexOf(from)
-            val toIndex = clockwise.indexOf(to)
-            if (fromIndex == -1 || toIndex == -1) return StructureRotation.NONE
-            return when ((toIndex - fromIndex).mod(4)) {
-                1 -> StructureRotation.CLOCKWISE_90
-                2 -> StructureRotation.CLOCKWISE_180
-                3 -> StructureRotation.COUNTERCLOCKWISE_90
-                else -> StructureRotation.NONE
-            }
+  private fun applyPlacedData(event: BlockPlaceEvent, copied: BlockData) {
+    val placed = event.blockPlaced
+    if (event is BlockMultiPlaceEvent) {
+      if (copied is Bed) {
+        val otherState = event.replacedBlockStates.firstOrNull { it.block != placed }
+        val targetHead = placed.getRelative(copied.facing)
+        val foot = (copied.clone() as Bed).apply { part = Bed.Part.FOOT }
+        val head = (copied.clone() as Bed).apply { part = Bed.Part.HEAD }
+        if (otherState != null && otherState.block == targetHead) {
+          placed.setBlockData(foot, false)
+          targetHead.setBlockData(head, false)
+        } else if (
+            otherState != null &&
+                targetHead.y in targetHead.world.minHeight until targetHead.world.maxHeight &&
+                targetHead.isReplaceable
+        ) {
+          otherState.update(true, false)
+          placed.setBlockData(foot, false)
+          targetHead.setBlockData(head, false)
         }
+        return
+      }
+      if (copied is Bisected && copied !is Stairs && copied !is TrapDoor && copied !is Ageable) {
+        val blocks = event.replacedBlockStates.map { it.block }.sortedBy { it.y }
+        if (blocks.size == 2) {
+          val bottom = (copied.clone() as Bisected).apply { half = Bisected.Half.BOTTOM }
+          val top = (copied.clone() as Bisected).apply { half = Bisected.Half.TOP }
+          blocks[0].setBlockData(bottom, false)
+          blocks[1].setBlockData(top, false)
+          return
+        }
+      }
     }
+    placed.setBlockData(copied, false)
+  }
+
+  internal companion object {
+    private val clockwise = listOf(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)
+
+    fun horizontalFacing(face: BlockFace): BlockFace =
+        if (face in clockwise) face else BlockFace.NORTH
+
+    fun rotationBetween(from: BlockFace, to: BlockFace): StructureRotation {
+      val fromIndex = clockwise.indexOf(from)
+      val toIndex = clockwise.indexOf(to)
+      if (fromIndex == -1 || toIndex == -1) return StructureRotation.NONE
+      return when ((toIndex - fromIndex).mod(4)) {
+        1 -> StructureRotation.CLOCKWISE_90
+        2 -> StructureRotation.CLOCKWISE_180
+        3 -> StructureRotation.COUNTERCLOCKWISE_90
+        else -> StructureRotation.NONE
+      }
+    }
+  }
 }
