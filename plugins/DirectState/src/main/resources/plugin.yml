@@ -1,21 +1,21 @@
 name: DirectState
-version: "${version}"
+version: '${version}'
 
 main: io.oyasai.directstate.DirectState
-api-version: "26.3"
+api-version: '26.3'
 softdepend: [CoreProtect, WorldGuard]
 
 libraries:
   - org.xerial:sqlite-jdbc:3.53.2.1
 
-authors: [takucan]
-contributors: [u6if]
+authors: [ takucan ]
+contributors: [ u6if ]
 
 commands:
   directstate:
-    aliases: ["ds", "dsh", "dsr", "dsu"]
+    aliases: [ 'ds', 'dsh', 'dsr', 'dsu', 'dsp' ]
     description: ブロック形状編集と周辺更新抑止
-    usage: /ds [help|toggle|tgl|stick|sstick|hstick|hand|update|replace|undo|redo]
+    usage: /ds [help|toggle|tgl|stick|sstick|hstick|hand|update|replace|phase|undo|redo]
 permissions:
   directstate.ds:
     description: DirectStateの全機能
@@ -24,6 +24,7 @@ permissions:
       directstate.dsh: true
       directstate.dsr: true
       directstate.dsu: true
+      directstate.dsp: true
       directstate.gettool: true
       directstate.stick: true
       directstate.sstick: true
@@ -37,6 +38,9 @@ permissions:
     default: false
   directstate.dsu:
     description: Updateの設定と使用
+    default: false
+  directstate.dsp:
+    description: PhaseBuildの設定と使用
     default: false
   directstate.gettool:
     description: DS棒の取得
