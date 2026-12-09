@@ -83,10 +83,9 @@ object GuidebookService {
                 "&7右クリック: ガイド情報",
             ),
         )
-        itemMeta =
-            itemMeta.apply {
-              persistentDataContainer.set(touristKey, PersistentDataType.INTEGER, guidebook.id)
-            }
+        itemMeta = itemMeta.apply {
+          persistentDataContainer.set(touristKey, PersistentDataType.INTEGER, guidebook.id)
+        }
       }
 
   fun createEditorItem(guidebook: GuidebookData): ItemStack =
@@ -96,10 +95,9 @@ object GuidebookService {
             "&e編集用ガイドブック&r「${guidebook.title}」",
             mutableListOf("&c編集キー", "&7右クリック: 編集画面を開く"),
         )
-        itemMeta =
-            itemMeta.apply {
-              persistentDataContainer.set(editorKey, PersistentDataType.INTEGER, guidebook.id)
-            }
+        itemMeta = itemMeta.apply {
+          persistentDataContainer.set(editorKey, PersistentDataType.INTEGER, guidebook.id)
+        }
       }
 
   fun give(player: Player, item: ItemStack) {
@@ -662,17 +660,16 @@ object GuidebookService {
 
   private fun launchFirework(player: Player) {
     player.world.spawn(player.location, Firework::class.java).apply {
-      fireworkMeta =
-          fireworkMeta.apply {
-            addEffect(
-                FireworkEffect.builder()
-                    .with(FireworkEffect.Type.BALL_LARGE)
-                    .withColor(Color.LIME, Color.YELLOW)
-                    .withTrail()
-                    .build()
-            )
-            power = 1
-          }
+      fireworkMeta = fireworkMeta.apply {
+        addEffect(
+            FireworkEffect.builder()
+                .with(FireworkEffect.Type.BALL_LARGE)
+                .withColor(Color.LIME, Color.YELLOW)
+                .withTrail()
+                .build()
+        )
+        power = 1
+      }
     }
   }
 

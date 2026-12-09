@@ -1,39 +1,39 @@
 [libraries]
-mockito-core = {module = "org.mockito:mockito-core", version = "5.24.0"}
-junit-jupiter-params = {module = "org.junit.jupiter:junit-jupiter-params", version = "6.1.3"}
-kotlin-test-junit5 = {module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin"}
-junit-jupiter-engine = {module = "org.junit.jupiter:junit-jupiter-engine", version = "6.1.3"}
-junit-platform-launcher = {module = "org.junit.platform:junit-platform-launcher"}
-imageio-webp = {module = "com.twelvemonkeys.imageio:imageio-webp", version = "3.15.3"}
-sqlite-jdbc = {module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc"}
-zstd-jni = {module = "com.github.luben:zstd-jni", version.ref = "zstd-jni"}
-floodgate-api = {module = "org.geysermc.floodgate:api", version.ref = "floodgate-api"}
-coreprotect-api = {module = "net.coreprotect:coreprotect", version.ref = "coreprotect"}
-anvilgui = {module = "net.wesjd:anvilgui", version.ref = "anvilgui"}
-discord-webhooks = {module = "club.minnced:discord-webhooks", version.ref = "discord-webhooks"}
-discordsrv = {module = "com.discordsrv:discordsrv", version.ref = "discordsrv"}
-exposed-core = {module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed"}
-exposed-jdbc = {module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed"}
-geyser-api = {module = "org.geysermc.geyser:api", version.ref = "geyser-api"}
-gson = {module = "com.google.code.gson:gson", version.ref = "gson"}
-inventoryframework = {module = "com.github.stefvanschie.inventoryframework:IF", version.ref = "inventoryframework"}
-javacord = {module = "org.javacord:javacord", version.ref = "javacord"}
-kotlin-plugin = {module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin"}
-kotlin-stdlib = {module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin"}
-luckperms-api = {module = "net.luckperms:api", version.ref = "luckperms"}
-nuvotifier = {module = "com.github.NuVotifier:NuVotifier", version.ref = "nuvotifier"}
-purpur-api = {module = "org.purpurmc.purpur:purpur-api", version.ref = "purpur-api"}
-shadow-plugin = {module = "com.gradleup.shadow:shadow-gradle-plugin", version.ref = "shadow"}
-spotless-plugin = {module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless"}
-tab-api = {module = "com.github.NEZNAMY:TAB-API", version.ref = "tab-api"}
-purpur-dev-bundle = {module = "org.purpurmc.purpur:dev-bundle", version.ref = "purpur-api"}
-fawe-bukkit = {module = "com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit", version.ref = "fawe"}
-velocity-api = {module = "com.velocitypowered:velocity-api", version.ref = "velocity-api"}
-worldguard-bukkit = {module = "com.sk89q.worldguard:worldguard-bukkit", version.ref = "worldguard"}
-worldguard-core = {module = "com.sk89q.worldguard:worldguard-core", version.ref = "worldguard"}
+mockito-core = { module = "org.mockito:mockito-core", version = "5.24.0" }
+junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params", version = "6.1.3" }
+kotlin-test-junit5 = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin" }
+junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version = "6.1.3" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+imageio-webp = { module = "com.twelvemonkeys.imageio:imageio-webp", version = "3.15.3" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
+zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstd-jni" }
+floodgate-api = { module = "org.geysermc.floodgate:api", version.ref = "floodgate-api" }
+coreprotect-api = { module = "net.coreprotect:coreprotect", version.ref = "coreprotect" }
+anvilgui = { module = "net.wesjd:anvilgui", version.ref = "anvilgui" }
+discord-webhooks = { module = "club.minnced:discord-webhooks", version.ref = "discord-webhooks" }
+discordsrv = { module = "com.discordsrv:discordsrv", version.ref = "discordsrv" }
+exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
+exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
+geyser-api = { module = "org.geysermc.geyser:api", version.ref = "geyser-api" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+inventoryframework = { module = "com.github.stefvanschie.inventoryframework:IF", version.ref = "inventoryframework" }
+javacord = { module = "org.javacord:javacord", version.ref = "javacord" }
+kotlin-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
+luckperms-api = { module = "net.luckperms:api", version.ref = "luckperms" }
+nuvotifier = { module = "com.github.NuVotifier:NuVotifier", version.ref = "nuvotifier" }
+purpur-api = { module = "org.purpurmc.purpur:purpur-api", version.ref = "purpur-api" }
+shadow-plugin = { module = "com.gradleup.shadow:shadow-gradle-plugin", version.ref = "shadow" }
+spotless-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+tab-api = { module = "com.github.NEZNAMY:TAB-API", version.ref = "tab-api" }
+purpur-dev-bundle = { module = "org.purpurmc.purpur:dev-bundle", version.ref = "purpur-api" }
+fawe-bukkit = { module = "com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit", version.ref = "fawe" }
+velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity-api" }
+worldguard-bukkit = { module = "com.sk89q.worldguard:worldguard-bukkit", version.ref = "worldguard" }
+worldguard-core = { module = "com.sk89q.worldguard:worldguard-core", version.ref = "worldguard" }
 
 [plugins]
-paperweight-userdev = {id = "io.papermc.paperweight.userdev", version.ref = "paperweight"}
+paperweight-userdev = { id = "io.papermc.paperweight.userdev", version.ref = "paperweight" }
 
 [versions]
 sqlite-jdbc = "3.54.1.0"
@@ -53,7 +53,7 @@ luckperms = "5.5"
 nuvotifier = "2.7.2"
 purpur-api = "26.3.build.2655-stable"
 shadow = "9.6.1"
-spotless = "8.5.1" # Ktfmt version must match that of Nixpkgs
+spotless = "8.10.2" # Ktfmt version must match that of Nixpkgs
 paperweight = "2.0.0-beta.22"
 tab-api = "6.1.2"
 fawe = "2.16.2"

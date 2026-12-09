@@ -381,78 +381,75 @@ class BlockDisplayManager(
     if (spawnedStands.containsKey(key)) return false
 
     val world = block.world
-    val stands =
-        placements.map { placement ->
-          // 板ガラス (GLASS_PANE) & 鉄格子 (IRON_BARS) の特別対応: 軸 (中心) の場合はガラスブロック/なめらかな石、それ以外 (腕)
-          // は板ガラス/鉄格子を使用
-          val baseMaterial =
-              if (shape == BlockShape.GLASS_PANE || shape == BlockShape.IRON_BARS) {
-                val postPlacements =
-                    store
-                        .get(shape)
-                        .getState("east=false,north=false,south=false,waterlogged=false,west=false")
-                val postXZs = postPlacements.map { it.offsetX to it.offsetZ }.toSet()
-                val isPost =
-                    postXZs.any { (px, pz) ->
-                      Math.abs(placement.offsetX - px) < 0.01 &&
-                          Math.abs(placement.offsetZ - pz) < 0.01
-                    }
-                if (isPost) {
-                  if (shape == BlockShape.GLASS_PANE) {
-                    MaterialResolver.getGlassBlockMaterial(block.type)
-                  } else {
-                    Material.SMOOTH_STONE
-                  }
-                } else {
-                  block.type
-                }
+    val stands = placements.map { placement ->
+      // 板ガラス (GLASS_PANE) & 鉄格子 (IRON_BARS) の特別対応: 軸 (中心) の場合はガラスブロック/なめらかな石、それ以外 (腕)
+      // は板ガラス/鉄格子を使用
+      val baseMaterial =
+          if (shape == BlockShape.GLASS_PANE || shape == BlockShape.IRON_BARS) {
+            val postPlacements =
+                store
+                    .get(shape)
+                    .getState("east=false,north=false,south=false,waterlogged=false,west=false")
+            val postXZs = postPlacements.map { it.offsetX to it.offsetZ }.toSet()
+            val isPost = postXZs.any { (px, pz) ->
+              Math.abs(placement.offsetX - px) < 0.01 && Math.abs(placement.offsetZ - pz) < 0.01
+            }
+            if (isPost) {
+              if (shape == BlockShape.GLASS_PANE) {
+                MaterialResolver.getGlassBlockMaterial(block.type)
               } else {
-                MaterialResolver.getBaseMaterial(block.type)
+                Material.SMOOTH_STONE
               }
-
-          val resolvedPlacement =
-              placement.copy(
-                  headItem = MaterialResolver.resolveItem(baseMaterial, placement.headItem),
-                  chestItem = MaterialResolver.resolveItem(baseMaterial, placement.chestItem),
-                  legsItem = MaterialResolver.resolveItem(baseMaterial, placement.legsItem),
-                  feetItem = MaterialResolver.resolveItem(baseMaterial, placement.feetItem),
-                  // 右手のアイテムが未設定の場合は、ブロックのベース素材を使用
-                  mainHandItem =
-                      MaterialResolver.resolveItem(baseMaterial, placement.mainHandItem)
-                          ?: ItemStack(baseMaterial),
-                  offHandItem = MaterialResolver.resolveItem(baseMaterial, placement.offHandItem),
-              )
-
-          // ブロックの底辺中心を原点にしてオフセットを適用
-          val spawnLoc =
-              Location(
-                  world,
-                  block.x + 0.5 + resolvedPlacement.offsetX,
-                  block.y.toDouble() + resolvedPlacement.offsetY,
-                  block.z + 0.5 + resolvedPlacement.offsetZ,
-                  resolvedPlacement.yaw,
-                  0f,
-              )
-
-          // パケットでフェイク防具立てをスポーン
-          val standId = hider.spawnFakeArmorStand(player, spawnLoc, resolvedPlacement)
-
-          // Bedrock Edition（Geyser 越し）で地中に埋まった防具立ての
-          // 装備品が真っ黒になる問題を修正する。
-          // ClientboundLightUpdatePacket でブロック種別を変えずに
-          // 光データだけを 15 に偽装する。
-          // ブロックの見た目は一切変わらないため視覚的な穴は生まれない。
-          val footBlock = spawnLoc.block
-          var hasFakeLight = false
-          if (footBlock.type.isOccluding) {
-            hider.sendFakeLightLevel(player, footBlock, block)
-            val playerUuid = player.uniqueId.toString()
-            fakeLitBlocks.getOrPut(playerUuid) { mutableSetOf() }.add(blockPosKey(footBlock))
-            hasFakeLight = true
+            } else {
+              block.type
+            }
+          } else {
+            MaterialResolver.getBaseMaterial(block.type)
           }
 
-          FakeStandInfo(standId, if (hasFakeLight) footBlock else null)
-        }
+      val resolvedPlacement =
+          placement.copy(
+              headItem = MaterialResolver.resolveItem(baseMaterial, placement.headItem),
+              chestItem = MaterialResolver.resolveItem(baseMaterial, placement.chestItem),
+              legsItem = MaterialResolver.resolveItem(baseMaterial, placement.legsItem),
+              feetItem = MaterialResolver.resolveItem(baseMaterial, placement.feetItem),
+              // 右手のアイテムが未設定の場合は、ブロックのベース素材を使用
+              mainHandItem =
+                  MaterialResolver.resolveItem(baseMaterial, placement.mainHandItem)
+                      ?: ItemStack(baseMaterial),
+              offHandItem = MaterialResolver.resolveItem(baseMaterial, placement.offHandItem),
+          )
+
+      // ブロックの底辺中心を原点にしてオフセットを適用
+      val spawnLoc =
+          Location(
+              world,
+              block.x + 0.5 + resolvedPlacement.offsetX,
+              block.y.toDouble() + resolvedPlacement.offsetY,
+              block.z + 0.5 + resolvedPlacement.offsetZ,
+              resolvedPlacement.yaw,
+              0f,
+          )
+
+      // パケットでフェイク防具立てをスポーン
+      val standId = hider.spawnFakeArmorStand(player, spawnLoc, resolvedPlacement)
+
+      // Bedrock Edition（Geyser 越し）で地中に埋まった防具立ての
+      // 装備品が真っ黒になる問題を修正する。
+      // ClientboundLightUpdatePacket でブロック種別を変えずに
+      // 光データだけを 15 に偽装する。
+      // ブロックの見た目は一切変わらないため視覚的な穴は生まれない。
+      val footBlock = spawnLoc.block
+      var hasFakeLight = false
+      if (footBlock.type.isOccluding) {
+        hider.sendFakeLightLevel(player, footBlock, block)
+        val playerUuid = player.uniqueId.toString()
+        fakeLitBlocks.getOrPut(playerUuid) { mutableSetOf() }.add(blockPosKey(footBlock))
+        hasFakeLight = true
+      }
+
+      FakeStandInfo(standId, if (hasFakeLight) footBlock else null)
+    }
     spawnedStands[key] = stands.toMutableList()
     return true
   }

@@ -73,11 +73,10 @@ object AllBuild {
             },
             "SL3-AllBuildGUIItem",
         )
-    thread.uncaughtExceptionHandler =
-        Thread.UncaughtExceptionHandler { _, e ->
-          Tools.plugin.logger.severe("AllBuildGUIItemにエラーが発生しました: ${e.toString()}")
-          e.printStackTrace()
-        }
+    thread.uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { _, e ->
+      Tools.plugin.logger.severe("AllBuildGUIItemにエラーが発生しました: ${e.toString()}")
+      e.printStackTrace()
+    }
     thread.start()
   }
 

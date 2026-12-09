@@ -26,10 +26,9 @@ internal data class BwPoint(
       require(world.isNotBlank()) { "Missing world" }
       val values = value.split(';')
       require(values.size == 3 || values.size == 5) { "Invalid location format" }
-      val n =
-          values.map {
-            it.toDouble().also { v -> require(v.isFinite()) { "Invalid location number" } }
-          }
+      val n = values.map {
+        it.toDouble().also { v -> require(v.isFinite()) { "Invalid location number" } }
+      }
       val yaw = n.getOrElse(3) { 0.0 }.toFloat()
       val pitch = n.getOrElse(4) { 0.0 }.toFloat()
       require(yaw.isFinite() && pitch.isFinite())

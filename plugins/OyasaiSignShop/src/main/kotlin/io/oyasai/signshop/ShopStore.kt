@@ -186,17 +186,16 @@ internal class ShopStore(path: Path, sellers: Path) : Closeable {
     require(SECTIONS.all(root::containsKey) && root["DataVersion"] is Int) {
       "sellers.yml の必須領域または DataVersion がありません"
     }
-    val entries =
-        SECTIONS.associateWith { section ->
-          val value = root[section] ?: emptyMap<String, Any?>()
-          require(value is Map<*, *>) { "$section がマッピングではありません" }
-          @Suppress("UNCHECKED_CAST")
-          (value as Map<String, Any?>).mapValues { (_, record) ->
-            require(record is Map<*, *>) { "店レコードがマッピングではありません" }
-            @Suppress("UNCHECKED_CAST")
-            record as Map<String, Any?>
-          }
-        }
+    val entries = SECTIONS.associateWith { section ->
+      val value = root[section] ?: emptyMap<String, Any?>()
+      require(value is Map<*, *>) { "$section がマッピングではありません" }
+      @Suppress("UNCHECKED_CAST")
+      (value as Map<String, Any?>).mapValues { (_, record) ->
+        require(record is Map<*, *>) { "店レコードがマッピングではありません" }
+        @Suppress("UNCHECKED_CAST")
+        record as Map<String, Any?>
+      }
+    }
     val extras = root.filterKeys { it !in SECTIONS }
     val sha =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {

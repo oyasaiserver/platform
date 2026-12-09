@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface SubOrganizationGroupConfig extends cdktf.TerraformMetaArguments
   /**
   * The ID of the root-organization group to link. Exactly one of `group_id` or `group_slug` must be set.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group#group_id SubOrganizationGroup#group_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group#group_id SubOrganizationGroup#group_id}
   */
   readonly groupId?: string;
   /**
   * The slug of the root-organization group to link. Exactly one of `group_id` or `group_slug` must be set. Pointing it at a different group replaces the link. If the linked group's slug is renamed in the root organization, update this to the new slug and the link is kept.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group#group_slug SubOrganizationGroup#group_slug}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group#group_slug SubOrganizationGroup#group_slug}
   */
   readonly groupSlug?: string;
   /**
   * The organization roles assigned to the group within the sub-organization. At least one role must be permanent.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group#roles SubOrganizationGroup#roles}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group#roles SubOrganizationGroup#roles}
   */
   readonly roles: SubOrganizationGroupRoles[] | cdktf.IResolvable;
 }
@@ -30,25 +30,25 @@ export interface SubOrganizationGroupRoles {
   /**
   * Flag to indicate the assigned role is temporary or not. When is_temporary is true, temporary_access_start_time is required.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group#is_temporary SubOrganizationGroup#is_temporary}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group#is_temporary SubOrganizationGroup#is_temporary}
   */
   readonly isTemporary?: boolean | cdktf.IResolvable;
   /**
   * The slug of the organization role, e.g. `admin`, `member`, `no-access`, or the slug of a custom role of the sub-organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group#role_slug SubOrganizationGroup#role_slug}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group#role_slug SubOrganizationGroup#role_slug}
   */
   readonly roleSlug: string;
   /**
   * ISO time for which temporary access should begin. This is in the format YYYY-MM-DDTHH:MM:SSZ e.g. 2024-09-19T12:43:13Z
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group#temporary_access_start_time SubOrganizationGroup#temporary_access_start_time}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group#temporary_access_start_time SubOrganizationGroup#temporary_access_start_time}
   */
   readonly temporaryAccessStartTime?: string;
   /**
   * TTL for the temporary time. Eg: 1m, 1h, 1d. Default: 1h
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group#temporary_range SubOrganizationGroup#temporary_range}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group#temporary_range SubOrganizationGroup#temporary_range}
   */
   readonly temporaryRange?: string;
 }
@@ -248,7 +248,7 @@ export class SubOrganizationGroupRolesList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group infisical_sub_organization_group}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group infisical_sub_organization_group}
 */
 export class SubOrganizationGroup extends cdktf.TerraformResource {
 
@@ -264,7 +264,7 @@ export class SubOrganizationGroup extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a SubOrganizationGroup resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the SubOrganizationGroup to import
-  * @param importFromId The id of the existing SubOrganizationGroup that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing SubOrganizationGroup that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the SubOrganizationGroup to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -276,7 +276,7 @@ export class SubOrganizationGroup extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/sub_organization_group infisical_sub_organization_group} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/sub_organization_group infisical_sub_organization_group} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -287,7 +287,7 @@ export class SubOrganizationGroup extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_sub_organization_group',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

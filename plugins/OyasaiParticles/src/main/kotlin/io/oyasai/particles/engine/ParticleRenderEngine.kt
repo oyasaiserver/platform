@@ -56,11 +56,10 @@ class ParticleRenderEngine(
 
       val worldAreas = allAreasByWorld[player.world.name].orEmpty()
       val loc = player.location
-      val insideAreas =
-          worldAreas.filter { area ->
-            area.shape.contains(loc.x, loc.y + 0.5, loc.z) &&
-                worldGuardHook.isDisplayAllowed(player, loc)
-          }
+      val insideAreas = worldAreas.filter { area ->
+        area.shape.contains(loc.x, loc.y + 0.5, loc.z) &&
+            worldGuardHook.isDisplayAllowed(player, loc)
+      }
 
       if (insideAreas.isEmpty()) {
         resetPlayerState(player)

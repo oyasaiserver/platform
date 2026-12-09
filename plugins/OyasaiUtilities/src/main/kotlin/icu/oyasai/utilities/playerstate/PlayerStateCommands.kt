@@ -92,10 +92,9 @@ class PlayerStateCommands(private val feature: PlayerStateFeature) : TabExecutor
           "@s",
           "@p" -> listOf(self(sender))
           else -> {
-            val exact =
-                players.firstOrNull {
-                  it.name.equals(name, true) || it.uniqueId.toString().equals(name, true)
-                }
+            val exact = players.firstOrNull {
+              it.name.equals(name, true) || it.uniqueId.toString().equals(name, true)
+            }
             if (exact != null) listOf(exact)
             else
                 players

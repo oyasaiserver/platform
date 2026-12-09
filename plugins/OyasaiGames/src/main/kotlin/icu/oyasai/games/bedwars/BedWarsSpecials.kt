@@ -185,28 +185,25 @@ class BedWarsSpecials(
         if (event.clickedBlock == null || !canPlace(player, location)) return
         if (!placeBlock(player, location, Material.TRIPWIRE)) return
         val data = options[id]?.get("data") as? List<*> ?: emptyList<Any>()
-        val effects =
-            data.mapNotNull { raw ->
-              val effect =
-                  (raw as? Map<*, *>)?.get("effect") as? Map<*, *> ?: return@mapNotNull null
-              val type =
-                  Registry.EFFECT.get(NamespacedKey.minecraft(effect["effect"].toString()))
-                      ?: return@mapNotNull null
-              PotionEffect(
-                  type,
-                  (effect["duration"] as? Number)?.toInt() ?: 100,
-                  (effect["amplifier"] as? Number)?.toInt() ?: 0,
-                  effect["ambient"] as? Boolean ?: true,
-                  effect["particles"] as? Boolean ?: true,
-                  effect["icon"] as? Boolean ?: true,
-              )
-            }
-        val sounds =
-            data.mapNotNull { raw ->
-              (raw as? Map<*, *>)?.get("sound")?.toString()?.let {
-                runCatching { Sound.valueOf(it) }.getOrNull()
-              }
-            }
+        val effects = data.mapNotNull { raw ->
+          val effect = (raw as? Map<*, *>)?.get("effect") as? Map<*, *> ?: return@mapNotNull null
+          val type =
+              Registry.EFFECT.get(NamespacedKey.minecraft(effect["effect"].toString()))
+                  ?: return@mapNotNull null
+          PotionEffect(
+              type,
+              (effect["duration"] as? Number)?.toInt() ?: 100,
+              (effect["amplifier"] as? Number)?.toInt() ?: 0,
+              effect["ambient"] as? Boolean ?: true,
+              effect["particles"] as? Boolean ?: true,
+              effect["icon"] as? Boolean ?: true,
+          )
+        }
+        val sounds = data.mapNotNull { raw ->
+          (raw as? Map<*, *>)?.get("sound")?.toString()?.let {
+            runCatching { Sound.valueOf(it) }.getOrNull()
+          }
+        }
         traps.add(Trap(location, player.uniqueId, effects, sounds))
         consume(player, event.hand!!)
       }

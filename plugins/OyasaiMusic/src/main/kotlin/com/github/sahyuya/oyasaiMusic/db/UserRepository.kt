@@ -10,25 +10,24 @@ import java.util.UUID
  */
 class UserRepository(private val db: DatabaseManager) {
 
-  fun get(uuid: UUID): UserRewardData =
-      db.transaction { conn ->
-        conn.prepareStatement("SELECT * FROM users WHERE uuid = ?").use { ps ->
-          ps.setBytes(1, UuidUtil.toBytes(uuid))
-          ps.executeQuery().use { rs ->
-            if (rs.next()) {
-              UserRewardData(
-                  uuid = uuid,
-                  pendingMoney = rs.getLong("pending_money"),
-                  pendingPoints = rs.getLong("pending_points"),
-                  totalMoney = rs.getLong("total_money"),
-                  totalPoints = rs.getLong("total_points"),
-              )
-            } else {
-              UserRewardData(uuid = uuid)
-            }
-          }
+  fun get(uuid: UUID): UserRewardData = db.transaction { conn ->
+    conn.prepareStatement("SELECT * FROM users WHERE uuid = ?").use { ps ->
+      ps.setBytes(1, UuidUtil.toBytes(uuid))
+      ps.executeQuery().use { rs ->
+        if (rs.next()) {
+          UserRewardData(
+              uuid = uuid,
+              pendingMoney = rs.getLong("pending_money"),
+              pendingPoints = rs.getLong("pending_points"),
+              totalMoney = rs.getLong("total_money"),
+              totalPoints = rs.getLong("total_points"),
+          )
+        } else {
+          UserRewardData(uuid = uuid)
         }
       }
+    }
+  }
 
   private fun ensureRow(conn: java.sql.Connection, uuid: UUID) {
     conn
@@ -43,18 +42,17 @@ class UserRepository(private val db: DatabaseManager) {
   }
 
   /** 障害時に退避するお金・視聴ポイント等、未受取残高への加算。金額とポイントは同時または個別に指定可能。 */
-  fun addPending(uuid: UUID, money: Long = 0, points: Long = 0) =
-      db.transaction { conn ->
-        ensureRow(conn, uuid)
-        conn
-            .prepareStatement(
-                "UPDATE users SET pending_money = pending_money + ?, pending_points = pending_points + ? WHERE uuid = ?"
-            )
-            .use { ps ->
-              ps.setLong(1, money)
-              ps.setLong(2, points)
-              ps.setBytes(3, UuidUtil.toBytes(uuid))
-              ps.executeUpdate()
-            }
-      }
+  fun addPending(uuid: UUID, money: Long = 0, points: Long = 0) = db.transaction { conn ->
+    ensureRow(conn, uuid)
+    conn
+        .prepareStatement(
+            "UPDATE users SET pending_money = pending_money + ?, pending_points = pending_points + ? WHERE uuid = ?"
+        )
+        .use { ps ->
+          ps.setLong(1, money)
+          ps.setLong(2, points)
+          ps.setBytes(3, UuidUtil.toBytes(uuid))
+          ps.executeUpdate()
+        }
+  }
 }

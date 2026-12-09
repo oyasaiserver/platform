@@ -310,18 +310,17 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
         val queue = pushQueues.getOrPut(player.uniqueId) { ArrayDeque() }
         val budget = viewerBudgets.getOrPut(player.uniqueId) { ViewerMapBudget() }
         val playerLocation = player.location
-        val nearbyImages =
-            animatedFrames.mapNotNull { (imageId, frames) ->
-              val animation = animations.animations[imageId] ?: return@mapNotNull null
-              val distance =
-                  frames.values
-                      .asSequence()
-                      .filter { it.isValid && it.world == player.world }
-                      .map { playerLocation.distanceSquared(it.location) }
-                      .filter { it <= 64.0 * 64 }
-                      .minOrNull() ?: return@mapNotNull null
-              NearbyImage(imageId, animation.ids.size, distance)
-            }
+        val nearbyImages = animatedFrames.mapNotNull { (imageId, frames) ->
+          val animation = animations.animations[imageId] ?: return@mapNotNull null
+          val distance =
+              frames.values
+                  .asSequence()
+                  .filter { it.isValid && it.world == player.world }
+                  .map { playerLocation.distanceSquared(it.location) }
+                  .filter { it <= 64.0 * 64 }
+                  .minOrNull() ?: return@mapNotNull null
+          NearbyImage(imageId, animation.ids.size, distance)
+        }
         budget
             .admitNearby(
                 nearbyImages.filter { image ->
@@ -1508,16 +1507,15 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
                     poster.columns,
                     poster.rows,
                 )
-            val reason =
-                cells.firstNotNullOfOrNull { cell ->
-                  val back = cell.block.getRelative(face.oppositeFace)
-                  when {
-                    !back.type.isSolid -> "後ろのブロックが固体ではありません"
-                    !cell.block.isPassable -> "手前にブロックがあります"
-                    PosterFrames.occupying(cell, face) != null -> "額縁か絵画があります"
-                    else -> null
-                  }
-                }
+            val reason = cells.firstNotNullOfOrNull { cell ->
+              val back = cell.block.getRelative(face.oppositeFace)
+              when {
+                !back.type.isSolid -> "後ろのブロックが固体ではありません"
+                !cell.block.isPassable -> "手前にブロックがあります"
+                PosterFrames.occupying(cell, face) != null -> "額縁か絵画があります"
+                else -> null
+              }
+            }
             if (reason != null) {
               message(player, "ここには貼れません（$reason）")
               return@main

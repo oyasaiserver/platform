@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,31 +10,31 @@ export interface AppConnectionLitellmConfig extends cdktf.TerraformMetaArguments
   /**
   * The credentials for the LiteLLM App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm#credentials AppConnectionLitellm#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm#credentials AppConnectionLitellm#credentials}
   */
   readonly credentials: AppConnectionLitellmCredentials;
   /**
   * An optional description for the LiteLLM App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm#description AppConnectionLitellm#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm#description AppConnectionLitellm#description}
   */
   readonly description?: string;
   /**
   * The method used to authenticate with LiteLLM. Possible values are: api-key
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm#method AppConnectionLitellm#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm#method AppConnectionLitellm#method}
   */
   readonly method: string;
   /**
   * The name of the LiteLLM App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm#name AppConnectionLitellm#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm#name AppConnectionLitellm#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm#project_id AppConnectionLitellm#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm#project_id AppConnectionLitellm#project_id}
   */
   readonly projectId?: string;
 }
@@ -42,13 +42,13 @@ export interface AppConnectionLitellmCredentials {
   /**
   * The LiteLLM API key used to authenticate with the LiteLLM instance. For more details, refer to the documentation here infisical.com/docs/integrations/app-connections/litellm
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm#api_key AppConnectionLitellm#api_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm#api_key AppConnectionLitellm#api_key}
   */
   readonly apiKey: string;
   /**
   * The base URL of your LiteLLM instance (e.g. https://litellm.example.com). For more details, refer to the documentation here infisical.com/docs/integrations/app-connections/litellm
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm#instance_url AppConnectionLitellm#instance_url}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm#instance_url AppConnectionLitellm#instance_url}
   */
   readonly instanceUrl: string;
 }
@@ -165,7 +165,7 @@ export class AppConnectionLitellmCredentialsOutputReference extends cdktf.Comple
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm infisical_app_connection_litellm}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm infisical_app_connection_litellm}
 */
 export class AppConnectionLitellm extends cdktf.TerraformResource {
 
@@ -181,7 +181,7 @@ export class AppConnectionLitellm extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionLitellm resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionLitellm to import
-  * @param importFromId The id of the existing AppConnectionLitellm that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionLitellm that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionLitellm to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -193,7 +193,7 @@ export class AppConnectionLitellm extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_litellm infisical_app_connection_litellm} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_litellm infisical_app_connection_litellm} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -204,7 +204,7 @@ export class AppConnectionLitellm extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_litellm',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

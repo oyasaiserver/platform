@@ -87,12 +87,10 @@ internal class StockPlan private constructor(private val changes: List<Change>) 
             }
             if (remaining != 0) return null
           }
-      val changes =
-          current.mapNotNull { (where, after) ->
-            val before = where.first.getItem(where.second)?.clone()
-            if (same(before, after)) null
-            else Change(where.first, where.second, before, after?.clone())
-          }
+      val changes = current.mapNotNull { (where, after) ->
+        val before = where.first.getItem(where.second)?.clone()
+        if (same(before, after)) null else Change(where.first, where.second, before, after?.clone())
+      }
       return StockPlan(changes)
     }
 

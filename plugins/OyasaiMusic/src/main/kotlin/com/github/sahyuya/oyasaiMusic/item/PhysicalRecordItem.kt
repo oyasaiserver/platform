@@ -22,8 +22,9 @@ enum class AmbientRange(val blocks: Int?, val label: String, val permission: Str
 
   companion object {
     /** プレイヤーが使用できる最大範囲。entriesの後ろほど上位の権限として扱う。 */
-    fun maximumFor(player: Player): AmbientRange? =
-        entries.lastOrNull { player.hasPermission(it.permission) }
+    fun maximumFor(player: Player): AmbientRange? = entries.lastOrNull {
+      player.hasPermission(it.permission)
+    }
 
     fun canUse(player: Player, range: AmbientPlaybackRange): Boolean {
       val maximum = maximumFor(player) ?: return false

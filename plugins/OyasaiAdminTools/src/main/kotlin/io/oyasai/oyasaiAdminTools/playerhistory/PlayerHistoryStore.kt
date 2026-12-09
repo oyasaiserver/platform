@@ -36,34 +36,33 @@ class PlayerHistoryStore(private val db: AdminDb, private val userdata: File) {
   }
 
   fun get(uuid: UUID, name: String?): PlayerHistory {
-    val existing =
-        db.readFeature { c ->
-          c.prepareStatement("SELECT * FROM playerhistory_players WHERE uuid=?").use { s ->
-            s.setString(1, uuid.toString())
-            s.executeQuery().use { r ->
-              if (!r.next()) null
-              else
-                  PlayerHistory(
-                      uuid,
-                      r.getString("name"),
-                      r.getLong("login"),
-                      r.getLong("logout"),
-                      r.getString("world")?.let {
-                        LastLocation(
-                            it,
-                            r.getString("world_name"),
-                            r.getDouble("x"),
-                            r.getDouble("y"),
-                            r.getDouble("z"),
-                            r.getFloat("yaw"),
-                            r.getFloat("pitch"),
-                        )
-                      },
-                      r.getString("ip"),
-                  )
-            }
-          }
+    val existing = db.readFeature { c ->
+      c.prepareStatement("SELECT * FROM playerhistory_players WHERE uuid=?").use { s ->
+        s.setString(1, uuid.toString())
+        s.executeQuery().use { r ->
+          if (!r.next()) null
+          else
+              PlayerHistory(
+                  uuid,
+                  r.getString("name"),
+                  r.getLong("login"),
+                  r.getLong("logout"),
+                  r.getString("world")?.let {
+                    LastLocation(
+                        it,
+                        r.getString("world_name"),
+                        r.getDouble("x"),
+                        r.getDouble("y"),
+                        r.getDouble("z"),
+                        r.getFloat("yaw"),
+                        r.getFloat("pitch"),
+                    )
+                  },
+                  r.getString("ip"),
+              )
         }
+      }
+    }
     if (existing != null) return existing
     val yaml = readUserdata(userdata, uuid)
     val location =
@@ -95,28 +94,27 @@ class PlayerHistoryStore(private val db: AdminDb, private val userdata: File) {
   fun quit(uuid: UUID, name: String, now: Long, location: LastLocation) =
       get(uuid, name).copy(name = name, logout = now, location = location).also(::save)
 
-  private fun save(p: PlayerHistory) =
-      db.writeFeature { c ->
-        c.prepareStatement(
-                "INSERT INTO playerhistory_players VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uuid) DO UPDATE SET name=excluded.name,login=excluded.login,logout=excluded.logout,world=excluded.world,world_name=excluded.world_name,x=excluded.x,y=excluded.y,z=excluded.z,yaw=excluded.yaw,pitch=excluded.pitch,ip=excluded.ip"
-            )
-            .use { s ->
-              s.setString(1, p.uuid.toString())
-              s.setString(2, p.name)
-              s.setLong(3, p.login)
-              s.setLong(4, p.logout)
-              s.setString(5, p.location?.world)
-              s.setString(6, p.location?.worldName)
-              s.setObject(7, p.location?.x)
-              s.setObject(8, p.location?.y)
-              s.setObject(9, p.location?.z)
-              s.setObject(10, p.location?.yaw)
-              s.setObject(11, p.location?.pitch)
-              s.setString(12, p.ip)
-              s.executeUpdate()
-              Unit
-            }
-      }
+  private fun save(p: PlayerHistory) = db.writeFeature { c ->
+    c.prepareStatement(
+            "INSERT INTO playerhistory_players VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uuid) DO UPDATE SET name=excluded.name,login=excluded.login,logout=excluded.logout,world=excluded.world,world_name=excluded.world_name,x=excluded.x,y=excluded.y,z=excluded.z,yaw=excluded.yaw,pitch=excluded.pitch,ip=excluded.ip"
+        )
+        .use { s ->
+          s.setString(1, p.uuid.toString())
+          s.setString(2, p.name)
+          s.setLong(3, p.login)
+          s.setLong(4, p.logout)
+          s.setString(5, p.location?.world)
+          s.setString(6, p.location?.worldName)
+          s.setObject(7, p.location?.x)
+          s.setObject(8, p.location?.y)
+          s.setObject(9, p.location?.z)
+          s.setObject(10, p.location?.yaw)
+          s.setObject(11, p.location?.pitch)
+          s.setString(12, p.ip)
+          s.executeUpdate()
+          Unit
+        }
+  }
 }
 
 /** load() throws for corrupt YAML; never turn a failed import into a permanent empty record. */

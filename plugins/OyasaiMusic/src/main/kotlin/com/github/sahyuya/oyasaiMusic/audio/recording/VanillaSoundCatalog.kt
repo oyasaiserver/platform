@@ -114,8 +114,9 @@ object VanillaSoundCatalog {
     root.entrySet().forEach { (rawEventKey, value) ->
       val definition = value.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
       val sounds = definition.getAsJsonArray("sounds") ?: return@forEach
-      val patterns =
-          sounds.mapIndexed { index, sound -> Pattern(index + 1, sound.weight().coerceAtLeast(1)) }
+      val patterns = sounds.mapIndexed { index, sound ->
+        Pattern(index + 1, sound.weight().coerceAtLeast(1))
+      }
       if (patterns.isNotEmpty()) {
         val eventKey = rawEventKey.removePrefix("minecraft:").lowercase()
         patternsByEvent[eventKey] = patterns

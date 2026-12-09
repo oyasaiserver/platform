@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface PamAccountKubernetesConfig extends cdktf.TerraformMetaArguments
   /**
   * How to reach the Kubernetes target.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#connection_details PamAccountKubernetes#connection_details}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#connection_details PamAccountKubernetes#connection_details}
   */
   readonly connectionDetails: PamAccountKubernetesConnectionDetails;
   /**
-  * The credentials of the account. Secrets are never read back, so changes made outside of Terraform, such as rotation, aren't detected.
+  * The credentials of the account. Secrets are never read back, so changes made outside of Terraform, such as rotation, aren't detected. To stop managing a secret, add it to `lifecycle.ignore_changes`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#credentials PamAccountKubernetes#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#credentials PamAccountKubernetes#credentials}
   */
   readonly credentials: PamAccountKubernetesCredentials;
   /**
   * An optional description of the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#description PamAccountKubernetes#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#description PamAccountKubernetes#description}
   */
   readonly description?: string;
   /**
   * The ID of the folder the account is in. Changing it moves the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#folder_id PamAccountKubernetes#folder_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#folder_id PamAccountKubernetes#folder_id}
   */
   readonly folderId: string;
   /**
   * The ID of the gateway to connect through instead of the template's.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#gateway_id PamAccountKubernetes#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#gateway_id PamAccountKubernetes#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The ID of the gateway pool to connect through instead of the template's.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#gateway_pool_id PamAccountKubernetes#gateway_pool_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#gateway_pool_id PamAccountKubernetes#gateway_pool_id}
   */
   readonly gatewayPoolId?: string;
   /**
   * The name of the account, unique in its folder. Must be lowercase letters, numbers and hyphens, at most 64 characters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#name PamAccountKubernetes#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#name PamAccountKubernetes#name}
   */
   readonly name: string;
   /**
   * The ID of the account template the account uses, which must be a `kubernetes` template.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#template_id PamAccountKubernetes#template_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#template_id PamAccountKubernetes#template_id}
   */
   readonly templateId: string;
 }
@@ -60,19 +60,19 @@ export interface PamAccountKubernetesConnectionDetails {
   /**
   * The PEM-encoded CA certificate to verify the API server with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#ssl_certificate PamAccountKubernetes#ssl_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#ssl_certificate PamAccountKubernetes#ssl_certificate}
   */
   readonly sslCertificate?: string;
   /**
   * Whether to reject an API server certificate that isn't trusted. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#ssl_reject_unauthorized PamAccountKubernetes#ssl_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#ssl_reject_unauthorized PamAccountKubernetes#ssl_reject_unauthorized}
   */
   readonly sslRejectUnauthorized?: boolean | cdktf.IResolvable;
   /**
   * The URL of the Kubernetes API server.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#url PamAccountKubernetes#url}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#url PamAccountKubernetes#url}
   */
   readonly url: string;
 }
@@ -223,25 +223,25 @@ export interface PamAccountKubernetesCredentials {
   /**
   * How the account authenticates: `service-account-token` with a stored token, or `gateway-kubernetes-auth` through the gateway as `service_account_name` in `namespace`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#auth_method PamAccountKubernetes#auth_method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#auth_method PamAccountKubernetes#auth_method}
   */
   readonly authMethod: string;
   /**
   * The namespace of the service account, for the `gateway-kubernetes-auth` auth method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#namespace PamAccountKubernetes#namespace}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#namespace PamAccountKubernetes#namespace}
   */
   readonly namespace?: string;
   /**
   * The name of the service account, for the `gateway-kubernetes-auth` auth method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#service_account_name PamAccountKubernetes#service_account_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#service_account_name PamAccountKubernetes#service_account_name}
   */
   readonly serviceAccountName?: string;
   /**
   * The service account token, for the `service-account-token` auth method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#service_account_token PamAccountKubernetes#service_account_token}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#service_account_token PamAccountKubernetes#service_account_token}
   */
   readonly serviceAccountToken?: string;
 }
@@ -419,7 +419,7 @@ export class PamAccountKubernetesCredentialsOutputReference extends cdktf.Comple
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes infisical_pam_account_kubernetes}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes infisical_pam_account_kubernetes}
 */
 export class PamAccountKubernetes extends cdktf.TerraformResource {
 
@@ -435,7 +435,7 @@ export class PamAccountKubernetes extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamAccountKubernetes resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamAccountKubernetes to import
-  * @param importFromId The id of the existing PamAccountKubernetes that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamAccountKubernetes that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamAccountKubernetes to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -447,7 +447,7 @@ export class PamAccountKubernetes extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_kubernetes infisical_pam_account_kubernetes} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_kubernetes infisical_pam_account_kubernetes} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -458,7 +458,7 @@ export class PamAccountKubernetes extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_account_kubernetes',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

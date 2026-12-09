@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,73 +10,73 @@ export interface SecretSyncSpaceliftConfig extends cdktf.TerraformMetaArguments 
   /**
   * Whether secrets should be automatically synced when changes occur at the source location or not.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#auto_sync_enabled SecretSyncSpacelift#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#auto_sync_enabled SecretSyncSpacelift#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * The ID of the spacelift Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#connection_id SecretSyncSpacelift#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#connection_id SecretSyncSpacelift#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Spacelift sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#description SecretSyncSpacelift#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#description SecretSyncSpacelift#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the secret sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#destination_config SecretSyncSpacelift#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#destination_config SecretSyncSpacelift#destination_config}
   */
   readonly destinationConfig: SecretSyncSpaceliftDestinationConfig;
   /**
   * The slug of the project environment to sync secrets from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#environment SecretSyncSpacelift#environment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#environment SecretSyncSpacelift#environment}
   */
   readonly environment: string;
   /**
   * Whether to sync secrets from folders beneath the source path as well.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#include_all_sub_folders SecretSyncSpacelift#include_all_sub_folders}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#include_all_sub_folders SecretSyncSpacelift#include_all_sub_folders}
   */
   readonly includeAllSubFolders?: boolean | cdktf.IResolvable;
   /**
   * The name of the Spacelift sync to create. Must be slug-friendly.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#name SecretSyncSpacelift#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#name SecretSyncSpacelift#name}
   */
   readonly name: string;
   /**
   * The ID of the Infisical project to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#project_id SecretSyncSpacelift#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#project_id SecretSyncSpacelift#project_id}
   */
   readonly projectId: string;
   /**
   * The folder path to sync secrets from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#secret_path SecretSyncSpacelift#secret_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#secret_path SecretSyncSpacelift#secret_path}
   */
   readonly secretPath: string;
   /**
   * Parameters to modify how secrets are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#sync_options SecretSyncSpacelift#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#sync_options SecretSyncSpacelift#sync_options}
   */
   readonly syncOptions: SecretSyncSpaceliftSyncOptions;
   /**
   * How long Terraform waits for syncs when wait_for_sync_completion is true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#timeouts SecretSyncSpacelift#timeouts}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#timeouts SecretSyncSpacelift#timeouts}
   */
   readonly timeouts?: SecretSyncSpaceliftTimeouts;
   /**
   * Whether Terraform waits for the sync to finish before it continues. On create, Terraform waits for the first sync. On update, Terraform first waits for a sync that is already in progress, then sends the update and waits for the sync that the update starts. If the sync fails, the apply fails with the error from Infisical. If the wait fails on create, Terraform marks the resource as tainted, and the next apply deletes and recreates the secret sync. If the configuration is correct and only the destination needs a fix, run `terraform untaint` on the resource instead. The wait has no effect when auto_sync_enabled is false, because Infisical then doesn't run a sync. Terraform waits up to the create and update values in timeouts (default: 10m). Every change to a secret in the source folder also starts a sync, so if those secrets change often, an update can wait longer for a sync that is already in progress. Set larger timeouts in that case. Defaults to false.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#wait_for_sync_completion SecretSyncSpacelift#wait_for_sync_completion}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#wait_for_sync_completion SecretSyncSpacelift#wait_for_sync_completion}
   */
   readonly waitForSyncCompletion?: boolean | cdktf.IResolvable;
 }
@@ -84,31 +84,31 @@ export interface SecretSyncSpaceliftDestinationConfig {
   /**
   * The type of config element to create in Spacelift. Supported options: environment-variable, file-mount
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#config_type SecretSyncSpacelift#config_type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#config_type SecretSyncSpacelift#config_type}
   */
   readonly configType: string;
   /**
   * The ID of the Spacelift context to sync secrets to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#context_id SecretSyncSpacelift#context_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#context_id SecretSyncSpacelift#context_id}
   */
   readonly contextId: string;
   /**
   * The name of the Spacelift context to sync secrets to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#context_name SecretSyncSpacelift#context_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#context_name SecretSyncSpacelift#context_name}
   */
   readonly contextName: string;
   /**
   * The format for file mount config elements. Supported options: dot-env (default), secret-per-file
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#file_mount_format SecretSyncSpacelift#file_mount_format}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#file_mount_format SecretSyncSpacelift#file_mount_format}
   */
   readonly fileMountFormat?: string;
   /**
   * The file path for the mounted file relative to /mnt/workspace/. Required when config_type is 'file-mount' and file_mount_format is not 'secret-per-file'. When file_mount_format is 'secret-per-file', this is the directory path.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#mount_path SecretSyncSpacelift#mount_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#mount_path SecretSyncSpacelift#mount_path}
   */
   readonly mountPath?: string;
 }
@@ -311,25 +311,25 @@ export interface SecretSyncSpaceliftSyncOptions {
   /**
   * When set to true, Infisical will not remove secrets from Spacelift. Enable this option if you intend to manage some secrets manually outside of Infisical.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#disable_secret_deletion SecretSyncSpacelift#disable_secret_deletion}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#disable_secret_deletion SecretSyncSpacelift#disable_secret_deletion}
   */
   readonly disableSecretDeletion?: boolean | cdktf.IResolvable;
   /**
   * Whether to sync secrets from folders beneath the source path as well. Deprecated: use the top-level include_all_sub_folders instead. When both are set, the top-level include_all_sub_folders takes precedence.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#include_all_sub_folders SecretSyncSpacelift#include_all_sub_folders}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#include_all_sub_folders SecretSyncSpacelift#include_all_sub_folders}
   */
   readonly includeAllSubFolders?: boolean | cdktf.IResolvable;
   /**
   * The format to use for structuring secret keys in the Spacelift destination.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#key_schema SecretSyncSpacelift#key_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#key_schema SecretSyncSpacelift#key_schema}
   */
   readonly keySchema?: string;
   /**
   * Whether secrets should be marked as secret in Spacelift. Secret values are only available to Runs and Tasks and are not accessible in the web GUI or through the API.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#write_only SecretSyncSpacelift#write_only}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#write_only SecretSyncSpacelift#write_only}
   */
   readonly writeOnly?: boolean | cdktf.IResolvable;
 }
@@ -512,13 +512,13 @@ export interface SecretSyncSpaceliftTimeouts {
   /**
   * How long Terraform waits for Infisical to finish the sync that creating the secret sync starts, when wait_for_sync_completion is true. A duration of at least 1m, such as "5m" or "15m". Defaults to 10m.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#create SecretSyncSpacelift#create}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#create SecretSyncSpacelift#create}
   */
   readonly create?: string;
   /**
   * How long Terraform waits during an update for a sync that is already running to finish, and then for the sync that the update starts to finish, when wait_for_sync_completion is true. Both waits share this one timeout, and Terraform does not send the update until the running sync has finished. A duration of at least 1m, such as "5m" or "15m". Defaults to 10m.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#update SecretSyncSpacelift#update}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#update SecretSyncSpacelift#update}
   */
   readonly update?: string;
 }
@@ -641,7 +641,7 @@ export class SecretSyncSpaceliftTimeoutsOutputReference extends cdktf.ComplexObj
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift infisical_secret_sync_spacelift}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift infisical_secret_sync_spacelift}
 */
 export class SecretSyncSpacelift extends cdktf.TerraformResource {
 
@@ -657,7 +657,7 @@ export class SecretSyncSpacelift extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a SecretSyncSpacelift resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the SecretSyncSpacelift to import
-  * @param importFromId The id of the existing SecretSyncSpacelift that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing SecretSyncSpacelift that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the SecretSyncSpacelift to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -669,7 +669,7 @@ export class SecretSyncSpacelift extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_sync_spacelift infisical_secret_sync_spacelift} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_sync_spacelift infisical_secret_sync_spacelift} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -680,7 +680,7 @@ export class SecretSyncSpacelift extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_secret_sync_spacelift',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

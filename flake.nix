@@ -23,6 +23,7 @@
     gradle2nix = {
       url = "github:oyasaiserver/gradle2nix?ref=v2";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.inputs.systems.follows = "systems";
     };
     nix-minecraft = {
       url = "github:infinidoge/nix-minecraft";
@@ -34,13 +35,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixpkgs-unstable.url = "github:nixos/nixpkgs/master";
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     package-lock2nix = {
       url = "github:anteriorcore/package-lock2nix";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.systems.follows = "systems";
+      inputs.globset.inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     systems.url = "github:nix-systems/triplet";
     tools = {

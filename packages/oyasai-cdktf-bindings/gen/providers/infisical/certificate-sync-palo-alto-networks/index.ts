@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface CertificateSyncPaloAltoNetworksConfig extends cdktf.TerraformMe
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#application_id CertificateSyncPaloAltoNetworks#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#application_id CertificateSyncPaloAltoNetworks#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#auto_sync_enabled CertificateSyncPaloAltoNetworks#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#auto_sync_enabled CertificateSyncPaloAltoNetworks#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#certificate_filters CertificateSyncPaloAltoNetworks#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#certificate_filters CertificateSyncPaloAltoNetworks#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncPaloAltoNetworksCertificateFilters;
   /**
   * The ID of the palo-alto-networks Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#connection_id CertificateSyncPaloAltoNetworks#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#connection_id CertificateSyncPaloAltoNetworks#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Palo Alto Networks sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#description CertificateSyncPaloAltoNetworks#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#description CertificateSyncPaloAltoNetworks#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#destination_config CertificateSyncPaloAltoNetworks#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#destination_config CertificateSyncPaloAltoNetworks#destination_config}
   */
   readonly destinationConfig: CertificateSyncPaloAltoNetworksDestinationConfig;
   /**
   * The name of the Palo Alto Networks sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#name CertificateSyncPaloAltoNetworks#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#name CertificateSyncPaloAltoNetworks#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#sync_options CertificateSyncPaloAltoNetworks#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#sync_options CertificateSyncPaloAltoNetworks#sync_options}
   */
   readonly syncOptions: CertificateSyncPaloAltoNetworksSyncOptions;
 }
@@ -60,13 +60,13 @@ export interface CertificateSyncPaloAltoNetworksCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#key CertificateSyncPaloAltoNetworks#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#key CertificateSyncPaloAltoNetworks#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#value CertificateSyncPaloAltoNetworks#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#value CertificateSyncPaloAltoNetworks#value}
   */
   readonly value?: string;
 }
@@ -210,19 +210,19 @@ export interface CertificateSyncPaloAltoNetworksCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#certificate_order_ids CertificateSyncPaloAltoNetworks#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#certificate_order_ids CertificateSyncPaloAltoNetworks#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#metadata CertificateSyncPaloAltoNetworks#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#metadata CertificateSyncPaloAltoNetworks#metadata}
   */
   readonly metadata?: CertificateSyncPaloAltoNetworksCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#profile_ids CertificateSyncPaloAltoNetworks#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#profile_ids CertificateSyncPaloAltoNetworks#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -376,13 +376,13 @@ export interface CertificateSyncPaloAltoNetworksDestinationConfig {
   /**
   * Whether to push the template to the firewalls in every template stack that contains it after each sync. Applies only when the connection is a Panorama and `template` is set, and the template must then belong to a template stack. Infisical commits the changes on the connected firewall or Panorama either way. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#push_to_devices CertificateSyncPaloAltoNetworks#push_to_devices}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#push_to_devices CertificateSyncPaloAltoNetworks#push_to_devices}
   */
   readonly pushToDevices?: boolean | cdktf.IResolvable;
   /**
   * The Panorama template to sync certificates to. Required when the connection is a Panorama, and not allowed when it is a firewall.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#template CertificateSyncPaloAltoNetworks#template}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#template CertificateSyncPaloAltoNetworks#template}
   */
   readonly template?: string;
 }
@@ -507,25 +507,25 @@ export interface CertificateSyncPaloAltoNetworksSyncOptions {
   /**
   * Whether Infisical should remove certificates from PAN-OS when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#can_remove_certificates CertificateSyncPaloAltoNetworks#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#can_remove_certificates CertificateSyncPaloAltoNetworks#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for synced certificates, which must compile to 1-31 letters, digits, hyphens, or underscores. Available placeholders: {{shortCertificateId}}, {{commonName}} and {{applicationName}}. A schema with placeholders must include {{shortCertificateId}} or {{commonName}} so each certificate gets its own name. A schema with no placeholder can be linked to only one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#certificate_name_schema CertificateSyncPaloAltoNetworks#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#certificate_name_schema CertificateSyncPaloAltoNetworks#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * Has no effect for Palo Alto Networks: the sync always imports the full chain, root CA included. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#include_root_ca CertificateSyncPaloAltoNetworks#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#include_root_ca CertificateSyncPaloAltoNetworks#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether a renewed certificate replaces its existing PAN-OS certificate instead of creating a new one. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#preserve_item_on_renewal CertificateSyncPaloAltoNetworks#preserve_item_on_renewal}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#preserve_item_on_renewal CertificateSyncPaloAltoNetworks#preserve_item_on_renewal}
   */
   readonly preserveItemOnRenewal?: boolean | cdktf.IResolvable;
 }
@@ -703,7 +703,7 @@ export class CertificateSyncPaloAltoNetworksSyncOptionsOutputReference extends c
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks infisical_certificate_sync_palo_alto_networks}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks infisical_certificate_sync_palo_alto_networks}
 */
 export class CertificateSyncPaloAltoNetworks extends cdktf.TerraformResource {
 
@@ -719,7 +719,7 @@ export class CertificateSyncPaloAltoNetworks extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a CertificateSyncPaloAltoNetworks resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncPaloAltoNetworks to import
-  * @param importFromId The id of the existing CertificateSyncPaloAltoNetworks that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncPaloAltoNetworks that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncPaloAltoNetworks to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -731,7 +731,7 @@ export class CertificateSyncPaloAltoNetworks extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks infisical_certificate_sync_palo_alto_networks} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks infisical_certificate_sync_palo_alto_networks} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -742,7 +742,7 @@ export class CertificateSyncPaloAltoNetworks extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_certificate_sync_palo_alto_networks',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

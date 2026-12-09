@@ -340,10 +340,12 @@ class BrushPresetCommand(private val plugin: Main) : CommandExecutor, TabComplet
       }
 
   private fun brushPresetSaveSuggestions(args: Array<String>): List<String> {
-    val usedMask =
-        args.any { it.equals("-m", true) || it.equals("--mask", true) || it.equals("mask", true) }
-    val usedGmask =
-        args.any { it.equals("-g", true) || it.equals("--gmask", true) || it.equals("gmask", true) }
+    val usedMask = args.any {
+      it.equals("-m", true) || it.equals("--mask", true) || it.equals("mask", true)
+    }
+    val usedGmask = args.any {
+      it.equals("-g", true) || it.equals("--gmask", true) || it.equals("gmask", true)
+    }
     val suggestions =
         mutableListOf(
             "\"//br sphere -h andesite 3\"",

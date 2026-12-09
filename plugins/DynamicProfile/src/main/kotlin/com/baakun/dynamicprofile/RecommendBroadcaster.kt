@@ -49,32 +49,30 @@ class RecommendBroadcaster(private val plugin: JavaPlugin) {
     val (targetPlayers, cache) = // targetPlayers: おススメ設定済み　かつ　枠に合致するプレイヤーのリスト
         when (frameIndex % interval) {
           0 -> { // 特別枠
-            val filtered =
-                onlinePlayers.filter { player ->
-                  (perm?.userManager?.getUser(player.uniqueId)?.let { user ->
+            val filtered = onlinePlayers.filter { player ->
+              (perm?.userManager?.getUser(player.uniqueId)?.let { user ->
+                user
+                    .getInheritedGroups(
+                        perm.contextManager.getQueryOptions(user).orElseGet {
+                          perm.contextManager.staticQueryOptions
+                        }
+                    )
+                    .any { it.name == "spdonator" }
+              } == true ||
+                  perm?.userManager?.getUser(player.uniqueId)?.let { user ->
                     user
                         .getInheritedGroups(
                             perm.contextManager.getQueryOptions(user).orElseGet {
                               perm.contextManager.staticQueryOptions
                             }
                         )
-                        .any { it.name == "spdonator" }
-                  } == true ||
-                      perm?.userManager?.getUser(player.uniqueId)?.let { user ->
-                        user
-                            .getInheritedGroups(
-                                perm.contextManager.getQueryOptions(user).orElseGet {
-                                  perm.contextManager.staticQueryOptions
-                                }
-                            )
-                            .any { it.name == "donator" }
-                      } == true) && getStats(player.uniqueId).recommends.values.any { it != EMPTY }
-                }
+                        .any { it.name == "donator" }
+                  } == true) && getStats(player.uniqueId).recommends.values.any { it != EMPTY }
+            }
             if (filtered.isEmpty()) { // 通常枠Fallback
-              val normalFiltered =
-                  onlinePlayers.filter { player ->
-                    getStats(player.uniqueId).recommends.values.any { it != EMPTY }
-                  }
+              val normalFiltered = onlinePlayers.filter { player ->
+                getStats(player.uniqueId).recommends.values.any { it != EMPTY }
+              }
               normalFiltered to normalCache
             } else {
               filtered to specialCache
@@ -82,10 +80,9 @@ class RecommendBroadcaster(private val plugin: JavaPlugin) {
           }
           else -> {
             // 通常枠
-            val filtered =
-                onlinePlayers.filter { player ->
-                  getStats(player.uniqueId).recommends.values.any { it != EMPTY }
-                }
+            val filtered = onlinePlayers.filter { player ->
+              getStats(player.uniqueId).recommends.values.any { it != EMPTY }
+            }
             filtered to normalCache
           }
         }
@@ -119,14 +116,13 @@ class RecommendBroadcaster(private val plugin: JavaPlugin) {
       }
       RecommendMode.BUILDING_FIRST -> {
         // 看板を直接選ぶ
-        val allRecommends =
-            targetPlayers.flatMap { player ->
-              getStats(player.uniqueId)
-                  .recommends
-                  .values
-                  .filter { it != EMPTY }
-                  .map { id -> player to id }
-            }
+        val allRecommends = targetPlayers.flatMap { player ->
+          getStats(player.uniqueId)
+              .recommends
+              .values
+              .filter { it != EMPTY }
+              .map { id -> player to id }
+        }
         if (allRecommends.isEmpty()) return
         val buildingCache =
             if (cache === specialCache) specialBuildingCache else normalBuildingCache

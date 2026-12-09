@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/secret_validation_rules
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/secret_validation_rules
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,13 +10,13 @@ export interface DataInfisicalSecretValidationRulesConfig extends cdktf.Terrafor
   /**
   * The ID of the Infisical project to read secret validation rules from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/secret_validation_rules#project_id DataInfisicalSecretValidationRules#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/secret_validation_rules#project_id DataInfisicalSecretValidationRules#project_id}
   */
   readonly projectId: string;
   /**
   * Return only the rules of this type. Omit to return every rule in the project. Supported: static-secrets, dynamic-secrets, secret-rotations.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/secret_validation_rules#type DataInfisicalSecretValidationRules#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/secret_validation_rules#type DataInfisicalSecretValidationRules#type}
   */
   readonly type?: string;
 }
@@ -517,7 +517,7 @@ export class DataInfisicalSecretValidationRulesRulesList extends cdktf.ComplexLi
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/secret_validation_rules infisical_secret_validation_rules}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/secret_validation_rules infisical_secret_validation_rules}
 */
 export class DataInfisicalSecretValidationRules extends cdktf.TerraformDataSource {
 
@@ -533,7 +533,7 @@ export class DataInfisicalSecretValidationRules extends cdktf.TerraformDataSourc
   * Generates CDKTF code for importing a DataInfisicalSecretValidationRules resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataInfisicalSecretValidationRules to import
-  * @param importFromId The id of the existing DataInfisicalSecretValidationRules that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/secret_validation_rules#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataInfisicalSecretValidationRules that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/secret_validation_rules#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataInfisicalSecretValidationRules to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -545,7 +545,7 @@ export class DataInfisicalSecretValidationRules extends cdktf.TerraformDataSourc
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/secret_validation_rules infisical_secret_validation_rules} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/secret_validation_rules infisical_secret_validation_rules} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -556,7 +556,7 @@ export class DataInfisicalSecretValidationRules extends cdktf.TerraformDataSourc
       terraformResourceType: 'infisical_secret_validation_rules',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

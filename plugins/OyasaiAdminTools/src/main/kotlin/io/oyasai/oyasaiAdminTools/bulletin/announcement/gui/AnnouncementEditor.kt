@@ -122,17 +122,16 @@ object AnnouncementEditor {
     pane.addItem(
         GuiItem(
             ItemStack(Material.WHITE_BANNER).apply {
-              itemMeta =
-                  itemMeta.apply {
-                    displayName("<yellow>ターゲットグループ設定</yellow>".mm())
-                    lore(
-                        listOf(
-                            "<gray>現在: ${announcement.targetGroups.joinToString(", ").ifEmpty { "全員" }}</gray>"
-                                .mm(),
-                            "<gray>クリックしてGUIで選択</gray>".mm(),
-                        )
+              itemMeta = itemMeta.apply {
+                displayName("<yellow>ターゲットグループ設定</yellow>".mm())
+                lore(
+                    listOf(
+                        "<gray>現在: ${announcement.targetGroups.joinToString(", ").ifEmpty { "全員" }}</gray>"
+                            .mm(),
+                        "<gray>クリックしてGUIで選択</gray>".mm(),
                     )
-                  }
+                )
+              }
             }
         ) {
           BulletinGUIUtils.openTargetGroupsEditor(

@@ -160,8 +160,9 @@ class GUIClick : Listener {
     val (player, holder) = validateGuiClick(event, EntityPoseGuiType.ALL_SETTING) ?: return
 
     val selected = activeselection[player.uniqueId] ?: return
-    val targets =
-        selected.filter { it.isValid && it !is Player && (it as? LivingEntity)?.hasAI() != true }
+    val targets = selected.filter {
+      it.isValid && it !is Player && (it as? LivingEntity)?.hasAI() != true
+    }
     if (targets.isEmpty()) {
       player.closeInventory()
       return
@@ -182,10 +183,9 @@ class GUIClick : Listener {
     if (slot !in setOf(0, 1, 2, 3, 5, 6, 7, 8)) return
 
     if (slot == 8) {
-      val allarrange =
-          targets.all {
-            it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
-          }
+      val allarrange = targets.all {
+        it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
+      }
       targets.forEach {
         if (allarrange) it.persistentDataContainer.remove(EntityPose.ARRANGELOCK)
         else
@@ -196,10 +196,9 @@ class GUIClick : Listener {
             )
       }
     } else {
-      val editableTargets =
-          targets.filter {
-            !it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
-          }
+      val editableTargets = targets.filter {
+        !it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
+      }
       if (editableTargets.isEmpty()) {
         player.sendMessage("§6[EntityPose] §c選択中のエンティティはすべてロックされています")
         return
@@ -207,10 +206,9 @@ class GUIClick : Listener {
       val armor = editableTargets.filterIsInstance<ArmorStand>()
       when (slot) {
         0 -> {
-          val allInvincible =
-              editableTargets.all {
-                it.persistentDataContainer.has(EntityPose.INVINCIBLE, PersistentDataType.BYTE)
-              }
+          val allInvincible = editableTargets.all {
+            it.persistentDataContainer.has(EntityPose.INVINCIBLE, PersistentDataType.BYTE)
+          }
           editableTargets.forEach {
             if (allInvincible) it.persistentDataContainer.remove(EntityPose.INVINCIBLE)
             else
@@ -237,10 +235,9 @@ class GUIClick : Listener {
         }
         3 -> {
           if (targets.all { it is ArmorStand }) {
-            val allItemlock =
-                armor.all {
-                  it.persistentDataContainer.has(EntityPose.ITEMLOCK, PersistentDataType.BYTE)
-                }
+            val allItemlock = armor.all {
+              it.persistentDataContainer.has(EntityPose.ITEMLOCK, PersistentDataType.BYTE)
+            }
             armor.forEach {
               if (allItemlock) it.persistentDataContainer.remove(EntityPose.ITEMLOCK)
               else

@@ -838,11 +838,10 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     arena.winners = winners
     arena.phase = "ending"
     arena.countdown = arena.config.int("time.endCountDown", 5)
-    val winnersText =
-        winners.joinToString { side ->
-          if (arena.config.goal.teams) side
-          else Bukkit.getPlayer(UUID.fromString(side))?.name ?: "player"
-        }
+    val winnersText = winners.joinToString { side ->
+      if (arena.config.goal.teams) side
+      else Bukkit.getPlayer(UUID.fromString(side))?.name ?: "player"
+    }
     broadcast(arena, "勝者: ${winnersText.ifEmpty { "引き分け" }}")
     announce(arena, "winner", "${arena.config.name}: $winnersText")
     for (p in arena.members.values) {

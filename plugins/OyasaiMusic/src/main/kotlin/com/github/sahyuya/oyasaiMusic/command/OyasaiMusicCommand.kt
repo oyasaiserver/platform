@@ -184,11 +184,10 @@ class OyasaiMusicCommand(private val plugin: OyasaiMusic) : CommandExecutor, Tab
                       plugin,
                       Runnable {
                         if (sender is Player && !sender.isOnline) return@Runnable
-                        val preference =
-                            result.getOrElse {
-                              sender.sendMessage("§cリソースパック設定を読み取れませんでした。")
-                              return@Runnable
-                            }
+                        val preference = result.getOrElse {
+                          sender.sendMessage("§cリソースパック設定を読み取れませんでした。")
+                          return@Runnable
+                        }
                         val online = Bukkit.getPlayer(target.playerId)?.takeIf { it.isOnline }
                         val platform =
                             when {
@@ -236,11 +235,10 @@ class OyasaiMusicCommand(private val plugin: OyasaiMusic) : CommandExecutor, Tab
                       plugin,
                       Runnable {
                         if (sender is Player && !sender.isOnline) return@Runnable
-                        val allowedPage =
-                            result.getOrElse {
-                              sender.sendMessage("§cALLOW一覧を読み取れませんでした。")
-                              return@Runnable
-                            }
+                        val allowedPage = result.getOrElse {
+                          sender.sendMessage("§cALLOW一覧を読み取れませんでした。")
+                          return@Runnable
+                        }
                         val pages = maxOf(1, (allowedPage.total + PAGE_SIZE - 1) / PAGE_SIZE)
                         if (page > pages && allowedPage.total > 0) {
                           sender.sendMessage("§cページ${page}はありません。最終ページは${pages}です。")

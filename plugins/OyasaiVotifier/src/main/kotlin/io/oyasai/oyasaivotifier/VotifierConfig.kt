@@ -133,8 +133,9 @@ data class VoteMessages(
 
   fun voteThankYou(): String? = render(prefix + voteThankYou)
 
-  fun partyStart(votesNeeded: Int): List<String> =
-      partyStart.mapNotNull { render(it, votesNeeded = votesNeeded) }
+  fun partyStart(votesNeeded: Int): List<String> = partyStart.mapNotNull {
+    render(it, votesNeeded = votesNeeded)
+  }
 
   private fun render(
       template: String,

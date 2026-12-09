@@ -20,8 +20,9 @@ internal fun resolveName(input: String, names: Collection<String>): String? {
       ?.let {
         return it
       }
-  val aliases =
-      names.filter { it.lowercase(Locale.ROOT).removeSuffix("_v2").removeSuffix("_new") == query }
+  val aliases = names.filter {
+    it.lowercase(Locale.ROOT).removeSuffix("_v2").removeSuffix("_new") == query
+  }
   if (aliases.isNotEmpty()) return aliases.singleOrNull()
   for (match in
       listOf<(String) -> Boolean>(
@@ -151,16 +152,14 @@ internal class MatchRules(val goal: Goal, val limit: Int, val suicideScore: Bool
   fun winners(timed: Boolean = false): Set<String>? {
     val sides = sides()
     if (sides.size <= 1) return sides
-    val scores =
-        sides.associateWith { side ->
-          val members =
-              fighters.values.filter { if (goal.teams) it.team == side else it.id == side }
-          when {
-            goal.kills -> if (goal.teams) teamKills.getValue(side) else members.sumOf { it.kills }
-            goal == Goal.TeamLives -> teamLives.getValue(side)
-            else -> members.filter { it.active }.sumOf { it.lives }
-          }
-        }
+    val scores = sides.associateWith { side ->
+      val members = fighters.values.filter { if (goal.teams) it.team == side else it.id == side }
+      when {
+        goal.kills -> if (goal.teams) teamKills.getValue(side) else members.sumOf { it.kills }
+        goal == Goal.TeamLives -> teamLives.getValue(side)
+        else -> members.filter { it.active }.sumOf { it.lives }
+      }
+    }
     if (goal.kills && scores.values.any { it >= limit.coerceAtLeast(1) })
         return scores.filterValues { it >= limit.coerceAtLeast(1) }.keys
     if (!timed) return null

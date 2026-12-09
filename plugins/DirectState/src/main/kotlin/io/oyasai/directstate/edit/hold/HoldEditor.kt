@@ -67,8 +67,9 @@ internal class HoldEditor(
   fun isEditing(player: UUID) = dragSessions.containsKey(player)
 
   /** 別プレイヤーが同じブロックをドラッグ中ならtrue。 */
-  fun isLocked(block: Block, player: UUID) =
-      dragSessions.any { (id, drag) -> id != player && drag.block == block }
+  fun isLocked(block: Block, player: UUID) = dragSessions.any { (id, drag) ->
+    id != player && drag.block == block
+  }
 
   /** 掴んだ時点のブロック状態・打点・視線平面を保存してドラッグを開始する。 */
   fun start(

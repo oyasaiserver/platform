@@ -1,10 +1,10 @@
 terraform_api_key := env("TF_API_TOKEN")
 base_url := "https://app.terraform.io/api/v2"
-org_base_url := f"{{base_url}}/organizations/{{org_name}}"
+org_base_url := f"{{ base_url }}/organizations/{{ org_name }}"
 
 # Headers
 
-auth_header := f"Authorization: Bearer {{terraform_api_key}}"
+auth_header := f"Authorization: Bearer {{ terraform_api_key }}"
 content_type_header := "Content-Type: application/vnd.api+json"
 
 # Platform-specific constants

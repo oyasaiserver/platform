@@ -324,32 +324,30 @@ object GuidebookBookUI {
           .forEach { home.append(line(it, "desc")) }
     }
     val pages = mutableListOf(home.build())
-    val rows =
-        entries.map { entry ->
-          GuidebookBookRules.EntryRow(
-              GuidebookBookRules.entryMark(entry.valid, entry.liked),
-              entry.data?.title ?: "建築ID:${entry.buildId}",
-              if (guidebook.type == GuidebookType.OFFICIAL) {
-                GuidebookRules.wrapLines(
-                    s.text(
-                        "entryAuthor",
-                        mapOf(
-                            "author" to
-                                (entry.data?.owner?.let(GuidebookService::authorName) ?: "不明")
-                        ),
-                    )
+    val rows = entries.map { entry ->
+      GuidebookBookRules.EntryRow(
+          GuidebookBookRules.entryMark(entry.valid, entry.liked),
+          entry.data?.title ?: "建築ID:${entry.buildId}",
+          if (guidebook.type == GuidebookType.OFFICIAL) {
+            GuidebookRules.wrapLines(
+                s.text(
+                    "entryAuthor",
+                    mapOf(
+                        "author" to (entry.data?.owner?.let(GuidebookService::authorName) ?: "不明")
+                    ),
                 )
-              } else {
-                entry.data
-                    ?.comment
-                    ?.let {
-                      GuidebookBookRules.commentLines(it, GuidebookService.commentMaxLines())
-                    }
-                    .orEmpty()
-              },
-              entry.data?.let { entry.buildId },
-          )
-        }
+            )
+          } else {
+            entry.data
+                ?.comment
+                ?.let {
+                  GuidebookBookRules.commentLines(it, GuidebookService.commentMaxLines())
+                }
+                .orEmpty()
+          },
+          entry.data?.let { entry.buildId },
+      )
+    }
     GuidebookBookRules.paginateByLines(rows).forEach { entryPage ->
       val content = page().append(line(s.text("heading"), "heading"))
       entryPage.forEach { row ->

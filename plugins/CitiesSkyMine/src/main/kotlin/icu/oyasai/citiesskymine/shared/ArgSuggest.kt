@@ -14,5 +14,7 @@ object ArgSuggest {
 
   /** タブ補完候補のフィルタ。 プレースホルダ（<...>）は常に候補に含め、 それ以外は部分入力でフィルタリングする。 */
   fun filterSuggestions(suggestions: List<String>, input: String): List<String> =
-      suggestions.filter { isPlaceholder(it) || it.startsWith(input, ignoreCase = true) }
+      suggestions.filter {
+        isPlaceholder(it) || it.startsWith(input, ignoreCase = true)
+      }
 }

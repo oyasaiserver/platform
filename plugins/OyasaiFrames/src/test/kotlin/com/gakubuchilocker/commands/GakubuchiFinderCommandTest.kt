@@ -306,18 +306,17 @@ class GakubuchiFinderCommandTest {
           if (spec.locked) store.lock(ids[index], spec.owner, UUID(0, 1), "world", index, 64, 0)
         }
       }
-      frames =
-          specs.mapIndexed { index, spec ->
-            proxy(ItemFrame::class.java) { name, _ ->
-              when (name) {
-                "getUniqueId" -> ids[index]
-                "isVisible" -> spec.visible
-                "isValid" -> true
-                "getLocation" -> Location(world, index.toDouble(), 64.0, 0.0)
-                else -> error("ItemFrame.$name")
-              }
-            }
+      frames = specs.mapIndexed { index, spec ->
+        proxy(ItemFrame::class.java) { name, _ ->
+          when (name) {
+            "getUniqueId" -> ids[index]
+            "isVisible" -> spec.visible
+            "isValid" -> true
+            "getLocation" -> Location(world, index.toDouble(), 64.0, 0.0)
+            else -> error("ItemFrame.$name")
           }
+        }
+      }
       feature = GakubuchiLockerPlugin(plugin)
       feature.onEnable()
       handler = listeners.filterIsInstance<GakubuchiFinderCommand>().single()

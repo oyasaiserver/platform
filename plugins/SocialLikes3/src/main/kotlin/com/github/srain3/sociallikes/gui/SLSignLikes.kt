@@ -37,12 +37,11 @@ object SLSignLikes {
 
   private fun createLoadingItem(): ItemStack {
     return ItemStack(Material.PLAYER_HEAD).apply {
-      itemMeta =
-          itemMeta?.apply {
-            setDisplayName("§7読み込み中...")
-            lore = mutableListOf("§7プレイヤーデータを取得中...")
-            addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
-          }
+      itemMeta = itemMeta?.apply {
+        setDisplayName("§7読み込み中...")
+        lore = mutableListOf("§7プレイヤーデータを取得中...")
+        addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+      }
     }
   }
 

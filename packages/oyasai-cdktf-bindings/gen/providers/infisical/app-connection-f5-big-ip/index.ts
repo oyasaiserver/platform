@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface AppConnectionF5BigIpConfig extends cdktf.TerraformMetaArguments
   /**
   * The credentials for the F5 BIG-IP App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#credentials AppConnectionF5BigIp#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#credentials AppConnectionF5BigIp#credentials}
   */
   readonly credentials: AppConnectionF5BigIpCredentials;
   /**
   * An optional description for the F5 BIG-IP App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#description AppConnectionF5BigIp#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#description AppConnectionF5BigIp#description}
   */
   readonly description?: string;
   /**
   * The Gateway ID to use for the app connection. If not specified, the Internet Gateway will be used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#gateway_id AppConnectionF5BigIp#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#gateway_id AppConnectionF5BigIp#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The method used to authenticate with F5 BIG-IP. Possible values are: basic-auth
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#method AppConnectionF5BigIp#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#method AppConnectionF5BigIp#method}
   */
   readonly method: string;
   /**
   * The name of the F5 BIG-IP App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#name AppConnectionF5BigIp#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#name AppConnectionF5BigIp#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#project_id AppConnectionF5BigIp#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#project_id AppConnectionF5BigIp#project_id}
   */
   readonly projectId?: string;
 }
@@ -48,37 +48,37 @@ export interface AppConnectionF5BigIpCredentials {
   /**
   * The hostname or IP address of the F5 BIG-IP management interface, without scheme, port or path.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#hostname AppConnectionF5BigIp#hostname}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#hostname AppConnectionF5BigIp#hostname}
   */
   readonly hostname: string;
   /**
   * The password to authenticate to F5 BIG-IP with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#password AppConnectionF5BigIp#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#password AppConnectionF5BigIp#password}
   */
   readonly password: string;
   /**
   * The port of the F5 BIG-IP management interface.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#port AppConnectionF5BigIp#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#port AppConnectionF5BigIp#port}
   */
   readonly port?: number;
   /**
   * The PEM-encoded CA certificate used to verify the F5 BIG-IP TLS certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#ssl_certificate AppConnectionF5BigIp#ssl_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#ssl_certificate AppConnectionF5BigIp#ssl_certificate}
   */
   readonly sslCertificate?: string;
   /**
   * Whether or not to reject untrusted TLS certificates presented by F5 BIG-IP.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#ssl_reject_unauthorized AppConnectionF5BigIp#ssl_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#ssl_reject_unauthorized AppConnectionF5BigIp#ssl_reject_unauthorized}
   */
   readonly sslRejectUnauthorized?: boolean | cdktf.IResolvable;
   /**
   * The username to authenticate to F5 BIG-IP with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#username AppConnectionF5BigIp#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#username AppConnectionF5BigIp#username}
   */
   readonly username: string;
 }
@@ -308,7 +308,7 @@ export class AppConnectionF5BigIpCredentialsOutputReference extends cdktf.Comple
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip infisical_app_connection_f5_big_ip}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip infisical_app_connection_f5_big_ip}
 */
 export class AppConnectionF5BigIp extends cdktf.TerraformResource {
 
@@ -324,7 +324,7 @@ export class AppConnectionF5BigIp extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionF5BigIp resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionF5BigIp to import
-  * @param importFromId The id of the existing AppConnectionF5BigIp that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionF5BigIp that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionF5BigIp to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -336,7 +336,7 @@ export class AppConnectionF5BigIp extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_f5_big_ip infisical_app_connection_f5_big_ip} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_f5_big_ip infisical_app_connection_f5_big_ip} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -347,7 +347,7 @@ export class AppConnectionF5BigIp extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_f5_big_ip',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

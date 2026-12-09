@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,43 +10,43 @@ export interface SecretValidationRuleDynamicSecretsConfig extends cdktf.Terrafor
   /**
   * The constraints this Dynamic Secrets rule enforces.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#constraints SecretValidationRuleDynamicSecrets#constraints}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#constraints SecretValidationRuleDynamicSecrets#constraints}
   */
   readonly constraints: SecretValidationRuleDynamicSecretsConstraints;
   /**
   * An optional description of the secret validation rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#description SecretValidationRuleDynamicSecrets#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#description SecretValidationRuleDynamicSecrets#description}
   */
   readonly description?: string;
   /**
   * The slug of the environment to scope this rule to. Omit to enforce the rule in every environment of the project.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#environment SecretValidationRuleDynamicSecrets#environment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#environment SecretValidationRuleDynamicSecrets#environment}
   */
   readonly environment?: string;
   /**
   * Whether the rule is enforced. An inactive rule is kept but ignored. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#is_active SecretValidationRuleDynamicSecrets#is_active}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#is_active SecretValidationRuleDynamicSecrets#is_active}
   */
   readonly isActive?: boolean | cdktf.IResolvable;
   /**
   * The name of the secret validation rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#name SecretValidationRuleDynamicSecrets#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#name SecretValidationRuleDynamicSecrets#name}
   */
   readonly name: string;
   /**
   * The ID of the Infisical project to create the secret validation rule in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#project_id SecretValidationRuleDynamicSecrets#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#project_id SecretValidationRuleDynamicSecrets#project_id}
   */
   readonly projectId: string;
   /**
   * The secret path to scope this rule to. Supports glob patterns such as `/apps/**`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#secret_path SecretValidationRuleDynamicSecrets#secret_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#secret_path SecretValidationRuleDynamicSecrets#secret_path}
   */
   readonly secretPath: string;
 }
@@ -54,31 +54,31 @@ export interface SecretValidationRuleDynamicSecretsConstraintsPasswordConstraint
   /**
   * The maximum number of characters the generated password may contain.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#max_length SecretValidationRuleDynamicSecrets#max_length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#max_length SecretValidationRuleDynamicSecrets#max_length}
   */
   readonly maxLength?: number;
   /**
   * The minimum number of characters the generated password must contain.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#min_length SecretValidationRuleDynamicSecrets#min_length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#min_length SecretValidationRuleDynamicSecrets#min_length}
   */
   readonly minLength?: number;
   /**
   * A regular expression the generated password must match. Setting this makes Infisical build the password from the pattern and ignore the length constraints on the same rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#regex_pattern SecretValidationRuleDynamicSecrets#regex_pattern}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#regex_pattern SecretValidationRuleDynamicSecrets#regex_pattern}
   */
   readonly regexPattern?: string;
   /**
   * A string the generated password must start with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#required_prefix SecretValidationRuleDynamicSecrets#required_prefix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#required_prefix SecretValidationRuleDynamicSecrets#required_prefix}
   */
   readonly requiredPrefix?: string;
   /**
   * A string the generated password must end with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#required_suffix SecretValidationRuleDynamicSecrets#required_suffix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#required_suffix SecretValidationRuleDynamicSecrets#required_suffix}
   */
   readonly requiredSuffix?: string;
 }
@@ -290,13 +290,13 @@ export interface SecretValidationRuleDynamicSecretsConstraints {
   /**
   * Constraints the generated password must satisfy. These replace any password requirements configured on the resource itself.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#password_constraints SecretValidationRuleDynamicSecrets#password_constraints}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#password_constraints SecretValidationRuleDynamicSecrets#password_constraints}
   */
   readonly passwordConstraints: SecretValidationRuleDynamicSecretsConstraintsPasswordConstraints;
   /**
   * The dynamic secret providers this rule applies to. Supported: sql-database, milvus.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#providers SecretValidationRuleDynamicSecrets#providers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#providers SecretValidationRuleDynamicSecrets#providers}
   */
   readonly providers: string[];
 }
@@ -413,7 +413,7 @@ export class SecretValidationRuleDynamicSecretsConstraintsOutputReference extend
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets infisical_secret_validation_rule_dynamic_secrets}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets infisical_secret_validation_rule_dynamic_secrets}
 */
 export class SecretValidationRuleDynamicSecrets extends cdktf.TerraformResource {
 
@@ -429,7 +429,7 @@ export class SecretValidationRuleDynamicSecrets extends cdktf.TerraformResource 
   * Generates CDKTF code for importing a SecretValidationRuleDynamicSecrets resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the SecretValidationRuleDynamicSecrets to import
-  * @param importFromId The id of the existing SecretValidationRuleDynamicSecrets that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing SecretValidationRuleDynamicSecrets that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the SecretValidationRuleDynamicSecrets to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -441,7 +441,7 @@ export class SecretValidationRuleDynamicSecrets extends cdktf.TerraformResource 
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_dynamic_secrets infisical_secret_validation_rule_dynamic_secrets} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_dynamic_secrets infisical_secret_validation_rule_dynamic_secrets} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -452,7 +452,7 @@ export class SecretValidationRuleDynamicSecrets extends cdktf.TerraformResource 
       terraformResourceType: 'infisical_secret_validation_rule_dynamic_secrets',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

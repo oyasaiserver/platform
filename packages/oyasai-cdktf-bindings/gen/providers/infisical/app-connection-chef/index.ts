@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface AppConnectionChefConfig extends cdktf.TerraformMetaArguments {
   /**
   * The credentials for the Chef App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#credentials AppConnectionChef#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#credentials AppConnectionChef#credentials}
   */
   readonly credentials: AppConnectionChefCredentials;
   /**
   * An optional description for the Chef App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#description AppConnectionChef#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#description AppConnectionChef#description}
   */
   readonly description?: string;
   /**
   * The Gateway ID to use for the app connection. If not specified, the Internet Gateway will be used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#gateway_id AppConnectionChef#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#gateway_id AppConnectionChef#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The method used to authenticate with Chef. Possible values are: user-key
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#method AppConnectionChef#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#method AppConnectionChef#method}
   */
   readonly method: string;
   /**
   * The name of the Chef App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#name AppConnectionChef#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#name AppConnectionChef#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#project_id AppConnectionChef#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#project_id AppConnectionChef#project_id}
   */
   readonly projectId?: string;
 }
@@ -48,31 +48,31 @@ export interface AppConnectionChefCredentials {
   /**
   * The secret used to encrypt data bag items. Set it when certificate syncs should write encrypted data bag items.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#data_bag_secret AppConnectionChef#data_bag_secret}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#data_bag_secret AppConnectionChef#data_bag_secret}
   */
   readonly dataBagSecret?: string;
   /**
   * The name of the Chef organization to connect to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#org_name AppConnectionChef#org_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#org_name AppConnectionChef#org_name}
   */
   readonly orgName: string;
   /**
   * The PEM-encoded private key of the Chef user.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#private_key AppConnectionChef#private_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#private_key AppConnectionChef#private_key}
   */
   readonly privateKey: string;
   /**
   * The URL of the Chef Server to connect to, e.g. `https://chef.example.com`, defaulting to the hosted Chef API when omitted.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#server_url AppConnectionChef#server_url}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#server_url AppConnectionChef#server_url}
   */
   readonly serverUrl?: string;
   /**
   * The name of the Chef user to authenticate as.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#user_name AppConnectionChef#user_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#user_name AppConnectionChef#user_name}
   */
   readonly userName: string;
 }
@@ -273,7 +273,7 @@ export class AppConnectionChefCredentialsOutputReference extends cdktf.ComplexOb
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef infisical_app_connection_chef}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef infisical_app_connection_chef}
 */
 export class AppConnectionChef extends cdktf.TerraformResource {
 
@@ -289,7 +289,7 @@ export class AppConnectionChef extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionChef resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionChef to import
-  * @param importFromId The id of the existing AppConnectionChef that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionChef that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionChef to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -301,7 +301,7 @@ export class AppConnectionChef extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_chef infisical_app_connection_chef} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_chef infisical_app_connection_chef} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -312,7 +312,7 @@ export class AppConnectionChef extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_chef',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

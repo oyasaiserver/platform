@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,55 +10,55 @@ export interface PamAccountPostgresConfig extends cdktf.TerraformMetaArguments {
   /**
   * How to reach the PostgreSQL target.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#connection_details PamAccountPostgres#connection_details}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#connection_details PamAccountPostgres#connection_details}
   */
   readonly connectionDetails: PamAccountPostgresConnectionDetails;
   /**
-  * The credentials of the account. Secrets are never read back, so changes made outside of Terraform, such as rotation, aren't detected.
+  * The credentials of the account. Secrets are never read back, so changes made outside of Terraform, such as rotation, aren't detected. To stop managing a secret, add it to `lifecycle.ignore_changes`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#credentials PamAccountPostgres#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#credentials PamAccountPostgres#credentials}
   */
   readonly credentials: PamAccountPostgresCredentials;
   /**
   * An optional description of the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#description PamAccountPostgres#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#description PamAccountPostgres#description}
   */
   readonly description?: string;
   /**
   * The ID of the folder the account is in. Changing it moves the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#folder_id PamAccountPostgres#folder_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#folder_id PamAccountPostgres#folder_id}
   */
   readonly folderId: string;
   /**
   * The ID of the gateway to connect through instead of the template's.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#gateway_id PamAccountPostgres#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#gateway_id PamAccountPostgres#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The ID of the gateway pool to connect through instead of the template's.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#gateway_pool_id PamAccountPostgres#gateway_pool_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#gateway_pool_id PamAccountPostgres#gateway_pool_id}
   */
   readonly gatewayPoolId?: string;
   /**
   * The name of the account, unique in its folder. Must be lowercase letters, numbers and hyphens, at most 64 characters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#name PamAccountPostgres#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#name PamAccountPostgres#name}
   */
   readonly name: string;
   /**
   * The ID of another account of the same type and target that rotates this account's password, or `self` for the account to rotate its own. Rotation is enabled on the template.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#rotation_account_id PamAccountPostgres#rotation_account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#rotation_account_id PamAccountPostgres#rotation_account_id}
   */
   readonly rotationAccountId?: string;
   /**
   * The ID of the account template the account uses, which must be a `postgres` template.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#template_id PamAccountPostgres#template_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#template_id PamAccountPostgres#template_id}
   */
   readonly templateId: string;
 }
@@ -66,37 +66,37 @@ export interface PamAccountPostgresConnectionDetails {
   /**
   * The name of the database to connect to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#database PamAccountPostgres#database}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#database PamAccountPostgres#database}
   */
   readonly database: string;
   /**
   * The hostname or IP address of the database server.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#host PamAccountPostgres#host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#host PamAccountPostgres#host}
   */
   readonly host: string;
   /**
   * The port of the database server. Defaults to 5432.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#port PamAccountPostgres#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#port PamAccountPostgres#port}
   */
   readonly port?: number;
   /**
   * The PEM-encoded CA certificate to verify the server with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#ssl_certificate PamAccountPostgres#ssl_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#ssl_certificate PamAccountPostgres#ssl_certificate}
   */
   readonly sslCertificate?: string;
   /**
   * Whether to connect over TLS. Must be true for the `aws-iam` auth method. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#ssl_enabled PamAccountPostgres#ssl_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#ssl_enabled PamAccountPostgres#ssl_enabled}
   */
   readonly sslEnabled?: boolean | cdktf.IResolvable;
   /**
   * Whether to reject a server certificate that isn't trusted. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#ssl_reject_unauthorized PamAccountPostgres#ssl_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#ssl_reject_unauthorized PamAccountPostgres#ssl_reject_unauthorized}
   */
   readonly sslRejectUnauthorized?: boolean | cdktf.IResolvable;
 }
@@ -331,31 +331,31 @@ export interface PamAccountPostgresCredentials {
   /**
   * How the account authenticates: `password`, or `aws-iam` for RDS and Aurora IAM authentication. Defaults to `password`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#auth_method PamAccountPostgres#auth_method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#auth_method PamAccountPostgres#auth_method}
   */
   readonly authMethod?: string;
   /**
   * The AWS region of the RDS or Aurora instance, for the `aws-iam` auth method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#aws_region PamAccountPostgres#aws_region}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#aws_region PamAccountPostgres#aws_region}
   */
   readonly awsRegion?: string;
   /**
   * The password, for the `password` auth method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#password PamAccountPostgres#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#password PamAccountPostgres#password}
   */
   readonly password?: string;
   /**
   * The ARN of the IAM role Infisical assumes to generate the auth token, for the `aws-iam` auth method. It needs `rds-db:connect` and must trust Infisical with your organization ID as the external ID.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#role_arn PamAccountPostgres#role_arn}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#role_arn PamAccountPostgres#role_arn}
   */
   readonly roleArn?: string;
   /**
   * The database user.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#username PamAccountPostgres#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#username PamAccountPostgres#username}
   */
   readonly username: string;
 }
@@ -562,7 +562,7 @@ export class PamAccountPostgresCredentialsOutputReference extends cdktf.ComplexO
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres infisical_pam_account_postgres}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres infisical_pam_account_postgres}
 */
 export class PamAccountPostgres extends cdktf.TerraformResource {
 
@@ -578,7 +578,7 @@ export class PamAccountPostgres extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamAccountPostgres resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamAccountPostgres to import
-  * @param importFromId The id of the existing PamAccountPostgres that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamAccountPostgres that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamAccountPostgres to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -590,7 +590,7 @@ export class PamAccountPostgres extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_postgres infisical_pam_account_postgres} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_postgres infisical_pam_account_postgres} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -601,7 +601,7 @@ export class PamAccountPostgres extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_account_postgres',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

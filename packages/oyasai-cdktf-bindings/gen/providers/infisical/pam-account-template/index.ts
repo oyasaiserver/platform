@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,43 +10,43 @@ export interface PamAccountTemplateConfig extends cdktf.TerraformMetaArguments {
   /**
   * The type of account the template applies to. Changing it creates a new template. Options: ssh, postgres, mysql, mssql, oracledb, mongodb, redis, snowflake, clickhouse, kubernetes, aws-iam, gcp-service-account, azure-cli, windows, windows-ad.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#account_type PamAccountTemplate#account_type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#account_type PamAccountTemplate#account_type}
   */
   readonly accountType: string;
   /**
   * An optional description of the account template.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#description PamAccountTemplate#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#description PamAccountTemplate#description}
   */
   readonly description?: string;
   /**
   * The ID of the gateway that accounts using the template connect through, unless an account sets its own.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#gateway_id PamAccountTemplate#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#gateway_id PamAccountTemplate#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The ID of the gateway pool that accounts using the template connect through, unless an account sets its own.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#gateway_pool_id PamAccountTemplate#gateway_pool_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#gateway_pool_id PamAccountTemplate#gateway_pool_id}
   */
   readonly gatewayPoolId?: string;
   /**
   * The name of the account template, unique in the organization. Must be lowercase letters, numbers and hyphens, at most 64 characters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#name PamAccountTemplate#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#name PamAccountTemplate#name}
   */
   readonly name: string;
   /**
   * Access policies applied to every account using the template. A policy left unset is off.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#policies PamAccountTemplate#policies}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#policies PamAccountTemplate#policies}
   */
   readonly policies?: PamAccountTemplatePolicies;
   /**
   * Session recording, log masking, health check and rotation settings. Unset values take their defaults.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#settings PamAccountTemplate#settings}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#settings PamAccountTemplate#settings}
   */
   readonly settings?: PamAccountTemplateSettings;
 }
@@ -54,43 +54,43 @@ export interface PamAccountTemplatePolicies {
   /**
   * Whether requests that pass one of the folder's auto-approval rules are approved instantly. Has no effect unless `requires_approval` is true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#allow_auto_approval PamAccountTemplate#allow_auto_approval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#allow_auto_approval PamAccountTemplate#allow_auto_approval}
   */
   readonly allowAutoApproval?: boolean | cdktf.IResolvable;
   /**
   * Whether the folder's break-glass users can grant themselves access in an emergency. Has no effect unless `requires_approval` is true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#allow_break_glass PamAccountTemplate#allow_break_glass}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#allow_break_glass PamAccountTemplate#allow_break_glass}
   */
   readonly allowBreakGlass?: boolean | cdktf.IResolvable;
   /**
   * Regular expressions, one per command or statement to reject during a session. Only for `ssh`, `snowflake`, `clickhouse` templates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#command_blocking PamAccountTemplate#command_blocking}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#command_blocking PamAccountTemplate#command_blocking}
   */
   readonly commandBlocking?: string[];
   /**
   * The maximum session length in seconds, from 60 to 86400 (900 to 3600 for `aws-iam` templates).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#max_session_duration PamAccountTemplate#max_session_duration}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#max_session_duration PamAccountTemplate#max_session_duration}
   */
   readonly maxSessionDuration?: number;
   /**
   * Whether users must re-authenticate with MFA before accessing an account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#require_mfa PamAccountTemplate#require_mfa}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#require_mfa PamAccountTemplate#require_mfa}
   */
   readonly requireMfa?: boolean | cdktf.IResolvable;
   /**
   * Whether users must give a reason before accessing an account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#require_reason PamAccountTemplate#require_reason}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#require_reason PamAccountTemplate#require_reason}
   */
   readonly requireReason?: boolean | cdktf.IResolvable;
   /**
   * Whether users must request and receive approval before launching a session or viewing credentials.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#requires_approval PamAccountTemplate#requires_approval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#requires_approval PamAccountTemplate#requires_approval}
   */
   readonly requiresApproval?: boolean | cdktf.IResolvable;
 }
@@ -360,13 +360,13 @@ export interface PamAccountTemplateSettingsHeartbeat {
   /**
   * Whether credential health checking is on. Set `interval_seconds` as well to run it on a schedule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#enabled PamAccountTemplate#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#enabled PamAccountTemplate#enabled}
   */
   readonly enabled: boolean | cdktf.IResolvable;
   /**
   * How often credential health checking runs, in seconds, from 3600 to 31536000. Leave unset to run it only on demand.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#interval_seconds PamAccountTemplate#interval_seconds}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#interval_seconds PamAccountTemplate#interval_seconds}
   */
   readonly intervalSeconds?: number;
 }
@@ -488,25 +488,25 @@ export interface PamAccountTemplateSettingsPasswordRequirementsRequired {
   /**
   * The minimum number of digits in the password. Defaults to 0.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#digits PamAccountTemplate#digits}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#digits PamAccountTemplate#digits}
   */
   readonly digits?: number;
   /**
   * The minimum number of lowercase letters in the password. Defaults to 0.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#lowercase PamAccountTemplate#lowercase}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#lowercase PamAccountTemplate#lowercase}
   */
   readonly lowercase?: number;
   /**
   * The minimum number of symbols in the password. Defaults to 0.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#symbols PamAccountTemplate#symbols}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#symbols PamAccountTemplate#symbols}
   */
   readonly symbols?: number;
   /**
   * The minimum number of uppercase letters in the password. Defaults to 0.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#uppercase PamAccountTemplate#uppercase}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#uppercase PamAccountTemplate#uppercase}
   */
   readonly uppercase?: number;
 }
@@ -679,19 +679,19 @@ export interface PamAccountTemplateSettingsPasswordRequirements {
   /**
   * The symbols the password may contain, drawn from `!@#$%^&*()-_=+[]{}|:,.<>/~`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#allowed_symbols PamAccountTemplate#allowed_symbols}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#allowed_symbols PamAccountTemplate#allowed_symbols}
   */
   readonly allowedSymbols?: string;
   /**
   * The length of the password, from 1 to 250 (at most 30 for `oracledb` templates).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#length PamAccountTemplate#length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#length PamAccountTemplate#length}
   */
   readonly length: number;
   /**
   * The minimum number of each kind of character. At least one must be above 0, and together they can't exceed `length`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#required PamAccountTemplate#required}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#required PamAccountTemplate#required}
   */
   readonly required: PamAccountTemplateSettingsPasswordRequirementsRequired;
 }
@@ -839,19 +839,19 @@ export interface PamAccountTemplateSettingsRecordingS3 {
   /**
   * The name of the bucket.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#bucket PamAccountTemplate#bucket}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#bucket PamAccountTemplate#bucket}
   */
   readonly bucket: string;
   /**
   * An optional prefix for the recording object keys.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#key_prefix PamAccountTemplate#key_prefix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#key_prefix PamAccountTemplate#key_prefix}
   */
   readonly keyPrefix?: string;
   /**
   * The AWS region of the bucket. Leave unset for S3-Compatible Storage connections.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#region PamAccountTemplate#region}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#region PamAccountTemplate#region}
   */
   readonly region?: string;
 }
@@ -1002,25 +1002,25 @@ export interface PamAccountTemplateSettingsRecording {
   /**
   * The ID of the AWS or S3-Compatible Storage app connection used to store recordings.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#connection_id PamAccountTemplate#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#connection_id PamAccountTemplate#connection_id}
   */
   readonly connectionId?: string;
   /**
   * Whether sessions are recorded. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#enabled PamAccountTemplate#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#enabled PamAccountTemplate#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
   /**
   * The bucket recordings are stored in when `storage_backend` is `aws-s3`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#s3 PamAccountTemplate#s3}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#s3 PamAccountTemplate#s3}
   */
   readonly s3?: PamAccountTemplateSettingsRecordingS3;
   /**
   * Where recordings are stored: `postgres` (Infisical's database) or `aws-s3`, which needs `connection_id` and `s3`. Defaults to `postgres`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#storage_backend PamAccountTemplate#storage_backend}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#storage_backend PamAccountTemplate#storage_backend}
   */
   readonly storageBackend?: string;
 }
@@ -1203,13 +1203,13 @@ export interface PamAccountTemplateSettingsRotation {
   /**
   * Whether credential rotation is on. Set `interval_seconds` as well to run it on a schedule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#enabled PamAccountTemplate#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#enabled PamAccountTemplate#enabled}
   */
   readonly enabled: boolean | cdktf.IResolvable;
   /**
   * How often credential rotation runs, in seconds, from 3600 to 31536000. Leave unset to run it only on demand.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#interval_seconds PamAccountTemplate#interval_seconds}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#interval_seconds PamAccountTemplate#interval_seconds}
   */
   readonly intervalSeconds?: number;
 }
@@ -1331,13 +1331,13 @@ export interface PamAccountTemplateSettingsSessionLogMasking {
   /**
   * Whether common secrets are masked without a pattern. Defaults to true, except for `windows`, `windows-ad` and `aws-iam` templates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#built_in_detection PamAccountTemplate#built_in_detection}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#built_in_detection PamAccountTemplate#built_in_detection}
   */
   readonly builtInDetection?: boolean | cdktf.IResolvable;
   /**
   * Regular expressions whose matches are masked in session logs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#patterns PamAccountTemplate#patterns}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#patterns PamAccountTemplate#patterns}
   */
   readonly patterns?: string[];
 }
@@ -1462,31 +1462,31 @@ export interface PamAccountTemplateSettings {
   /**
   * Scheduled checks that each account's stored credential still works. Defaults to a daily check.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#heartbeat PamAccountTemplate#heartbeat}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#heartbeat PamAccountTemplate#heartbeat}
   */
   readonly heartbeat?: PamAccountTemplateSettingsHeartbeat;
   /**
   * Requirements for the passwords rotation generates and for passwords set on accounts. Only for `postgres`, `mysql`, `mssql`, `oracledb`, `windows`, `windows-ad` templates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#password_requirements PamAccountTemplate#password_requirements}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#password_requirements PamAccountTemplate#password_requirements}
   */
   readonly passwordRequirements?: PamAccountTemplateSettingsPasswordRequirements;
   /**
   * Session recording. Defaults to recording every session into Infisical's database.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#recording PamAccountTemplate#recording}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#recording PamAccountTemplate#recording}
   */
   readonly recording?: PamAccountTemplateSettingsRecording;
   /**
   * Scheduled credential rotation. Only for `postgres`, `mysql`, `mssql`, `oracledb`, `windows`, `windows-ad` templates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#rotation PamAccountTemplate#rotation}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#rotation PamAccountTemplate#rotation}
   */
   readonly rotation?: PamAccountTemplateSettingsRotation;
   /**
   * Masking of sensitive values in session logs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#session_log_masking PamAccountTemplate#session_log_masking}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#session_log_masking PamAccountTemplate#session_log_masking}
   */
   readonly sessionLogMasking?: PamAccountTemplateSettingsSessionLogMasking;
 }
@@ -1696,7 +1696,7 @@ export class PamAccountTemplateSettingsOutputReference extends cdktf.ComplexObje
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template infisical_pam_account_template}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template infisical_pam_account_template}
 */
 export class PamAccountTemplate extends cdktf.TerraformResource {
 
@@ -1712,7 +1712,7 @@ export class PamAccountTemplate extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamAccountTemplate resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamAccountTemplate to import
-  * @param importFromId The id of the existing PamAccountTemplate that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamAccountTemplate that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamAccountTemplate to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -1724,7 +1724,7 @@ export class PamAccountTemplate extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_template infisical_pam_account_template} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_template infisical_pam_account_template} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -1735,7 +1735,7 @@ export class PamAccountTemplate extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_account_template',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,61 +10,61 @@ export interface IdentityKubernetesAuthTemplateConfig extends cdktf.TerraformMet
   /**
   * The audience claim that service account JWTs must carry to authenticate. Leave empty to skip the audience check.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#allowed_audience IdentityKubernetesAuthTemplate#allowed_audience}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#allowed_audience IdentityKubernetesAuthTemplate#allowed_audience}
   */
   readonly allowedAudience?: string;
   /**
   * The ID of the gateway to route Kubernetes API requests through. Mutually exclusive with `gateway_pool_id`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#gateway_id IdentityKubernetesAuthTemplate#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#gateway_id IdentityKubernetesAuthTemplate#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The ID of the gateway pool to route Kubernetes API requests through. Mutually exclusive with `gateway_id`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#gateway_pool_id IdentityKubernetesAuthTemplate#gateway_pool_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#gateway_pool_id IdentityKubernetesAuthTemplate#gateway_pool_id}
   */
   readonly gatewayPoolId?: string;
   /**
   * The PEM-encoded CA certificate used to validate the Kubernetes API server's TLS certificate. Must be omitted when `token_reviewer_mode` is `gateway`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#kubernetes_ca_certificate IdentityKubernetesAuthTemplate#kubernetes_ca_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#kubernetes_ca_certificate IdentityKubernetesAuthTemplate#kubernetes_ca_certificate}
   */
   readonly kubernetesCaCertificate?: string;
   /**
   * The host string, host:port pair, or URL to the base of the Kubernetes API server. Required when `token_reviewer_mode` is `api`, and must be omitted when it is `gateway`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#kubernetes_host IdentityKubernetesAuthTemplate#kubernetes_host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#kubernetes_host IdentityKubernetesAuthTemplate#kubernetes_host}
   */
   readonly kubernetesHost?: string;
   /**
   * The name of the auth template, at most 64 characters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#name IdentityKubernetesAuthTemplate#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#name IdentityKubernetesAuthTemplate#name}
   */
   readonly name: string;
   /**
   * A long-lived service account JWT that Infisical uses to call the TokenReview API. If omitted, each identity's own service account token reviews itself. Must be omitted when `token_reviewer_mode` is `gateway`. Write-only: Infisical never returns it, so Terraform cannot detect a change made outside this configuration, and an imported template leaves it empty.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#token_reviewer_jwt IdentityKubernetesAuthTemplate#token_reviewer_jwt}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#token_reviewer_jwt IdentityKubernetesAuthTemplate#token_reviewer_jwt}
   */
   readonly tokenReviewerJwt?: string;
   /**
   * Who performs the TokenReview. `api` means Infisical calls `kubernetes_host` directly. `gateway` means the TokenReview runs through `gateway_id` or `gateway_pool_id`. Defaults to `api`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#token_reviewer_mode IdentityKubernetesAuthTemplate#token_reviewer_mode}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#token_reviewer_mode IdentityKubernetesAuthTemplate#token_reviewer_mode}
   */
   readonly tokenReviewerMode?: string;
   /**
   * Whether to verify the Kubernetes API server's TLS certificate against `kubernetes_ca_certificate`. Defaults to true when a CA certificate is set, and false otherwise. In `api` mode, true requires a CA certificate and false forbids one. In `gateway` mode it cannot be true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#verify_tls_certificate IdentityKubernetesAuthTemplate#verify_tls_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#verify_tls_certificate IdentityKubernetesAuthTemplate#verify_tls_certificate}
   */
   readonly verifyTlsCertificate?: boolean | cdktf.IResolvable;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template infisical_identity_kubernetes_auth_template}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template infisical_identity_kubernetes_auth_template}
 */
 export class IdentityKubernetesAuthTemplate extends cdktf.TerraformResource {
 
@@ -80,7 +80,7 @@ export class IdentityKubernetesAuthTemplate extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a IdentityKubernetesAuthTemplate resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the IdentityKubernetesAuthTemplate to import
-  * @param importFromId The id of the existing IdentityKubernetesAuthTemplate that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing IdentityKubernetesAuthTemplate that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the IdentityKubernetesAuthTemplate to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -92,7 +92,7 @@ export class IdentityKubernetesAuthTemplate extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/identity_kubernetes_auth_template infisical_identity_kubernetes_auth_template} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_kubernetes_auth_template infisical_identity_kubernetes_auth_template} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -103,7 +103,7 @@ export class IdentityKubernetesAuthTemplate extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_identity_kubernetes_auth_template',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

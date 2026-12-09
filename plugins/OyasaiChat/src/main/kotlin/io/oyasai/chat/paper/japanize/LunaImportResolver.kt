@@ -41,12 +41,11 @@ class LunaImportResolver(
           var chain = CompletableFuture.completedFuture(emptyList<LunaResolution>())
           for (index in worker until entries.size step concurrency) {
             val entry = entries[index]
-            chain =
-                chain.thenCompose { results ->
-                  resolveName(entry.key, data.names).thenApply { (uuid, method) ->
-                    results + LunaResolution(entry.value, uuid, method)
-                  }
-                }
+            chain = chain.thenCompose { results ->
+              resolveName(entry.key, data.names).thenApply { (uuid, method) ->
+                results + LunaResolution(entry.value, uuid, method)
+              }
+            }
           }
           chain
         }

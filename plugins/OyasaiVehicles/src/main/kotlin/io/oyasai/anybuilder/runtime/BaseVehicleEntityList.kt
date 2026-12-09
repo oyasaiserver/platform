@@ -27,16 +27,17 @@ abstract class BaseVehicleEntityList<T : VehicleEntityData> {
 
   fun checkArmorStandUUID(uuid: UUID): Boolean = cache.any { matchesEntityUuid(it, uuid) }
 
-  fun checkDrivingSeat(uuid: UUID): T? =
-      cache.firstOrNull { data ->
-        data.seatArmorStands.keys.any { it.first == 0 && it.second.uniqueId == uuid }
-      }
+  fun checkDrivingSeat(uuid: UUID): T? = cache.firstOrNull { data ->
+    data.seatArmorStands.keys.any { it.first == 0 && it.second.uniqueId == uuid }
+  }
 
-  fun checkSeatArmorStand(uuid: UUID): Boolean =
-      cache.any { data -> data.seatArmorStands.keys.any { it.second.uniqueId == uuid } }
+  fun checkSeatArmorStand(uuid: UUID): Boolean = cache.any { data ->
+    data.seatArmorStands.keys.any { it.second.uniqueId == uuid }
+  }
 
-  fun checkSeatPlayerUUID(uuid: UUID): Boolean =
-      cache.any { data -> data.getCarPlayers().any { it.uniqueId == uuid } }
+  fun checkSeatPlayerUUID(uuid: UUID): Boolean = cache.any { data ->
+    data.getCarPlayers().any { it.uniqueId == uuid }
+  }
 
   fun getData(uuid: UUID): T? = cache.firstOrNull { matchesEntityUuid(it, uuid) }
 

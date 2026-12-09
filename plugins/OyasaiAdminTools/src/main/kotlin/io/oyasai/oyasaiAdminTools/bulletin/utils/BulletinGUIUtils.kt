@@ -97,31 +97,30 @@ object BulletinGUIUtils {
 
     val allGroups = lpApi.groupManager.loadedGroups.sortedBy { it.weight.orElse(0) }.reversed()
 
-    val items =
-        allGroups.map { group ->
-          val isSelected = currentGroups.contains(group.name)
-          val item = ItemStack(if (isSelected) Material.LIME_BANNER else Material.WHITE_BANNER)
-          val meta = item.itemMeta
-          meta.displayName("<yellow>${group.displayName ?: group.name}</yellow>".mm())
-          meta.lore(
-              listOf(
-                  "<gray>内部名: ${group.name}</gray>".mm(),
-                  "<gray>状態: </gray>${if (isSelected) "<green>選択中" else "<red>未選択"}".mm(),
-              )
+    val items = allGroups.map { group ->
+      val isSelected = currentGroups.contains(group.name)
+      val item = ItemStack(if (isSelected) Material.LIME_BANNER else Material.WHITE_BANNER)
+      val meta = item.itemMeta
+      meta.displayName("<yellow>${group.displayName ?: group.name}</yellow>".mm())
+      meta.lore(
+          listOf(
+              "<gray>内部名: ${group.name}</gray>".mm(),
+              "<gray>状態: </gray>${if (isSelected) "<green>選択中" else "<red>未選択"}".mm(),
           )
-          item.itemMeta = meta
+      )
+      item.itemMeta = meta
 
-          GuiItem(item) { _ ->
-            val newGroups =
-                if (isSelected) {
-                  currentGroups.filter { it != group.name }
-                } else {
-                  currentGroups + group.name
-                }
-            onUpdate(newGroups)
-            openTargetGroupsEditor(player, title, newGroups, onUpdate, onBack)
-          }
-        }
+      GuiItem(item) { _ ->
+        val newGroups =
+            if (isSelected) {
+              currentGroups.filter { it != group.name }
+            } else {
+              currentGroups + group.name
+            }
+        onUpdate(newGroups)
+        openTargetGroupsEditor(player, title, newGroups, onUpdate, onBack)
+      }
+    }
 
     pane.populateWithGuiItems(items)
     gui.addPane(Slot.fromXY(0, 0), pane)
@@ -216,11 +215,10 @@ object BulletinGUIUtils {
     val displayValue = displayCurrentValue.ifBlank { "<gray>なし</gray>" }
     val item =
         ItemStack(material).apply {
-          itemMeta =
-              itemMeta.apply {
-                displayName("<yellow>$displayName</yellow>".mm())
-                lore(listOf("<gray>現在: </gray><white>$displayValue</white>".mm()))
-              }
+          itemMeta = itemMeta.apply {
+            displayName("<yellow>$displayName</yellow>".mm())
+            lore(listOf("<gray>現在: </gray><white>$displayValue</white>".mm()))
+          }
         }
 
     return GuiItem(item) {

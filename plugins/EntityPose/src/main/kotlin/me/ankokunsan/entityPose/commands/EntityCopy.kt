@@ -44,79 +44,78 @@ class EntityCopy : CommandExecutor {
     }
 
     val originVec = player.location.block.location.toVector()
-    val snapshot =
-        targets.map { entity ->
-          val loc = entity.location
-          val relativePos = loc.toVector().subtract(originVec)
+    val snapshot = targets.map { entity ->
+      val loc = entity.location
+      val relativePos = loc.toVector().subtract(originVec)
 
-          val container = entity.persistentDataContainer
+      val container = entity.persistentDataContainer
 
-          val (variantStr, styleStr) =
-              when (entity) {
-                is Wolf -> entity.variant.key.toString() to null
-                is Cat -> entity.catType.key.toString() to null
-                is Rabbit -> entity.rabbitType.name to null
-                is Parrot -> entity.variant.name to null
-                is Horse -> entity.color.name to entity.style.name
-                else -> null to null
-              }
-
-          val equipmentMap = mutableMapOf<EquipmentSlot, ItemStack?>()
-          val sitting = (entity as? Sittable)?.isSitting ?: false
-
-          val armorStands = entity as? ArmorStand
-          val equip = armorStands?.equipment
-          if (equip != null) {
-            val slots =
-                arrayOf(
-                    EquipmentSlot.HAND,
-                    EquipmentSlot.OFF_HAND,
-                    EquipmentSlot.HEAD,
-                    EquipmentSlot.CHEST,
-                    EquipmentSlot.LEGS,
-                    EquipmentSlot.FEET,
-                )
-            for (slot in slots) {
-              val item = equip.getItem(slot)
-              if (item.type != Material.AIR) {
-                equipmentMap[slot] = item.clone()
-              }
-            }
+      val (variantStr, styleStr) =
+          when (entity) {
+            is Wolf -> entity.variant.key.toString() to null
+            is Cat -> entity.catType.key.toString() to null
+            is Rabbit -> entity.rabbitType.name to null
+            is Parrot -> entity.variant.name to null
+            is Horse -> entity.color.name to entity.style.name
+            else -> null to null
           }
-          EntityCopyData(
-              type = entity.type,
-              offset = relativePos,
-              yaw = entity.location.yaw,
-              pitch = entity.location.pitch,
-              customName = if (entity.customName == "Dinnerbone") null else entity.customName,
-              hanten = entity.customName == "Dinnerbone",
-              isInvincible = container.has(EntityPose.INVINCIBLE, PersistentDataType.BYTE),
-              isArrangeLocked = container.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE),
-              isItemLocked = container.has(EntityPose.ITEMLOCK, PersistentDataType.BYTE),
-              hasGravity = entity.hasGravity(),
-              hasBasePlate = armorStands?.hasBasePlate() ?: true,
-              isInvisible = (entity as? LivingEntity)?.isInvisible == true,
-              isSmall = armorStands?.isSmall ?: false,
-              scale = (entity as? LivingEntity)?.getAttribute(Attribute.SCALE)?.baseValue ?: 1.0,
-              isTamed = (entity as? Tameable)?.isTamed ?: false,
-              isMini =
-                  when (entity) {
-                    is Ageable -> !entity.isAdult
-                    else -> false
-                  },
-              isSitting = sitting,
-              variant = variantStr,
-              style = styleStr,
-              equipment = equipmentMap,
-              hasArms = armorStands?.hasArms() ?: true,
-              headPose = armorStands?.headPose,
-              bodyPose = armorStands?.bodyPose,
-              leftArmPose = armorStands?.leftArmPose,
-              rightArmPose = armorStands?.rightArmPose,
-              leftLegPose = armorStands?.leftLegPose,
-              rightLegPose = armorStands?.rightLegPose,
-          )
+
+      val equipmentMap = mutableMapOf<EquipmentSlot, ItemStack?>()
+      val sitting = (entity as? Sittable)?.isSitting ?: false
+
+      val armorStands = entity as? ArmorStand
+      val equip = armorStands?.equipment
+      if (equip != null) {
+        val slots =
+            arrayOf(
+                EquipmentSlot.HAND,
+                EquipmentSlot.OFF_HAND,
+                EquipmentSlot.HEAD,
+                EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS,
+                EquipmentSlot.FEET,
+            )
+        for (slot in slots) {
+          val item = equip.getItem(slot)
+          if (item.type != Material.AIR) {
+            equipmentMap[slot] = item.clone()
+          }
         }
+      }
+      EntityCopyData(
+          type = entity.type,
+          offset = relativePos,
+          yaw = entity.location.yaw,
+          pitch = entity.location.pitch,
+          customName = if (entity.customName == "Dinnerbone") null else entity.customName,
+          hanten = entity.customName == "Dinnerbone",
+          isInvincible = container.has(EntityPose.INVINCIBLE, PersistentDataType.BYTE),
+          isArrangeLocked = container.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE),
+          isItemLocked = container.has(EntityPose.ITEMLOCK, PersistentDataType.BYTE),
+          hasGravity = entity.hasGravity(),
+          hasBasePlate = armorStands?.hasBasePlate() ?: true,
+          isInvisible = (entity as? LivingEntity)?.isInvisible == true,
+          isSmall = armorStands?.isSmall ?: false,
+          scale = (entity as? LivingEntity)?.getAttribute(Attribute.SCALE)?.baseValue ?: 1.0,
+          isTamed = (entity as? Tameable)?.isTamed ?: false,
+          isMini =
+              when (entity) {
+                is Ageable -> !entity.isAdult
+                else -> false
+              },
+          isSitting = sitting,
+          variant = variantStr,
+          style = styleStr,
+          equipment = equipmentMap,
+          hasArms = armorStands?.hasArms() ?: true,
+          headPose = armorStands?.headPose,
+          bodyPose = armorStands?.bodyPose,
+          leftArmPose = armorStands?.leftArmPose,
+          rightArmPose = armorStands?.rightArmPose,
+          leftLegPose = armorStands?.leftLegPose,
+          rightLegPose = armorStands?.rightLegPose,
+      )
+    }
     clipboard[uuid] = snapshot
     player.sendMessage("§6[EntityPose] §a${snapshot.size}体のエンティティをコピーしました")
     return true

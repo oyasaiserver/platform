@@ -27,10 +27,9 @@ internal object ImageSource {
 
   private const val MAX_BYTES = 16 * 1024 * 1024
   private var webp: WebPImageReaderSpi? = null
-  private val watchdog =
-      Executors.newSingleThreadScheduledExecutor { r ->
-        Thread(r, "imageonmap-timeout").apply { isDaemon = true }
-      }
+  private val watchdog = Executors.newSingleThreadScheduledExecutor { r ->
+    Thread(r, "imageonmap-timeout").apply { isDaemon = true }
+  }
   private val client =
       HttpClient.newBuilder()
           .followRedirects(HttpClient.Redirect.NEVER)

@@ -11,19 +11,19 @@
 `essentials.gamemode.<survival|creative|adventure|spectator>` または
 `essentials.gamemode.all` が必要。
 
-| 正規名   | 登録する別名                                                     | 用法                                                 |
+| 正規名 | 登録する別名 | 用法 |
 | -------- | ---------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------- | -------------------------------- |
-| gamemode | gm, gmc, gms, gmsp, gma, sp, spec, spectator, survival, creative | `/gm <mode> [player]` / `/gmc [player]`              |
-| fly      | なし                                                             | `/fly [on                                            | off]`/`/fly <player> [on        | off]`                            |
-| speed    | flyspeed                                                         | `/speed <speed>` / `/speed <fly                      | walk> <speed> [player]`         |
-| jump     | j, jumpto                                                        | `/jump` / `/jump lock`（飛行中の左クリックジャンプ） |
-| time     | day, night                                                       | `/time` / `/time [set                                | add] <time> [world]`            |
-| weather  | sun, rain                                                        | `/weather <storm                                     | sun> [seconds]`/`/rain`/`/sun`  |
-| ptime    | playertime                                                       | `/ptime [get                                         | reset                           | time] [player]`/`/ptime @<time>` |
-| heal     | なし                                                             | `/heal [player]`                                     |
-| afk      | なし                                                             | `/afk [message]` / `/afk <player> [message]`         |
-| nick     | なし                                                             | `/nick <nickname                                     | off>`/`/nick <player> <nickname | off>`                            |
-| realname | なし                                                             | `/realname <nicknameの一部>`                         |
+| gamemode | gm, gmc, gms, gmsp, gma, sp, spec, spectator, survival, creative | `/gm <mode> [player]` / `/gmc [player]` |
+| fly | なし | `/fly [on                                            | off]`/`/fly <player> [on        | off]` |
+| speed | flyspeed | `/speed <speed>` / `/speed <fly                      | walk> <speed> [player]` |
+| jump | j, jumpto | `/jump` / `/jump lock`（飛行中の左クリックジャンプ） |
+| time | day, night | `/time` / `/time [set                                | add] <time> [world]` |
+| weather | sun, rain | `/weather <storm                                     | sun> [seconds]`/`/rain`/`/sun` |
+| ptime | playertime | `/ptime [get                                         | reset                           | time] [player]`/`/ptime @<time>` |
+| heal | なし | `/heal [player]` |
+| afk | なし | `/afk [message]` / `/afk <player> [message]` |
+| nick | なし | `/nick <nickname                                     | off>`/`/nick <player> <nickname | off>` |
+| realname | なし | `/realname <nicknameの一部>` |
 
 他人への操作は `essentials.<command>.others`、時間変更は `essentials.time.set`。
 `speed.fly` / `speed.walk` の片方だけを持つ場合の種別補正も upstream と同じ。

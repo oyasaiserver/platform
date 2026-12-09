@@ -19,8 +19,9 @@ data class RankUpData(val user: UUID, @Volatile var buildCount: Int) {
       }
 
   /** 初ログインの記録 */
-  val firstLogin: LocalDateTime? =
-      firstLoginLong?.let { LocalDateTime.ofEpochSecond(it, 0, ZoneOffset.UTC) }
+  val firstLogin: LocalDateTime? = firstLoginLong?.let {
+    LocalDateTime.ofEpochSecond(it, 0, ZoneOffset.UTC)
+  }
 
   /** プレイヤーの最後のログイン時間を取得する、未プレイの場合null */
   fun lastOnlineTime(): LocalDateTime? {

@@ -699,10 +699,9 @@ object SLDataStatsService {
 
     // 2. Player Week
     val allPublicity = PublicityHistory.getData().values
-    val playerWeekPublicity =
-        allPublicity.count {
-          it.user.toString() == playerUuid && it.timeStamp >= currentWeekStart.atStartOfDay()
-        }
+    val playerWeekPublicity = allPublicity.count {
+      it.user.toString() == playerUuid && it.timeStamp >= currentWeekStart.atStartOfDay()
+    }
     val playerWeek =
         PeriodSummaryStats(
             label = formatWeekLabel(currentWeekStart),
@@ -763,10 +762,9 @@ object SLDataStatsService {
 
     // 9. Peak Like Day (直近12週で最もいいねが多かった日)
     val recentEvents = allReceivedLikeEvents.filter { it.likedAt >= twelveWeeksStartMillis }
-    val dayGroups =
-        recentEvents.groupBy {
-          Instant.ofEpochMilli(it.likedAt).atZone(analysisZoneId).toLocalDate()
-        }
+    val dayGroups = recentEvents.groupBy {
+      Instant.ofEpochMilli(it.likedAt).atZone(analysisZoneId).toLocalDate()
+    }
     val peakLikeDay =
         if (dayGroups.isEmpty()) null
         else {
@@ -821,12 +819,11 @@ object SLDataStatsService {
     // 12. Favorite Builder Capture
     val favoriteOwnerEntry =
         givenCountsByOwner.filterKeys { it != playerUuid }.maxByOrNull { it.value }
-    val favoriteBuilderCapture =
-        favoriteOwnerEntry?.let { (favOwner, likedCount) ->
-          val totalCount =
-              ownerTotalBuildCounts[favOwner] ?: allBuilds.count { it.owner.toString() == favOwner }
-          FavoriteBuilderCaptureRow(favOwner, totalCount, likedCount)
-        }
+    val favoriteBuilderCapture = favoriteOwnerEntry?.let { (favOwner, likedCount) ->
+      val totalCount =
+          ownerTotalBuildCounts[favOwner] ?: allBuilds.count { it.owner.toString() == favOwner }
+      FavoriteBuilderCaptureRow(favOwner, totalCount, likedCount)
+    }
 
     // 13. First Encounters (2026/1/14以降に初めていいねした相手)
     val firstEncounters =
@@ -870,8 +867,9 @@ object SLDataStatsService {
 
     // 17. Fastest Supporters (自作品の一番乗りを再利用)
     val fastestSupporters = ownFirstLikers
-    val fastestSupporterBuildCount =
-        ownBuildsList.count { it.time >= reliableInitialLikeBuildCreatedSince }
+    val fastestSupporterBuildCount = ownBuildsList.count {
+      it.time >= reliableInitialLikeBuildCreatedSince
+    }
 
     // 18. Initial Like Speed & Events
     val initialLikeSpeed =
@@ -961,14 +959,12 @@ object SLDataStatsService {
     val sevenDaysAgoMillis = System.currentTimeMillis() - 7L * 86400000L
     val thirtyDaysAgoMillis = System.currentTimeMillis() - 30L * 86400000L
 
-    val weekReceived =
-        allReceivedLikeEvents.count {
-          it.playerUuid != playerUuid && it.likedAt >= sevenDaysAgoMillis
-        }
-    val monthReceived =
-        allReceivedLikeEvents.count {
-          it.playerUuid != playerUuid && it.likedAt >= thirtyDaysAgoMillis
-        }
+    val weekReceived = allReceivedLikeEvents.count {
+      it.playerUuid != playerUuid && it.likedAt >= sevenDaysAgoMillis
+    }
+    val monthReceived = allReceivedLikeEvents.count {
+      it.playerUuid != playerUuid && it.likedAt >= thirtyDaysAgoMillis
+    }
     val weekGiven = allGivenLikeEvents.count { it.likedAt >= sevenDaysAgoMillis }
     val monthGiven = allGivenLikeEvents.count { it.likedAt >= thirtyDaysAgoMillis }
 
@@ -1179,10 +1175,12 @@ object SLDataStatsService {
       if (targetOwnerUuid != null && firstEvent.ownerUuid != targetOwnerUuid) return@mapNotNull null
 
       val promoMillis = p.timeStamp.atZone(ZoneId.of("Asia/Tokyo")).toInstant().toEpochMilli()
-      val beforeLikes =
-          buildEvents.count { it.likedAt in (promoMillis - dayMillis) until promoMillis }
-      val afterLikes =
-          buildEvents.count { it.likedAt in (promoMillis + 1)..(promoMillis + dayMillis) }
+      val beforeLikes = buildEvents.count {
+        it.likedAt in (promoMillis - dayMillis) until promoMillis
+      }
+      val afterLikes = buildEvents.count {
+        it.likedAt in (promoMillis + 1)..(promoMillis + dayMillis)
+      }
 
       SLDatabase.PublicityEventReaction(
           buildId = p.slid,
@@ -1426,12 +1424,11 @@ object SLDataStatsService {
 
   private fun calculateAgeBuckets(events: List<SLDatabase.BuildLikeEvent>): List<AgeBucket> {
     if (events.isEmpty()) return emptyList()
-    val delays =
-        events.map {
-          Duration.between(createdAtInstant(it.createdAt), Instant.ofEpochMilli(it.likedAt))
-              .toDays()
-              .coerceAtLeast(0)
-        }
+    val delays = events.map {
+      Duration.between(createdAtInstant(it.createdAt), Instant.ofEpochMilli(it.likedAt))
+          .toDays()
+          .coerceAtLeast(0)
+    }
     val maxDays = delays.maxOrNull() ?: 0L
 
     val rangesAndLabels: List<Pair<LongRange, String>> =
@@ -1507,14 +1504,13 @@ object SLDataStatsService {
   }
 
   private fun calculateLongTail(events: List<SLDatabase.BuildLikeEvent>): LongTailStats {
-    val longTail =
-        events.count {
-          Duration.between(
-                  createdAtInstant(it.createdAt),
-                  Instant.ofEpochMilli(it.likedAt),
-              )
-              .toDays() >= 30
-        }
+    val longTail = events.count {
+      Duration.between(
+              createdAtInstant(it.createdAt),
+              Instant.ofEpochMilli(it.likedAt),
+          )
+          .toDays() >= 30
+    }
     return LongTailStats(longTail, events.size)
   }
 
@@ -1585,11 +1581,10 @@ object SLDataStatsService {
     val counts = values.groupingBy { it }.eachCount().values
     if (counts.size <= 1) return 0.0
     val total = values.size.toDouble()
-    val entropy =
-        counts.sumOf { count ->
-          val probability = count / total
-          -probability * kotlin.math.ln(probability)
-        }
+    val entropy = counts.sumOf { count ->
+      val probability = count / total
+      -probability * kotlin.math.ln(probability)
+    }
     return entropy / kotlin.math.ln(counts.size.toDouble())
   }
 

@@ -94,8 +94,9 @@ internal fun emphasisSlots(visual: String): List<Int> =
       else -> listOf(13, 31)
     }
 
-internal fun resultMessage(enabled: Boolean, custom: String): String? =
-    custom.takeIf { enabled && it.isNotEmpty() }
+internal fun resultMessage(enabled: Boolean, custom: String): String? = custom.takeIf {
+  enabled && it.isNotEmpty()
+}
 
 internal data class SlotStack(val kind: Int, val amount: Int, val limit: Int)
 

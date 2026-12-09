@@ -21,60 +21,56 @@ class PlaylistRepository(private val db: DatabaseManager) {
     const val MAX_PLAYLISTS = 5 * 40 - 2
   }
 
-  fun create(ownerUuid: UUID, name: String): Long? =
-      db.transaction { conn ->
-        conn
-            .prepareStatement(
-                "INSERT INTO playlists (owner_uuid, name, created_at) SELECT ?, ?, ? " +
-                    "WHERE (SELECT COUNT(*) FROM playlists WHERE owner_uuid = ?) < ?",
-                Statement.RETURN_GENERATED_KEYS,
-            )
-            .use { ps ->
-              ps.setBytes(1, UuidUtil.toBytes(ownerUuid))
-              ps.setString(2, name)
-              ps.setLong(3, System.currentTimeMillis() / 1000)
-              ps.setBytes(4, UuidUtil.toBytes(ownerUuid))
-              ps.setInt(5, MAX_PLAYLISTS)
-              if (ps.executeUpdate() == 0) return@transaction null
-              ps.generatedKeys.use { keys ->
-                if (keys.next()) keys.getLong(1) else error("プレイリストIDの採番に失敗しました")
-              }
-            }
-      }
-
-  fun rename(id: Long, newName: String) =
-      db.transaction { conn ->
-        conn.prepareStatement("UPDATE playlists SET name = ? WHERE id = ?").use { ps ->
-          ps.setString(1, newName)
-          ps.setLong(2, id)
-          ps.executeUpdate()
+  fun create(ownerUuid: UUID, name: String): Long? = db.transaction { conn ->
+    conn
+        .prepareStatement(
+            "INSERT INTO playlists (owner_uuid, name, created_at) SELECT ?, ?, ? " +
+                "WHERE (SELECT COUNT(*) FROM playlists WHERE owner_uuid = ?) < ?",
+            Statement.RETURN_GENERATED_KEYS,
+        )
+        .use { ps ->
+          ps.setBytes(1, UuidUtil.toBytes(ownerUuid))
+          ps.setString(2, name)
+          ps.setLong(3, System.currentTimeMillis() / 1000)
+          ps.setBytes(4, UuidUtil.toBytes(ownerUuid))
+          ps.setInt(5, MAX_PLAYLISTS)
+          if (ps.executeUpdate() == 0) return@transaction null
+          ps.generatedKeys.use { keys ->
+            if (keys.next()) keys.getLong(1) else error("プレイリストIDの採番に失敗しました")
+          }
         }
-      }
+  }
 
-  fun delete(id: Long) =
-      db.transaction { conn ->
-        conn.prepareStatement("DELETE FROM playlists WHERE id = ?").use { ps ->
-          ps.setLong(1, id)
-          ps.executeUpdate()
+  fun rename(id: Long, newName: String) = db.transaction { conn ->
+    conn.prepareStatement("UPDATE playlists SET name = ? WHERE id = ?").use { ps ->
+      ps.setString(1, newName)
+      ps.setLong(2, id)
+      ps.executeUpdate()
+    }
+  }
+
+  fun delete(id: Long) = db.transaction { conn ->
+    conn.prepareStatement("DELETE FROM playlists WHERE id = ?").use { ps ->
+      ps.setLong(1, id)
+      ps.executeUpdate()
+    }
+  }
+
+  fun listByOwner(ownerUuid: UUID): List<Playlist> = db.transaction { conn ->
+    conn
+        .prepareStatement(
+            "SELECT p.*, (SELECT COUNT(*) FROM playlist_songs ps WHERE ps.playlist_id = p.id) AS song_count " +
+                "FROM playlists p WHERE p.owner_uuid = ? ORDER BY p.created_at ASC, p.id ASC"
+        )
+        .use { ps ->
+          ps.setBytes(1, UuidUtil.toBytes(ownerUuid))
+          ps.executeQuery().use { rs ->
+            val list = mutableListOf<Playlist>()
+            while (rs.next()) list += rs.toPlaylist()
+            list
+          }
         }
-      }
-
-  fun listByOwner(ownerUuid: UUID): List<Playlist> =
-      db.transaction { conn ->
-        conn
-            .prepareStatement(
-                "SELECT p.*, (SELECT COUNT(*) FROM playlist_songs ps WHERE ps.playlist_id = p.id) AS song_count " +
-                    "FROM playlists p WHERE p.owner_uuid = ? ORDER BY p.created_at ASC, p.id ASC"
-            )
-            .use { ps ->
-              ps.setBytes(1, UuidUtil.toBytes(ownerUuid))
-              ps.executeQuery().use { rs ->
-                val list = mutableListOf<Playlist>()
-                while (rs.next()) list += rs.toPlaylist()
-                list
-              }
-            }
-      }
+  }
 
   enum class AddSongResult {
     ADDED,
@@ -124,72 +120,68 @@ class PlaylistRepository(private val db: DatabaseManager) {
             }
       }
 
-  fun removeSong(playlistId: Long, songId: Long) =
-      db.transaction { conn ->
-        conn
-            .prepareStatement("DELETE FROM playlist_songs WHERE playlist_id = ? AND song_id = ?")
-            .use { ps ->
-              ps.setLong(1, playlistId)
-              ps.setLong(2, songId)
-              ps.executeUpdate()
-            }
-      }
+  fun removeSong(playlistId: Long, songId: Long) = db.transaction { conn ->
+    conn.prepareStatement("DELETE FROM playlist_songs WHERE playlist_id = ? AND song_id = ?").use {
+        ps ->
+      ps.setLong(1, playlistId)
+      ps.setLong(2, songId)
+      ps.executeUpdate()
+    }
+  }
 
   /**
    * 指定した曲を、リスト内の任意の位置(0始まり)へ移動する （UI/UX設計書5章「並び替え(ドラッグ可)」対応。真のドラッグ操作は[PlaylistDetailScreen]側で
    * クリックによる掴み上げ/設置として実装し、ここでは全曲の位置を振り直すだけのシンプルな実装とする）。
    */
-  fun reorderToPosition(playlistId: Long, songId: Long, targetIndex: Int) =
-      db.transaction { conn ->
-        val ordered =
-            conn
-                .prepareStatement(
-                    "SELECT song_id FROM playlist_songs WHERE playlist_id = ? ORDER BY position ASC"
-                )
-                .use { ps ->
-                  ps.setLong(1, playlistId)
-                  ps.executeQuery().use { rs ->
-                    val list = mutableListOf<Long>()
-                    while (rs.next()) list += rs.getLong("song_id")
-                    list
-                  }
-                }
-                .toMutableList()
-
-        if (!ordered.remove(songId)) return@transaction
-        val insertAt = targetIndex.coerceIn(0, ordered.size)
-        ordered.add(insertAt, songId)
-
-        ordered.forEachIndexed { index, id ->
-          conn
-              .prepareStatement(
-                  "UPDATE playlist_songs SET position = ? WHERE playlist_id = ? AND song_id = ?"
-              )
-              .use { ps ->
-                ps.setInt(1, index)
-                ps.setLong(2, playlistId)
-                ps.setLong(3, id)
-                ps.executeUpdate()
-              }
-        }
-      }
-
-  fun listSongs(playlistId: Long): List<Song> =
-      db.transaction { conn ->
+  fun reorderToPosition(playlistId: Long, songId: Long, targetIndex: Int) = db.transaction { conn ->
+    val ordered =
         conn
             .prepareStatement(
-                "SELECT s.* FROM playlist_songs ps JOIN songs s ON s.id = ps.song_id " +
-                    "WHERE ps.playlist_id = ? ORDER BY ps.position ASC"
+                "SELECT song_id FROM playlist_songs WHERE playlist_id = ? ORDER BY position ASC"
             )
             .use { ps ->
               ps.setLong(1, playlistId)
               ps.executeQuery().use { rs ->
-                val list = mutableListOf<Song>()
-                while (rs.next()) list += rs.toSong()
+                val list = mutableListOf<Long>()
+                while (rs.next()) list += rs.getLong("song_id")
                 list
               }
             }
-      }
+            .toMutableList()
+
+    if (!ordered.remove(songId)) return@transaction
+    val insertAt = targetIndex.coerceIn(0, ordered.size)
+    ordered.add(insertAt, songId)
+
+    ordered.forEachIndexed { index, id ->
+      conn
+          .prepareStatement(
+              "UPDATE playlist_songs SET position = ? WHERE playlist_id = ? AND song_id = ?"
+          )
+          .use { ps ->
+            ps.setInt(1, index)
+            ps.setLong(2, playlistId)
+            ps.setLong(3, id)
+            ps.executeUpdate()
+          }
+    }
+  }
+
+  fun listSongs(playlistId: Long): List<Song> = db.transaction { conn ->
+    conn
+        .prepareStatement(
+            "SELECT s.* FROM playlist_songs ps JOIN songs s ON s.id = ps.song_id " +
+                "WHERE ps.playlist_id = ? ORDER BY ps.position ASC"
+        )
+        .use { ps ->
+          ps.setLong(1, playlistId)
+          ps.executeQuery().use { rs ->
+            val list = mutableListOf<Song>()
+            while (rs.next()) list += rs.toSong()
+            list
+          }
+        }
+  }
 
   private fun ResultSet.toPlaylist(): Playlist =
       Playlist(

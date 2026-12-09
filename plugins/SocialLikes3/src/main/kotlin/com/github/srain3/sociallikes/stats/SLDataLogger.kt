@@ -12,10 +12,9 @@ import org.bukkit.entity.Player
 
 /** SLデータ系コマンド（/sldata, /sldataop, /sllucky）の利用ログを 日別のファイル（JSON Lines形式）へ非同期に安全記録するロガー。 */
 object SLDataLogger {
-  private val executor =
-      Executors.newSingleThreadExecutor { r ->
-        Thread(r, "SocialLikes-CommandLogger-Thread").apply { isDaemon = true }
-      }
+  private val executor = Executors.newSingleThreadExecutor { r ->
+    Thread(r, "SocialLikes-CommandLogger-Thread").apply { isDaemon = true }
+  }
 
   private val isoFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME
   private val fileDateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")

@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface CertificateSyncCloudflareCustomCertificateConfig extends cdktf.
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#application_id CertificateSyncCloudflareCustomCertificate#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#application_id CertificateSyncCloudflareCustomCertificate#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#auto_sync_enabled CertificateSyncCloudflareCustomCertificate#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#auto_sync_enabled CertificateSyncCloudflareCustomCertificate#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#certificate_filters CertificateSyncCloudflareCustomCertificate#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#certificate_filters CertificateSyncCloudflareCustomCertificate#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncCloudflareCustomCertificateCertificateFilters;
   /**
   * The ID of the cloudflare Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#connection_id CertificateSyncCloudflareCustomCertificate#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#connection_id CertificateSyncCloudflareCustomCertificate#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Cloudflare Custom SSL Certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#description CertificateSyncCloudflareCustomCertificate#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#description CertificateSyncCloudflareCustomCertificate#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#destination_config CertificateSyncCloudflareCustomCertificate#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#destination_config CertificateSyncCloudflareCustomCertificate#destination_config}
   */
   readonly destinationConfig: CertificateSyncCloudflareCustomCertificateDestinationConfig;
   /**
   * The name of the Cloudflare Custom SSL Certificate sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#name CertificateSyncCloudflareCustomCertificate#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#name CertificateSyncCloudflareCustomCertificate#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#sync_options CertificateSyncCloudflareCustomCertificate#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#sync_options CertificateSyncCloudflareCustomCertificate#sync_options}
   */
   readonly syncOptions: CertificateSyncCloudflareCustomCertificateSyncOptions;
 }
@@ -60,13 +60,13 @@ export interface CertificateSyncCloudflareCustomCertificateCertificateFiltersMet
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#key CertificateSyncCloudflareCustomCertificate#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#key CertificateSyncCloudflareCustomCertificate#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#value CertificateSyncCloudflareCustomCertificate#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#value CertificateSyncCloudflareCustomCertificate#value}
   */
   readonly value?: string;
 }
@@ -210,19 +210,19 @@ export interface CertificateSyncCloudflareCustomCertificateCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#certificate_order_ids CertificateSyncCloudflareCustomCertificate#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#certificate_order_ids CertificateSyncCloudflareCustomCertificate#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#metadata CertificateSyncCloudflareCustomCertificate#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#metadata CertificateSyncCloudflareCustomCertificate#metadata}
   */
   readonly metadata?: CertificateSyncCloudflareCustomCertificateCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#profile_ids CertificateSyncCloudflareCustomCertificate#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#profile_ids CertificateSyncCloudflareCustomCertificate#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -376,7 +376,7 @@ export interface CertificateSyncCloudflareCustomCertificateDestinationConfig {
   /**
   * The ID of the Cloudflare zone to upload custom SSL certificates to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#zone_id CertificateSyncCloudflareCustomCertificate#zone_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#zone_id CertificateSyncCloudflareCustomCertificate#zone_id}
   */
   readonly zoneId: string;
 }
@@ -469,13 +469,13 @@ export interface CertificateSyncCloudflareCustomCertificateSyncOptions {
   /**
   * Whether Infisical should remove custom certificates from Cloudflare when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#can_remove_certificates CertificateSyncCloudflareCustomCertificate#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#can_remove_certificates CertificateSyncCloudflareCustomCertificate#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for synced certificates. Must include the {{certificateId}} or {{shortCertificateId}} placeholder, and compiled names may contain only alphanumeric characters, hyphens and underscores (1-255 characters). Available placeholders: {{certificateId}}, {{shortCertificateId}}, {{profileId}}, {{applicationId}}, {{applicationName}}, {{commonName}}.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#certificate_name_schema CertificateSyncCloudflareCustomCertificate#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#certificate_name_schema CertificateSyncCloudflareCustomCertificate#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
 }
@@ -595,7 +595,7 @@ export class CertificateSyncCloudflareCustomCertificateSyncOptionsOutputReferenc
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate infisical_certificate_sync_cloudflare_custom_certificate}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate infisical_certificate_sync_cloudflare_custom_certificate}
 */
 export class CertificateSyncCloudflareCustomCertificate extends cdktf.TerraformResource {
 
@@ -611,7 +611,7 @@ export class CertificateSyncCloudflareCustomCertificate extends cdktf.TerraformR
   * Generates CDKTF code for importing a CertificateSyncCloudflareCustomCertificate resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncCloudflareCustomCertificate to import
-  * @param importFromId The id of the existing CertificateSyncCloudflareCustomCertificate that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncCloudflareCustomCertificate that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncCloudflareCustomCertificate to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -623,7 +623,7 @@ export class CertificateSyncCloudflareCustomCertificate extends cdktf.TerraformR
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_cloudflare_custom_certificate infisical_certificate_sync_cloudflare_custom_certificate} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_cloudflare_custom_certificate infisical_certificate_sync_cloudflare_custom_certificate} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -634,7 +634,7 @@ export class CertificateSyncCloudflareCustomCertificate extends cdktf.TerraformR
       terraformResourceType: 'infisical_certificate_sync_cloudflare_custom_certificate',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

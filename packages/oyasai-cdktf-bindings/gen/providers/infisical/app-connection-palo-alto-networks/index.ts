@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface AppConnectionPaloAltoNetworksConfig extends cdktf.TerraformMeta
   /**
   * The credentials for the Palo Alto Networks App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#credentials AppConnectionPaloAltoNetworks#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#credentials AppConnectionPaloAltoNetworks#credentials}
   */
   readonly credentials: AppConnectionPaloAltoNetworksCredentials;
   /**
   * An optional description for the Palo Alto Networks App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#description AppConnectionPaloAltoNetworks#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#description AppConnectionPaloAltoNetworks#description}
   */
   readonly description?: string;
   /**
   * The Gateway ID to use for the app connection. If not specified, the Internet Gateway will be used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#gateway_id AppConnectionPaloAltoNetworks#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#gateway_id AppConnectionPaloAltoNetworks#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The method used to authenticate with Palo Alto Networks. Possible values are: basic-auth
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#method AppConnectionPaloAltoNetworks#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#method AppConnectionPaloAltoNetworks#method}
   */
   readonly method: string;
   /**
   * The name of the Palo Alto Networks App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#name AppConnectionPaloAltoNetworks#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#name AppConnectionPaloAltoNetworks#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#project_id AppConnectionPaloAltoNetworks#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#project_id AppConnectionPaloAltoNetworks#project_id}
   */
   readonly projectId?: string;
 }
@@ -48,37 +48,37 @@ export interface AppConnectionPaloAltoNetworksCredentials {
   /**
   * The hostname or IP address of the PAN-OS firewall or Panorama management interface, without scheme, port or path.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#hostname AppConnectionPaloAltoNetworks#hostname}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#hostname AppConnectionPaloAltoNetworks#hostname}
   */
   readonly hostname: string;
   /**
   * The password to authenticate to PAN-OS with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#password AppConnectionPaloAltoNetworks#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#password AppConnectionPaloAltoNetworks#password}
   */
   readonly password: string;
   /**
   * The port of the PAN-OS management interface. Defaults to `443`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#port AppConnectionPaloAltoNetworks#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#port AppConnectionPaloAltoNetworks#port}
   */
   readonly port?: number;
   /**
   * The PEM-encoded CA certificate used to verify the PAN-OS TLS certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#ssl_certificate AppConnectionPaloAltoNetworks#ssl_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#ssl_certificate AppConnectionPaloAltoNetworks#ssl_certificate}
   */
   readonly sslCertificate?: string;
   /**
   * Whether or not to reject untrusted TLS certificates presented by PAN-OS. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#ssl_reject_unauthorized AppConnectionPaloAltoNetworks#ssl_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#ssl_reject_unauthorized AppConnectionPaloAltoNetworks#ssl_reject_unauthorized}
   */
   readonly sslRejectUnauthorized?: boolean | cdktf.IResolvable;
   /**
   * The username to authenticate to PAN-OS with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#username AppConnectionPaloAltoNetworks#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#username AppConnectionPaloAltoNetworks#username}
   */
   readonly username: string;
 }
@@ -308,7 +308,7 @@ export class AppConnectionPaloAltoNetworksCredentialsOutputReference extends cdk
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks infisical_app_connection_palo_alto_networks}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks infisical_app_connection_palo_alto_networks}
 */
 export class AppConnectionPaloAltoNetworks extends cdktf.TerraformResource {
 
@@ -324,7 +324,7 @@ export class AppConnectionPaloAltoNetworks extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionPaloAltoNetworks resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionPaloAltoNetworks to import
-  * @param importFromId The id of the existing AppConnectionPaloAltoNetworks that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionPaloAltoNetworks that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionPaloAltoNetworks to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -336,7 +336,7 @@ export class AppConnectionPaloAltoNetworks extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_palo_alto_networks infisical_app_connection_palo_alto_networks} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_palo_alto_networks infisical_app_connection_palo_alto_networks} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -347,7 +347,7 @@ export class AppConnectionPaloAltoNetworks extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_palo_alto_networks',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface AppConnectionSshConfig extends cdktf.TerraformMetaArguments {
   /**
   * The credentials for the SSH App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#credentials AppConnectionSsh#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#credentials AppConnectionSsh#credentials}
   */
   readonly credentials: AppConnectionSshCredentials;
   /**
   * An optional description for the SSH App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#description AppConnectionSsh#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#description AppConnectionSsh#description}
   */
   readonly description?: string;
   /**
   * The Gateway ID to use for the app connection. If not specified, the Internet Gateway will be used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#gateway_id AppConnectionSsh#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#gateway_id AppConnectionSsh#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The method used to authenticate with SSH. Possible values are: password, ssh-key
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#method AppConnectionSsh#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#method AppConnectionSsh#method}
   */
   readonly method: string;
   /**
   * The name of the SSH App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#name AppConnectionSsh#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#name AppConnectionSsh#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#project_id AppConnectionSsh#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#project_id AppConnectionSsh#project_id}
   */
   readonly projectId?: string;
 }
@@ -48,37 +48,37 @@ export interface AppConnectionSshCredentials {
   /**
   * The hostname or IP address of the SSH server.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#host AppConnectionSsh#host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#host AppConnectionSsh#host}
   */
   readonly host: string;
   /**
   * The passphrase protecting the SSH private key, used only by the `ssh-key` method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#passphrase AppConnectionSsh#passphrase}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#passphrase AppConnectionSsh#passphrase}
   */
   readonly passphrase?: string;
   /**
   * The password to authenticate to the SSH server with, required for the `password` method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#password AppConnectionSsh#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#password AppConnectionSsh#password}
   */
   readonly password?: string;
   /**
   * The port of the SSH server.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#port AppConnectionSsh#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#port AppConnectionSsh#port}
   */
   readonly port?: number;
   /**
   * The PEM-encoded SSH private key to authenticate with, required for the `ssh-key` method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#private_key AppConnectionSsh#private_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#private_key AppConnectionSsh#private_key}
   */
   readonly privateKey?: string;
   /**
   * The username to authenticate to the SSH server with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#username AppConnectionSsh#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#username AppConnectionSsh#username}
   */
   readonly username: string;
 }
@@ -311,7 +311,7 @@ export class AppConnectionSshCredentialsOutputReference extends cdktf.ComplexObj
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh infisical_app_connection_ssh}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh infisical_app_connection_ssh}
 */
 export class AppConnectionSsh extends cdktf.TerraformResource {
 
@@ -327,7 +327,7 @@ export class AppConnectionSsh extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionSsh resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionSsh to import
-  * @param importFromId The id of the existing AppConnectionSsh that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionSsh that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionSsh to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -339,7 +339,7 @@ export class AppConnectionSsh extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_ssh infisical_app_connection_ssh} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_ssh infisical_app_connection_ssh} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -350,7 +350,7 @@ export class AppConnectionSsh extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_ssh',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

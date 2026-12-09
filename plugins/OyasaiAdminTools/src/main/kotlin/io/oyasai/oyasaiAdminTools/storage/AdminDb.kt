@@ -14,8 +14,9 @@ import java.util.logging.Logger
 
 class AdminDb(private val file: File, private val logger: Logger) : AutoCloseable {
   private lateinit var connection: Connection
-  private val writer =
-      Executors.newSingleThreadExecutor { task -> Thread(task, "AdminTools storage") }
+  private val writer = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "AdminTools storage")
+  }
 
   fun open() {
     Class.forName("org.sqlite.JDBC")

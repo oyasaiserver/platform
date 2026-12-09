@@ -102,17 +102,16 @@ object LeaderBoardCommand : CommandExecutor {
                   }
               }  page ${page+1}"
       )
-      val sorted =
-          hi.sortedByDescending {
-            when (type) {
-              LEVEL -> Bukkit.getOfflinePlayer(it).getExp()
-              LIKE -> getSenderStatsRef(it).like
-              RECEIVE_LIKE -> getSenderStatsRef(it).receiveLike
-              CHAT -> getSenderStatsRef(it).chat
-              MOVE -> getSenderStatsRef(it).move
-              PLAYTIME -> Bukkit.getOfflinePlayer(it).getStatistic(Statistic.PLAY_ONE_MINUTE)
-            }
-          }
+      val sorted = hi.sortedByDescending {
+        when (type) {
+          LEVEL -> Bukkit.getOfflinePlayer(it).getExp()
+          LIKE -> getSenderStatsRef(it).like
+          RECEIVE_LIKE -> getSenderStatsRef(it).receiveLike
+          CHAT -> getSenderStatsRef(it).chat
+          MOVE -> getSenderStatsRef(it).move
+          PLAYTIME -> Bukkit.getOfflinePlayer(it).getStatistic(Statistic.PLAY_ONE_MINUTE)
+        }
+      }
       for (i in getIndexes(page, 11, sorted.size)) {
         val data = getSenderStatsRef(sorted.get(i))
         val name = Bukkit.getOfflinePlayer(sorted.get(i)).name ?: "Unknown"

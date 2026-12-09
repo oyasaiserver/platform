@@ -1,3 +1,3 @@
 # `infisical_certificate_sync_chef`
 
-Refer to the Terraform Registry for docs: [`infisical_certificate_sync_chef`](https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_chef).
+Refer to the Terraform Registry for docs: [`infisical_certificate_sync_chef`](https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_chef).

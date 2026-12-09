@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,67 +10,67 @@ export interface CertificateSyncWindowsServerConfig extends cdktf.TerraformMetaA
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#application_id CertificateSyncWindowsServer#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#application_id CertificateSyncWindowsServer#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#auto_sync_enabled CertificateSyncWindowsServer#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#auto_sync_enabled CertificateSyncWindowsServer#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which of the application's certificates this sync holds. A certificate must match every field that is set: setting both `certificate_order_ids` and `profile_ids` selects only the certificates in both. Leave the block out to manage the certificates outside Terraform, for example in the Infisical UI. An empty block, or an empty `certificate_order_ids`, makes the sync hold no certificates.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#certificate_filters CertificateSyncWindowsServer#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#certificate_filters CertificateSyncWindowsServer#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncWindowsServerCertificateFilters;
   /**
   * The ID of the App Connection to use for syncing. Supported connection types: winrm, ldap.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#connection_id CertificateSyncWindowsServer#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#connection_id CertificateSyncWindowsServer#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Windows Server sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#description CertificateSyncWindowsServer#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#description CertificateSyncWindowsServer#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#destination_config CertificateSyncWindowsServer#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#destination_config CertificateSyncWindowsServer#destination_config}
   */
   readonly destinationConfig: CertificateSyncWindowsServerDestinationConfig;
   /**
   * The password protecting the exported PKCS#12 or Java KeyStore file. Required when `export_format` is `pkcs12` or `jks`, unless `export_password_wo` is set. Stored in state.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#export_password CertificateSyncWindowsServer#export_password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#export_password CertificateSyncWindowsServer#export_password}
   */
   readonly exportPassword?: string;
   /**
   * The keystore export password as a write-only value that is never stored in state. Requires Terraform 1.11 or higher.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#export_password_wo CertificateSyncWindowsServer#export_password_wo}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#export_password_wo CertificateSyncWindowsServer#export_password_wo}
   */
   readonly exportPasswordWo?: string;
   /**
   * Used together with `export_password_wo` to trigger an update. Increment this value to send a new `export_password_wo`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#export_password_wo_version CertificateSyncWindowsServer#export_password_wo_version}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#export_password_wo_version CertificateSyncWindowsServer#export_password_wo_version}
   */
   readonly exportPasswordWoVersion?: number;
   /**
   * The name of the Windows Server sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#name CertificateSyncWindowsServer#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#name CertificateSyncWindowsServer#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#sync_options CertificateSyncWindowsServer#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#sync_options CertificateSyncWindowsServer#sync_options}
   */
   readonly syncOptions: CertificateSyncWindowsServerSyncOptions;
 }
@@ -78,13 +78,13 @@ export interface CertificateSyncWindowsServerCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#key CertificateSyncWindowsServer#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#key CertificateSyncWindowsServer#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#value CertificateSyncWindowsServer#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#value CertificateSyncWindowsServer#value}
   */
   readonly value?: string;
 }
@@ -228,19 +228,19 @@ export interface CertificateSyncWindowsServerCertificateFilters {
   /**
   * The certificate orders to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. A certificate and all of its renewals share one order, so the sync keeps holding the newest certificate of each order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#certificate_order_ids CertificateSyncWindowsServer#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#certificate_order_ids CertificateSyncWindowsServer#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Sync certificates carrying every one of these metadata pairs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#metadata CertificateSyncWindowsServer#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#metadata CertificateSyncWindowsServer#metadata}
   */
   readonly metadata?: CertificateSyncWindowsServerCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Sync certificates issued from any one of these certificate profiles.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#profile_ids CertificateSyncWindowsServer#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#profile_ids CertificateSyncWindowsServer#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -394,37 +394,37 @@ export interface CertificateSyncWindowsServerDestinationConfig {
   /**
   * The absolute local drive directory on the server to write certificate files to (e.g. C:\certs), where UNC paths are not supported.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#destination_path CertificateSyncWindowsServer#destination_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#destination_path CertificateSyncWindowsServer#destination_path}
   */
   readonly destinationPath: string;
   /**
   * The hostname or IP address of the server to sync to. Required with an LDAP connection and not allowed with any other connection type. The LDAP connection must have a gateway.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#host CertificateSyncWindowsServer#host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#host CertificateSyncWindowsServer#host}
   */
   readonly host?: string;
   /**
   * The WinRM port to reach the server on. Only valid with an LDAP connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#port CertificateSyncWindowsServer#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#port CertificateSyncWindowsServer#port}
   */
   readonly port?: number;
   /**
   * The PEM-encoded CA certificate used to verify a self-signed WinRM HTTPS listener. Only valid with an LDAP connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#ssl_certificate CertificateSyncWindowsServer#ssl_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#ssl_certificate CertificateSyncWindowsServer#ssl_certificate}
   */
   readonly sslCertificate?: string;
   /**
   * Whether to reach the server over HTTPS WinRM instead of HTTP with NTLM message encryption. Only valid with an LDAP connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#ssl_enabled CertificateSyncWindowsServer#ssl_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#ssl_enabled CertificateSyncWindowsServer#ssl_enabled}
   */
   readonly sslEnabled?: boolean | cdktf.IResolvable;
   /**
   * Whether to verify the server's WinRM certificate when using HTTPS. Only valid with an LDAP connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#ssl_reject_unauthorized CertificateSyncWindowsServer#ssl_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#ssl_reject_unauthorized CertificateSyncWindowsServer#ssl_reject_unauthorized}
   */
   readonly sslRejectUnauthorized?: boolean | cdktf.IResolvable;
 }
@@ -662,13 +662,13 @@ export interface CertificateSyncWindowsServerSyncOptionsFileAccessRules {
   /**
   * The access level to grant. Supported values: `read`, `modify`, `full-control`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#access CertificateSyncWindowsServer#access}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#access CertificateSyncWindowsServer#access}
   */
   readonly access: string;
   /**
   * The Windows user or group to grant access to (e.g. DOMAIN\svc-account or BUILTIN\Administrators).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#identity CertificateSyncWindowsServer#identity}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#identity CertificateSyncWindowsServer#identity}
   */
   readonly identity: string;
 }
@@ -809,73 +809,73 @@ export interface CertificateSyncWindowsServerSyncOptions {
   /**
   * Whether Infisical should delete certificate files from the server when their certificates leave this sync, for example when `certificate_filters` stops matching them. Destroying the sync leaves them in place. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#can_remove_certificates CertificateSyncWindowsServer#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#can_remove_certificates CertificateSyncWindowsServer#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The file base name for synced certificates. It must resolve to a single file name of 1-200 characters using only letters, digits, dots (.), dashes (-), and underscores (_). Available placeholders: {{certificateId}}, {{shortCertificateId}}, {{profileId}}, {{applicationId}}, {{applicationName}}, {{commonName}}. A schema with no placeholder can be linked to only one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#certificate_name_schema CertificateSyncWindowsServer#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#certificate_name_schema CertificateSyncWindowsServer#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * Whether to write the leaf certificate followed by the chain into a single PEM file instead of a separate chain file. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#combine_certificate_chain CertificateSyncWindowsServer#combine_certificate_chain}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#combine_certificate_chain CertificateSyncWindowsServer#combine_certificate_chain}
   */
   readonly combineCertificateChain?: boolean | cdktf.IResolvable;
   /**
   * The file format to deliver certificates in. Supported values: `pem`, `pkcs12`, `jks`. Defaults to `pkcs12`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#export_format CertificateSyncWindowsServer#export_format}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#export_format CertificateSyncWindowsServer#export_format}
   */
   readonly exportFormat?: string;
   /**
   * Access rules granted on the delivered files to Windows users or groups, up to 20.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#file_access_rules CertificateSyncWindowsServer#file_access_rules}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#file_access_rules CertificateSyncWindowsServer#file_access_rules}
   */
   readonly fileAccessRules?: CertificateSyncWindowsServerSyncOptionsFileAccessRules[] | cdktf.IResolvable;
   /**
   * A command run on the server to check the health of the delivered certificates. Requires a gateway on the connection. Available variables: `{{certificateFiles}}`, `{{certificateDirectory}}`, `{{certificatePath}}`, `{{commonName}}`, `{{exportPassword}}`. Using `{{certificatePath}}` or `{{commonName}}` limits the sync to one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#health_check_command CertificateSyncWindowsServer#health_check_command}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#health_check_command CertificateSyncWindowsServer#health_check_command}
   */
   readonly healthCheckCommand?: string;
   /**
   * Whether to deliver the certificate's private key alongside the certificate. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#include_private_key CertificateSyncWindowsServer#include_private_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#include_private_key CertificateSyncWindowsServer#include_private_key}
   */
   readonly includePrivateKey?: boolean | cdktf.IResolvable;
   /**
   * Whether to include the root CA certificate in the delivered certificate chain. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#include_root_ca CertificateSyncWindowsServer#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#include_root_ca CertificateSyncWindowsServer#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether to also deliver a `<name>.truststore.jks` file holding the chain and root CA as trusted certificates. Only valid when `export_format` is `jks`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#include_truststore CertificateSyncWindowsServer#include_truststore}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#include_truststore CertificateSyncWindowsServer#include_truststore}
   */
   readonly includeTruststore?: boolean | cdktf.IResolvable;
   /**
   * The alias of the private key entry in a PKCS#12 or JKS keystore, using only letters, digits, dots (.), dashes (-), and underscores (_). Only valid when `export_format` is `pkcs12` or `jks`, and defaults to the certificate's file base name.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#keystore_alias CertificateSyncWindowsServer#keystore_alias}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#keystore_alias CertificateSyncWindowsServer#keystore_alias}
   */
   readonly keystoreAlias?: string;
   /**
   * The file extension of PEM certificate and chain files. Supported values: `pem`, `crt`. Defaults to `pem`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#pem_certificate_extension CertificateSyncWindowsServer#pem_certificate_extension}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#pem_certificate_extension CertificateSyncWindowsServer#pem_certificate_extension}
   */
   readonly pemCertificateExtension?: string;
   /**
   * A command run on the server after certificates are delivered, for example to reload a service. Requires a gateway on the connection. Available variables: `{{certificateFiles}}`, `{{certificateDirectory}}`, `{{certificatePath}}`, `{{commonName}}`, `{{exportPassword}}`. Using `{{certificatePath}}` or `{{commonName}}` limits the sync to one certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#post_sync_command CertificateSyncWindowsServer#post_sync_command}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#post_sync_command CertificateSyncWindowsServer#post_sync_command}
   */
   readonly postSyncCommand?: string;
 }
@@ -1285,7 +1285,7 @@ export class CertificateSyncWindowsServerSyncOptionsOutputReference extends cdkt
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server infisical_certificate_sync_windows_server}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server infisical_certificate_sync_windows_server}
 */
 export class CertificateSyncWindowsServer extends cdktf.TerraformResource {
 
@@ -1301,7 +1301,7 @@ export class CertificateSyncWindowsServer extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a CertificateSyncWindowsServer resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncWindowsServer to import
-  * @param importFromId The id of the existing CertificateSyncWindowsServer that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncWindowsServer that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncWindowsServer to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -1313,7 +1313,7 @@ export class CertificateSyncWindowsServer extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_windows_server infisical_certificate_sync_windows_server} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_windows_server infisical_certificate_sync_windows_server} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -1324,7 +1324,7 @@ export class CertificateSyncWindowsServer extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_certificate_sync_windows_server',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
