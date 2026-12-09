@@ -209,46 +209,46 @@
       "hash": "sha256-Q1z/VXiZht7arXF/aPuo1UgklHhWLc2EsirU1lZvRAs="
     }
   },
-  "com.diffplug.spotless:spotless-lib:4.6.1": {
-    "spotless-lib-4.6.1.jar": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib/4.6.1/spotless-lib-4.6.1.jar",
-      "hash": "sha256-FZUF8GkoUwhrlvfvhEHLD3Gj6Wq+FINMJwqUrwGcfpo="
+  "com.diffplug.spotless:spotless-lib:4.10.2": {
+    "spotless-lib-4.10.2.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib/4.10.2/spotless-lib-4.10.2.jar",
+      "hash": "sha256-gDn7ywFu9ATeLZk5SGw+jlZ9VnJ8KzxhoaXNR14FEis="
     },
-    "spotless-lib-4.6.1.module": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib/4.6.1/spotless-lib-4.6.1.module",
-      "hash": "sha256-E3AVDcqGOo9aE14Kl10OBn3g5zV4U2Aa+Cycno2AsO4="
+    "spotless-lib-4.10.2.module": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib/4.10.2/spotless-lib-4.10.2.module",
+      "hash": "sha256-WIw9W9rV5vgB484/++NL8/eFKG8O+ClgwW5zUqFAOVE="
     },
-    "spotless-lib-4.6.1.pom": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib/4.6.1/spotless-lib-4.6.1.pom",
-      "hash": "sha256-oa1Qk72RCx5Y7IYHsqhl0GIvNerHqGV8h/mSZMfUmL4="
+    "spotless-lib-4.10.2.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib/4.10.2/spotless-lib-4.10.2.pom",
+      "hash": "sha256-76R5U3Ncq5EyaDVHI9srlS9WSY109poBVoTEg6aPGzs="
     }
   },
-  "com.diffplug.spotless:spotless-lib-extra:4.6.1": {
-    "spotless-lib-extra-4.6.1.jar": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib-extra/4.6.1/spotless-lib-extra-4.6.1.jar",
-      "hash": "sha256-ho9O9vCcjdbpdvX44TqUWErLPPMgu58JT2ZRDfW2A+w="
+  "com.diffplug.spotless:spotless-lib-extra:4.10.2": {
+    "spotless-lib-extra-4.10.2.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib-extra/4.10.2/spotless-lib-extra-4.10.2.jar",
+      "hash": "sha256-qA1noQ+cq1Y/9COWXC6dEN7wcCiHHxzBn+H5jrY/rMQ="
     },
-    "spotless-lib-extra-4.6.1.module": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib-extra/4.6.1/spotless-lib-extra-4.6.1.module",
-      "hash": "sha256-jW+QpV1xHtQuYKB3Z0AOPiU5Sy8fGiC7s8Pb28iM0zo="
+    "spotless-lib-extra-4.10.2.module": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib-extra/4.10.2/spotless-lib-extra-4.10.2.module",
+      "hash": "sha256-goyEXXK61kjlB1SI3/Pqz8hfln7/6oBrY/J1TjOiAtk="
     },
-    "spotless-lib-extra-4.6.1.pom": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib-extra/4.6.1/spotless-lib-extra-4.6.1.pom",
-      "hash": "sha256-Fp5qK+MMJmN67EnatA/tXuwazLiMnk2L53enx3UNrp4="
+    "spotless-lib-extra-4.10.2.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-lib-extra/4.10.2/spotless-lib-extra-4.10.2.pom",
+      "hash": "sha256-XVE3WpaIfRYlJPw3OBdhctFFNkpLBDCGgQQZD4aKmWg="
     }
   },
-  "com.diffplug.spotless:spotless-plugin-gradle:8.5.1": {
-    "spotless-plugin-gradle-8.5.1.jar": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-plugin-gradle/8.5.1/spotless-plugin-gradle-8.5.1.jar",
-      "hash": "sha256-RsI5vj2fEDna/l4Z37FtRiP8M7N+wMBCHdNWqoEev/8="
+  "com.diffplug.spotless:spotless-plugin-gradle:8.10.2": {
+    "spotless-plugin-gradle-8.10.2.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-plugin-gradle/8.10.2/spotless-plugin-gradle-8.10.2.jar",
+      "hash": "sha256-vR1H6Bg4/5QlGzghMxQaBiNDeQFkplidHxuQ1sQgwsk="
     },
-    "spotless-plugin-gradle-8.5.1.module": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-plugin-gradle/8.5.1/spotless-plugin-gradle-8.5.1.module",
-      "hash": "sha256-MlHVC8IM2rhN7LPRFsjBKvQFA0SThcnMfSmV6HOkbnA="
+    "spotless-plugin-gradle-8.10.2.module": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-plugin-gradle/8.10.2/spotless-plugin-gradle-8.10.2.module",
+      "hash": "sha256-QjNK5L1Amg3a0uy5xY9JbvWXTZU/DCpFTbqrZFqUbqw="
     },
-    "spotless-plugin-gradle-8.5.1.pom": {
-      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-plugin-gradle/8.5.1/spotless-plugin-gradle-8.5.1.pom",
-      "hash": "sha256-SHScImfh5BkNan51AVlxg+pcFRtdgNow5sdBGEyeIm0="
+    "spotless-plugin-gradle-8.10.2.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/diffplug/spotless/spotless-plugin-gradle/8.10.2/spotless-plugin-gradle-8.10.2.pom",
+      "hash": "sha256-JMNaxsCLS5pRI8oJ1E74En5uIx93hOBjEQDcfCRYhD4="
     }
   },
   "com.discordsrv:discordsrv:1.30.5": {
@@ -1405,18 +1405,18 @@
       "hash": "sha256-ZGkrOxZC1RUhdvGSTR94+GZYrVxJDvfjwb9faQIgXc0="
     }
   },
-  "dev.equo.ide:solstice:1.8.1": {
-    "solstice-1.8.1.jar": {
-      "url": "https://repo.maven.apache.org/maven2/dev/equo/ide/solstice/1.8.1/solstice-1.8.1.jar",
-      "hash": "sha256-bluizOgTvh1xzNwuzz5JJxsU5pG/u7GhFM86MOdzsQ0="
+  "dev.equo.ide:solstice:1.8.2": {
+    "solstice-1.8.2.jar": {
+      "url": "https://repo.maven.apache.org/maven2/dev/equo/ide/solstice/1.8.2/solstice-1.8.2.jar",
+      "hash": "sha256-nslXwJZgBSDcmfN6EEp/TJkNQMLdN17pYOt8bNUMEvM="
     },
-    "solstice-1.8.1.module": {
-      "url": "https://repo.maven.apache.org/maven2/dev/equo/ide/solstice/1.8.1/solstice-1.8.1.module",
-      "hash": "sha256-pnYDnqavCPJXtG4Hwr8VcaRqTUtbnMuGw/yY0H+v6hs="
+    "solstice-1.8.2.module": {
+      "url": "https://repo.maven.apache.org/maven2/dev/equo/ide/solstice/1.8.2/solstice-1.8.2.module",
+      "hash": "sha256-SrIVTJ83agthp6/i0djQJ+pvOQ08hyzkcKbZgqR+Wv4="
     },
-    "solstice-1.8.1.pom": {
-      "url": "https://repo.maven.apache.org/maven2/dev/equo/ide/solstice/1.8.1/solstice-1.8.1.pom",
-      "hash": "sha256-arSo7K4qu9NrkZ0Lm5+yTBdxSPE+U2TJegxu4Ro/xCY="
+    "solstice-1.8.2.pom": {
+      "url": "https://repo.maven.apache.org/maven2/dev/equo/ide/solstice/1.8.2/solstice-1.8.2.pom",
+      "hash": "sha256-70jsrBwclJAdj/ML8J16CClTQCNnLdXiVyek6Vh+oFM="
     }
   },
   "dev.notmyfault.serverlib:ServerLib:2.3.7": {
@@ -2887,30 +2887,30 @@
       "hash": "sha256-Tn2DKdjafc8wd52CQkG+FF8nEIky9aWiTrkHZ3vI1y0="
     }
   },
-  "org.eclipse.jgit:org.eclipse.jgit:7.6.0.202603022253-r": {
-    "org.eclipse.jgit-7.6.0.202603022253-r.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit/7.6.0.202603022253-r/org.eclipse.jgit-7.6.0.202603022253-r.jar",
-      "hash": "sha256-oZv0QZBRZ7Oual3VjxlUq/skOt1CDjggcF3VvePjVgM="
+  "org.eclipse.jgit:org.eclipse.jgit:7.7.1.202607240634-r": {
+    "org.eclipse.jgit-7.7.1.202607240634-r.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit/7.7.1.202607240634-r/org.eclipse.jgit-7.7.1.202607240634-r.jar",
+      "hash": "sha256-WRq8yElVpq0zY+yQS9p5zxRCdwbvtOBv/re8NgFQOYA="
     },
-    "org.eclipse.jgit-7.6.0.202603022253-r.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit/7.6.0.202603022253-r/org.eclipse.jgit-7.6.0.202603022253-r.pom",
-      "hash": "sha256-juyILa3+FAIv6OGJcofDRVCyfUhhaZGs3vBHcPJkJoo="
+    "org.eclipse.jgit-7.7.1.202607240634-r.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit/7.7.1.202607240634-r/org.eclipse.jgit-7.7.1.202607240634-r.pom",
+      "hash": "sha256-4c9HhuyN3iB/5lh/QQ8lwsaHe+Oh3TCZ02dC3qgQUWs="
     }
   },
-  "org.eclipse.jgit:org.eclipse.jgit-parent:7.6.0.202603022253-r": {
-    "org.eclipse.jgit-parent-7.6.0.202603022253-r.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit-parent/7.6.0.202603022253-r/org.eclipse.jgit-parent-7.6.0.202603022253-r.pom",
-      "hash": "sha256-Gyfwh66N5oI7rDQ3iMszFe/S5dKaEXZm/nWj/WVGwpc="
+  "org.eclipse.jgit:org.eclipse.jgit-parent:7.7.1.202607240634-r": {
+    "org.eclipse.jgit-parent-7.7.1.202607240634-r.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit-parent/7.7.1.202607240634-r/org.eclipse.jgit-parent-7.7.1.202607240634-r.pom",
+      "hash": "sha256-O/RKKe9ukBmDx7MfGQkaaEumdP6n1a3V3zF9DvoJxoc="
     }
   },
-  "org.eclipse.platform:org.eclipse.osgi:3.24.100": {
-    "org.eclipse.osgi-3.24.100.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/eclipse/platform/org.eclipse.osgi/3.24.100/org.eclipse.osgi-3.24.100.jar",
-      "hash": "sha256-0g+JIDBZb7wsJdoArNvSdQ93zv1oE2wzo+J5uJSYZ6g="
+  "org.eclipse.platform:org.eclipse.osgi:3.24.200": {
+    "org.eclipse.osgi-3.24.200.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/eclipse/platform/org.eclipse.osgi/3.24.200/org.eclipse.osgi-3.24.200.jar",
+      "hash": "sha256-v+g/zR+gNOuamGs8tuXisY27rLZ+q9qtLaMoBOzYxlo="
     },
-    "org.eclipse.osgi-3.24.100.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/eclipse/platform/org.eclipse.osgi/3.24.100/org.eclipse.osgi-3.24.100.pom",
-      "hash": "sha256-+U4i9QNmKcxz7AM41+C5wFx2g70TZ4wWa8p/fIfm+oE="
+    "org.eclipse.osgi-3.24.200.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/eclipse/platform/org.eclipse.osgi/3.24.200/org.eclipse.osgi-3.24.200.pom",
+      "hash": "sha256-sMVs+qxqcAh+RUJXzABLfTb7uYk9vu5N64fGISWGERY="
     }
   },
   "org.eclipse.sisu:org.eclipse.sisu.inject:0.9.0.M2": {
@@ -4279,6 +4279,16 @@
       "hash": "sha256-LmJcP1U83dSfhVTOqZJsv3BnOz1oM0ZPDFoC9NkTBZQ="
     }
   },
+  "org.slf4j:slf4j-api:2.0.18": {
+    "slf4j-api-2.0.18.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.18/slf4j-api-2.0.18.jar",
+      "hash": "sha256-RFCP0VdlAGiMeQsZCs3Rb+xPjHmj4LkAr9cFA88FX1U="
+    },
+    "slf4j-api-2.0.18.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.18/slf4j-api-2.0.18.pom",
+      "hash": "sha256-bCx/LAJ3TMK3thn70t94c82tKXGJJuRHVLh/cNHrQ8s="
+    }
+  },
   "org.slf4j:slf4j-api:2.0.17": {
     "slf4j-api-2.0.17.jar": {
       "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar",
@@ -4315,6 +4325,12 @@
       "hash": "sha256-NRo9NPCIaUImjvzykXCMSN+tzn8mQ4N+/bSmlU1ObGI="
     }
   },
+  "org.slf4j:slf4j-bom:2.0.18": {
+    "slf4j-bom-2.0.18.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-bom/2.0.18/slf4j-bom-2.0.18.pom",
+      "hash": "sha256-khmqtgFXUSbE5m4TMesrDGwXozCsTVoH480R1YCgwS0="
+    }
+  },
   "org.slf4j:slf4j-bom:2.0.17": {
     "slf4j-bom-2.0.17.pom": {
       "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-bom/2.0.17/slf4j-bom-2.0.17.pom",
@@ -4331,6 +4347,12 @@
     "slf4j-parent-2.0.20.pom": {
       "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-parent/2.0.20/slf4j-parent-2.0.20.pom",
       "hash": "sha256-2THPmc/TVU0yKAnfA8Q++JcILNSA1v+RtE2PBnyjJMg="
+    }
+  },
+  "org.slf4j:slf4j-parent:2.0.18": {
+    "slf4j-parent-2.0.18.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-parent/2.0.18/slf4j-parent-2.0.18.pom",
+      "hash": "sha256-CziWvtrSye2Wl+3L6h2gxUzSOKcjWDqBNYqDv7eC6fo="
     }
   },
   "org.slf4j:slf4j-parent:2.0.17": {
