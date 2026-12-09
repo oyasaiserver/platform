@@ -10,8 +10,8 @@
   "bluemap": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/swbUV1cr/versions/kSz1wwu8/bluemap-5.30-paper.jar",
-        "hash": "sha256-VgvB3spTQjuqAO13AxTXSMdwUU17My39rX7BDRqk9k4="
+        "url": "https://cdn.modrinth.com/data/swbUV1cr/versions/wTJt3v7t/bluemap-5.31-paper.jar",
+        "hash": "sha256-FhtgAap0agR7xC9JOMf1TVW+xD84ARQAKmzkZSLozJo="
       }
     }
   },
@@ -53,8 +53,8 @@
   },
   "geyser": {
     "velocity": {
-      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1325/downloads/velocity",
-      "hash": "sha256-Hxk6cOZNOELGZPGY+HjEBNh7IjUc6i/lYcfwzg3CRcI="
+      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1329/downloads/velocity",
+      "hash": "sha256-lJYyWIgkSBrxsrqQZmWpQ7/vtIcqMPcyeSpKJjyj0cE="
     }
   },
   "luckperms": {
