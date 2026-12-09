@@ -11,3 +11,6 @@
 
 # Anyone can update plugins
 /packages/oyasai-plugin-registry/lock.json
+
+# Special cases
+/packages/oyasai-plugin-registry/static/paper/*/zombies.jar @takucan
