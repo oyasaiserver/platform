@@ -2,39 +2,70 @@ package io.oyasai.directstate.phase
 
 import io.oyasai.directstate.settings.PlayerSettings
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.sin
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Display
 import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.entity.Pose as NmsPose
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.shapes.BooleanOp
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.world.phys.shapes.Shapes
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.attribute.Attribute
+import org.bukkit.block.Block
+import org.bukkit.block.data.BlockData
+import org.bukkit.craftbukkit.block.data.CraftBlockData
 import org.bukkit.craftbukkit.entity.CraftPlayer
 import org.bukkit.entity.Player
+import org.bukkit.entity.Pose as BukkitPose
 
 /** クリエイティブ建築向けの疑似スペクテイター(PhaseBuild)セッション管理とクライアント側透視バブル制御。 */
 internal class PhaseManager(
     private val settings: (UUID) -> PlayerSettings,
 ) {
   private val sessions = HashMap<UUID, PhaseSession>()
+  private val activePlayers: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
+  private val dirtyBubblePlayers = HashSet<UUID>()
+
+  internal class RetargetedUse(
+      val packet: ServerboundUseItemOnPacket,
+      val targetBlock: Block,
+      val syncOriginalGhost: () -> Unit,
+  )
 
   fun getOrCreateSession(player: Player): PhaseSession =
       sessions.computeIfAbsent(player.uniqueId, ::PhaseSession)
 
   fun isPhaseActive(player: Player): Boolean = sessions[player.uniqueId]?.enabled == true
+
+  /** Netty IOスレッドからも安全に参照できるPhaseBuild有効判定。 */
+  fun isPhaseActiveAsync(playerId: UUID): Boolean = playerId in activePlayers
 
   fun phasedBlockCount(player: Player): Int = sessions[player.uniqueId]?.phasedBlocks?.size ?: 0
 
@@ -67,14 +98,18 @@ internal class PhaseManager(
     }
 
     session.enabled = true
+    session.stationaryTicks = 0
+    activePlayers.add(player.uniqueId)
     val sp = (player as CraftPlayer).handle
     session.lastPosition = sp.position()
     sp.noPhysics = true
+    sp.isSwimming = false
 
     // Enable flight automatically so the player doesn't immediately fall through the floor
     player.allowFlight = true
     player.isFlying = true
     sp.onUpdateAbilities()
+    lockStandingPose(player, sp)
     updatePhaseBubble(sp, session, configured)
 
     player.sendMessage(Component.text("PB ON", NamedTextColor.AQUA))
@@ -88,6 +123,9 @@ internal class PhaseManager(
     }
 
     session.enabled = false
+    session.stationaryTicks = 0
+    activePlayers.remove(player.uniqueId)
+    dirtyBubblePlayers.remove(player.uniqueId)
     restoreAllBlocks(player, session)
 
     val scaleAttr = player.getAttribute(Attribute.SCALE)
@@ -96,6 +134,7 @@ internal class PhaseManager(
     }
 
     val sp = (player as CraftPlayer).handle
+    unlockPose(sp)
     sp.noPhysics = sp.isSpectator
 
     if (notify) {
@@ -106,7 +145,7 @@ internal class PhaseManager(
   fun isInsideSolidBlock(player: Player): Boolean {
     val sp = (player as CraftPlayer).handle
     val level = sp.level()
-    val box = sp.boundingBox
+    val box = standingBoundingBox(sp, sp.position())
     val minX = floor(box.minX).toInt()
     val minY = maxOf(level.minY, floor(box.minY).toInt())
     val maxY = minOf(level.maxY - 1, floor(box.maxY).toInt())
@@ -138,12 +177,16 @@ internal class PhaseManager(
       return
     }
     val sp = (player as CraftPlayer).handle
+    session.stationaryTicks = 0
     if (flying) {
       sp.noPhysics = true
+      sp.isSwimming = false
+      lockStandingPose(player, sp)
       session.lastPosition = sp.position()
       updatePhaseBubble(sp, session, settings(player.uniqueId))
     } else {
       sp.noPhysics = false
+      unlockPose(sp)
       restoreAllBlocks(player, session)
     }
   }
@@ -156,6 +199,8 @@ internal class PhaseManager(
       }
     }
     sessions.clear()
+    activePlayers.clear()
+    dirtyBubblePlayers.clear()
   }
 
   fun applyScale(player: Player, scale: Double) {
@@ -199,6 +244,8 @@ internal class PhaseManager(
       if (player == null || !player.isOnline) {
         session.enabled = false
         session.phasedBlocks.clear()
+        activePlayers.remove(session.playerId)
+        dirtyBubblePlayers.remove(session.playerId)
         continue
       }
       if (player.gameMode != GameMode.CREATIVE) {
@@ -209,9 +256,13 @@ internal class PhaseManager(
       val sp = (player as CraftPlayer).handle
       if (player.isFlying) {
         sp.noPhysics = true
+        sp.isSwimming = false
+        lockStandingPose(player, sp)
         updatePhaseBubble(sp, session, settings(player.uniqueId))
       } else {
         sp.noPhysics = false
+        unlockPose(sp)
+        session.stationaryTicks = 0
         if (session.phasedBlocks.isNotEmpty()) {
           restoreAllBlocks(player, session)
         }
@@ -235,8 +286,147 @@ internal class PhaseManager(
         continue
       }
       val sp = (player as CraftPlayer).handle
-      sp.noPhysics = player.isFlying
+      val flying = player.isFlying
+      sp.noPhysics = flying
+      if (flying) {
+        sp.isSwimming = false
+        if (dirtyBubblePlayers.remove(session.playerId)) {
+          updatePhaseBubble(sp, session, settings(player.uniqueId))
+        }
+      }
     }
+    dirtyBubblePlayers.clear()
+  }
+
+  fun onBlockPlaced(player: Player, location: Location) {
+    onBlockModified(location)
+    if (isPhaseActive(player) && player.isFlying) {
+      dirtyBubblePlayers.add(player.uniqueId)
+    }
+  }
+
+  /** PhaseBuild飛行中はプレイヤー自身の体との重なりによる設置拒否を解除する。 */
+  fun canBuildThroughSelf(player: Player, block: Block, blockData: BlockData): Boolean {
+    if (!isPhaseActive(player) || !player.isFlying) {
+      return false
+    }
+    return canPlaceIgnoringSelf(player, block, blockData)
+  }
+
+  /** クライアント側でAIR化されているphasedBlock（下半身が埋まっているブロック等）が 視線上の元ターゲットより手前にある場合、そのブロックへのクリックに差し替える。 */
+  fun retargetUseItemOn(player: Player, packet: ServerboundUseItemOnPacket): RetargetedUse? {
+    val session = sessions[player.uniqueId] ?: return null
+    if (!session.enabled || !player.isFlying || session.phasedBlocks.isEmpty()) {
+      return null
+    }
+    if (!settings(player.uniqueId).phaseGhost) {
+      return null
+    }
+    val sp = (player as CraftPlayer).handle
+    val eyePos = sp.eyePosition
+    val lookVec = sp.getViewVector(1.0f)
+    val hit = raycastPhasedTarget(sp, session, eyePos, lookVec) ?: return null
+
+    val origHit = packet.hitResult
+    if (hit.blockPos == origHit.blockPos) {
+      return null
+    }
+    val hitDistSq = hit.location.distanceToSqr(eyePos)
+    val origDistSq = origHit.location.distanceToSqr(eyePos)
+    if (hitDistSq >= origDistSq - 1e-4) {
+      return null
+    }
+
+    val replaced = ServerboundUseItemOnPacket(packet.hand, hit, packet.sequence, packet.timestamp)
+    val targetBlock = player.world.getBlockAt(hit.blockPos.x, hit.blockPos.y, hit.blockPos.z)
+    val origPos = origHit.blockPos
+    val origPlacedPos = origPos.relative(origHit.direction)
+    return RetargetedUse(replaced, targetBlock) {
+      val level = sp.level()
+      if (origPos !in session.phasedBlocks) {
+        restoreSingleBlock(sp, level, origPos)
+      }
+      if (origPlacedPos !in session.phasedBlocks) {
+        restoreSingleBlock(sp, level, origPlacedPos)
+      }
+    }
+  }
+
+  /**
+   * 空中右クリック（ServerboundUseItemPacket）時に視線上にphasedBlockがあれば
+   * ブロック設置クリック（ServerboundUseItemOnPacket）へ差し替える。
+   */
+  fun retargetUseItem(player: Player, packet: ServerboundUseItemPacket): RetargetedUse? {
+    val session = sessions[player.uniqueId] ?: return null
+    if (!session.enabled || !player.isFlying || session.phasedBlocks.isEmpty()) {
+      return null
+    }
+    if (!settings(player.uniqueId).phaseGhost) {
+      return null
+    }
+    val sp = (player as CraftPlayer).handle
+    val held = sp.getItemInHand(packet.hand)
+    if (held.isEmpty || held.item !is BlockItem) {
+      return null
+    }
+    val eyePos = sp.eyePosition
+    val lookVec = Vec3.directionFromRotation(packet.xRot, packet.yRot)
+    val hit = raycastPhasedTarget(sp, session, eyePos, lookVec) ?: return null
+
+    val replaced = ServerboundUseItemOnPacket(packet.hand, hit, packet.sequence, packet.timestamp)
+    val targetBlock = player.world.getBlockAt(hit.blockPos.x, hit.blockPos.y, hit.blockPos.z)
+    return RetargetedUse(replaced, targetBlock) {}
+  }
+
+  /**
+   * サーバー側ワールドに対して視線レイキャストを行い、目線ブロック(eyeBlockPos)を除いて
+   * 最初にヒットしたブロックがphasedBlocksに含まれていればそのBlockHitResultを返す。
+   */
+  private fun raycastPhasedTarget(
+      sp: ServerPlayer,
+      session: PhaseSession,
+      eyePos: Vec3,
+      lookVec: Vec3,
+  ): BlockHitResult? {
+    val level = sp.level()
+    val reach = sp.blockInteractionRange()
+    val endPos = eyePos.add(lookVec.scale(reach))
+    val eyeBlockPos = BlockPos.containing(eyePos.x, eyePos.y, eyePos.z)
+    val clipContext =
+        ClipContext(eyePos, endPos, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, sp)
+
+    val firstHit =
+        BlockGetter.traverseBlocks<BlockHitResult, ClipContext>(
+            eyePos,
+            endPos,
+            clipContext,
+            { ctx, pos ->
+              if (pos == eyeBlockPos || !level.isLoaded(pos)) {
+                null
+              } else {
+                val state = level.getBlockState(pos)
+                if (state.isAir) {
+                  null
+                } else {
+                  val shape = ctx.getBlockShape(state, level, pos)
+                  level.clipWithInteractionOverride(eyePos, endPos, pos, shape, state)
+                }
+              }
+            },
+            {
+              val diff = eyePos.subtract(endPos)
+              BlockHitResult.miss(
+                  endPos,
+                  Direction.getApproximateNearest(diff.x, diff.y, diff.z),
+                  BlockPos.containing(endPos),
+              )
+            },
+        )
+
+    if (firstHit.type != HitResult.Type.BLOCK) {
+      return null
+    }
+    return if (firstHit.blockPos in session.phasedBlocks) firstHit else null
   }
 
   fun onBlockModified(location: Location) {
@@ -267,9 +457,25 @@ internal class PhaseManager(
     }
     // Old world blocks no longer exist on the client after dimension/world switch
     session.phasedBlocks.clear()
+    session.stationaryTicks = 0
     val sp = (player as CraftPlayer).handle
     session.lastPosition = sp.position()
   }
+
+  private fun lockStandingPose(player: Player, sp: ServerPlayer) {
+    if (!sp.fixedPose || sp.pose != NmsPose.STANDING) {
+      player.setPose(BukkitPose.STANDING, true)
+    }
+  }
+
+  private fun unlockPose(sp: ServerPlayer) {
+    if (sp.fixedPose) {
+      sp.fixedPose = false
+    }
+  }
+
+  private fun standingBoundingBox(sp: ServerPlayer, pos: Vec3): AABB =
+      sp.getDimensions(NmsPose.STANDING).makeBoundingBox(pos)
 
   private fun updatePhaseBubble(
       sp: ServerPlayer,
@@ -282,24 +488,37 @@ internal class PhaseManager(
     val delta = if (lastPos != null) currentPos.subtract(lastPos) else Vec3.ZERO
     session.lastPosition = currentPos
 
-    // Compute expanded bounding box around player + extra downward buffer + velocity lookahead
-    val margin = configured.phaseMargin
-    val base = sp.boundingBox
-    val downPad = maxOf(margin, 0.55)
-    val box =
-        AABB(
-            base.minX - margin,
-            base.minY - downPad,
-            base.minZ - margin,
-            base.maxX + margin,
-            base.maxY + margin,
-            base.maxZ + margin,
+    val input = sp.lastClientInput
+    val moveInput =
+        MoveInput(
+            forward = input.forward(),
+            backward = input.backward(),
+            left = input.left(),
+            right = input.right(),
+            jump = input.jump(),
+            shift = input.shift(),
+            sprint = input.sprint(),
         )
+    val moving = isMoving(delta.x, delta.y, delta.z, moveInput)
+    session.stationaryTicks =
+        if (moving) 0 else minOf(session.stationaryTicks + 1, STATIONARY_DELAY_TICKS)
+    val stationary = session.stationaryTicks >= STATIONARY_DELAY_TICKS
 
-    val lookDx = (delta.x * session.lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
-    val lookDy = (delta.y * session.lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
-    val lookDz = (delta.z * session.lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
-    val sweptBox = box.expandTowards(lookDx, lookDy, lookDz)
+    val base = standingBoundingBox(sp, currentPos)
+    val speedScale = (sp.abilities.flyingSpeed / DEFAULT_FLY_SPEED).toDouble().coerceIn(0.5, 3.0)
+    val sweptBox =
+        computePhaseBubble(
+            base = BubbleBox(base.minX, base.minY, base.minZ, base.maxX, base.maxY, base.maxZ),
+            dx = delta.x,
+            dy = delta.y,
+            dz = delta.z,
+            input = moveInput,
+            yawDegrees = sp.yRot,
+            margin = configured.phaseMargin,
+            lookahead = session.lookahead,
+            stationary = stationary,
+            speedScale = speedScale,
+        )
 
     val minX = floor(sweptBox.minX).toInt()
     val minY = maxOf(level.minY, floor(sweptBox.minY).toInt())
@@ -449,7 +668,164 @@ internal class PhaseManager(
     session.phasedBlocks.clear()
   }
 
+  internal data class BubbleBox(
+      val minX: Double,
+      val minY: Double,
+      val minZ: Double,
+      val maxX: Double,
+      val maxY: Double,
+      val maxZ: Double,
+  ) {
+    fun expandTowards(dx: Double, dy: Double, dz: Double): BubbleBox =
+        BubbleBox(
+            minX = if (dx < 0.0) minX + dx else minX,
+            minY = if (dy < 0.0) minY + dy else minY,
+            minZ = if (dz < 0.0) minZ + dz else minZ,
+            maxX = if (dx > 0.0) maxX + dx else maxX,
+            maxY = if (dy > 0.0) maxY + dy else maxY,
+            maxZ = if (dz > 0.0) maxZ + dz else maxZ,
+        )
+  }
+
+  internal data class MoveInput(
+      val forward: Boolean = false,
+      val backward: Boolean = false,
+      val left: Boolean = false,
+      val right: Boolean = false,
+      val jump: Boolean = false,
+      val shift: Boolean = false,
+      val sprint: Boolean = false,
+  ) {
+    val hasAnyMovement: Boolean
+      get() = forward || backward || left || right || jump || shift
+  }
+
   companion object {
     private const val MAX_LOOKAHEAD_OFFSET = 2.0
+
+    /** プレイヤー自身の体との重なりだけを除外した上で、その位置にブロックを設置可能か判定する。 他エンティティとの衝突や canSurvive 条件は維持する。 */
+    internal fun canPlaceIgnoringSelf(player: Player, block: Block, blockData: BlockData): Boolean {
+      val sp = (player as? CraftPlayer)?.handle ?: return false
+      val level = sp.level()
+      val pos = BlockPos(block.x, block.y, block.z)
+      val state = (blockData as? CraftBlockData)?.state ?: return false
+      if (!state.canSurvive(level, pos)) {
+        return false
+      }
+      val shape = state.getCollisionShape(level, pos, CollisionContext.placementContext(sp))
+      if (shape.isEmpty) {
+        return true
+      }
+      val moved = shape.move(pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble())
+      if (moved.isEmpty) {
+        return true
+      }
+      val others = level.getEntities(sp, moved.bounds())
+      for (entity in others) {
+        if (entity.isRemoved || !entity.blocksBuilding) {
+          continue
+        }
+        if (entity is ServerPlayer && !player.canSee(entity.bukkitEntity)) {
+          continue
+        }
+        if (Shapes.joinIsNotEmpty(moved, Shapes.create(entity.boundingBox), BooleanOp.AND)) {
+          return false
+        }
+      }
+      return true
+    }
+
+    private const val DEFAULT_FLY_SPEED = 0.05f
+    private const val STATIONARY_DELAY_TICKS = 3
+    private const val STATIONARY_PAD = 0.02
+    private const val DOWN_DESCENT_PAD = 0.55
+    private const val UP_ASCENT_PAD = 0.35
+    private const val INPUT_WALK_LOOKAHEAD = 0.6
+    private const val INPUT_SPRINT_LOOKAHEAD = 1.1
+    private const val INPUT_VERTICAL_LOOKAHEAD = 0.6
+    private const val HORIZONTAL_VELOCITY_SQ_THRESHOLD = 1e-4
+    private const val VERTICAL_VELOCITY_THRESHOLD = 0.01
+
+    internal fun isMoving(dx: Double, dy: Double, dz: Double, input: MoveInput): Boolean {
+      if (input.hasAnyMovement) {
+        return true
+      }
+      val horizSq = dx * dx + dz * dz
+      return horizSq > HORIZONTAL_VELOCITY_SQ_THRESHOLD ||
+          kotlin.math.abs(dy) > VERTICAL_VELOCITY_THRESHOLD
+    }
+
+    internal fun computePhaseBubble(
+        base: BubbleBox,
+        dx: Double,
+        dy: Double,
+        dz: Double,
+        input: MoveInput,
+        yawDegrees: Float,
+        margin: Double,
+        lookahead: Double,
+        stationary: Boolean,
+        speedScale: Double = 1.0,
+    ): BubbleBox {
+      val descending = input.shift || dy < -VERTICAL_VELOCITY_THRESHOLD
+      val ascending = input.jump || dy > VERTICAL_VELOCITY_THRESHOLD
+
+      val tightPad = minOf(margin, STATIONARY_PAD)
+      val horizPad = if (stationary) tightPad else margin
+      val upPad =
+          when {
+            ascending -> maxOf(margin, UP_ASCENT_PAD)
+            stationary -> tightPad
+            else -> margin
+          }
+      val downPad = if (descending) maxOf(margin, DOWN_DESCENT_PAD) else tightPad
+
+      val box =
+          BubbleBox(
+              base.minX - horizPad,
+              base.minY - downPad,
+              base.minZ - horizPad,
+              base.maxX + horizPad,
+              base.maxY + upPad,
+              base.maxZ + horizPad,
+          )
+
+      val velDx = (dx * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
+      val velDy =
+          if (descending || ascending) {
+            (dy * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
+          } else {
+            0.0
+          }
+      val velDz = (dz * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
+
+      val forwardAxis = (if (input.forward) 1.0 else 0.0) - (if (input.backward) 1.0 else 0.0)
+      val strafeAxis = (if (input.left) 1.0 else 0.0) - (if (input.right) 1.0 else 0.0)
+      val (inputDx, inputDz) =
+          if (forwardAxis != 0.0 || strafeAxis != 0.0) {
+            val yawRad = Math.toRadians(yawDegrees.toDouble())
+            val rawX = strafeAxis * cos(yawRad) - forwardAxis * sin(yawRad)
+            val rawZ = forwardAxis * cos(yawRad) + strafeAxis * sin(yawRad)
+            val len = hypot(rawX, rawZ)
+            val reach =
+                (if (input.sprint) INPUT_SPRINT_LOOKAHEAD else INPUT_WALK_LOOKAHEAD) * speedScale
+            val scale = if (len > 0.0) reach / len else 0.0
+            Pair(
+                (rawX * scale).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET),
+                (rawZ * scale).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET),
+            )
+          } else {
+            Pair(0.0, 0.0)
+          }
+
+      val verticalAxis = (if (input.jump) 1.0 else 0.0) - (if (input.shift) 1.0 else 0.0)
+      val inputDy =
+          (verticalAxis * INPUT_VERTICAL_LOOKAHEAD * speedScale).coerceIn(
+              -MAX_LOOKAHEAD_OFFSET,
+              MAX_LOOKAHEAD_OFFSET,
+          )
+
+      return box.expandTowards(velDx, velDy, velDz).expandTowards(inputDx, inputDy, inputDz)
+    }
   }
 }

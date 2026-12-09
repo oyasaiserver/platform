@@ -12,6 +12,7 @@ internal class PhaseSession(
   var savedBaseScale: Double = 1.0
   var lookahead: Double = DEFAULT_LOOKAHEAD
   var lastPosition: Vec3? = null
+  var stationaryTicks: Int = 0
   val phasedBlocks: MutableMap<BlockPos, GhostEntry> = HashMap()
 
   class GhostEntry(

@@ -3,6 +3,7 @@ package io.oyasai.directstate.update
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import io.oyasai.directstate.Permissions
 import io.oyasai.directstate.integration.BlockEntityAccess
+import io.oyasai.directstate.phase.PhaseManager
 import io.papermc.paper.event.player.PlayerOpenSignEvent
 import java.util.UUID
 import net.minecraft.world.ticks.SavedTick
@@ -45,6 +46,7 @@ internal class UpdateMode(
     private val keepStateSetting: (Player) -> Boolean = { true },
     private val adjustmentDivisor: (Player) -> Int = { 8 },
     private val embedCushionInNonFullBlock: (Player) -> Boolean = { false },
+    private val placeThroughSelfSetting: (Player) -> Boolean = { false },
     private val hasBody: (Block) -> Boolean = BlockEntityAccess::hasBody,
     private val setBody: (Block, BlockData, Boolean) -> Unit = BlockEntityAccess::setBody,
 ) : Listener {
@@ -76,6 +78,7 @@ internal class UpdateMode(
           enabled = ::forcePlacementEnabled,
           protectPlacement = ::protectPlacement,
           embedCushionInNonFullBlock = embedCushionInNonFullBlock,
+          placeThroughSelf = ::placeThroughSelfEnabled,
       )
 
   init {
@@ -108,6 +111,19 @@ internal class UpdateMode(
 
   private fun keepingEnabled(player: Player) =
       enabled(player) && (regionRule.keepState(player) ?: keepStateSetting(player))
+
+  private fun placeThroughSelfEnabled(player: Player) =
+      forcePlacementEnabled(player) && placeThroughSelfSetting(player)
+
+  @EventHandler(priority = EventPriority.HIGH)
+  fun canBuildThroughSelf(event: BlockCanBuildEvent) {
+    if (event.isBuildable) return
+    val player = event.player ?: return
+    if (!placeThroughSelfEnabled(player)) return
+    if (PhaseManager.canPlaceIgnoringSelf(player, event.block, event.blockData)) {
+      event.isBuildable = true
+    }
+  }
 
   /** Bukkit BlockをUpdateGuard用の不変な座標へ変換する。 */
   private fun position(block: Block) = Position(block.world.uid, block.x, block.y, block.z)

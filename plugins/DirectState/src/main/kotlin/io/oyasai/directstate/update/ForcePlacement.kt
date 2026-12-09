@@ -34,6 +34,7 @@ internal class ForcePlacement(
     private val placeCushion: ((PlayerInteractEvent, Block, Boolean) -> Unit)? = null,
     private val enabled: (Player) -> Boolean = { false },
     private val embedCushionInNonFullBlock: (Player) -> Boolean = { false },
+    private val placeThroughSelf: (Player) -> Boolean = { false },
     private val protectPlacement: (Player, Map<Block, BlockData>) -> Unit,
 ) : Listener {
   /** 複数ブロック配置を構成する、一つの座標と配置後状態。 */
@@ -151,7 +152,14 @@ internal class ForcePlacement(
             target,
         ) ?: return abort()
     val parts = parts(target, state)
-    if (parts.any { !withinBounds(player, it.block) || !it.block.isReplaceable || collides(it) })
+    val ignoreSelf = placeThroughSelf(player)
+    if (
+        parts.any {
+          !withinBounds(player, it.block) ||
+              !it.block.isReplaceable ||
+              collides(it, player, ignoreSelf)
+        }
+    )
         return abort()
     // BlockCanBuildEventの前に失敗する例 (ボタン/フック) はここに到達する。
     // 上半分はまだ配置されていない下半分に依存するため、根元の支持だけを調べる。
@@ -279,7 +287,7 @@ internal class ForcePlacement(
   }
 
   /** 配置後の当たり判定が、観戦者以外の生物・乗り物と重なるか調べる。 */
-  private fun collides(part: Part): Boolean {
+  private fun collides(part: Part, placer: Player, ignoreSelf: Boolean): Boolean {
     val boxes =
         part.data.getCollisionShape(part.block.location).boundingBoxes.map {
           it.clone()
@@ -287,7 +295,8 @@ internal class ForcePlacement(
         }
     return boxes.any { box ->
       part.block.world.getNearbyEntities(box).any {
-        (it is LivingEntity || it is Vehicle) &&
+        (!ignoreSelf || it.uniqueId != placer.uniqueId) &&
+            (it is LivingEntity || it is Vehicle) &&
             (it !is Player || it.gameMode != GameMode.SPECTATOR) &&
             it.boundingBox.overlaps(box)
       }

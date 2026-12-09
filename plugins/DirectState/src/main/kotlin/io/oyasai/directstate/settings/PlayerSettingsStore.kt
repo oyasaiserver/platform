@@ -46,6 +46,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
             "force_placement" to "INTEGER NOT NULL DEFAULT 1",
             "keep_state" to "INTEGER NOT NULL DEFAULT 1",
             "embed_cushion_in_non_full_block" to "INTEGER NOT NULL DEFAULT 0",
+            "place_through_self" to "INTEGER NOT NULL DEFAULT 0",
             "edit_sound" to "INTEGER NOT NULL DEFAULT 1",
             "pick_block_state" to "INTEGER NOT NULL DEFAULT 1",
             "pick_relative_direction" to "INTEGER NOT NULL DEFAULT 0",
@@ -70,7 +71,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     connection
         .prepareStatement(
             "SELECT uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, " +
-                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, player_name " +
+                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, player_name " +
                 "FROM player_settings"
         )
         .use { statement ->
@@ -97,6 +98,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                       keepState = rows.getInt("keep_state") != 0,
                       embedCushionInNonFullBlock =
                           rows.getInt("embed_cushion_in_non_full_block") != 0,
+                      placeThroughSelf = rows.getInt("place_through_self") != 0,
                       editSound = rows.getInt("edit_sound") != 0,
                       pickBlockState = rows.getInt("pick_block_state") != 0,
                       pickRelativeDirection = rows.getInt("pick_relative_direction") != 0,
@@ -161,8 +163,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         .prepareStatement(
             """
             INSERT INTO player_settings
-                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, player_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, player_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 hand_enabled = excluded.hand_enabled,
                 update_enabled = excluded.update_enabled,
@@ -174,6 +176,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                 force_placement = excluded.force_placement,
                 keep_state = excluded.keep_state,
                 embed_cushion_in_non_full_block = excluded.embed_cushion_in_non_full_block,
+                place_through_self = excluded.place_through_self,
                 edit_sound = excluded.edit_sound,
                 pick_block_state = excluded.pick_block_state,
                 pick_relative_direction = excluded.pick_relative_direction,
@@ -196,13 +199,14 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
           statement.setInt(9, if (settings.forcePlacement) 1 else 0)
           statement.setInt(10, if (settings.keepState) 1 else 0)
           statement.setInt(11, if (settings.embedCushionInNonFullBlock) 1 else 0)
-          statement.setInt(12, if (settings.editSound) 1 else 0)
-          statement.setInt(13, if (settings.pickBlockState) 1 else 0)
-          statement.setInt(14, if (settings.pickRelativeDirection) 1 else 0)
-          statement.setDouble(15, settings.phaseScale)
-          statement.setDouble(16, settings.phaseMargin)
-          statement.setInt(17, if (settings.phaseGhost) 1 else 0)
-          statement.setString(18, settings.playerName)
+          statement.setInt(12, if (settings.placeThroughSelf) 1 else 0)
+          statement.setInt(13, if (settings.editSound) 1 else 0)
+          statement.setInt(14, if (settings.pickBlockState) 1 else 0)
+          statement.setInt(15, if (settings.pickRelativeDirection) 1 else 0)
+          statement.setDouble(16, settings.phaseScale)
+          statement.setDouble(17, settings.phaseMargin)
+          statement.setInt(18, if (settings.phaseGhost) 1 else 0)
+          statement.setString(19, settings.playerName)
           statement.executeUpdate()
         }
   }

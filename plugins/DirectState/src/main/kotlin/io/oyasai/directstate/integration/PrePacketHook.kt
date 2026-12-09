@@ -3,12 +3,14 @@ package io.oyasai.directstate.integration
 import io.netty.channel.Channel
 import io.netty.channel.ChannelDuplexHandler
 import io.netty.channel.ChannelHandlerContext
+import io.oyasai.directstate.phase.PhaseManager
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.PacketType
 import net.minecraft.network.protocol.game.ServerGamePacketListener
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket
 import org.bukkit.Bukkit
 import org.bukkit.block.Block
 import org.bukkit.craftbukkit.CraftServer
@@ -27,6 +29,7 @@ internal class PrePacketHook(
     private val plugin: JavaPlugin,
     private val onPreUseItem: (Player, Block) -> Unit,
     private val onPreAction: (Player, Block) -> Unit,
+    private val phaseManager: PhaseManager? = null,
 ) : Listener {
   private val handlerName = "directstate_pre_packet"
 
@@ -70,9 +73,50 @@ internal class PrePacketHook(
       private val craft: CraftPlayer,
   ) : ChannelDuplexHandler() {
     override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
+      val phase = phaseManager
       when (msg) {
         is ServerboundUseItemOnPacket -> {
+          if (phase != null && phase.isPhaseActiveAsync(player.uniqueId)) {
+            if (
+                scheduleRaw(msg.type()) {
+                  val retargeted = phase.retargetUseItemOn(player, msg)
+                  val listener = craft.handle.connection
+                  if (retargeted != null) {
+                    onPreUseItem(player, retargeted.targetBlock)
+                    listener.handleUseItemOn(retargeted.packet)
+                    retargeted.syncOriginalGhost()
+                  } else {
+                    val pos = msg.hitResult.blockPos
+                    val world = player.world
+                    if (world.isChunkLoaded(pos.x shr 4, pos.z shr 4)) {
+                      onPreUseItem(player, world.getBlockAt(pos.x, pos.y, pos.z))
+                    }
+                    listener.handleUseItemOn(msg)
+                  }
+                }
+            ) {
+              return
+            }
+          }
           schedule(msg.type(), msg.hitResult.blockPos, onPreUseItem)
+        }
+        is ServerboundUseItemPacket -> {
+          if (phase != null && phase.isPhaseActiveAsync(player.uniqueId)) {
+            if (
+                scheduleRaw(msg.type()) {
+                  val retargeted = phase.retargetUseItem(player, msg)
+                  val listener = craft.handle.connection
+                  if (retargeted != null) {
+                    onPreUseItem(player, retargeted.targetBlock)
+                    listener.handleUseItemOn(retargeted.packet)
+                  } else {
+                    listener.handleUseItem(msg)
+                  }
+                }
+            ) {
+              return
+            }
+          }
         }
         is ServerboundPlayerActionPacket -> {
           if (
@@ -84,6 +128,24 @@ internal class PrePacketHook(
         }
       }
       super.channelRead(ctx, msg)
+    }
+
+    private fun <T : Packet<ServerGamePacketListener>> scheduleRaw(
+        packetType: PacketType<T>,
+        task: () -> Unit,
+    ): Boolean {
+      val server = (Bukkit.getServer() as? CraftServer)?.server ?: return false
+      val listener = craft.handle.connection
+      server
+          .packetProcessor()
+          .scheduleIfPossible(
+              listener,
+              PrePacket(packetType) {
+                if (!player.isOnline) return@PrePacket
+                task()
+              },
+          )
+      return true
     }
 
     private fun <T : Packet<ServerGamePacketListener>> schedule(

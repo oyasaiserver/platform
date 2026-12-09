@@ -205,6 +205,14 @@ internal class SettingsMenu(
             configured.embedCushionInNonFullBlock,
             "フルブロック以外をクリック時、同じ位置に設置",
         )
+        boolean(
+            16,
+            Material.ARMOR_STAND,
+            "自分と被っても設置",
+            configured.placeThroughSelf,
+            "強制設置中のみ有効",
+            "自分の体と重なる位置にも設置",
+        )
       }
       Page.REPLACE -> menu.setItem(13, link(Material.RED_STAINED_GLASS_PANE, "何もありません"))
       Page.GENERAL -> {
@@ -346,6 +354,7 @@ internal class SettingsMenu(
             10 -> save(player) { it.forcePlacement = !it.forcePlacement }
             12 -> save(player) { it.keepState = !it.keepState }
             14 -> save(player) { it.embedCushionInNonFullBlock = !it.embedCushionInNonFullBlock }
+            16 -> save(player) { it.placeThroughSelf = !it.placeThroughSelf }
             else -> return
           }
       Page.GENERAL ->

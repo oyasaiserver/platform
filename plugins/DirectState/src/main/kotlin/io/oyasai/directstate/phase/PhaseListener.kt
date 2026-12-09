@@ -8,6 +8,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockBreakEvent
+import org.bukkit.event.block.BlockCanBuildEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerGameModeChangeEvent
@@ -87,8 +88,19 @@ internal class PhaseListener(
     manager.onBlockModified(event.block.location)
   }
 
+  @EventHandler(priority = EventPriority.HIGH)
+  fun onBlockCanBuild(event: BlockCanBuildEvent) {
+    if (event.isBuildable) {
+      return
+    }
+    val player = event.player ?: return
+    if (manager.canBuildThroughSelf(player, event.block, event.blockData)) {
+      event.isBuildable = true
+    }
+  }
+
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   fun onBlockPlace(event: BlockPlaceEvent) {
-    manager.onBlockModified(event.blockPlaced.location)
+    manager.onBlockPlaced(event.player, event.blockPlaced.location)
   }
 }

@@ -89,6 +89,7 @@ class DirectState : JavaPlugin(), Listener {
             embedCushionInNonFullBlock = {
               playerSettings.get(it.uniqueId).embedCushionInNonFullBlock
             },
+            placeThroughSelfSetting = { playerSettings.get(it.uniqueId).placeThroughSelf },
         )
     val blockChangeLog =
         if (server.pluginManager.isPluginEnabled("CoreProtect")) {
@@ -136,7 +137,13 @@ class DirectState : JavaPlugin(), Listener {
     server.pluginManager.registerEvents(pickBlockCopy, this)
     server.pluginManager.registerEvents(updateMode, this)
     server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
-    prePacketHook = PrePacketHook(this, updateMode::retainHiddenBody, updateMode::beforeEditSingle)
+    prePacketHook =
+        PrePacketHook(
+            this,
+            updateMode::retainHiddenBody,
+            updateMode::beforeEditSingle,
+            phaseManager,
+        )
     server.pluginManager.registerEvents(prePacketHook, this)
     prePacketHook.injectAll()
     DirectStateCommand(
