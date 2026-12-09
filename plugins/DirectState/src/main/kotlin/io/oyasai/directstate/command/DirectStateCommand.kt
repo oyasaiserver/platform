@@ -4,9 +4,13 @@ import io.oyasai.directstate.Permissions
 import io.oyasai.directstate.edit.EditHistory
 import io.oyasai.directstate.edit.ToolItems
 import io.oyasai.directstate.edit.replace.TypeReplaceMode
+import io.oyasai.directstate.phase.PhaseManager
+import io.oyasai.directstate.phase.PhaseSession
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import io.oyasai.directstate.settings.SettingsMenu
 import io.oyasai.directstate.update.UpdateMode
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.*
 import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
@@ -23,6 +27,7 @@ internal class DirectStateCommand(
     private val createTool: (ToolItems.Kind) -> ItemStack,
     private val markTool: (ItemStack, ToolItems.Kind) -> Unit,
     private val history: EditHistory? = null,
+    private val phaseManager: PhaseManager? = null,
 ) : TabExecutor {
   private val menu =
       SettingsMenu(
@@ -39,6 +44,7 @@ internal class DirectStateCommand(
               12 -> Permissions.has(player, Permissions.UPDATE)
               14,
               16 -> Permissions.has(player, Permissions.REPLACE)
+              20 -> phaseManager != null && Permissions.has(player, Permissions.PHASE)
               22 ->
                   Permissions.has(player, Permissions.HAND) ||
                       Permissions.has(player, Permissions.UPDATE) ||
@@ -46,20 +52,32 @@ internal class DirectStateCommand(
               else -> false
             }
           },
-      ) { player, slot ->
-        when (slot) {
-          10 -> writeHandMode(player, !playerSettings.get(player.uniqueId).handEnabled)
-          12 -> updateMode.setPersonal(player, !playerSettings.get(player.uniqueId).updateEnabled)
-          14 ->
-              writeReplacementMode(player, !playerSettings.get(player.uniqueId).replacementEnabled)
-          16 ->
-              writeTypeReplacementMode(
-                  player,
-                  playerSettings.get(player.uniqueId).typeReplacementMode.next(),
-              )
-          22 -> toggleItemlessModes(player)
-        }
-      }
+          { player, slot ->
+            when (slot) {
+              10 -> writeHandMode(player, !playerSettings.get(player.uniqueId).handEnabled)
+              12 ->
+                  updateMode.setPersonal(player, !playerSettings.get(player.uniqueId).updateEnabled)
+              14 ->
+                  writeReplacementMode(
+                      player,
+                      !playerSettings.get(player.uniqueId).replacementEnabled,
+                  )
+              16 ->
+                  writeTypeReplacementMode(
+                      player,
+                      playerSettings.get(player.uniqueId).typeReplacementMode.next(),
+                  )
+              20 -> phaseManager?.toggle(player)
+              22 -> toggleItemlessModes(player)
+            }
+          },
+          isPhaseActive = { phaseManager?.isPhaseActive(it) == true },
+          onPhaseScaleChanged = { player, scale -> phaseManager?.applyScale(player, scale) },
+          onPhaseGhostChanged = { player, ghost ->
+            phaseManager?.onGhostSettingChanged(player, ghost)
+          },
+          onReset = ::resetSettings,
+      )
 
   /** 設定画面のイベントと、コマンド実行・入力候補をBukkitへ登録する。 */
   fun register() {
@@ -81,12 +99,14 @@ internal class DirectStateCommand(
   ): Boolean {
     val alias = label.lowercase()
     // 短縮コマンドでは先頭引数が操作名ではないため、引数の読み始めが異なる。
-    val commandArgs = if (alias in setOf("dsh", "dsr", "dsu")) args.toList() else args.drop(1)
+    val commandArgs =
+        if (alias in setOf("dsh", "dsr", "dsu", "dsp")) args.toList() else args.drop(1)
     val operation =
         when (alias) {
           "dsh" -> "hand"
           "dsr" -> "replace"
           "dsu" -> "update"
+          "dsp" -> "phase"
           else -> args.firstOrNull()?.lowercase()?.let { if (it == "tgl") "toggle" else it }
         }
     if (sender !is Player) {
@@ -105,12 +125,14 @@ internal class DirectStateCommand(
                   "hand" -> Permissions.HAND
                   "replace" -> Permissions.REPLACE
                   "update" -> Permissions.UPDATE
+                  "phase" -> Permissions.PHASE
                   "stick",
                   "sstick",
                   "hstick" -> Permissions.GET_TOOL
                   null,
                   "gui",
                   "help",
+                  "reset",
                   "undo",
                   "redo" -> null
                   else -> Permissions.ALL
@@ -131,6 +153,7 @@ internal class DirectStateCommand(
     when (operation) {
       null,
       "gui" -> menu.open(sender)
+      "reset" -> resetSettings(sender)
       "toggle" -> toggleItemlessModes(sender)
       "update" -> setUpdateMode(sender, commandArgs.firstOrNull(), argumentCount)
       "hand" -> setHandMode(sender, commandArgs.firstOrNull(), argumentCount)
@@ -148,6 +171,7 @@ internal class DirectStateCommand(
       "stick" -> handleTool(sender, commandArgs, ToolItems.Kind.HAND)
       "sstick" -> handleTool(sender, commandArgs, ToolItems.Kind.SIMPLE)
       "hstick" -> handleTool(sender, commandArgs, ToolItems.Kind.HOLD)
+      "phase" -> handlePhase(sender, commandArgs)
       "undo",
       "redo" -> replayHistory(sender, commandArgs, operation == "redo")
       else -> sender.sendMessage("/ds help でコマンド一覧を表示します。")
@@ -232,11 +256,15 @@ internal class DirectStateCommand(
       alias == "dsu" && args.size == 1 -> matches(args[0], "on", "off", "toggle")
       alias == "dsr" && args.size == 1 -> matches(args[0], "on", "off", "toggle", "tp")
       alias == "dsr" && args.size == 2 && args[0].equals("tp", true) -> completeTypeMode(args[1])
+      alias == "dsp" && args.size == 1 ->
+          matches(args[0], "on", "off", "toggle", "scale", "margin", "ghost", "status")
+      alias == "dsp" && args.size == 2 -> completePhaseArgument(args[0], args[1])
       args.size == 1 ->
           matches(
               args[0],
               "gui",
               "help",
+              "reset",
               "toggle",
               "tgl",
               "stick",
@@ -245,6 +273,7 @@ internal class DirectStateCommand(
               "hand",
               "update",
               "replace",
+              "phase",
               "undo",
               "redo",
           )
@@ -259,8 +288,11 @@ internal class DirectStateCommand(
           matches(args[1], "on", "off", "toggle", "type")
       args.size == 2 && args[0].lowercase() in setOf("hand", "update") ->
           matches(args[1], "on", "off", "toggle")
+      args.size == 2 && args[0].equals("phase", true) ->
+          matches(args[1], "on", "off", "toggle", "scale", "margin", "ghost", "status")
       args.size == 3 && args[0].equals("replace", true) && args[1].equals("type", true) ->
           completeTypeMode(args[2])
+      args.size == 3 && args[0].equals("phase", true) -> completePhaseArgument(args[1], args[2])
       else -> emptyList()
     }
   }
@@ -301,6 +333,13 @@ internal class DirectStateCommand(
       it.playerName = player.name
     }
     player.sendMessage(if (disabled) "DSを無効化しました。" else "DSを有効化しました。")
+  }
+
+  /** プレイヤーの全設定を初期値へ戻し、PhaseBuildも有効なら解除する。 */
+  private fun resetSettings(player: Player) {
+    playerSettings.reset(player.uniqueId)
+    phaseManager?.disable(player, notify = false)
+    player.sendMessage("設定をリセットしました。")
   }
 
   /** Replace設定を保存し、Type設定を含む現在状態を表示する。 */
@@ -380,4 +419,123 @@ internal class DirectStateCommand(
     val inactive = if (configured.itemlessModesDisabled || !replace) " (inactive)" else ""
     player.sendMessage("Replace: ${if (replace) "ON" else "OFF"} | Type : ${type.name}$inactive")
   }
+
+  /** PhaseBuildコマンド /ds phase , /dsp */
+  private fun handlePhase(player: Player, args: List<String>) {
+    val phase = phaseManager ?: return
+    val sub = args.firstOrNull()?.lowercase()
+    if (sub == null || sub == "toggle") {
+      phase.toggle(player)
+      return
+    }
+    when (sub) {
+      "on" -> phase.enable(player)
+      "off" -> phase.disable(player, notify = true)
+      "scale" -> {
+        val raw = args.getOrNull(1)
+        if (raw == null) {
+          player.sendMessage(Component.text("/dsp scale <0.1〜1.0>", NamedTextColor.YELLOW))
+          return
+        }
+        val value = raw.toDoubleOrNull()
+        if (value == null) {
+          player.sendMessage(Component.text("数値を指定してください。", NamedTextColor.RED))
+          return
+        }
+        if (value < PhaseSession.MIN_SCALE || value > PhaseSession.MAX_SCALE) {
+          player.sendMessage(Component.text("scale は 0.1 〜 1.0 の範囲で指定してください。", NamedTextColor.RED))
+          return
+        }
+        playerSettings.update(player.uniqueId) {
+          it.phaseScale = value
+          it.playerName = player.name
+        }
+        phase.applyScale(player, value)
+        player.sendMessage(
+            Component.text("[PhaseBuild] Scale を %.2f に設定しました。".format(value), NamedTextColor.GREEN)
+        )
+      }
+      "margin" -> {
+        val raw = args.getOrNull(1)
+        if (raw == null) {
+          player.sendMessage(Component.text("/dsp margin <0.0〜1.5>", NamedTextColor.YELLOW))
+          return
+        }
+        val value = raw.toDoubleOrNull()
+        if (value == null) {
+          player.sendMessage(Component.text("数値を指定してください。", NamedTextColor.RED))
+          return
+        }
+        if (value < PhaseSession.MIN_MARGIN || value > PhaseSession.MAX_MARGIN) {
+          player.sendMessage(Component.text("margin は 0.0 〜 1.5 の範囲で指定してください。", NamedTextColor.RED))
+          return
+        }
+        playerSettings.update(player.uniqueId) {
+          it.phaseMargin = value
+          it.playerName = player.name
+        }
+        player.sendMessage(
+            Component.text(
+                "[PhaseBuild] Margin を %.2f に設定しました。".format(value),
+                NamedTextColor.GREEN,
+            )
+        )
+      }
+      "ghost" -> {
+        val arg = args.getOrNull(1)
+        val next =
+            when {
+              arg == null -> !playerSettings.get(player.uniqueId).phaseGhost
+              arg.equals("on", true) -> true
+              arg.equals("off", true) -> false
+              else -> {
+                player.sendMessage(Component.text("/dsp ghost <on|off>", NamedTextColor.YELLOW))
+                return
+              }
+            }
+        playerSettings.update(player.uniqueId) {
+          it.phaseGhost = next
+          it.playerName = player.name
+        }
+        phase.onGhostSettingChanged(player, next)
+        player.sendMessage(
+            Component.text(
+                "[PhaseBuild] Ghost BlockDisplay: ${if (next) "ON" else "OFF"}",
+                NamedTextColor.GREEN,
+            )
+        )
+      }
+      "status" -> {
+        val configured = playerSettings.get(player.uniqueId)
+        player.sendMessage(
+            Component.text(
+                "[PhaseBuild] 状態: %s | Scale: %.2f | Margin: %.2f | Ghost: %s | 透視中: %d blocks"
+                    .format(
+                        if (phase.isPhaseActive(player)) "ON" else "OFF",
+                        configured.phaseScale,
+                        configured.phaseMargin,
+                        if (configured.phaseGhost) "ON" else "OFF",
+                        phase.phasedBlockCount(player),
+                    ),
+                NamedTextColor.AQUA,
+            )
+        )
+      }
+      else ->
+          player.sendMessage(
+              Component.text(
+                  "/dsp [on | off | toggle | scale <0.1-1.0> | margin <0.0-1.5> | ghost <on|off> | status]",
+                  NamedTextColor.YELLOW,
+              )
+          )
+    }
+  }
+
+  private fun completePhaseArgument(subcommand: String, input: String): List<String> =
+      when (subcommand.lowercase()) {
+        "scale" -> matches(input, "0.25", "0.4", "0.5", "1.0")
+        "margin" -> matches(input, "0.15", "0.25", "0.5", "1.0")
+        "ghost" -> matches(input, "on", "off")
+        else -> emptyList()
+      }
 }

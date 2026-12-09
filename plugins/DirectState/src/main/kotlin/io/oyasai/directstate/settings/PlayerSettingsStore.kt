@@ -1,6 +1,7 @@
 package io.oyasai.directstate.settings
 
 import io.oyasai.directstate.edit.replace.TypeReplaceMode
+import io.oyasai.directstate.phase.PhaseSession
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
@@ -40,12 +41,17 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     }
     val additions =
         mapOf(
-            "inverse_cushion_on_shift" to "INTEGER NOT NULL DEFAULT 0",
+            "inverse_cushion_on_shift" to "INTEGER NOT NULL DEFAULT 1",
             "adjustment_divisor" to "INTEGER NOT NULL DEFAULT 8",
             "force_placement" to "INTEGER NOT NULL DEFAULT 1",
             "keep_state" to "INTEGER NOT NULL DEFAULT 1",
             "embed_cushion_in_non_full_block" to "INTEGER NOT NULL DEFAULT 0",
             "edit_sound" to "INTEGER NOT NULL DEFAULT 1",
+            "pick_block_state" to "INTEGER NOT NULL DEFAULT 1",
+            "pick_relative_direction" to "INTEGER NOT NULL DEFAULT 0",
+            "phase_scale" to "REAL NOT NULL DEFAULT 0.4",
+            "phase_margin" to "REAL NOT NULL DEFAULT 0.25",
+            "phase_ghost" to "INTEGER NOT NULL DEFAULT 1",
             "player_name" to "TEXT",
         )
     connection.createStatement().use { statement ->
@@ -64,7 +70,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     connection
         .prepareStatement(
             "SELECT uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, " +
-                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, edit_sound, player_name " +
+                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, player_name " +
                 "FROM player_settings"
         )
         .use { statement ->
@@ -92,6 +98,17 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                       embedCushionInNonFullBlock =
                           rows.getInt("embed_cushion_in_non_full_block") != 0,
                       editSound = rows.getInt("edit_sound") != 0,
+                      pickBlockState = rows.getInt("pick_block_state") != 0,
+                      pickRelativeDirection = rows.getInt("pick_relative_direction") != 0,
+                      phaseScale =
+                          rows
+                              .getDouble("phase_scale")
+                              .coerceIn(PhaseSession.MIN_SCALE, PhaseSession.MAX_SCALE),
+                      phaseMargin =
+                          rows
+                              .getDouble("phase_margin")
+                              .coerceIn(PhaseSession.MIN_MARGIN, PhaseSession.MAX_MARGIN),
+                      phaseGhost = rows.getInt("phase_ghost") != 0,
                       playerName = rows.getString("player_name"),
                   )
             }
@@ -117,6 +134,16 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     users[uuid] = changed
   }
 
+  /** 1人分の設定をDBとメモリから削除し、全項目を初期値へ戻す。削除失敗時は現在値を保つ。 */
+  fun reset(uuid: UUID) {
+    connection.prepareStatement("DELETE FROM player_settings WHERE uuid = ?").use { statement ->
+      statement.setString(1, uuid.toString())
+      statement.executeUpdate()
+    }
+    persisted.remove(uuid)
+    users.remove(uuid)
+  }
+
   /** 開いているSQLite接続を安全に閉じる。未初期化なら何もしない。 */
   fun close() {
     if (::connection.isInitialized) {
@@ -134,8 +161,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         .prepareStatement(
             """
             INSERT INTO player_settings
-                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, edit_sound, player_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, player_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 hand_enabled = excluded.hand_enabled,
                 update_enabled = excluded.update_enabled,
@@ -148,6 +175,11 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                 keep_state = excluded.keep_state,
                 embed_cushion_in_non_full_block = excluded.embed_cushion_in_non_full_block,
                 edit_sound = excluded.edit_sound,
+                pick_block_state = excluded.pick_block_state,
+                pick_relative_direction = excluded.pick_relative_direction,
+                phase_scale = excluded.phase_scale,
+                phase_margin = excluded.phase_margin,
+                phase_ghost = excluded.phase_ghost,
                 player_name = excluded.player_name
             """
                 .trimIndent()
@@ -165,7 +197,12 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
           statement.setInt(10, if (settings.keepState) 1 else 0)
           statement.setInt(11, if (settings.embedCushionInNonFullBlock) 1 else 0)
           statement.setInt(12, if (settings.editSound) 1 else 0)
-          statement.setString(13, settings.playerName)
+          statement.setInt(13, if (settings.pickBlockState) 1 else 0)
+          statement.setInt(14, if (settings.pickRelativeDirection) 1 else 0)
+          statement.setDouble(15, settings.phaseScale)
+          statement.setDouble(16, settings.phaseMargin)
+          statement.setInt(17, if (settings.phaseGhost) 1 else 0)
+          statement.setString(18, settings.playerName)
           statement.executeUpdate()
         }
   }

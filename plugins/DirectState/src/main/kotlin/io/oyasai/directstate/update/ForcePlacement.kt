@@ -338,18 +338,47 @@ internal class ForcePlacement(
             is TripwireHook,
             is Ladder,
             is ShelfMushroom -> if (face in horizontal) face else playerFacing.oppositeFace
-            is AmethystCluster -> face
+            is AmethystCluster,
+            is LightningRod -> face
             is WallHangingSign -> wallHangingSignFacing(face, playerFacing, lookDirection)
             is WallSign,
             is WallSkull -> if (face in horizontal) face else playerFacing.oppositeFace
             is Door,
             is Bed,
             is Stairs -> playerFacing
+            is Dispenser,
+            is Observer,
+            is Piston,
+            is CommandBlock,
+            is Barrel -> playerFacing.oppositeFace
+            is Hopper -> if (face.oppositeFace in data.faces) face.oppositeFace else BlockFace.DOWN
             else ->
-                if (actual.name.endsWith("WALL_TORCH") || actual.name.endsWith("_WALL_BANNER")) face
-                else playerFacing.oppositeFace
+                when {
+                  actual.name.endsWith("WALL_TORCH") || actual.name.endsWith("_WALL_BANNER") -> face
+                  BlockFace.UP in data.faces || BlockFace.DOWN in data.faces ->
+                      if (face in data.faces) face else playerFacing.oppositeFace
+                  else -> playerFacing.oppositeFace
+                }
           }
-      if (direction in data.faces) data.facing = direction
+      if (direction in data.faces) {
+        data.facing = direction
+      } else if (BlockFace.UP in data.faces) {
+        data.facing = BlockFace.UP
+      }
+      // 未知の壁張り付きブロックでは、クリック面で支持されるならそちらを優先する。
+      if (face in data.faces && data.facing != face && !data.isSupported(target)) {
+        val previous = data.facing
+        data.facing = face
+        if (!data.isSupported(target)) data.facing = previous
+      }
+    }
+    if (data is Speleothem) {
+      data.verticalDirection =
+          when (face) {
+            BlockFace.UP -> BlockFace.UP
+            BlockFace.DOWN -> BlockFace.DOWN
+            else -> if (hit.y > 0.5) BlockFace.DOWN else BlockFace.UP
+          }
     }
     if (data is FaceAttachable) {
       data.attachedFace =

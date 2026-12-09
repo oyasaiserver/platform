@@ -22,6 +22,7 @@ internal object CommandHelp {
       1 -> {
         sender.sendMessage(helpLine("/ds", "基本コマンド"))
         sender.sendMessage(helpLine("/ds help", "このヘルプ"))
+        sender.sendMessage(helpLine("/ds reset", "全設定をリセット"))
         sender.sendMessage(helpLine("/ds toggle", "有効化・無効化"))
         sender.sendMessage(helpLine("/dsh", "素手デバッグ棒"))
         sender.sendMessage(helpLine("/ds undo [回数] [対象]", "dshの編集を取り消す"))
@@ -31,6 +32,7 @@ internal object CommandHelp {
         sender.sendMessage(helpLine("/dsu", "更新抑制モード"))
         sender.sendMessage(helpLine("/dsr", "ブロック置換モード"))
         sender.sendMessage(helpLine("/dsr type", "素材置換モード"))
+        sender.sendMessage(helpLine("/dsp", "フェーズ建築モード (PhaseBuild)"))
       }
       3 -> {
         sender.sendMessage(helpLine("/ds stick", "Hand編集棒"))

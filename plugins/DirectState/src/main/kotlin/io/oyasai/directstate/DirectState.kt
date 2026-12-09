@@ -5,6 +5,7 @@ import io.oyasai.directstate.edit.BlockEdit
 import io.oyasai.directstate.edit.BlockEditService
 import io.oyasai.directstate.edit.EditHistory
 import io.oyasai.directstate.edit.EditInteractionListener
+import io.oyasai.directstate.edit.PickBlockCopy
 import io.oyasai.directstate.edit.ToolItems
 import io.oyasai.directstate.edit.hand.HandEditor
 import io.oyasai.directstate.edit.hold.HoldEditor
@@ -15,6 +16,8 @@ import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.integration.CoreProtectLogging
 import io.oyasai.directstate.integration.PrePacketHook
 import io.oyasai.directstate.integration.WorldGuardUpdates
+import io.oyasai.directstate.phase.PhaseListener
+import io.oyasai.directstate.phase.PhaseManager
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import io.oyasai.directstate.update.PlayerUpdateRule
 import io.oyasai.directstate.update.UpdateMode
@@ -34,6 +37,7 @@ class DirectState : JavaPlugin(), Listener {
   private lateinit var edits: BlockEditService
   private lateinit var updateMode: UpdateMode
   private lateinit var prePacketHook: PrePacketHook
+  private lateinit var phaseManager: PhaseManager
   private var regionUpdateRule: PlayerUpdateRule = PlayerUpdateRule { false }
 
   /** WorldGuardのフラグはonEnableより前に登録する必要があるらしい */
@@ -120,13 +124,30 @@ class DirectState : JavaPlugin(), Listener {
             history = history,
             afterEntityEdit = updateMode::afterEntityEdit,
         )
+    val pickBlockCopy =
+        PickBlockCopy(
+            this,
+            copyEnabled = { playerSettings.get(it.uniqueId).pickBlockState },
+            relativeDirection = { playerSettings.get(it.uniqueId).pickRelativeDirection },
+        )
+    phaseManager = PhaseManager { playerSettings.get(it) }
     // 同じ優先度のUpdate Modeより先に、通常の編集イベントを処理する。
     server.pluginManager.registerEvents(interactions, this)
+    server.pluginManager.registerEvents(pickBlockCopy, this)
     server.pluginManager.registerEvents(updateMode, this)
+    server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
     prePacketHook = PrePacketHook(this, updateMode::retainHiddenBody, updateMode::beforeEditSingle)
     server.pluginManager.registerEvents(prePacketHook, this)
     prePacketHook.injectAll()
-    DirectStateCommand(this, playerSettings, updateMode, tools::create, tools::mark, history)
+    DirectStateCommand(
+            this,
+            playerSettings,
+            updateMode,
+            tools::create,
+            tools::mark,
+            history,
+            phaseManager,
+        )
         .register()
 
     server.scheduler.runTaskTimer(
@@ -146,6 +167,7 @@ class DirectState : JavaPlugin(), Listener {
   }
 
   override fun onDisable() {
+    if (::phaseManager.isInitialized) phaseManager.disableAll()
     if (::edits.isInitialized) edits.flush()
     BlockEntityAccess.flush()
     if (::holdEditor.isInitialized) holdEditor.clear()
@@ -171,5 +193,8 @@ class DirectState : JavaPlugin(), Listener {
   /** 各Editorの単一ブロック編集を、共通の適用サービスへ渡す。 */
   private fun applyEdit(player: Player, block: Block, data: BlockData) {
     edits.apply(player, listOf(BlockEdit(block, data)))
+    if (::phaseManager.isInitialized) {
+      phaseManager.onBlockModified(block.location)
+    }
   }
 }

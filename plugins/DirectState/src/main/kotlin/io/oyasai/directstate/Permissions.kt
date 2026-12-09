@@ -8,6 +8,7 @@ internal object Permissions {
   const val HAND = "directstate.dsh"
   const val REPLACE = "directstate.dsr"
   const val UPDATE = "directstate.dsu"
+  const val PHASE = "directstate.dsp"
   const val GET_TOOL = "directstate.gettool"
   const val STICK = "directstate.stick"
   const val SIMPLE_STICK = "directstate.sstick"

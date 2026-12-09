@@ -174,7 +174,12 @@ internal class ShapeEditor(
     val initial = solidMask(data)
     val upper =
         when (data) {
-          is Slab -> data.type != Slab.Type.TOP
+          is Slab ->
+              when (data.type) {
+                Slab.Type.BOTTOM -> true
+                Slab.Type.TOP -> false
+                Slab.Type.DOUBLE -> local.y >= 0.5
+              }
           is Stairs -> data.half == Bisected.Half.BOTTOM
           else -> local.y >= 0.5
         }
