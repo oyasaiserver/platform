@@ -298,8 +298,16 @@ commands:
     usage: /items [help | search <名前> | get <番号> | register [free|once|staff] [説明] | update <番号> [free|once|staff] | remove <番号> | restore <番号> | info [番号] | reset <番号> <プレイヤー>]
     permission: oyasaiutilities.items.use
     permission-message: "§cこのコマンドを使用する権限がありません。"
+  chatbook:
+    description: "チャット・コマンド送信用の本を与える"
+    usage: /chatbook [プレイヤー名]
+    permission: oyasaiutilities.chatbook
+    permission-message: "§cこのコマンドを使用する権限がありません。"
 
 permissions:
+  oyasaiutilities.chatbook:
+    description: "チャット本を与える"
+    default: op
   oyasaiutilities.items.use:
     description: "アイテム台帳から受け取る"
     default: true

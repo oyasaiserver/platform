@@ -2,6 +2,7 @@ package icu.oyasai.utilities
 
 import icu.oyasai.utilities.adminbp.AdminBP
 import icu.oyasai.utilities.backpack.BackpackFeature
+import icu.oyasai.utilities.chatbook.ChatBookFeature
 import icu.oyasai.utilities.creative_management.CreativeManagement
 import icu.oyasai.utilities.debugonbe.DebugOnBE
 import icu.oyasai.utilities.elevator.ElevatorListener
@@ -55,6 +56,7 @@ class Main : JavaPlugin() {
   private var playerStateFeature: PlayerStateFeature? = null
   private var workstationFeature: WorkstationFeature? = null
   private var itemsFeature: ItemsFeature? = null
+  private lateinit var chatBookFeature: ChatBookFeature
   private lateinit var guidance: Guidance
 
   var database: UtilitiesDatabase? = null
@@ -95,6 +97,8 @@ class Main : JavaPlugin() {
       runCatching { items.disable() }.onFailure { e.addSuppressed(it) }
       logger.log(Level.SEVERE, "Items: failed to enable; continuing other features", e)
     }
+    chatBookFeature = ChatBookFeature(this)
+    chatBookFeature.enable()
     guidance = Guidance(this)
     guidance.enable()
     NonOpUtilities(this).enable()
@@ -167,6 +171,7 @@ class Main : JavaPlugin() {
       playerStateFeature?.disable()
       workstationFeature?.disable()
       itemsFeature?.disable()
+      if (::chatBookFeature.isInitialized) chatBookFeature.disable()
       if (::guidance.isInitialized) guidance.disable()
       if (::tpSwitchFeature.isInitialized) tpSwitchFeature.disable()
       if (::sitFeature.isInitialized) sitFeature.disable()
