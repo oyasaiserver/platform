@@ -39,33 +39,32 @@ class SongRepository(private val db: DatabaseManager) {
       price: Int,
       fileName: String,
       supportsPositional: Boolean = false,
-  ): Long =
-      db.transaction { conn ->
-        val songId = nextAvailableId(conn)
-        conn
-            .prepareStatement(
-                """
-                INSERT INTO songs (id, author_uuid, title, created_at, bpm, record_material, price, status, likes, views, file_name, supports_positional, published, record_identity)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 0, ?)
-                """
-                    .trimIndent()
-            )
-            .use { ps ->
-              ps.setLong(1, songId)
-              ps.setBytes(2, UuidUtil.toBytes(authorUuid))
-              ps.setString(3, title)
-              ps.setLong(4, System.currentTimeMillis() / 1000)
-              ps.setInt(5, bpm)
-              ps.setString(6, recordMaterial)
-              ps.setInt(7, price)
-              ps.setInt(8, SongStatus.DRAFT.code)
-              ps.setString(9, fileName)
-              ps.setInt(10, if (supportsPositional) 1 else 0)
-              ps.setString(11, UUID.randomUUID().toString())
-              ps.executeUpdate()
-              songId
-            }
-      }
+  ): Long = db.transaction { conn ->
+    val songId = nextAvailableId(conn)
+    conn
+        .prepareStatement(
+            """
+            INSERT INTO songs (id, author_uuid, title, created_at, bpm, record_material, price, status, likes, views, file_name, supports_positional, published, record_identity)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 0, ?)
+            """
+                .trimIndent()
+        )
+        .use { ps ->
+          ps.setLong(1, songId)
+          ps.setBytes(2, UuidUtil.toBytes(authorUuid))
+          ps.setString(3, title)
+          ps.setLong(4, System.currentTimeMillis() / 1000)
+          ps.setInt(5, bpm)
+          ps.setString(6, recordMaterial)
+          ps.setInt(7, price)
+          ps.setInt(8, SongStatus.DRAFT.code)
+          ps.setString(9, fileName)
+          ps.setInt(10, if (supportsPositional) 1 else 0)
+          ps.setString(11, UUID.randomUUID().toString())
+          ps.executeUpdate()
+          songId
+        }
+  }
 
   /**
    * 楽曲IDは利用者へ表示されるため、削除で生じた欠番を小さい順に再利用する。 この検索とINSERTは同一の[DatabaseManager.transaction]内で直列化されるため、
@@ -133,61 +132,59 @@ class SongRepository(private val db: DatabaseManager) {
       drafts: Boolean,
       columns: String,
       row: ResultSet.() -> T,
-  ): List<T> =
-      db.transaction { conn ->
-        require(!drafts || author == access.viewer)
-        val args = mutableListOf<Any>(UuidUtil.toBytes(access.viewer))
-        val rights =
-            access.tokens.entries.map { (id, identities) ->
-              args += id
-              if ("" in identities) "id = ?"
-              else {
-                args.addAll(identities)
-                "(id = ? AND record_identity IN (" + identities.joinToString(",") { "?" } + "))"
-              }
-            }
-        val eligibility =
-            if (drafts) "author_uuid = ?"
-            else
-                "(published = 1 OR (limited_publication = 1 AND (author_uuid = ? OR (collectible = 1 AND (" +
-                    rights.joinToString(" OR ").ifEmpty { "0" } +
-                    ")))))"
-        if (drafts) {
-          args.clear()
-          args.add(UuidUtil.toBytes(access.viewer))
+  ): List<T> = db.transaction { conn ->
+    require(!drafts || author == access.viewer)
+    val args = mutableListOf<Any>(UuidUtil.toBytes(access.viewer))
+    val rights =
+        access.tokens.entries.map { (id, identities) ->
+          args += id
+          if ("" in identities) "id = ?"
+          else {
+            args.addAll(identities)
+            "(id = ? AND record_identity IN (" + identities.joinToString(",") { "?" } + "))"
+          }
         }
-        val filters = mutableListOf(eligibility)
-        if (author != null) {
-          filters += "author_uuid = ?"
-          args.add(UuidUtil.toBytes(author))
+    val eligibility =
+        if (drafts) "author_uuid = ?"
+        else
+            "(published = 1 OR (limited_publication = 1 AND (author_uuid = ? OR (collectible = 1 AND (" +
+                rights.joinToString(" OR ").ifEmpty { "0" } +
+                ")))))"
+    if (drafts) {
+      args.clear()
+      args.add(UuidUtil.toBytes(access.viewer))
+    }
+    val filters = mutableListOf(eligibility)
+    if (author != null) {
+      filters += "author_uuid = ?"
+      args.add(UuidUtil.toBytes(author))
+    }
+    if (title != null) {
+      filters += "title LIKE ? ESCAPE '\\'"
+      args += "%" + escapeLike(title) + "%"
+    }
+    args += limit
+    args += offset
+    conn
+        .prepareStatement(
+            "SELECT $columns FROM songs WHERE " +
+                filters.joinToString(" AND ") +
+                " ORDER BY " +
+                sort.orderBy +
+                " LIMIT ? OFFSET ?"
+        )
+        .use { ps ->
+          args.forEachIndexed { index, value -> ps.setObject(index + 1, value) }
+          ps.executeQuery().use { rs -> buildList { while (rs.next()) add(rs.row()) } }
         }
-        if (title != null) {
-          filters += "title LIKE ? ESCAPE '\\'"
-          args += "%" + escapeLike(title) + "%"
-        }
-        args += limit
-        args += offset
-        conn
-            .prepareStatement(
-                "SELECT $columns FROM songs WHERE " +
-                    filters.joinToString(" AND ") +
-                    " ORDER BY " +
-                    sort.orderBy +
-                    " LIMIT ? OFFSET ?"
-            )
-            .use { ps ->
-              args.forEachIndexed { index, value -> ps.setObject(index + 1, value) }
-              ps.executeQuery().use { rs -> buildList { while (rs.next()) add(rs.row()) } }
-            }
-      }
+  }
 
-  fun findById(id: Long): Song? =
-      db.transaction { conn ->
-        conn.prepareStatement("SELECT * FROM songs WHERE id = ?").use { ps ->
-          ps.setLong(1, id)
-          ps.executeQuery().use { rs -> if (rs.next()) rs.toSong() else null }
-        }
-      }
+  fun findById(id: Long): Song? = db.transaction { conn ->
+    conn.prepareStatement("SELECT * FROM songs WHERE id = ?").use { ps ->
+      ps.setLong(1, id)
+      ps.executeQuery().use { rs -> if (rs.next()) rs.toSong() else null }
+    }
+  }
 
   fun findByAuthor(
       authorUuid: UUID,
@@ -195,27 +192,24 @@ class SongRepository(private val db: DatabaseManager) {
       sort: SongSort = SongSort.CREATED_AT_DESC,
       limit: Int = Int.MAX_VALUE,
       offset: Int = 0,
-  ): List<Song> =
-      db.transaction { conn ->
-        // includeDrafts=false は「他人から見た公開作品一覧」を意味するため、
-        // GUIフェーズより審査ステータス(status)ではなく公開フラグ(published)で絞り込む。
-        val sql =
-            if (includeDrafts) {
-              "SELECT * FROM songs WHERE author_uuid = ? ORDER BY " +
-                  sort.orderBy +
-                  " LIMIT ? OFFSET ?"
-            } else {
-              "SELECT * FROM songs WHERE author_uuid = ? AND published = 1 ORDER BY " +
-                  sort.orderBy +
-                  " LIMIT ? OFFSET ?"
-            }
-        conn.prepareStatement(sql).use { ps ->
-          ps.setBytes(1, UuidUtil.toBytes(authorUuid))
-          ps.setInt(2, limit)
-          ps.setInt(3, offset)
-          ps.executeQuery().use { rs -> rs.toSongList() }
+  ): List<Song> = db.transaction { conn ->
+    // includeDrafts=false は「他人から見た公開作品一覧」を意味するため、
+    // GUIフェーズより審査ステータス(status)ではなく公開フラグ(published)で絞り込む。
+    val sql =
+        if (includeDrafts) {
+          "SELECT * FROM songs WHERE author_uuid = ? ORDER BY " + sort.orderBy + " LIMIT ? OFFSET ?"
+        } else {
+          "SELECT * FROM songs WHERE author_uuid = ? AND published = 1 ORDER BY " +
+              sort.orderBy +
+              " LIMIT ? OFFSET ?"
         }
-      }
+    conn.prepareStatement(sql).use { ps ->
+      ps.setBytes(1, UuidUtil.toBytes(authorUuid))
+      ps.setInt(2, limit)
+      ps.setInt(3, offset)
+      ps.executeQuery().use { rs -> rs.toSongList() }
+    }
+  }
 
   /** GUIフェーズで追加: OP専用「審査・履歴管理GUI」用の全楽曲一覧（公開/非公開を問わず全件対象）。 */
   fun listForReview(sort: ReviewSort, limit: Int, offset: Int): List<Song> =
@@ -233,36 +227,34 @@ class SongRepository(private val db: DatabaseManager) {
 
   /** オリジナル審査の依頼を永続化し、提出時点で仮OKへ移す。 仮OKは「作者が申請済み」の暫定状態であり、OP審査画面では許可／未審査／却下へ変更できる。 */
   /** 公開済みの未申請楽曲だけを審査へ提出する。提出できた場合だけtrueを返す。 */
-  fun requestReview(id: Long, expectedIdentity: String): Boolean =
-      db.transaction { conn ->
-        conn
-            .prepareStatement(
-                "UPDATE songs SET status = ?, review_requested_at = ? WHERE id = ? AND (published = 1 OR limited_publication = 1) AND review_requested_at IS NULL AND record_identity = ?"
-            )
-            .use { ps ->
-              ps.setInt(1, SongStatus.TEMP_OK.code)
-              ps.setLong(2, System.currentTimeMillis() / 1000)
-              ps.setLong(3, id)
-              ps.setString(4, expectedIdentity)
-              ps.executeUpdate() == 1
-            }
-      }
+  fun requestReview(id: Long, expectedIdentity: String): Boolean = db.transaction { conn ->
+    conn
+        .prepareStatement(
+            "UPDATE songs SET status = ?, review_requested_at = ? WHERE id = ? AND (published = 1 OR limited_publication = 1) AND review_requested_at IS NULL AND record_identity = ?"
+        )
+        .use { ps ->
+          ps.setInt(1, SongStatus.TEMP_OK.code)
+          ps.setLong(2, System.currentTimeMillis() / 1000)
+          ps.setLong(3, id)
+          ps.setString(4, expectedIdentity)
+          ps.executeUpdate() == 1
+        }
+  }
 
   /** OPが判定する前の申請を取り消し、下書き状態へ戻す。 */
-  fun cancelReviewRequest(id: Long, expectedIdentity: String): Boolean =
-      db.transaction { conn ->
-        conn
-            .prepareStatement(
-                "UPDATE songs SET status = ?, review_requested_at = NULL WHERE id = ? AND status = ? AND review_requested_at IS NOT NULL AND record_identity = ?"
-            )
-            .use { ps ->
-              ps.setInt(1, SongStatus.DRAFT.code)
-              ps.setLong(2, id)
-              ps.setInt(3, SongStatus.TEMP_OK.code)
-              ps.setString(4, expectedIdentity)
-              ps.executeUpdate() == 1
-            }
-      }
+  fun cancelReviewRequest(id: Long, expectedIdentity: String): Boolean = db.transaction { conn ->
+    conn
+        .prepareStatement(
+            "UPDATE songs SET status = ?, review_requested_at = NULL WHERE id = ? AND status = ? AND review_requested_at IS NOT NULL AND record_identity = ?"
+        )
+        .use { ps ->
+          ps.setInt(1, SongStatus.DRAFT.code)
+          ps.setLong(2, id)
+          ps.setInt(3, SongStatus.TEMP_OK.code)
+          ps.setString(4, expectedIdentity)
+          ps.executeUpdate() == 1
+        }
+  }
 
   fun updateStatus(id: Long, status: SongStatus, expectedIdentity: String): Boolean =
       db.transaction { conn ->
@@ -281,52 +273,50 @@ class SongRepository(private val db: DatabaseManager) {
       id: Long,
       published: Boolean,
       limited: Boolean = false,
-  ): Boolean =
-      db.transaction { conn ->
-        checkDeliveryIdle(id)
-        if (!published) {
-          conn
-              .prepareStatement(
-                  "UPDATE songs SET published = 0, limited_publication = ${if (limited) 1 else 0} WHERE id = ?"
-              )
-              .use { ps ->
-                ps.setLong(1, id)
-                ps.executeUpdate()
-              }
-          return@transaction false
+  ): Boolean = db.transaction { conn ->
+    checkDeliveryIdle(id)
+    if (!published) {
+      conn
+          .prepareStatement(
+              "UPDATE songs SET published = 0, limited_publication = ${if (limited) 1 else 0} WHERE id = ?"
+          )
+          .use { ps ->
+            ps.setLong(1, id)
+            ps.executeUpdate()
+          }
+      return@transaction false
+    }
+    val firstPublish =
+        conn.prepareStatement("SELECT first_published_at FROM songs WHERE id = ?").use { ps ->
+          ps.setLong(1, id)
+          ps.executeQuery().use { rs -> rs.next() && rs.getObject(1) == null }
         }
-        val firstPublish =
-            conn.prepareStatement("SELECT first_published_at FROM songs WHERE id = ?").use { ps ->
-              ps.setLong(1, id)
-              ps.executeQuery().use { rs -> rs.next() && rs.getObject(1) == null }
-            }
-        conn
-            .prepareStatement(
-                "UPDATE songs SET published = 1, limited_publication = 0, first_published_at = COALESCE(first_published_at, ?) WHERE id = ?"
-            )
-            .use { ps ->
-              ps.setLong(1, System.currentTimeMillis() / 1000)
-              ps.setLong(2, id)
-              ps.executeUpdate()
-            }
-        firstPublish
-      }
+    conn
+        .prepareStatement(
+            "UPDATE songs SET published = 1, limited_publication = 0, first_published_at = COALESCE(first_published_at, ?) WHERE id = ?"
+        )
+        .use { ps ->
+          ps.setLong(1, System.currentTimeMillis() / 1000)
+          ps.setLong(2, id)
+          ps.executeUpdate()
+        }
+    firstPublish
+  }
 
   fun togglePublication(
       id: Long,
       limitedClick: Boolean,
       expectedIdentity: String? = null,
-  ): Pair<Song, Boolean> =
-      db.transaction {
-        val current = requireNotNull(findById(id)) { "楽曲が削除されました。画面を開き直してください。" }
-        check(expectedIdentity == null || current.recordIdentity == expectedIdentity) {
-          "楽曲が変更されました。画面を開き直してください。"
-        }
-        val publish = !current.released && !limitedClick
-        val limited = !current.released && limitedClick
-        val notify = setPublishedAndClaimFirstAnnouncement(id, publish, limited)
-        requireNotNull(findById(id)) to notify
-      }
+  ): Pair<Song, Boolean> = db.transaction {
+    val current = requireNotNull(findById(id)) { "楽曲が削除されました。画面を開き直してください。" }
+    check(expectedIdentity == null || current.recordIdentity == expectedIdentity) {
+      "楽曲が変更されました。画面を開き直してください。"
+    }
+    val publish = !current.released && !limitedClick
+    val limited = !current.released && limitedClick
+    val notify = setPublishedAndClaimFirstAnnouncement(id, publish, limited)
+    requireNotNull(findById(id)) to notify
+  }
 
   fun updateSettings(
       id: Long,
@@ -337,45 +327,43 @@ class SongRepository(private val db: DatabaseManager) {
       price: Int? = null,
       referenceUrl: String? = null,
       collectible: Boolean? = null,
-  ): Boolean =
-      db.transaction { conn ->
-        val fields = mutableListOf<String>()
-        val values = mutableListOf<Any?>()
-        title?.let {
-          fields += "title = ?"
-          values += it
-        }
-        bpm?.let {
-          fields += "bpm = ?"
-          values += it
-        }
-        recordMaterial?.let {
-          fields += "record_material = ?"
-          values += it
-        }
-        collectible?.let {
-          fields += "collectible = ?"
-          values += if (it) 1 else 0
-        }
-        price?.let {
-          require(it >= -1)
-          fields += "price = ?"
-          values += it
-        }
-        referenceUrl?.let {
-          fields += "reference_url = ?"
-          values += it
-        }
-        if (fields.isEmpty()) return@transaction false
-        val sql =
-            "UPDATE songs SET ${fields.joinToString(", ")} WHERE id = ? AND record_identity = ?"
-        conn.prepareStatement(sql).use { ps ->
-          values.forEachIndexed { i, v -> ps.setObject(i + 1, v) }
-          ps.setLong(values.size + 1, id)
-          ps.setString(values.size + 2, expectedIdentity)
-          ps.executeUpdate() == 1
-        }
-      }
+  ): Boolean = db.transaction { conn ->
+    val fields = mutableListOf<String>()
+    val values = mutableListOf<Any?>()
+    title?.let {
+      fields += "title = ?"
+      values += it
+    }
+    bpm?.let {
+      fields += "bpm = ?"
+      values += it
+    }
+    recordMaterial?.let {
+      fields += "record_material = ?"
+      values += it
+    }
+    collectible?.let {
+      fields += "collectible = ?"
+      values += if (it) 1 else 0
+    }
+    price?.let {
+      require(it >= -1)
+      fields += "price = ?"
+      values += it
+    }
+    referenceUrl?.let {
+      fields += "reference_url = ?"
+      values += it
+    }
+    if (fields.isEmpty()) return@transaction false
+    val sql = "UPDATE songs SET ${fields.joinToString(", ")} WHERE id = ? AND record_identity = ?"
+    conn.prepareStatement(sql).use { ps ->
+      values.forEachIndexed { i, v -> ps.setObject(i + 1, v) }
+      ps.setLong(values.size + 1, id)
+      ps.setString(values.size + 2, expectedIdentity)
+      ps.executeUpdate() == 1
+    }
+  }
 
   /** 音源を差し替えた際に、立体音響の可否を録音内容へ合わせる。 */
   fun replaceAudio(
@@ -385,36 +373,34 @@ class SongRepository(private val db: DatabaseManager) {
       next: String,
       positional: Boolean,
       bpm: Int? = null,
-  ): Boolean =
-      db.transaction { conn ->
-        conn
-            .prepareStatement(
-                "UPDATE songs SET file_name = ?, supports_positional = ?, bpm = COALESCE(?, bpm) WHERE id = ? AND record_identity = ? AND file_name = ?"
-            )
-            .use { ps ->
-              ps.setString(1, next)
-              ps.setInt(2, if (positional) 1 else 0)
-              ps.setObject(3, bpm)
-              ps.setLong(4, id)
-              ps.setString(5, identity)
-              ps.setString(6, previous)
-              ps.executeUpdate() == 1
-            }
-      }
+  ): Boolean = db.transaction { conn ->
+    conn
+        .prepareStatement(
+            "UPDATE songs SET file_name = ?, supports_positional = ?, bpm = COALESCE(?, bpm) WHERE id = ? AND record_identity = ? AND file_name = ?"
+        )
+        .use { ps ->
+          ps.setString(1, next)
+          ps.setInt(2, if (positional) 1 else 0)
+          ps.setObject(3, bpm)
+          ps.setLong(4, id)
+          ps.setString(5, identity)
+          ps.setString(6, previous)
+          ps.executeUpdate() == 1
+        }
+  }
 
-  fun deleteMatching(id: Long, recordIdentity: String): String? =
-      db.transaction { conn ->
-        checkDeliveryIdle(id)
-        conn
-            .prepareStatement(
-                "DELETE FROM songs WHERE id = ? AND record_identity = ? RETURNING file_name"
-            )
-            .use { ps ->
-              ps.setLong(1, id)
-              ps.setString(2, recordIdentity)
-              ps.executeQuery().use { rs -> if (rs.next()) rs.getString(1) else null }
-            }
-      }
+  fun deleteMatching(id: Long, recordIdentity: String): String? = db.transaction { conn ->
+    checkDeliveryIdle(id)
+    conn
+        .prepareStatement(
+            "DELETE FROM songs WHERE id = ? AND record_identity = ? RETURNING file_name"
+        )
+        .use { ps ->
+          ps.setLong(1, id)
+          ps.setString(2, recordIdentity)
+          ps.executeQuery().use { rs -> if (rs.next()) rs.getString(1) else null }
+        }
+  }
 
   private fun ResultSet.toSongList(): List<Song> {
     val list = mutableListOf<Song>()

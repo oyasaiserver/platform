@@ -23,10 +23,9 @@ internal object SkinCache {
 
 internal class SkinStore(dataFolder: File) {
   private val file = File(dataFolder, "skins.properties")
-  private val executor: ExecutorService =
-      Executors.newSingleThreadExecutor { task ->
-        Thread(task, "OyasaiUtilities-SkinStore").apply { isDaemon = true }
-      }
+  private val executor: ExecutorService = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "OyasaiUtilities-SkinStore").apply { isDaemon = true }
+  }
   private val ready = CompletableFuture<Unit>()
   private val textures = ConcurrentHashMap<String, SkinTexture>()
   private val assignments = ConcurrentHashMap<UUID, String>()
@@ -66,8 +65,9 @@ internal class SkinStore(dataFolder: File) {
 
   fun texture(name: String): CompletableFuture<SkinTexture?> = ready.thenApply { textures[name] }
 
-  fun assignment(playerId: UUID): CompletableFuture<String?> =
-      ready.thenApply { assignments[playerId] }
+  fun assignment(playerId: UUID): CompletableFuture<String?> = ready.thenApply {
+    assignments[playerId]
+  }
 
   fun saveTexture(name: String, texture: SkinTexture): CompletableFuture<Void> =
       ready.thenRunAsync(

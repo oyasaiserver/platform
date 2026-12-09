@@ -14,11 +14,10 @@ import org.bukkit.generator.WorldInfo
 
 internal fun parseSpawn(values: List<String>): List<Double> {
   require(values.size == 3 || values.size in 4..5) { "座標は x y z [yaw] [pitch] で指定してください" }
-  val numbers =
-      values.map {
-        it.toDoubleOrNull()?.takeIf { number -> number.isFinite() }
-            ?: throw IllegalArgumentException("座標または向きが不正です: $it")
-      }
+  val numbers = values.map {
+    it.toDoubleOrNull()?.takeIf { number -> number.isFinite() }
+        ?: throw IllegalArgumentException("座標または向きが不正です: $it")
+  }
   require(
       numbers.take(3).all { it in -30_000_000.0..30_000_000.0 } &&
           numbers.drop(3).all { it.toFloat().isFinite() }

@@ -11,8 +11,9 @@ class UtilitiesDatabase(file: File, private val onWriteFailure: (Throwable) -> U
     AutoCloseable {
   private val writer: Connection
   private val reader: Connection
-  private val executor =
-      Executors.newSingleThreadExecutor { task -> Thread(task, "OyasaiUtilities-SQLite") }
+  private val executor = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "OyasaiUtilities-SQLite")
+  }
   @Volatile private var writeFailure: Throwable? = null
 
   init {

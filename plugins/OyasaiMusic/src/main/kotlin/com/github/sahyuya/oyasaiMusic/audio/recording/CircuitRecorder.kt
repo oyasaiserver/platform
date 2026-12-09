@@ -497,8 +497,9 @@ object CircuitRecorder {
     removeIf { blocks[it]?.material != Material.REDSTONE_WIRE }
   }
 
-  private fun hasConnectionInfo(wire: RedstoneWire): Boolean =
-      HORIZONTAL_FACES.any { wire.getFace(it) != RedstoneWire.Connection.NONE }
+  private fun hasConnectionInfo(wire: RedstoneWire): Boolean = HORIZONTAL_FACES.any {
+    wire.getFace(it) != RedstoneWire.Connection.NONE
+  }
 
   /** 接続情報が失われた場合に、音楽回路の中継材としてたどれるブロック種別。 */
   private fun isStructuralConductor(data: BlockData): Boolean =

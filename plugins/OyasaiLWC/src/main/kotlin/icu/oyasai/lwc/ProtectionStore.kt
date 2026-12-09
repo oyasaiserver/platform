@@ -189,15 +189,14 @@ internal class ProtectionStore(private val plugin: JavaPlugin) {
   }
 
   private fun write(wait: Boolean = false, action: () -> Unit) {
-    val result =
-        writer.submit {
-          try {
-            action()
-          } catch (error: Exception) {
-            plugin.logger.severe("LWC データベースの書き込みに失敗しました: ${error.message}")
-            throw error
-          }
-        }
+    val result = writer.submit {
+      try {
+        action()
+      } catch (error: Exception) {
+        plugin.logger.severe("LWC データベースの書き込みに失敗しました: ${error.message}")
+        throw error
+      }
+    }
     if (wait) result.get()
   }
 

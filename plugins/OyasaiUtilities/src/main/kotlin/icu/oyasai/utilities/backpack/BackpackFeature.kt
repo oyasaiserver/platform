@@ -22,10 +22,9 @@ import org.bukkit.inventory.ItemStack
 
 class BackpackFeature(private val plugin: Main) : Listener, CommandExecutor {
   private val store = BackpackStore(File(plugin.dataFolder, "backpacks.db"))
-  private val ioExecutor: ExecutorService =
-      Executors.newSingleThreadExecutor { task ->
-        Thread(task, "OyasaiUtilities-Backpack-IO").apply { isDaemon = true }
-      }
+  private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "OyasaiUtilities-Backpack-IO").apply { isDaemon = true }
+  }
   private val loading = mutableSetOf<UUID>()
   private val openInventories = mutableMapOf<UUID, Inventory>()
   private val unsaved = mutableMapOf<UUID, Snapshot>()

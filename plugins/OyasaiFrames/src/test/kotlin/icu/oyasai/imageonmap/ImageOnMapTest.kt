@@ -704,25 +704,23 @@ class ImageOnMapTest {
   fun recompressLegacyAnimationPreservesMapColorsAndSkipsConvertedImages() {
     val file = Files.createTempDirectory("imageonmap-recompress").resolve("pictures.db").toFile()
     val ids = listOf(10, 11, 20, 21, 30, 31)
-    val stored =
-        ids.mapIndexed { index, _ ->
-          if (index == 3) MapTile.compress(ByteArray(MapTile.PIXELS) { 42 })
-          else
-              ByteArrayOutputStream()
-                  .also { output ->
-                    val image = BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB)
-                    image.setRGB(0, 0, Color(index * 30, 50, 100).rgb)
-                    ImageIO.write(image, "png", output)
-                  }
-                  .toByteArray()
-        }
-    val expected =
-        stored.map {
-          when (val tile = MapTile.fromStored(it)) {
-            is MapTile.Png -> MapTile.colors(tile.image)
-            is MapTile.Colors -> tile.pixels
-          }
-        }
+    val stored = ids.mapIndexed { index, _ ->
+      if (index == 3) MapTile.compress(ByteArray(MapTile.PIXELS) { 42 })
+      else
+          ByteArrayOutputStream()
+              .also { output ->
+                val image = BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB)
+                image.setRGB(0, 0, Color(index * 30, 50, 100).rgb)
+                ImageIO.write(image, "png", output)
+              }
+              .toByteArray()
+    }
+    val expected = stored.map {
+      when (val tile = MapTile.fromStored(it)) {
+        is MapTile.Png -> MapTile.colors(tile.image)
+        is MapTile.Colors -> tile.pixels
+      }
+    }
     MapStore(file).use { store ->
       store.open()
       val imageId =

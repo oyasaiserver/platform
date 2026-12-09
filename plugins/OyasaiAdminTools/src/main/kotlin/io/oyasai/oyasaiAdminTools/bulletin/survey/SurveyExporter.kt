@@ -42,14 +42,13 @@ object SurveyExporter {
                 val headers = mutableListOf("Timestamp", "UUID", "Name")
                 headers.addAll(survey.questions.mapIndexed { i, q -> "Q${i+1}: ${q.text}" })
 
-                val rows =
-                    results.map { result ->
-                      val row = mutableListOf(result.timestamp.toString(), result.uuid, result.name)
-                      row.addAll(
-                          survey.questions.indices.map { i -> result.answers.getOrNull(i) ?: "" }
-                      )
-                      row
-                    }
+                val rows = results.map { result ->
+                  val row = mutableListOf(result.timestamp.toString(), result.uuid, result.name)
+                  row.addAll(
+                      survey.questions.indices.map { i -> result.answers.getOrNull(i) ?: "" }
+                  )
+                  row
+                }
 
                 // Generate CSV using utility
                 val csvContent = CSVUtils.createCsv(headers, rows)

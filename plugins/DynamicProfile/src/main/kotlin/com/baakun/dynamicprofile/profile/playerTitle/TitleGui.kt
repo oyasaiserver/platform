@@ -104,8 +104,9 @@ object TitleGui {
     }
 
     val playerTitles = TitleUtils.getTitles(targetPlayer.uniqueId)
-    val sortedTitles =
-        playerTitles.sortedByDescending { DynamicProfile.Companion.allTitles[it]?.rarity ?: 0 }
+    val sortedTitles = playerTitles.sortedByDescending {
+      DynamicProfile.Companion.allTitles[it]?.rarity ?: 0
+    }
     val totalPages = calculateTotalPages(sortedTitles.size)
 
     showPlayerTitlesPage(player, targetPlayerName, sortedTitles, 0, totalPages)

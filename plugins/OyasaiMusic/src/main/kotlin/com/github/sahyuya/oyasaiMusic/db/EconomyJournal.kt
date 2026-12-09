@@ -59,79 +59,76 @@ class EconomyJournal(private val db: DatabaseManager) {
       amount: Long,
       effect: String,
       reserve: Boolean = false,
-  ): Entry =
-      db.transaction { c ->
-        require(amount >= 0 && currency in setOf("yen", "token"))
-        // An uncertain request blocks repeating the same effect, including after reconnect.
-        c.prepareStatement(
-                "SELECT id FROM music_transactions WHERE owner=? AND kind=? AND currency=? AND phase NOT IN ('DONE','FAILED') AND (kind <> 'LIKE' OR effect=?) LIMIT 1"
-            )
-            .use { p ->
-              p.setString(1, owner.toString())
-              p.setString(2, kind)
-              p.setString(3, currency)
-              p.setString(4, effect)
-              p.executeQuery().use { check(!it.next()) { "処理中または要照合の同じ取引があります" } }
-            }
-        if (reserve) {
-          val column = if (currency == "yen") "pending_money" else "pending_points"
-          c.prepareStatement("UPDATE users SET $column=$column-? WHERE uuid=? AND $column>=?")
-              .use { p ->
-                p.setLong(1, amount)
-                p.setBytes(2, UuidUtil.toBytes(owner))
-                p.setLong(3, amount)
-                check(p.executeUpdate() == 1) { "受取可能残高が変わりました" }
-              }
+  ): Entry = db.transaction { c ->
+    require(amount >= 0 && currency in setOf("yen", "token"))
+    // An uncertain request blocks repeating the same effect, including after reconnect.
+    c.prepareStatement(
+            "SELECT id FROM music_transactions WHERE owner=? AND kind=? AND currency=? AND phase NOT IN ('DONE','FAILED') AND (kind <> 'LIKE' OR effect=?) LIMIT 1"
+        )
+        .use { p ->
+          p.setString(1, owner.toString())
+          p.setString(2, kind)
+          p.setString(3, currency)
+          p.setString(4, effect)
+          p.executeQuery().use { check(!it.next()) { "処理中または要照合の同じ取引があります" } }
         }
-        val e =
-            Entry(
-                UUID.randomUUID().toString(),
-                owner,
-                kind,
-                currency,
-                amount,
-                effect,
-                reserve,
-                "PREPARED",
-                "",
-                "",
-            )
-        c.prepareStatement(
-                "INSERT INTO music_transactions(id,owner,kind,currency,amount,effect,reserved,phase,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)"
-            )
-            .use { p ->
-              p.setString(1, e.id)
-              p.setString(2, owner.toString())
-              p.setString(3, kind)
-              p.setString(4, currency)
-              p.setLong(5, amount)
-              p.setString(6, effect)
-              p.setInt(7, if (reserve) 1 else 0)
-              p.setString(8, e.phase)
-              p.setLong(9, System.currentTimeMillis())
-              p.setLong(10, System.currentTimeMillis())
-              p.executeUpdate()
-            }
-        e
+    if (reserve) {
+      val column = if (currency == "yen") "pending_money" else "pending_points"
+      c.prepareStatement("UPDATE users SET $column=$column-? WHERE uuid=? AND $column>=?").use { p
+        ->
+        p.setLong(1, amount)
+        p.setBytes(2, UuidUtil.toBytes(owner))
+        p.setLong(3, amount)
+        check(p.executeUpdate() == 1) { "受取可能残高が変わりました" }
       }
+    }
+    val e =
+        Entry(
+            UUID.randomUUID().toString(),
+            owner,
+            kind,
+            currency,
+            amount,
+            effect,
+            reserve,
+            "PREPARED",
+            "",
+            "",
+        )
+    c.prepareStatement(
+            "INSERT INTO music_transactions(id,owner,kind,currency,amount,effect,reserved,phase,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)"
+        )
+        .use { p ->
+          p.setString(1, e.id)
+          p.setString(2, owner.toString())
+          p.setString(3, kind)
+          p.setString(4, currency)
+          p.setLong(5, amount)
+          p.setString(6, effect)
+          p.setInt(7, if (reserve) 1 else 0)
+          p.setString(8, e.phase)
+          p.setLong(9, System.currentTimeMillis())
+          p.setLong(10, System.currentTimeMillis())
+          p.executeUpdate()
+        }
+    e
+  }
 
-  fun get(id: String): Entry? =
-      db.transaction { c ->
-        c.prepareStatement("SELECT * FROM music_transactions WHERE id=?").use { p ->
-          p.setString(1, id)
-          p.executeQuery().use { r -> if (r.next()) read(r) else null }
-        }
-      }
+  fun get(id: String): Entry? = db.transaction { c ->
+    c.prepareStatement("SELECT * FROM music_transactions WHERE id=?").use { p ->
+      p.setString(1, id)
+      p.executeQuery().use { r -> if (r.next()) read(r) else null }
+    }
+  }
 
-  fun unresolved(): List<Entry> =
-      db.transaction { c ->
-        c.createStatement().use { s ->
-          s.executeQuery(
-                  "SELECT * FROM music_transactions WHERE phase NOT IN ('DONE','FAILED') ORDER BY created_at LIMIT 100"
-              )
-              .use { r -> buildList { while (r.next()) add(read(r)) } }
-        }
-      }
+  fun unresolved(): List<Entry> = db.transaction { c ->
+    c.createStatement().use { s ->
+      s.executeQuery(
+              "SELECT * FROM music_transactions WHERE phase NOT IN ('DONE','FAILED') ORDER BY created_at LIMIT 100"
+          )
+          .use { r -> buildList { while (r.next()) add(read(r)) } }
+    }
+  }
 
   private fun read(r: java.sql.ResultSet) =
       Entry(
@@ -164,11 +161,10 @@ class EconomyJournal(private val db: DatabaseManager) {
             }
       }
 
-  fun fail(e: Entry, from: String, reason: String) =
-      db.transaction { _ ->
-        transition(e.id, from, "FAILED", "FAILED", reason)
-        if (e.reserved || e.kind == "LIKE") creditPending(e)
-      }
+  fun fail(e: Entry, from: String, reason: String) = db.transaction { _ ->
+    transition(e.id, from, "FAILED", "FAILED", reason)
+    if (e.reserved || e.kind == "LIKE") creditPending(e)
+  }
 
   private fun creditPending(e: Entry) {
     UserRepository(db)
@@ -179,35 +175,33 @@ class EconomyJournal(private val db: DatabaseManager) {
         )
   }
 
-  fun completeReward(e: Entry) =
-      db.transaction { c ->
-        transition(e.id, "PAID", "DONE")
-        if (e.reserved) {
-          val column = if (e.currency == "yen") "total_money" else "total_points"
-          c.prepareStatement("UPDATE users SET $column=$column+? WHERE uuid=?").use { p ->
-            p.setLong(1, e.amount)
-            p.setBytes(2, UuidUtil.toBytes(e.owner))
-            p.executeUpdate()
-          }
-        }
+  fun completeReward(e: Entry) = db.transaction { c ->
+    transition(e.id, "PAID", "DONE")
+    if (e.reserved) {
+      val column = if (e.currency == "yen") "total_money" else "total_points"
+      c.prepareStatement("UPDATE users SET $column=$column+? WHERE uuid=?").use { p ->
+        p.setLong(1, e.amount)
+        p.setBytes(2, UuidUtil.toBytes(e.owner))
+        p.executeUpdate()
       }
+    }
+  }
 
   /** Commit the sale and its author credit before attempting delivery on the game thread. */
-  fun beginDelivery(e: Entry, recordSale: () -> Unit) =
-      db.transaction { connection ->
-        require(e.kind == "PURCHASE" || e.kind == "ADVERTISE")
-        transition(e.id, "PAID", "EFFECTING")
-        if (e.kind == "PURCHASE") {
-          val firstAttempt =
-              connection
-                  .prepareStatement(
-                      "INSERT OR IGNORE INTO music_transaction_effects(transaction_id) VALUES(?)"
-                  )
-                  .use { statement ->
-                    statement.setString(1, e.id)
-                    statement.executeUpdate() == 1
-                  }
-          if (firstAttempt && e.amount > 0) recordSale()
-        }
-      }
+  fun beginDelivery(e: Entry, recordSale: () -> Unit) = db.transaction { connection ->
+    require(e.kind == "PURCHASE" || e.kind == "ADVERTISE")
+    transition(e.id, "PAID", "EFFECTING")
+    if (e.kind == "PURCHASE") {
+      val firstAttempt =
+          connection
+              .prepareStatement(
+                  "INSERT OR IGNORE INTO music_transaction_effects(transaction_id) VALUES(?)"
+              )
+              .use { statement ->
+                statement.setString(1, e.id)
+                statement.executeUpdate() == 1
+              }
+      if (firstAttempt && e.amount > 0) recordSale()
+    }
+  }
 }

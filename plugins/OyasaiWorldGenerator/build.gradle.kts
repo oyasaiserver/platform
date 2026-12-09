@@ -21,54 +21,51 @@ val failureTestProvider =
         "generated/failureTest/kotlin/io/oyasai/worldgen/height/NmsHeightProviderFailureBuild.kt"
     )
 
-val generateFailureTestProvider by
-    tasks.registering {
-      val productionProvider =
-          layout.projectDirectory.file(
-              "src/main/kotlin/io/oyasai/worldgen/height/NmsHeightProvider.kt"
-          )
-      inputs.file(productionProvider)
-      outputs.file(failureTestProvider)
-      doLast {
-        var source = productionProvider.asFile.readText()
-        val beforeApplyAnchor =
-            "val declaration = declarations[world.name] ?: return false\n    val spec = declaration.spec\n    if (!isSupportedServer())"
-        check(source.contains(beforeApplyAnchor)) {
-          "failure injection anchor missing: before-apply"
-        }
-        source =
-            source.replace(
-                beforeApplyAnchor,
-                "val declaration = declarations[world.name] ?: return false\n" +
-                    "    val spec = declaration.spec\n" +
-                    "    OwgFailureTestControl.fail(\"before-apply\", world.name)\n" +
-                    "    if (!isSupportedServer())",
-            )
-        val afterLevelAnchor =
-            "patchLevel(serverLevel, registration.holder, spec, levelSnapshot)\n      starlightMutationStarted = true"
-        check(source.contains(afterLevelAnchor)) { "failure injection anchor missing: after-level" }
-        source =
-            source.replace(
-                afterLevelAnchor,
-                "patchLevel(serverLevel, registration.holder, spec, levelSnapshot)\n" +
-                    "      OwgFailureTestControl.fail(\"after-level\", world.name)\n" +
-                    "      starlightMutationStarted = true",
-            )
-        val finalVerifyAnchor = "check(verify(world, spec)) {"
-        check(source.contains(finalVerifyAnchor)) {
-          "failure injection anchor missing: final-verify"
-        }
-        source =
-            source.replace(
-                finalVerifyAnchor,
-                "check(verify(world, spec) && " +
-                    "!OwgFailureTestControl.shouldFail(\"final-verify\", world.name)) {",
-            )
-        val output = failureTestProvider.get().asFile
-        output.parentFile.mkdirs()
-        output.writeText(source)
-      }
+val generateFailureTestProvider by tasks.registering {
+  val productionProvider =
+      layout.projectDirectory.file("src/main/kotlin/io/oyasai/worldgen/height/NmsHeightProvider.kt")
+  inputs.file(productionProvider)
+  outputs.file(failureTestProvider)
+  doLast {
+    var source = productionProvider.asFile.readText()
+    val beforeApplyAnchor =
+        "val declaration = declarations[world.name] ?: return false\n    val spec = declaration.spec\n    if (!isSupportedServer())"
+    check(source.contains(beforeApplyAnchor)) {
+      "failure injection anchor missing: before-apply"
     }
+    source =
+        source.replace(
+            beforeApplyAnchor,
+            "val declaration = declarations[world.name] ?: return false\n" +
+                "    val spec = declaration.spec\n" +
+                "    OwgFailureTestControl.fail(\"before-apply\", world.name)\n" +
+                "    if (!isSupportedServer())",
+        )
+    val afterLevelAnchor =
+        "patchLevel(serverLevel, registration.holder, spec, levelSnapshot)\n      starlightMutationStarted = true"
+    check(source.contains(afterLevelAnchor)) { "failure injection anchor missing: after-level" }
+    source =
+        source.replace(
+            afterLevelAnchor,
+            "patchLevel(serverLevel, registration.holder, spec, levelSnapshot)\n" +
+                "      OwgFailureTestControl.fail(\"after-level\", world.name)\n" +
+                "      starlightMutationStarted = true",
+        )
+    val finalVerifyAnchor = "check(verify(world, spec)) {"
+    check(source.contains(finalVerifyAnchor)) {
+      "failure injection anchor missing: final-verify"
+    }
+    source =
+        source.replace(
+            finalVerifyAnchor,
+            "check(verify(world, spec) && " +
+                "!OwgFailureTestControl.shouldFail(\"final-verify\", world.name)) {",
+        )
+    val output = failureTestProvider.get().asFile
+    output.parentFile.mkdirs()
+    output.writeText(source)
+  }
+}
 
 val failureTest =
     sourceSets.create("failureTest") {

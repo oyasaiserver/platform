@@ -428,11 +428,9 @@ class CrowdCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
       seed: Long,
       random: Random,
   ) {
-    val planned =
-        figures.map { figure ->
-          figure to
-              Location(player.world, figure.x + 0.5, y.toDouble(), figure.z + 0.5, figure.yaw, 0f)
-        }
+    val planned = figures.map { figure ->
+      figure to Location(player.world, figure.x + 0.5, y.toDouble(), figure.z + 0.5, figure.yaw, 0f)
+    }
     if (
         planned.any { (_, location) -> !BuildProtection.canBuild(player, location, plugin.logger) }
     ) {
@@ -548,14 +546,13 @@ class CrowdCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
   private fun loadWalls(path: String): List<Material> {
     val names = plugin.config.getStringList(path)
     if (names.isEmpty()) return allWalls
-    val walls =
-        names.mapNotNull { raw ->
-          Material.matchMaterial(raw)?.takeIf { it.isBlock && it.createBlockData() is Wall }
-              ?: run {
-                plugin.logger.warning("$path に不正な壁素材があります: $raw")
-                null
-              }
-        }
+    val walls = names.mapNotNull { raw ->
+      Material.matchMaterial(raw)?.takeIf { it.isBlock && it.createBlockData() is Wall }
+          ?: run {
+            plugin.logger.warning("$path に不正な壁素材があります: $raw")
+            null
+          }
+    }
     return walls.ifEmpty { allWalls }
   }
 

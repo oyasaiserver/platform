@@ -352,15 +352,14 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
       }
     }
 
-    val needsCloseFirst =
-        actions.any {
-          it.type in
-              setOf(
-                  PopupActionType.CLOSE,
-                  PopupActionType.SUGGEST_COMMAND,
-                  PopupActionType.OP_PLAYER_CMD,
-              )
-        }
+    val needsCloseFirst = actions.any {
+      it.type in
+          setOf(
+              PopupActionType.CLOSE,
+              PopupActionType.SUGGEST_COMMAND,
+              PopupActionType.OP_PLAYER_CMD,
+          )
+    }
 
     if (needsCloseFirst) {
       Bukkit.getScheduler()

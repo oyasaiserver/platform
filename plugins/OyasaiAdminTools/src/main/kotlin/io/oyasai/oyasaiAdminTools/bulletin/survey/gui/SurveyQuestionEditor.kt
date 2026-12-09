@@ -132,11 +132,10 @@ object SurveyQuestionEditor {
     pane.addItem(
         GuiItem(
             ItemStack(Material.REPEATER).apply {
-              itemMeta =
-                  itemMeta.apply {
-                    displayName("<yellow>タイプ切り替え</yellow>".mm())
-                    lore(listOf("<gray>現在: ${q.type}</gray>".mm(), "<gray>クリックで次へ</gray>".mm()))
-                  }
+              itemMeta = itemMeta.apply {
+                displayName("<yellow>タイプ切り替え</yellow>".mm())
+                lore(listOf("<gray>現在: ${q.type}</gray>".mm(), "<gray>クリックで次へ</gray>".mm()))
+              }
             }
         ) {
           val nextType = QuestionType.entries[(q.type.ordinal + 1) % QuestionType.entries.size]

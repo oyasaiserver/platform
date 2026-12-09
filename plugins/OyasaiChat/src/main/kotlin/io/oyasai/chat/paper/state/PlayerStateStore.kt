@@ -43,10 +43,9 @@ class PlayerStateStore(
   private val states = mutableMapOf<UUID, PlayerChatState>()
   private val importingPreferences = mutableMapOf<UUID, Boolean>()
   private val directory = File(plugin.dataFolder, "players")
-  private val writer =
-      Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "OyasaiChat-state-writer").apply { isDaemon = true }
-      }
+  private val writer = Executors.newSingleThreadExecutor { runnable ->
+    Thread(runnable, "OyasaiChat-state-writer").apply { isDaemon = true }
+  }
   private var acceptingWrites = true
 
   fun get(player: Player): PlayerChatState =

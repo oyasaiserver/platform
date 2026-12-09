@@ -83,8 +83,9 @@ internal object PvpItems {
       (meta[key] as? Map<String, Any>)?.let { meta[key] = Color.deserialize(it) }
     }
     (meta["custom-effects"] as? List<*>)?.let { effects ->
-      meta["custom-effects"] =
-          effects.map { if (it is PotionEffect) it else PotionEffect(it as Map<String, Any>) }
+      meta["custom-effects"] = effects.map {
+        if (it is PotionEffect) it else PotionEffect(it as Map<String, Any>)
+      }
     }
     val decoded =
         ConfigurationSerialization.deserializeObject(meta) as? ItemMeta

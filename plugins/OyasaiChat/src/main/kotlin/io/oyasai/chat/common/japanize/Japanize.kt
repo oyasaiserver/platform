@@ -345,17 +345,16 @@ class Japanizer(
 
   fun transliterate(text: String, parts: List<TextPart>): CompletableFuture<ChatMessage> {
     val hasLetters = text.any { it in 'a'..'z' || it in 'A'..'Z' }
-    val futures =
-        parts.map { part ->
-          // Resolve dictionary keys first, but do not send punctuation-only runs to Google.
-          if (part.protected || (!hasLetters && part.text.none { it in '0'..'9' }))
-              CompletableFuture.completedFuture(part.text)
-          else
-              runCatching { convert(part.text) }
-                  .getOrElse { CompletableFuture.completedFuture(part.text) }
-                  .orTimeout(settings.timeoutMillis, java.util.concurrent.TimeUnit.MILLISECONDS)
-                  .exceptionally { part.text }
-        }
+    val futures = parts.map { part ->
+      // Resolve dictionary keys first, but do not send punctuation-only runs to Google.
+      if (part.protected || (!hasLetters && part.text.none { it in '0'..'9' }))
+          CompletableFuture.completedFuture(part.text)
+      else
+          runCatching { convert(part.text) }
+              .getOrElse { CompletableFuture.completedFuture(part.text) }
+              .orTimeout(settings.timeoutMillis, java.util.concurrent.TimeUnit.MILLISECONDS)
+              .exceptionally { part.text }
+    }
     return CompletableFuture.allOf(*futures.toTypedArray()).thenApply {
       val result = futures.joinToString("") { it.getNow("") }
       display(text, result)

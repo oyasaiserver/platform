@@ -30,8 +30,9 @@ class JapanizeDictionaryStore(
   private val overrides = lowercaseKeys(overrides)
   @Volatile private var entries = lowercaseKeys(initial)
   private val pending = AtomicInteger()
-  private val writer =
-      Executors.newSingleThreadExecutor { task -> Thread(task, "OyasaiChat-dictionary-writer") }
+  private val writer = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "OyasaiChat-dictionary-writer")
+  }
   private var closed = false
 
   fun fileEntries(): Map<String, String> = entries.toMap()

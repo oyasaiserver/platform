@@ -65,10 +65,9 @@ object RecordStorage {
     if (state.any { it == null }) return
     val occupied = compactRecordPages(state.filterNotNull()) { it != null && !it.type.isAir }
     // Encode every surviving page before replacing anything, so encoding failures change nothing.
-    val encoded =
-        occupied.map {
-          ItemStack.serializeItemsAsBytes(it).also { bytes -> require(bytes.size <= MAX_BYTES) }
-        }
+    val encoded = occupied.map {
+      ItemStack.serializeItemsAsBytes(it).also { bytes -> require(bytes.size <= MAX_BYTES) }
+    }
     for (index in 0 until MAX_PAGES) {
       if (index < encoded.size)
           player.persistentDataContainer.set(

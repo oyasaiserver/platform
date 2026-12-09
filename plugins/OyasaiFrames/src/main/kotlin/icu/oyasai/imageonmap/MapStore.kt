@@ -551,13 +551,12 @@ internal class MapStore(private val file: File) : AutoCloseable {
         rows
             .groupBy { it.first % tileCount }
             .mapValues { (_, entries) ->
-              val original =
-                  entries.map { (_, bytes) ->
-                    when (val map = MapTile.fromStored(bytes)) {
-                      is MapTile.Colors -> map.pixels
-                      is MapTile.Png -> MapTile.colors(map.image)
-                    }
-                  }
+              val original = entries.map { (_, bytes) ->
+                when (val map = MapTile.fromStored(bytes)) {
+                  is MapTile.Colors -> map.pixels
+                  is MapTile.Png -> MapTile.colors(map.image)
+                }
+              }
               val packed = compressBook(original)
               val decoded = MapTile.allFromBook(packed, original.size)
               check(

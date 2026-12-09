@@ -15,8 +15,9 @@ internal fun priceYen(raw: String): Long? {
   return value.replace(",", "").toLongOrNull()?.takeIf { it <= 10_000_000_000_000L }
 }
 
-internal fun kind(raw: String): String? =
-    KINDS.firstOrNull { "[$it]".equals(raw.trim().replace(Regex("(?i)^§[0-9a-fk-or]"), ""), true) }
+internal fun kind(raw: String): String? = KINDS.firstOrNull {
+  "[$it]".equals(raw.trim().replace(Regex("(?i)^§[0-9a-fk-or]"), ""), true)
+}
 
 internal data class Point(val world: String, val x: Int, val y: Int, val z: Int) {
   override fun toString(): String = "$x/$y/$z/$world"

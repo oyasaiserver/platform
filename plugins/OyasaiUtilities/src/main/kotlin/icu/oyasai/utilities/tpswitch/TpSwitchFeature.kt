@@ -17,10 +17,9 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent
 
 class TpSwitchFeature(private val plugin: Main) : Listener, CommandExecutor, TabCompleter {
   private val store = TpStore(File(plugin.dataFolder, "tpswitch.db"))
-  private val writer =
-      Executors.newSingleThreadExecutor { task ->
-        Thread(task, "OyasaiUtilities-TPswitch-IO").apply { isDaemon = true }
-      }
+  private val writer = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "OyasaiUtilities-TPswitch-IO").apply { isDaemon = true }
+  }
   private val settings = mutableMapOf<UUID, TpSettings>()
   private val tpCommand = """/tp|/Tp|/tP|/TP""".toRegex()
   private val playerName = """\.?[a-zA-Z0-9_]*[a-zA-Z0-9_]""".toRegex()

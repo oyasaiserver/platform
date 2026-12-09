@@ -82,8 +82,9 @@ object NmsMetadataFilterService : Listener {
           }
           is ClientboundBundlePacket -> {
             val originalPackets = msg.subPackets().toList()
-            val kept =
-                originalPackets.filterNot { packet -> shouldCancelPacket(playerUUID, packet) }
+            val kept = originalPackets.filterNot { packet ->
+              shouldCancelPacket(playerUUID, packet)
+            }
 
             if (kept.isEmpty()) {
               promise.setSuccess()

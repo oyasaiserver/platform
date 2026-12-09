@@ -298,8 +298,9 @@ internal class DirectStateCommand(
   }
 
   /** 入力済みの文字から始まる候補だけを、大文字小文字を無視して返す。 */
-  private fun matches(input: String, vararg choices: String) =
-      choices.filter { it.startsWith(input, true) }
+  private fun matches(input: String, vararg choices: String) = choices.filter {
+    it.startsWith(input, true)
+  }
 
   /** Type Replaceで選べる列挙値を、小文字の入力候補にする。 */
   private fun completeTypeMode(input: String) =

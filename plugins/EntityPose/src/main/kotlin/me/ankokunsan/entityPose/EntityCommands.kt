@@ -228,12 +228,11 @@ class EntityCommands : CommandExecutor, TabCompleter {
     val roundedScale = round(limitedScale * 10) / 10.0
     val selected = activeselection[player.uniqueId]
     if (selected != null && selected.contains(target)) {
-      val targets =
-          selected.filter {
-            it.isValid &&
-                it !is Player &&
-                !it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
-          }
+      val targets = selected.filter {
+        it.isValid &&
+            it !is Player &&
+            !it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
+      }
       if (targets.isEmpty()) {
         player.sendMessage("§6[EntityPose] §c選択中のエンティティはすべてロックされています")
         return
@@ -297,12 +296,11 @@ class EntityCommands : CommandExecutor, TabCompleter {
       player.sendMessage("§6[EntityPose] §c範囲選択されているエンティティがいません")
       return
     }
-    val targets =
-        selected.filter {
-          it.isValid &&
-              it !is Player &&
-              !it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
-        }
+    val targets = selected.filter {
+      it.isValid &&
+          it !is Player &&
+          !it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
+    }
     targets.forEach { entity -> if (entity.isValid) entity.remove() }
     activeselection.remove(uuid)
     selection.remove(uuid)

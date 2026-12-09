@@ -20,10 +20,9 @@ internal object SolidGeometry {
     // legalは変換先としてMinecraftのBlockDataで表現できる形だけを持つ。
     val legal = if (stairs) masks else listOf(0x0f, 0xf0, 0xff)
     // candidatesは現在形状を含み、追加または削除の向きにだけ変化する形。
-    val candidates =
-        legal.filter {
-          it != initial && (if (add) it and initial == initial else it and initial == it)
-        }
+    val candidates = legal.filter {
+      it != initial && (if (add) it and initial == initial else it and initial == it)
+    }
     return candidates.minWithOrNull(
         compareBy<Int> {
               // xorで異なるbit数、つまり追加・削除する1/4部分が最少の形を優先する。
@@ -63,13 +62,11 @@ internal object SolidGeometry {
     val legal = if (stairs) masks else listOf(0x0f, 0xf0, 0xff)
     // クリックした部分自体が変化することを要求する。単なる最近傍形状検索では、
     // 同距離の別の角を選ぶことがあり、北向きの組み合わせが非対称になっていた。
-    val candidates =
-        legal.filter { candidate ->
-          candidate != initial &&
-              (candidate and bit != 0) != occupied &&
-              (if (occupied) candidate and initial == candidate
-              else candidate and initial == initial)
-        }
+    val candidates = legal.filter { candidate ->
+      candidate != initial &&
+          (candidate and bit != 0) != occupied &&
+          (if (occupied) candidate and initial == candidate else candidate and initial == initial)
+    }
     return candidates.minWithOrNull(
         compareBy<Int> { Integer.bitCount(it xor initial) }
             .thenBy { candidate ->

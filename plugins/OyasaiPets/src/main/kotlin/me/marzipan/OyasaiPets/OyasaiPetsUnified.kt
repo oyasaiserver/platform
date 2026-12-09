@@ -2933,22 +2933,21 @@ data class PetSpec(
   fun createToyItem(): ItemStack {
     if (toyMaterial == null || toyName == null) return ItemStack(Material.AIR)
     return ItemStack(toyMaterial).apply {
-      itemMeta =
-          itemMeta.apply {
-            val color =
-                if (toyType == ToyType.FISHING_ROD) NamedTextColor.LIGHT_PURPLE
-                else NamedTextColor.YELLOW
-            displayName(Component.text("★ $toyName", color))
-            val desc =
-                when (toyType) {
-                  ToyType.THROW_FETCH -> "右クリックで投げて遊ぶ (${entityType.name.lowercase()}用)"
-                  ToyType.FISHING_ROD -> "投げてジャンプさせる (${entityType.name.lowercase()}用)"
-                  else -> ""
-                }
-            lore(listOf(Component.text(desc, NamedTextColor.GRAY)))
-            addEnchant(Enchantment.UNBREAKING, 1, true)
-            addItemFlags(ItemFlag.HIDE_ENCHANTS)
-          }
+      itemMeta = itemMeta.apply {
+        val color =
+            if (toyType == ToyType.FISHING_ROD) NamedTextColor.LIGHT_PURPLE
+            else NamedTextColor.YELLOW
+        displayName(Component.text("★ $toyName", color))
+        val desc =
+            when (toyType) {
+              ToyType.THROW_FETCH -> "右クリックで投げて遊ぶ (${entityType.name.lowercase()}用)"
+              ToyType.FISHING_ROD -> "投げてジャンプさせる (${entityType.name.lowercase()}用)"
+              else -> ""
+            }
+        lore(listOf(Component.text(desc, NamedTextColor.GRAY)))
+        addEnchant(Enchantment.UNBREAKING, 1, true)
+        addItemFlags(ItemFlag.HIDE_ENCHANTS)
+      }
     }
   }
 }
@@ -3130,10 +3129,9 @@ object VariantHandler {
       applier: (E, T) -> Unit,
   ) {
     val registry = RegistryAccess.registryAccess().getRegistry(key)
-    val variant =
-        registry.firstOrNull {
-          it.key().value().equals(name, true) || it.key().toString().equals(name, true)
-        }
+    val variant = registry.firstOrNull {
+      it.key().value().equals(name, true) || it.key().toString().equals(name, true)
+    }
     if (variant != null) {
       applier(entity, variant)
     }
@@ -3198,11 +3196,10 @@ class GuiManager {
       vararg lore: Component,
   ): ItemStack =
       ItemStack(mat).apply {
-        itemMeta =
-            itemMeta.apply {
-              displayName(Component.text(name, color))
-              lore(lore.toList())
-            }
+        itemMeta = itemMeta.apply {
+          displayName(Component.text(name, color))
+          lore(lore.toList())
+        }
       }
 
   /** ペット情報GUIを開く */
@@ -4542,13 +4539,12 @@ object PetItemFactory {
       lore: List<Component>,
   ): ItemStack =
       ItemStack(material).apply {
-        itemMeta =
-            itemMeta.apply {
-              displayName(name)
-              lore(lore)
-              addEnchant(Enchantment.UNBREAKING, 1, true)
-              addItemFlags(ItemFlag.HIDE_ENCHANTS)
-            }
+        itemMeta = itemMeta.apply {
+          displayName(name)
+          lore(lore)
+          addEnchant(Enchantment.UNBREAKING, 1, true)
+          addItemFlags(ItemFlag.HIDE_ENCHANTS)
+        }
       }
 
   private fun isCareItem(item: ItemStack, material: Material, name: String): Boolean =
@@ -4574,19 +4570,18 @@ object PetItemFactory {
               else -> "未知の書" to WHITE
             }
         val cost = BigWolfConfig.getSkillBookUseCost(level)
-        itemMeta =
-            itemMeta.apply {
-              displayName(Component.text("【スキル強化】$name", color))
-              lore(
-                  listOf(
-                      Component.text("ペットに右クリックで与えて", GRAY),
-                      Component.text("新しいスキルをアンロック！", YELLOW),
-                      Component.text("コスト: ${cost}pt", GOLD),
-                  )
+        itemMeta = itemMeta.apply {
+          displayName(Component.text("【スキル強化】$name", color))
+          lore(
+              listOf(
+                  Component.text("ペットに右クリックで与えて", GRAY),
+                  Component.text("新しいスキルをアンロック！", YELLOW),
+                  Component.text("コスト: ${cost}pt", GOLD),
               )
-              addEnchant(Enchantment.UNBREAKING, 1, true)
-              addItemFlags(ItemFlag.HIDE_ENCHANTS)
-            }
+          )
+          addEnchant(Enchantment.UNBREAKING, 1, true)
+          addItemFlags(ItemFlag.HIDE_ENCHANTS)
+        }
       }
 
   /**
@@ -4618,23 +4613,22 @@ object PetItemFactory {
     val (name, material) =
         particleTypes.find { it.first == particleId }?.second ?: ("不明" to Material.PAPER)
     return ItemStack(material).apply {
-      itemMeta =
-          itemMeta.apply {
-            displayName(Component.text("★ パーティクルの結晶【$name】", LIGHT_PURPLE))
-            lore(
-                listOf(
-                    Component.text("ペットに右クリックで使用", GRAY),
-                    Component.text("パーティクル「$name」をアンロック！", YELLOW),
-                )
+      itemMeta = itemMeta.apply {
+        displayName(Component.text("★ パーティクルの結晶【$name】", LIGHT_PURPLE))
+        lore(
+            listOf(
+                Component.text("ペットに右クリックで使用", GRAY),
+                Component.text("パーティクル「$name」をアンロック！", YELLOW),
             )
-            persistentDataContainer.set(
-                BigWolfKeys.PARTICLE,
-                PersistentDataType.INTEGER,
-                particleId,
-            )
-            addEnchant(Enchantment.UNBREAKING, 1, true)
-            addItemFlags(ItemFlag.HIDE_ENCHANTS)
-          }
+        )
+        persistentDataContainer.set(
+            BigWolfKeys.PARTICLE,
+            PersistentDataType.INTEGER,
+            particleId,
+        )
+        addEnchant(Enchantment.UNBREAKING, 1, true)
+        addItemFlags(ItemFlag.HIDE_ENCHANTS)
+      }
     }
   }
 
@@ -4762,28 +4756,26 @@ class BreedGuiListener(
       inv.setItem(
           18,
           ItemStack(eggMat).apply {
-            itemMeta =
-                itemMeta.apply {
-                  displayName(Component.text("親1: $nameComp", AQUA))
-                  lore(
-                      listOf(
-                          Component.text("レベル: ${parent1.foodLevel}", GREEN),
-                          Component.text("世代: 第${parent1.generation}世代", GOLD),
-                          Component.text("交配回数: ${parent1.breedCount}回", GRAY),
-                      )
+            itemMeta = itemMeta.apply {
+              displayName(Component.text("親1: $nameComp", AQUA))
+              lore(
+                  listOf(
+                      Component.text("レベル: ${parent1.foodLevel}", GREEN),
+                      Component.text("世代: 第${parent1.generation}世代", GOLD),
+                      Component.text("交配回数: ${parent1.breedCount}回", GRAY),
                   )
-                }
+              )
+            }
           },
       )
     } else {
       inv.setItem(
           18,
           ItemStack(Material.LIGHT_BLUE_STAINED_GLASS_PANE).apply {
-            itemMeta =
-                itemMeta.apply {
-                  displayName(Component.text("親1: 未選択", AQUA))
-                  lore(listOf(Component.text("上のペットをクリックして選択", GRAY)))
-                }
+            itemMeta = itemMeta.apply {
+              displayName(Component.text("親1: 未選択", AQUA))
+              lore(listOf(Component.text("上のペットをクリックして選択", GRAY)))
+            }
           },
       )
     }
@@ -4799,28 +4791,26 @@ class BreedGuiListener(
       inv.setItem(
           20,
           ItemStack(eggMat).apply {
-            itemMeta =
-                itemMeta.apply {
-                  displayName(Component.text("親2: $nameComp", LIGHT_PURPLE))
-                  lore(
-                      listOf(
-                          Component.text("レベル: ${parent2.foodLevel}", GREEN),
-                          Component.text("世代: 第${parent2.generation}世代", GOLD),
-                          Component.text("交配回数: ${parent2.breedCount}回", GRAY),
-                      )
+            itemMeta = itemMeta.apply {
+              displayName(Component.text("親2: $nameComp", LIGHT_PURPLE))
+              lore(
+                  listOf(
+                      Component.text("レベル: ${parent2.foodLevel}", GREEN),
+                      Component.text("世代: 第${parent2.generation}世代", GOLD),
+                      Component.text("交配回数: ${parent2.breedCount}回", GRAY),
                   )
-                }
+              )
+            }
           },
       )
     } else {
       inv.setItem(
           20,
           ItemStack(Material.PINK_STAINED_GLASS_PANE).apply {
-            itemMeta =
-                itemMeta.apply {
-                  displayName(Component.text("親2: 未選択", LIGHT_PURPLE))
-                  lore(listOf(Component.text("上のペットをクリックして選択", GRAY)))
-                }
+            itemMeta = itemMeta.apply {
+              displayName(Component.text("親2: 未選択", LIGHT_PURPLE))
+              lore(listOf(Component.text("上のペットをクリックして選択", GRAY)))
+            }
           },
       )
     }
@@ -7143,22 +7133,21 @@ class PetShopGuiService(
 
       val item =
           ItemStack(eggMat).apply {
-            itemMeta =
-                itemMeta?.apply {
-                  displayName(Component.text(japName, YELLOW))
+            itemMeta = itemMeta?.apply {
+              displayName(Component.text(japName, YELLOW))
 
-                  val loreList = mutableListOf<Component>()
-                  loreList.add(Component.text("価格: ${BigWolfConfig.defaultShopCost}pt", GOLD))
+              val loreList = mutableListOf<Component>()
+              loreList.add(Component.text("価格: ${BigWolfConfig.defaultShopCost}pt", GOLD))
 
-                  if (variants.isNotEmpty()) {
-                    loreList.add(Component.text("バリアント: ${variants.size}種類", AQUA))
-                    loreList.add(Component.text("クリックでバリアント選択", GREEN))
-                  } else {
-                    loreList.add(Component.text("クリックで購入", GREEN))
-                  }
+              if (variants.isNotEmpty()) {
+                loreList.add(Component.text("バリアント: ${variants.size}種類", AQUA))
+                loreList.add(Component.text("クリックでバリアント選択", GREEN))
+              } else {
+                loreList.add(Component.text("クリックで購入", GREEN))
+              }
 
-                  lore(loreList)
-                }
+              lore(loreList)
+            }
           }
 
       inv.setItem(index, item)
@@ -7167,43 +7156,40 @@ class PetShopGuiService(
     // コントロール行: 戻るボタン + アイテムショップ + 情報
     val backItem =
         ItemStack(Material.ARROW).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("← メインメニューへ", WHITE))
-                lore(listOf(Component.text("メインメニューに戻る", GRAY)))
-              }
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("← メインメニューへ", WHITE))
+            lore(listOf(Component.text("メインメニューに戻る", GRAY)))
+          }
         }
     inv.setItem(controlRowStart, backItem)
 
     val itemShopButton =
         ItemStack(Material.CHEST).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("★ アイテムショップ", GOLD))
-                lore(
-                    listOf(
-                        Component.text("ケア用品・スキルブック", GRAY),
-                        Component.text("パーティクル・おもちゃを購入", GRAY),
-                        Component.text("クリックで開く", GREEN),
-                    )
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("★ アイテムショップ", GOLD))
+            lore(
+                listOf(
+                    Component.text("ケア用品・スキルブック", GRAY),
+                    Component.text("パーティクル・おもちゃを購入", GRAY),
+                    Component.text("クリックで開く", GREEN),
                 )
-              }
+            )
+          }
         }
     inv.setItem(controlRowStart + 2, itemShopButton)
 
     val infoItem =
         ItemStack(Material.EMERALD).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("あなたの所持ポイント", GOLD))
-                lore(
-                    listOf(
-                        Component.text("${getPlayerTokens(player)}pt", GREEN),
-                        Component.text("", GRAY),
-                        Component.text("ペットをクリックして購入！", YELLOW),
-                    )
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("あなたの所持ポイント", GOLD))
+            lore(
+                listOf(
+                    Component.text("${getPlayerTokens(player)}pt", GREEN),
+                    Component.text("", GRAY),
+                    Component.text("ペットをクリックして購入！", YELLOW),
                 )
-              }
+            )
+          }
         }
     inv.setItem(controlRowStart + 4, infoItem)
 
@@ -7234,18 +7220,17 @@ class PetShopGuiService(
       val variantJap = MobTranslator.translateVariant(variant)
       val item =
           ItemStack(eggMat).apply {
-            itemMeta =
-                itemMeta?.apply {
-                  displayName(Component.text("$japName ($variantJap)", YELLOW))
-                  lore(
-                      listOf(
-                          Component.text("バリアント: $variant", GRAY),
-                          Component.text("価格: ${BigWolfConfig.defaultShopCost}pt", GOLD),
-                          Component.text("", GRAY),
-                          Component.text("クリックで購入", GREEN),
-                      )
+            itemMeta = itemMeta?.apply {
+              displayName(Component.text("$japName ($variantJap)", YELLOW))
+              lore(
+                  listOf(
+                      Component.text("バリアント: $variant", GRAY),
+                      Component.text("価格: ${BigWolfConfig.defaultShopCost}pt", GOLD),
+                      Component.text("", GRAY),
+                      Component.text("クリックで購入", GREEN),
                   )
-                }
+              )
+            }
           }
 
       inv.setItem(index, item)
@@ -7254,17 +7239,16 @@ class PetShopGuiService(
     // デフォルト（バリアントなし）オプション
     val defaultItem =
         ItemStack(eggMat).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("$japName (デフォルト)", YELLOW))
-                lore(
-                    listOf(
-                        Component.text("価格: ${BigWolfConfig.defaultShopCost}pt", GOLD),
-                        Component.text("", GRAY),
-                        Component.text("クリックで購入", GREEN),
-                    )
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("$japName (デフォルト)", YELLOW))
+            lore(
+                listOf(
+                    Component.text("価格: ${BigWolfConfig.defaultShopCost}pt", GOLD),
+                    Component.text("", GRAY),
+                    Component.text("クリックで購入", GREEN),
                 )
-              }
+            )
+          }
         }
     inv.setItem(invSize - 3, defaultItem)
 
@@ -7303,17 +7287,16 @@ class PetShopGuiService(
     inv.setItem(
         10,
         ItemStack(Material.GOLDEN_APPLE).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("ケア用品", GREEN))
-                lore(
-                    listOf(
-                        Component.text("ペットフード / ブラシ", GRAY),
-                        Component.text("おやつ / ヒールポーション", GRAY),
-                        Component.text("クリックで開く", GREEN),
-                    )
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("ケア用品", GREEN))
+            lore(
+                listOf(
+                    Component.text("ペットフード / ブラシ", GRAY),
+                    Component.text("おやつ / ヒールポーション", GRAY),
+                    Component.text("クリックで開く", GREEN),
                 )
-              }
+            )
+          }
         },
     )
 
@@ -7321,16 +7304,15 @@ class PetShopGuiService(
     inv.setItem(
         12,
         ItemStack(Material.ENCHANTED_BOOK).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("スキルブック", AQUA))
-                lore(
-                    listOf(
-                        Component.text("咆哮の書 / 突進の書 / 極意の書", GRAY),
-                        Component.text("クリックで開く", GREEN),
-                    )
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("スキルブック", AQUA))
+            lore(
+                listOf(
+                    Component.text("咆哮の書 / 突進の書 / 極意の書", GRAY),
+                    Component.text("クリックで開く", GREEN),
                 )
-              }
+            )
+          }
         },
     )
 
@@ -7338,13 +7320,10 @@ class PetShopGuiService(
     inv.setItem(
         14,
         ItemStack(Material.NETHER_STAR).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("パーティクル結晶", LIGHT_PURPLE))
-                lore(
-                    listOf(Component.text("特殊エフェクトをアンロック", GRAY), Component.text("クリックで開く", GREEN))
-                )
-              }
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("パーティクル結晶", LIGHT_PURPLE))
+            lore(listOf(Component.text("特殊エフェクトをアンロック", GRAY), Component.text("クリックで開く", GREEN)))
+          }
         },
     )
 
@@ -7352,11 +7331,10 @@ class PetShopGuiService(
     inv.setItem(
         16,
         ItemStack(Material.STICK).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("おもちゃ", YELLOW))
-                lore(listOf(Component.text("各種ペット用おもちゃ", GRAY), Component.text("クリックで開く", GREEN)))
-              }
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("おもちゃ", YELLOW))
+            lore(listOf(Component.text("各種ペット用おもちゃ", GRAY), Component.text("クリックで開く", GREEN)))
+          }
         },
     )
 
@@ -7364,11 +7342,10 @@ class PetShopGuiService(
     inv.setItem(
         18,
         ItemStack(Material.ARROW).apply {
-          itemMeta =
-              itemMeta?.apply {
-                displayName(Component.text("← ペットショップへ戻る", WHITE))
-                lore(listOf(Component.text("クリックで戻る", GRAY)))
-              }
+          itemMeta = itemMeta?.apply {
+            displayName(Component.text("← ペットショップへ戻る", WHITE))
+            lore(listOf(Component.text("クリックで戻る", GRAY)))
+          }
         },
     )
 
@@ -7492,10 +7469,9 @@ class PetShopGuiService(
 
   private fun createBalanceItem(player: Player): ItemStack =
       ItemStack(Material.EMERALD).apply {
-        itemMeta =
-            itemMeta?.apply {
-              displayName(Component.text("所持ポイント: ${getPlayerTokens(player)}pt", GOLD))
-            }
+        itemMeta = itemMeta?.apply {
+          displayName(Component.text("所持ポイント: ${getPlayerTokens(player)}pt", GOLD))
+        }
       }
 
   private fun addPriceLore(item: ItemStack, cost: Int): Boolean {
@@ -8265,26 +8241,25 @@ class BreedingSystem(
 
       val item =
           ItemStack(eggMat).apply {
-            itemMeta =
-                itemMeta.apply {
-                  displayName(
-                      Component.text("${MobTranslator.toJapanese(entity.type)} ", YELLOW)
-                          .append(nameComp)
+            itemMeta = itemMeta.apply {
+              displayName(
+                  Component.text("${MobTranslator.toJapanese(entity.type)} ", YELLOW)
+                      .append(nameComp)
+              )
+              lore(
+                  listOf(
+                      Component.text("レベル: ${entity.foodLevel}", GREEN),
+                      Component.text("世代: 第${gen}世代", AQUA),
+                      Component.text(
+                          "性質: $temperamentDisplay",
+                          if (entity.isAtypical()) LIGHT_PURPLE else GRAY,
+                      ),
+                      Component.text("交配回数: ${breedCount}回", GRAY),
+                      Component.text("", GRAY),
+                      Component.text("クリックで親に選択", GREEN),
                   )
-                  lore(
-                      listOf(
-                          Component.text("レベル: ${entity.foodLevel}", GREEN),
-                          Component.text("世代: 第${gen}世代", AQUA),
-                          Component.text(
-                              "性質: $temperamentDisplay",
-                              if (entity.isAtypical()) LIGHT_PURPLE else GRAY,
-                          ),
-                          Component.text("交配回数: ${breedCount}回", GRAY),
-                          Component.text("", GRAY),
-                          Component.text("クリックで親に選択", GREEN),
-                      )
-                  )
-                }
+              )
+            }
           }
       inv.setItem(index, item)
     }
@@ -8293,70 +8268,65 @@ class BreedingSystem(
     // スロット18: 親1選択状態
     val parent1Item =
         ItemStack(Material.LIGHT_BLUE_STAINED_GLASS_PANE).apply {
-          itemMeta =
-              itemMeta.apply {
-                displayName(Component.text("親1: 未選択", AQUA))
-                lore(listOf(Component.text("上のペットをクリックして選択", GRAY)))
-              }
+          itemMeta = itemMeta.apply {
+            displayName(Component.text("親1: 未選択", AQUA))
+            lore(listOf(Component.text("上のペットをクリックして選択", GRAY)))
+          }
         }
     inv.setItem(18, parent1Item)
 
     // スロット20: 親2選択状態
     val parent2Item =
         ItemStack(Material.PINK_STAINED_GLASS_PANE).apply {
-          itemMeta =
-              itemMeta.apply {
-                displayName(Component.text("親2: 未選択", LIGHT_PURPLE))
-                lore(listOf(Component.text("上のペットをクリックして選択", GRAY)))
-              }
+          itemMeta = itemMeta.apply {
+            displayName(Component.text("親2: 未選択", LIGHT_PURPLE))
+            lore(listOf(Component.text("上のペットをクリックして選択", GRAY)))
+          }
         }
     inv.setItem(20, parent2Item)
 
     // スロット22: 説明
     val infoItem =
         ItemStack(Material.BOOK).apply {
-          itemMeta =
-              itemMeta.apply {
-                displayName(Component.text("交配の手順", GOLD))
-                lore(
-                    listOf(
-                        Component.text("1. 上段のペットから親1を選択", GRAY),
-                        Component.text("2. 上段のペットから親2を選択", GRAY),
-                        Component.text("3. 緑ボタンで交配実行", GRAY),
-                        Component.text("", GRAY),
-                        Component.text("必要条件:", YELLOW),
-                        Component.text("- レベル${BigWolfConfig.breedMinLevel}以上", GRAY),
-                        Component.text("コスト: ${BigWolfConfig.breedCost}pt", RED),
-                    )
+          itemMeta = itemMeta.apply {
+            displayName(Component.text("交配の手順", GOLD))
+            lore(
+                listOf(
+                    Component.text("1. 上段のペットから親1を選択", GRAY),
+                    Component.text("2. 上段のペットから親2を選択", GRAY),
+                    Component.text("3. 緑ボタンで交配実行", GRAY),
+                    Component.text("", GRAY),
+                    Component.text("必要条件:", YELLOW),
+                    Component.text("- レベル${BigWolfConfig.breedMinLevel}以上", GRAY),
+                    Component.text("コスト: ${BigWolfConfig.breedCost}pt", RED),
                 )
-              }
+            )
+          }
         }
     inv.setItem(22, infoItem)
 
     // スロット24: メインメニューへ戻る
     val backItem =
         ItemStack(Material.ARROW).apply {
-          itemMeta =
-              itemMeta.apply {
-                displayName(Component.text("← メインメニューへ", WHITE))
-                lore(listOf(Component.text("メインメニューに戻る", GRAY)))
-              }
+          itemMeta = itemMeta.apply {
+            displayName(Component.text("← メインメニューへ", WHITE))
+            lore(listOf(Component.text("メインメニューに戻る", GRAY)))
+          }
         }
     inv.setItem(24, backItem)
 
     // スロット26: 決定ボタン
     val confirmItem =
         ItemStack(Material.GREEN_WOOL).apply {
-          itemMeta =
-              itemMeta.apply {
-                displayName(Component.text("交配を実行", GREEN))
-                lore(
-                    listOf(
-                        Component.text("親を2匹選択してください", GRAY),
-                        Component.text("コスト: ${BigWolfConfig.breedCost}pt", RED),
-                    )
+          itemMeta = itemMeta.apply {
+            displayName(Component.text("交配を実行", GREEN))
+            lore(
+                listOf(
+                    Component.text("親を2匹選択してください", GRAY),
+                    Component.text("コスト: ${BigWolfConfig.breedCost}pt", RED),
                 )
-              }
+            )
+          }
         }
     inv.setItem(26, confirmItem)
 

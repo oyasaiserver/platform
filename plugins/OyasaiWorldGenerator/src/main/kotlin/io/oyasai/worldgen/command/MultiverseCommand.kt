@@ -92,8 +92,9 @@ internal class MultiverseCommand(
   fun suggest(sender: CommandSender, name: String, args: Array<String>): Collection<String> {
     val height = lifecycle.configSnapshot()
     val entries = registry.entries()
-    val loaded =
-        entries.filter { !it.hidden && Bukkit.getWorld(it.name)?.let(registry::entry) != null }
+    val loaded = entries.filter {
+      !it.hidden && Bukkit.getWorld(it.name)?.let(registry::entry) != null
+    }
     val loadedNames =
         loaded.flatMap { entry ->
           listOf(entry.name, entry.alias).filter(String::isNotEmpty).map { it to entry.name }

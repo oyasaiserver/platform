@@ -42,28 +42,27 @@ internal class AssistantAllowStore(private val db: AdminDb, private val rules: A
     }
   }
 
-  fun list(): List<Entry> =
-      db.readFeature { connection ->
-        connection.createStatement().use { statement ->
-          statement
-              .executeQuery(
-                  "SELECT id,scope,added_by,added_uuid,added_at FROM assistant_allow ORDER BY id"
-              )
-              .use { rows ->
-                buildList {
-                  while (rows.next()) add(
-                      Entry(
-                          rows.getLong(1),
-                          rows.getString(2),
-                          rows.getString(3),
-                          rows.getString(4),
-                          rows.getLong(5),
-                      )
+  fun list(): List<Entry> = db.readFeature { connection ->
+    connection.createStatement().use { statement ->
+      statement
+          .executeQuery(
+              "SELECT id,scope,added_by,added_uuid,added_at FROM assistant_allow ORDER BY id"
+          )
+          .use { rows ->
+            buildList {
+              while (rows.next()) add(
+                  Entry(
+                      rows.getLong(1),
+                      rows.getString(2),
+                      rows.getString(3),
+                      rows.getString(4),
+                      rows.getLong(5),
                   )
-                }
-              }
-        }
-      }
+              )
+            }
+          }
+    }
+  }
 
   fun allows(command: String): Boolean = rules.isAllowed(command, list().map { it.scope })
 
@@ -85,34 +84,33 @@ internal class AssistantAllowStore(private val db: AdminDb, private val rules: A
     }
   }
 
-  fun remove(id: Long): Entry? =
-      db.writeFeature { connection ->
-        val entry =
-            connection
-                .prepareStatement(
-                    "SELECT id,scope,added_by,added_uuid,added_at FROM assistant_allow WHERE id=?"
-                )
-                .use {
-                  it.setLong(1, id)
-                  it.executeQuery().use { rows ->
-                    if (rows.next())
-                        Entry(
-                            rows.getLong(1),
-                            rows.getString(2),
-                            rows.getString(3),
-                            rows.getString(4),
-                            rows.getLong(5),
-                        )
-                    else null
-                  }
-                }
-        if (entry != null)
-            connection.prepareStatement("DELETE FROM assistant_allow WHERE id=?").use {
+  fun remove(id: Long): Entry? = db.writeFeature { connection ->
+    val entry =
+        connection
+            .prepareStatement(
+                "SELECT id,scope,added_by,added_uuid,added_at FROM assistant_allow WHERE id=?"
+            )
+            .use {
               it.setLong(1, id)
-              it.executeUpdate()
+              it.executeQuery().use { rows ->
+                if (rows.next())
+                    Entry(
+                        rows.getLong(1),
+                        rows.getString(2),
+                        rows.getString(3),
+                        rows.getString(4),
+                        rows.getLong(5),
+                    )
+                else null
+              }
             }
-        entry
-      }
+    if (entry != null)
+        connection.prepareStatement("DELETE FROM assistant_allow WHERE id=?").use {
+          it.setLong(1, id)
+          it.executeUpdate()
+        }
+    entry
+  }
 
   data class Entry(
       val id: Long,

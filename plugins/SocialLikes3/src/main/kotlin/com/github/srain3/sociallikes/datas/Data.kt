@@ -563,14 +563,13 @@ object Data {
     val deletedAtStr = yml.getString("deleted_at")
     val deletedAt = deletedAtStr?.let(BuildTimestamps::parseStored) ?: if (deleted) time else null
     val deletedByStr = yml.getString("deleted_by")
-    val deletedBy =
-        deletedByStr?.let { s ->
-          try {
-            UUID.fromString(s)
-          } catch (_: Exception) {
-            null
-          }
-        }
+    val deletedBy = deletedByStr?.let { s ->
+      try {
+        UUID.fromString(s)
+      } catch (_: Exception) {
+        null
+      }
+    }
     val signMaterial = yml.getString("sign_material")
 
     val world =

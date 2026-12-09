@@ -11,14 +11,9 @@ internal fun resolveTeleportSignId(
     buildingText: (Int) -> Pair<String, String?>? = { null },
 ): Int {
   if (generation == Events.CURRENT_ID_GENERATION) return rawId
-  val commandId =
-      placedCommand?.let {
-        Regex("""/(?:sociallikes3:)?sltp (-?\d+)""")
-            .matchEntire(it)
-            ?.groupValues
-            ?.get(1)
-            ?.toIntOrNull()
-      }
+  val commandId = placedCommand?.let {
+    Regex("""/(?:sociallikes3:)?sltp (-?\d+)""").matchEntire(it)?.groupValues?.get(1)?.toIntOrNull()
+  }
   val migratedId = migrate(rawId)
   val scores =
       listOfNotNull(commandId, rawId, migratedId).distinct().map { id ->

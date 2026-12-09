@@ -144,8 +144,9 @@ object CrossServerTabLogic {
   fun remoteDisplayNameLegacy(serverName: String, nameLegacy: String): String =
       "§7<§6${serverLabel(serverName)}§7>§f $nameLegacy"
 
-  private fun serverLabel(serverName: String): String =
-      serverName.replaceFirstChar { it.uppercase() }
+  private fun serverLabel(serverName: String): String = serverName.replaceFirstChar {
+    it.uppercase()
+  }
 
   fun remoteOrders(entries: Collection<CrossServerTabEntry>): Map<UUID, Int> =
       entries

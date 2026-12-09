@@ -76,40 +76,38 @@ class DataLoadConcurrencyTest {
     val readerStarted = CountDownLatch(1)
     val finished = CountDownLatch(1)
     try {
-      val writer =
-          executor.submit {
-            try {
-              val ids = mutableSetOf<Int>()
-              for (id in 1..2000) {
-                load(build(id, UUID(0, (id % 40).toLong())), ids)
-                if (id == 1000) {
-                  halfLoaded.countDown()
-                  check(readerStarted.await(10, TimeUnit.SECONDS))
-                }
-              }
-              buildNearIndex.invoke(Data)
-            } finally {
-              finished.countDown()
+      val writer = executor.submit {
+        try {
+          val ids = mutableSetOf<Int>()
+          for (id in 1..2000) {
+            load(build(id, UUID(0, (id % 40).toLong())), ids)
+            if (id == 1000) {
+              halfLoaded.countDown()
+              check(readerStarted.await(10, TimeUnit.SECONDS))
             }
           }
-      val reader =
-          executor.submit {
-            check(halfLoaded.await(10, TimeUnit.SECONDS))
-            readerStarted.countDown()
-            do {
-              assertTrue(Data.getBuildingInt() in 1000..2000)
-              assertTrue(Data.getSLDataAll().size in 1000..2000)
-              assertTrue(Data.getSLDataAllIncludingDeleted().size in 1000..2000)
-              assertTrue(Data.userLikesInt.values.sum() in 1000..2000)
-              assertEquals(1, Data.getSLData(1)?.id)
-              // Walk all nested levels, as near lookup and vacant teleport do.
-              nearIndex.values.forEach { world ->
-                world.toMap().values.forEach { x ->
-                  x.values.forEach { builds -> builds.forEach { assertTrue(it.id > 0) } }
-                }
-              }
-            } while (finished.count != 0L)
+          buildNearIndex.invoke(Data)
+        } finally {
+          finished.countDown()
+        }
+      }
+      val reader = executor.submit {
+        check(halfLoaded.await(10, TimeUnit.SECONDS))
+        readerStarted.countDown()
+        do {
+          assertTrue(Data.getBuildingInt() in 1000..2000)
+          assertTrue(Data.getSLDataAll().size in 1000..2000)
+          assertTrue(Data.getSLDataAllIncludingDeleted().size in 1000..2000)
+          assertTrue(Data.userLikesInt.values.sum() in 1000..2000)
+          assertEquals(1, Data.getSLData(1)?.id)
+          // Walk all nested levels, as near lookup and vacant teleport do.
+          nearIndex.values.forEach { world ->
+            world.toMap().values.forEach { x ->
+              x.values.forEach { builds -> builds.forEach { assertTrue(it.id > 0) } }
+            }
           }
+        } while (finished.count != 0L)
+      }
       writer.get(20, TimeUnit.SECONDS)
       reader.get(20, TimeUnit.SECONDS)
       assertEquals(2000, Data.getBuildingInt())

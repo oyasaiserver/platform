@@ -10,8 +10,9 @@ import java.util.concurrent.TimeUnit
 class ChatDatabase(file: File) : AutoCloseable {
   private val writer: Connection
   private val reader: Connection
-  private val executor =
-      Executors.newSingleThreadExecutor { task -> Thread(task, "OyasaiChat-SQLite") }
+  private val executor = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "OyasaiChat-SQLite")
+  }
 
   init {
     Class.forName("org.sqlite.JDBC")

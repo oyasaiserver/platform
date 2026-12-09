@@ -76,22 +76,20 @@ object SLPlayerHeads {
 
   fun createUnknownItem(): ItemStack {
     return ItemStack(Material.PLAYER_HEAD).apply {
-      itemMeta =
-          itemMeta?.apply {
-            setDisplayName("§cUnknown Player")
-            addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
-          }
+      itemMeta = itemMeta?.apply {
+        setDisplayName("§cUnknown Player")
+        addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+      }
     }
   }
 
   fun createBedrockFallbackItem(name: String? = null): ItemStack {
     return ItemStack(Material.PLAYER_HEAD).apply {
-      itemMeta =
-          itemMeta?.apply {
-            setDisplayName("§7${name ?: "Bedrock Player"}")
-            lore = mutableListOf("§7統合版プレイヤー", "§7スキン情報を取得できませんでした")
-            addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
-          }
+      itemMeta = itemMeta?.apply {
+        setDisplayName("§7${name ?: "Bedrock Player"}")
+        lore = mutableListOf("§7統合版プレイヤー", "§7スキン情報を取得できませんでした")
+        addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+      }
     }
   }
 

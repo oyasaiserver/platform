@@ -128,17 +128,16 @@ entries: []
 
     val normalized = normalizeForComparison(item)
 
-    val alreadyExists =
-        entries.any { entry ->
-          runCatching {
-                val bytes = Base64.getDecoder().decode(entry.itemDataB64)
-                matchesComponents(
-                    normalizeForComparison(ItemStack.deserializeBytes(bytes)),
-                    normalized,
-                )
-              }
-              .getOrElse { false }
-        }
+    val alreadyExists = entries.any { entry ->
+      runCatching {
+            val bytes = Base64.getDecoder().decode(entry.itemDataB64)
+            matchesComponents(
+                normalizeForComparison(ItemStack.deserializeBytes(bytes)),
+                normalized,
+            )
+          }
+          .getOrElse { false }
+    }
     if (alreadyExists) return "同じコンポーネントのアイテムは既に登録済みです。"
 
     val meta = item.itemMeta

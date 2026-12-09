@@ -23,6 +23,7 @@
     gradle2nix = {
       url = "github:oyasaiserver/gradle2nix?ref=v2";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.inputs.systems.follows = "systems";
     };
     nix-minecraft = {
       url = "github:infinidoge/nix-minecraft";
@@ -41,6 +42,7 @@
       inputs.flake-parts.follows = "flake-parts";
       inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.systems.follows = "systems";
+      inputs.globset.inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     systems.url = "github:nix-systems/triplet";
     tools = {

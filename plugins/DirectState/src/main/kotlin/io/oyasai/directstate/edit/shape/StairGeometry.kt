@@ -30,13 +30,11 @@ internal object StairGeometry {
     repeat(kotlin.math.abs(steps).coerceAtMost(2)) {
       val growing = steps > 0
       // 1bitだけ多い/少ない形に絞り、既存部分を動かさずクリック側の角だけを変える。
-      val candidates =
-          states.filter {
-            Integer.bitCount(it.mask) ==
-                Integer.bitCount(current.mask) + (if (growing) 1 else -1) &&
-                (if (growing) it.mask and current.mask == current.mask
-                else it.mask and current.mask == it.mask)
-          }
+      val candidates = states.filter {
+        Integer.bitCount(it.mask) == Integer.bitCount(current.mask) + (if (growing) 1 else -1) &&
+            (if (growing) it.mask and current.mask == current.mask
+            else it.mask and current.mask == it.mask)
+      }
       current =
           candidates.minByOrNull {
             // xorで変化した唯一のbitを取り出し、その番号が示す四隅の中心を求める。

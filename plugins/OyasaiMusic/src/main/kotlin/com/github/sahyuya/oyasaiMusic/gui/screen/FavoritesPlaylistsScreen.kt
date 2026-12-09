@@ -323,17 +323,16 @@ class FavoritesPlaylistsScreen(
                                 )
                             return@Runnable
                           }
-                          val copied =
-                              songs.count { song ->
-                                song.id?.let {
-                                  plugin.playlistRepository.addSong(
-                                      newPlaylistId,
-                                      target.uniqueId,
-                                      it,
-                                      song.recordIdentity,
-                                  )
-                                } == AddSongResult.ADDED
-                              }
+                          val copied = songs.count { song ->
+                            song.id?.let {
+                              plugin.playlistRepository.addSong(
+                                  newPlaylistId,
+                                  target.uniqueId,
+                                  it,
+                                  song.recordIdentity,
+                              )
+                            } == AddSongResult.ADDED
+                          }
                           Bukkit.getScheduler()
                               .runTask(
                                   plugin,

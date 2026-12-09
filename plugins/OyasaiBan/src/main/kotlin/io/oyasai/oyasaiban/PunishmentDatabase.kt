@@ -25,8 +25,9 @@ data class ImportResult(
 )
 
 class PunishmentDatabase(databasePath: Path) {
-  private val executor =
-      Executors.newSingleThreadExecutor { task -> Thread(task, "OyasaiBan-Database") }
+  private val executor = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "OyasaiBan-Database")
+  }
   private val ready =
       CompletableFuture.supplyAsync(
           {

@@ -7,11 +7,10 @@ import org.bukkit.persistence.PersistentDataType
 
 internal fun getFiller(): ItemStack {
   return ItemStack(Material.LIGHT_GRAY_STAINED_GLASS_PANE).apply {
-    itemMeta =
-        itemMeta?.apply {
-          setDisplayName(" ")
-          persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "FILLER")
-        }
+    itemMeta = itemMeta?.apply {
+      setDisplayName(" ")
+      persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "FILLER")
+    }
   }
 }
 

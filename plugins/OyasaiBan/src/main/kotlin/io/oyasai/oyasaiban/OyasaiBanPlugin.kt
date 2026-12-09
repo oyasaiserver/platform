@@ -62,26 +62,25 @@ constructor(
   }
 
   @Subscribe
-  fun onLogin(event: LoginEvent): EventTask =
-      EventTask.withContinuation { continuation ->
-        database
-            .login(event.player.uniqueId, event.player.username, System.currentTimeMillis())
-            .whenComplete { lookup, error ->
-              try {
-                if (error != null) {
-                  logger.error("BAN lookup failed during login", error.unwrap())
-                  event.result =
-                      ResultedEvent.ComponentResult.denied(
-                          Component.text("BAN情報の確認に失敗しました。時間をおいて再接続してください。")
-                      )
-                } else if (lookup.punishment != null) {
-                  event.result = ResultedEvent.ComponentResult.denied(denial(lookup.punishment))
-                }
-              } finally {
-                continuation.resume()
-              }
+  fun onLogin(event: LoginEvent): EventTask = EventTask.withContinuation { continuation ->
+    database
+        .login(event.player.uniqueId, event.player.username, System.currentTimeMillis())
+        .whenComplete { lookup, error ->
+          try {
+            if (error != null) {
+              logger.error("BAN lookup failed during login", error.unwrap())
+              event.result =
+                  ResultedEvent.ComponentResult.denied(
+                      Component.text("BAN情報の確認に失敗しました。時間をおいて再接続してください。")
+                  )
+            } else if (lookup.punishment != null) {
+              event.result = ResultedEvent.ComponentResult.denied(denial(lookup.punishment))
             }
-      }
+          } finally {
+            continuation.resume()
+          }
+        }
+  }
 
   @Subscribe(order = PostOrder.LAST)
   fun onServerPreConnect(event: ServerPreConnectEvent) {
@@ -106,12 +105,11 @@ constructor(
   }
 
   @Subscribe
-  fun onProxyShutdown(event: ProxyShutdownEvent): EventTask =
-      EventTask.async {
-        if (::notifier.isInitialized) runCatching { notifier.close() }
-        if (::nameResolver.isInitialized) runCatching { nameResolver.close() }
-        database.close()
-      }
+  fun onProxyShutdown(event: ProxyShutdownEvent): EventTask = EventTask.async {
+    if (::notifier.isInitialized) runCatching { notifier.close() }
+    if (::nameResolver.isInitialized) runCatching { nameResolver.close() }
+    database.close()
+  }
 
   internal fun afterBan(record: PunishmentRecord, duration: String, notificationReason: String) {
     proxy.getPlayer(record.uuid).ifPresent { it.disconnect(denial(record)) }

@@ -18,8 +18,9 @@ class ProfileDatabase(file: File, private val onWriteFailure: (Throwable) -> Uni
     AutoCloseable {
   private val writer: Connection
   private val reader: Connection
-  private val executor =
-      Executors.newSingleThreadExecutor { task -> Thread(task, "DynamicProfile-SQLite") }
+  private val executor = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "DynamicProfile-SQLite")
+  }
   @Volatile private var writeFailure: Throwable? = null
 
   init {

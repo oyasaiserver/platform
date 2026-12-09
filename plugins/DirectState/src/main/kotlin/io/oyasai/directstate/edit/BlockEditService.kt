@@ -149,13 +149,12 @@ internal class BlockEditService(
 
   /** 同じ編集経路で更新抑制・ログを扱い、復元自体を新しい履歴にはしない。 */
   fun restore(player: Player, snapshots: List<BlockSnapshot>): Boolean {
-    val available =
-        snapshots.mapNotNull { state ->
-          val world = plugin.server.getWorld(state.world) ?: return@mapNotNull null
-          if (state.y !in world.minHeight until world.maxHeight) return@mapNotNull null
-          world.getChunkAt(state.x shr 4, state.z shr 4)
-          world.getBlockAt(state.x, state.y, state.z) to state
-        }
+    val available = snapshots.mapNotNull { state ->
+      val world = plugin.server.getWorld(state.world) ?: return@mapNotNull null
+      if (state.y !in world.minHeight until world.maxHeight) return@mapNotNull null
+      world.getChunkAt(state.x shr 4, state.z shr 4)
+      world.getBlockAt(state.x, state.y, state.z) to state
+    }
     if (available.isEmpty()) return false
     val blocks = available.map { it.first }
     flush()

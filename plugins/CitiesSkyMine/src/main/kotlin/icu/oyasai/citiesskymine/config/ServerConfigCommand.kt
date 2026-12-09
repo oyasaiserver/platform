@@ -292,8 +292,9 @@ class ServerConfigCommand(private val plugin: Main) : CommandExecutor, TabComple
     return normalized.distinct()
   }
 
-  private fun filter(prefix: String, values: List<String>): List<String> =
-      values.filter { it.startsWith(prefix, ignoreCase = true) }
+  private fun filter(prefix: String, values: List<String>): List<String> = values.filter {
+    it.startsWith(prefix, ignoreCase = true)
+  }
 
   private fun isSafeId(value: String?): Boolean = value?.matches(SAFE_ID) == true
 

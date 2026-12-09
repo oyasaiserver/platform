@@ -36,7 +36,8 @@ enum class BlockShape(
     }
 
     /** 文字列から BlockShape を返す */
-    fun fromString(name: String): BlockShape? =
-        entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    fun fromString(name: String): BlockShape? = entries.firstOrNull {
+      it.name.equals(name, ignoreCase = true)
+    }
   }
 }

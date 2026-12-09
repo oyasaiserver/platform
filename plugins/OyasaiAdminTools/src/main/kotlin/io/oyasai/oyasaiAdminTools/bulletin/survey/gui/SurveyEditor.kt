@@ -213,17 +213,16 @@ object SurveyEditor {
     pane.addItem(
         GuiItem(
             ItemStack(Material.WHITE_BANNER).apply {
-              itemMeta =
-                  itemMeta.apply {
-                    displayName("<yellow>ターゲットグループ設定</yellow>".mm())
-                    lore(
-                        listOf(
-                            "<gray>現在: ${survey.targetGroups.joinToString(", ").ifEmpty { "全員" }}</gray>"
-                                .mm(),
-                            "<gray>クリックしてGUIで選択</gray>".mm(),
-                        )
+              itemMeta = itemMeta.apply {
+                displayName("<yellow>ターゲットグループ設定</yellow>".mm())
+                lore(
+                    listOf(
+                        "<gray>現在: ${survey.targetGroups.joinToString(", ").ifEmpty { "全員" }}</gray>"
+                            .mm(),
+                        "<gray>クリックしてGUIで選択</gray>".mm(),
                     )
-                  }
+                )
+              }
             }
         ) {
           BulletinGUIUtils.openTargetGroupsEditor(
@@ -244,11 +243,10 @@ object SurveyEditor {
     pane.addItem(
         GuiItem(
             ItemStack(Material.DISPENSER).apply {
-              itemMeta =
-                  itemMeta.apply {
-                    displayName("<aqua>結果をDiscordに送信</aqua>".mm())
-                    lore(listOf("<gray>現在の回答結果をCSV形式で送信します</gray>".mm()))
-                  }
+              itemMeta = itemMeta.apply {
+                displayName("<aqua>結果をDiscordに送信</aqua>".mm())
+                lore(listOf("<gray>現在の回答結果をCSV形式で送信します</gray>".mm()))
+              }
             }
         ) {
           SurveyExporter.exportResultsToDiscord(player, survey.id)

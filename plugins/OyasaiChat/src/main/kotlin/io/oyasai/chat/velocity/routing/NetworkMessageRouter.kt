@@ -90,10 +90,9 @@ class NetworkMessageRouter(
     val requester = envelope.targetPlayerId
     if (envelope.content == "DELIVERED" && peer != null && requester != null)
         state.noteReply(requester, peer)
-    val source =
-        requester?.let {
-          proxy.getPlayer(it).flatMap { player -> player.currentServer }.orElse(null)
-        }
+    val source = requester?.let {
+      proxy.getPlayer(it).flatMap { player -> player.currentServer }.orElse(null)
+    }
     if (source == null) {
       logger.warn(
           "Dropping PM result {} because its requester is no longer connected.",

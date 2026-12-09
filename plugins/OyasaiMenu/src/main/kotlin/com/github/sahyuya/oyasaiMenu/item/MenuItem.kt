@@ -249,10 +249,9 @@ internal object MenuBook {
 
   fun create(): ItemStack =
       ItemStack(Material.BOOK, 1).apply {
-        itemMeta =
-            itemMeta.apply {
-              displayName(MenuBook.name)
-              lore(MenuBook.lore)
-            }
+        itemMeta = itemMeta.apply {
+          displayName(MenuBook.name)
+          lore(MenuBook.lore)
+        }
       }
 }

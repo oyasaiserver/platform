@@ -12,21 +12,20 @@ import java.util.UUID
 class PlaybackPreferenceRepository(private val db: DatabaseManager) {
 
   /** 保存済みの選択を取得する。未設定の場合はnull（呼び出し側でデフォルトにフォールバックする）。 */
-  fun getMode(userUuid: UUID, songId: Long): PlaybackMode? =
-      db.transaction { conn ->
-        conn
-            .prepareStatement(
-                "SELECT mode FROM playback_preferences WHERE user_uuid = ? AND song_id = ?"
-            )
-            .use { ps ->
-              ps.setBytes(1, UuidUtil.toBytes(userUuid))
-              ps.setLong(2, songId)
-              ps.executeQuery().use { rs ->
-                if (!rs.next()) return@use null
-                if (rs.getInt("mode") == 1) PlaybackMode.POSITIONAL else PlaybackMode.DEFAULT
-              }
-            }
-      }
+  fun getMode(userUuid: UUID, songId: Long): PlaybackMode? = db.transaction { conn ->
+    conn
+        .prepareStatement(
+            "SELECT mode FROM playback_preferences WHERE user_uuid = ? AND song_id = ?"
+        )
+        .use { ps ->
+          ps.setBytes(1, UuidUtil.toBytes(userUuid))
+          ps.setLong(2, songId)
+          ps.executeQuery().use { rs ->
+            if (!rs.next()) return@use null
+            if (rs.getInt("mode") == 1) PlaybackMode.POSITIONAL else PlaybackMode.DEFAULT
+          }
+        }
+  }
 
   fun setMode(userUuid: UUID, songId: Long, identity: String, mode: PlaybackMode): Boolean =
       db.transaction { conn ->

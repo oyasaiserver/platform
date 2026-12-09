@@ -334,25 +334,22 @@ object SLData : CommandExecutor, TabCompleter, Listener {
                 "複数回宣伝された建築はまだありません。",
             ),
         )
-    val dialog =
-        Dialog.create { builder ->
-          builder
-              .empty()
-              .base(
-                  DialogBase.builder(
-                          Component.text("SocialLikes サーバー統計", NamedTextColor.LIGHT_PURPLE)
-                      )
-                      .canCloseWithEscape(true)
-                      .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                      .body(rows)
-                      .build()
-              )
-              .type(
-                  DialogType.multiAction(listOf(dialogButton("閉じる", "閉じます", dialogCloseKey)))
-                      .columns(1)
-                      .build()
-              )
-        }
+    val dialog = Dialog.create { builder ->
+      builder
+          .empty()
+          .base(
+              DialogBase.builder(Component.text("SocialLikes サーバー統計", NamedTextColor.LIGHT_PURPLE))
+                  .canCloseWithEscape(true)
+                  .afterAction(DialogBase.DialogAfterAction.CLOSE)
+                  .body(rows)
+                  .build()
+          )
+          .type(
+              DialogType.multiAction(listOf(dialogButton("閉じる", "閉じます", dialogCloseKey)))
+                  .columns(1)
+                  .build()
+          )
+    }
     player.showDialog(dialog)
     player.sendMessage(Tools.socialLikesLOGO + " &fserver: 宣伝の公開集計を送信しました。".color())
   }
@@ -823,42 +820,39 @@ object SLData : CommandExecutor, TabCompleter, Listener {
                 dialogOtherFormatsKey,
             ),
         )
-    val dialog =
-        Dialog.create { builder ->
-          builder
-              .empty()
-              .base(
-                  DialogBase.builder(
-                          Component.text(summaryTitle(series), NamedTextColor.LIGHT_PURPLE)
+    val dialog = Dialog.create { builder ->
+      builder
+          .empty()
+          .base(
+              DialogBase.builder(Component.text(summaryTitle(series), NamedTextColor.LIGHT_PURPLE))
+                  .canCloseWithEscape(true)
+                  .afterAction(DialogBase.DialogAfterAction.CLOSE)
+                  .body(
+                      listOf(
+                          playerHeadBody,
+                          DialogBody.plainMessage(
+                              Component.text(
+                                      subtitle,
+                                      palette.secondary,
+                                  )
+                                  .font(DIALOG_FONT),
+                              bodyWidth,
+                          ),
+                          DialogBody.plainMessage(
+                              graph.component,
+                              bodyWidth,
+                          ),
                       )
-                      .canCloseWithEscape(true)
-                      .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                      .body(
-                          listOf(
-                              playerHeadBody,
-                              DialogBody.plainMessage(
-                                  Component.text(
-                                          subtitle,
-                                          palette.secondary,
-                                      )
-                                      .font(DIALOG_FONT),
-                                  bodyWidth,
-                              ),
-                              DialogBody.plainMessage(
-                                  graph.component,
-                                  bodyWidth,
-                              ),
-                          )
-                      )
-                      .build()
-              )
-              .type(
-                  DialogType.multiAction(actions)
-                      .columns(2)
-                      .exitAction(dialogButton("閉じる", "閉じます", dialogCloseKey))
-                      .build()
-              )
-        }
+                  )
+                  .build()
+          )
+          .type(
+              DialogType.multiAction(actions)
+                  .columns(2)
+                  .exitAction(dialogButton("閉じる", "閉じます", dialogCloseKey))
+                  .build()
+          )
+    }
     player.showDialog(dialog)
     player.sendMessage(
         Tools.socialLikesLOGO + " &fdialog: Paper Dialog APIで送信しました。統合版は不可見込みです。".color()
@@ -983,29 +977,28 @@ object SLData : CommandExecutor, TabCompleter, Listener {
                 dialogOtherFormatsKey,
             ),
         )
-    val dialog =
-        Dialog.create { builder ->
-          builder
-              .empty()
-              .base(
-                  DialogBase.builder(
-                          Component.text(
-                              "いいね数 Top5 — ${ranking.period.label}",
-                              NamedTextColor.LIGHT_PURPLE,
-                          )
+    val dialog = Dialog.create { builder ->
+      builder
+          .empty()
+          .base(
+              DialogBase.builder(
+                      Component.text(
+                          "いいね数 Top5 — ${ranking.period.label}",
+                          NamedTextColor.LIGHT_PURPLE,
                       )
-                      .canCloseWithEscape(true)
-                      .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                      .body(body)
-                      .build()
-              )
-              .type(
-                  DialogType.multiAction(actions)
-                      .columns(2)
-                      .exitAction(dialogButton("閉じる", "閉じます", dialogCloseKey))
-                      .build()
-              )
-        }
+                  )
+                  .canCloseWithEscape(true)
+                  .afterAction(DialogBase.DialogAfterAction.CLOSE)
+                  .body(body)
+                  .build()
+          )
+          .type(
+              DialogType.multiAction(actions)
+                  .columns(2)
+                  .exitAction(dialogButton("閉じる", "閉じます", dialogCloseKey))
+                  .build()
+          )
+    }
     player.showDialog(dialog)
     player.sendMessage(
         Tools.socialLikesLOGO + " &fdialog ranking: ヘッド付きTop5をPaper Dialog APIで送信しました。".color()
@@ -1071,35 +1064,34 @@ object SLData : CommandExecutor, TabCompleter, Listener {
                               dialogStatsReloadKey,
                           ),
                       )
-              val dialog =
-                  Dialog.create { builder ->
-                    builder
-                        .empty()
-                        .base(
-                            DialogBase.builder(
-                                    Component.text(
-                                        statsContent.title,
-                                        NamedTextColor.LIGHT_PURPLE,
-                                    )
+              val dialog = Dialog.create { builder ->
+                builder
+                    .empty()
+                    .base(
+                        DialogBase.builder(
+                                Component.text(
+                                    statsContent.title,
+                                    NamedTextColor.LIGHT_PURPLE,
                                 )
-                                .canCloseWithEscape(true)
-                                .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                                .body(statsContent.bodies)
-                                .build()
-                        )
-                        .type(
-                            DialogType.multiAction(actions)
-                                .columns(DIALOG_ACTION_COLUMNS)
-                                .exitAction(
-                                    dialogButton(
-                                        stats2Text("Section.stats2.actions.close_label", "閉じる"),
-                                        stats2Text("Section.stats2.actions.close_tooltip", "閉じます"),
-                                        dialogCloseKey,
-                                    )
+                            )
+                            .canCloseWithEscape(true)
+                            .afterAction(DialogBase.DialogAfterAction.CLOSE)
+                            .body(statsContent.bodies)
+                            .build()
+                    )
+                    .type(
+                        DialogType.multiAction(actions)
+                            .columns(DIALOG_ACTION_COLUMNS)
+                            .exitAction(
+                                dialogButton(
+                                    stats2Text("Section.stats2.actions.close_label", "閉じる"),
+                                    stats2Text("Section.stats2.actions.close_tooltip", "閉じます"),
+                                    dialogCloseKey,
                                 )
-                                .build()
-                        )
-                  }
+                            )
+                            .build()
+                    )
+              }
               val tDialogCreated = System.currentTimeMillis()
               Bukkit.getScheduler()
                   .runTask(
@@ -1146,41 +1138,40 @@ object SLData : CommandExecutor, TabCompleter, Listener {
           )
       )
     }
-    val dialog =
-        Dialog.create { builder ->
-          builder
-              .empty()
-              .base(
-                  DialogBase.builder(Component.text("設定・エクスポート", NamedTextColor.LIGHT_PURPLE))
-                      .canCloseWithEscape(true)
-                      .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                      .body(
-                          listOf(
-                              DialogBody.plainMessage(
-                                  Component.text(
-                                          "フィルター設定や、別の形式でのデータ出力を選択できます。",
-                                          dialogTextPalette(player).secondary,
-                                      )
-                                      .font(DIALOG_FONT),
-                                  DIALOG_BODY_WIDTH,
-                              )
+    val dialog = Dialog.create { builder ->
+      builder
+          .empty()
+          .base(
+              DialogBase.builder(Component.text("設定・エクスポート", NamedTextColor.LIGHT_PURPLE))
+                  .canCloseWithEscape(true)
+                  .afterAction(DialogBase.DialogAfterAction.CLOSE)
+                  .body(
+                      listOf(
+                          DialogBody.plainMessage(
+                              Component.text(
+                                      "フィルター設定や、別の形式でのデータ出力を選択できます。",
+                                      dialogTextPalette(player).secondary,
+                                  )
+                                  .font(DIALOG_FONT),
+                              DIALOG_BODY_WIDTH,
                           )
                       )
-                      .build()
-              )
-              .type(
-                  DialogType.multiAction(actions)
-                      .columns(DIALOG_ACTION_COLUMNS)
-                      .exitAction(
-                          dialogButton(
-                              stats2Text("Section.stats2.actions.close_label", "閉じる"),
-                              stats2Text("Section.stats2.actions.close_tooltip", "閉じます"),
-                              dialogCloseKey,
-                          )
+                  )
+                  .build()
+          )
+          .type(
+              DialogType.multiAction(actions)
+                  .columns(DIALOG_ACTION_COLUMNS)
+                  .exitAction(
+                      dialogButton(
+                          stats2Text("Section.stats2.actions.close_label", "閉じる"),
+                          stats2Text("Section.stats2.actions.close_tooltip", "閉じます"),
+                          dialogCloseKey,
                       )
-                      .build()
-              )
-        }
+                  )
+                  .build()
+          )
+    }
     player.showDialog(dialog)
   }
 
@@ -2488,73 +2479,69 @@ object SLData : CommandExecutor, TabCompleter, Listener {
 
     val globalMaxLabelAdvance =
         comparisonRows.flatMap { it.values }.maxOf { uniformDialogAdvance(it.label) }
-    val compSections =
-        comparisonRows.map { row ->
-          val maximum = row.values.maxOfOrNull { it.value } ?: 0.0
-          val maxValueWidth = row.values.maxOf { formatComparisonValue(it.value, row).length }
+    val compSections = comparisonRows.map { row ->
+      val maximum = row.values.maxOfOrNull { it.value } ?: 0.0
+      val maxValueWidth = row.values.maxOf { formatComparisonValue(it.value, row).length }
 
-          val component =
-              Component.text()
-                  .style(Style.style().font(DIALOG_FONT).build())
-                  .append(
-                      Component.text("§d◆ ${row.title}\n")
-                          .hoverEvent(
-                              net.kyori.adventure.text.event.HoverEvent.showText(
-                                  Component.text("§e${row.title}\n§7${row.description}")
-                              )
+      val component =
+          Component.text()
+              .style(Style.style().font(DIALOG_FONT).build())
+              .append(
+                  Component.text("§d◆ ${row.title}\n")
+                      .hoverEvent(
+                          net.kyori.adventure.text.event.HoverEvent.showText(
+                              Component.text("§e${row.title}\n§7${row.description}")
                           )
-                  )
+                      )
+              )
 
-          row.values.forEachIndexed { index, value ->
-            val totalBlocks = 20
-            val filledCount =
-                if (maximum <= 0.0) 0
-                else
-                    ((value.value / maximum) * totalBlocks.toDouble())
-                        .toInt()
-                        .coerceIn(0, totalBlocks)
-            val remainingCount = totalBlocks - filledCount
-            val percent =
-                if (maximum <= 0.0) 0 else (value.value / maximum * 100.0).toInt().coerceIn(0, 100)
-            val label = dialogFixedLabel(value.label, globalMaxLabelAdvance, fillChar = '　')
-            val paddedPercent = percent.toString().padStart(3, ' ')
-            val rawValueText = formatComparisonValue(value.value, row)
-            val valueText =
-                if (maxValueWidth > 0) rawValueText.padStart(maxValueWidth, ' ') else rawValueText
+      row.values.forEachIndexed { index, value ->
+        val totalBlocks = 20
+        val filledCount =
+            if (maximum <= 0.0) 0
+            else ((value.value / maximum) * totalBlocks.toDouble()).toInt().coerceIn(0, totalBlocks)
+        val remainingCount = totalBlocks - filledCount
+        val percent =
+            if (maximum <= 0.0) 0 else (value.value / maximum * 100.0).toInt().coerceIn(0, 100)
+        val label = dialogFixedLabel(value.label, globalMaxLabelAdvance, fillChar = '　')
+        val paddedPercent = percent.toString().padStart(3, ' ')
+        val rawValueText = formatComparisonValue(value.value, row)
+        val valueText =
+            if (maxValueWidth > 0) rawValueText.padStart(maxValueWidth, ' ') else rawValueText
 
-            val isOwn =
-                value.label.contains("あなた") ||
-                    value.label.contains("受けた") ||
-                    value.label.contains("応援") ||
-                    value.label.contains("自")
-            val labelColor = if (isOwn) "§f" else "§7"
-            val valColor = if (isOwn) "§e" else "§7"
+        val isOwn =
+            value.label.contains("あなた") ||
+                value.label.contains("受けた") ||
+                value.label.contains("応援") ||
+                value.label.contains("自")
+        val labelColor = if (isOwn) "§f" else "§7"
+        val valColor = if (isOwn) "§e" else "§7"
 
-            val rowString =
-                "${labelColor}${label.fixed}${label.padding} §a${"█".repeat(filledCount)}§8${"█".repeat(remainingCount)} §7${paddedPercent}% §8= ${valColor}${valueText}" +
-                    (if (value.sample != null) " §7${value.sample}" else "")
+        val rowString =
+            "${labelColor}${label.fixed}${label.padding} §a${"█".repeat(filledCount)}§8${"█".repeat(remainingCount)} §7${paddedPercent}% §8= ${valColor}${valueText}" +
+                (if (value.sample != null) " §7${value.sample}" else "")
 
-            component.append(
-                Component.text(rowString)
-                    .hoverEvent(
-                        net.kyori.adventure.text.event.HoverEvent.showText(
-                            Component.text(
-                                "§e${value.label}: §f${rawValueText} (${paddedPercent.trim()}%)"
-                            )
+        component.append(
+            Component.text(rowString)
+                .hoverEvent(
+                    net.kyori.adventure.text.event.HoverEvent.showText(
+                        Component.text(
+                            "§e${value.label}: §f${rawValueText} (${paddedPercent.trim()}%)"
                         )
                     )
-            )
-            if (index < row.values.lastIndex) {
-              component.append(Component.newline())
-            }
-          }
-
-          DialogStatsSection(
-              row.title,
-              DialogBody.plainMessage(component.build(), 560),
-              dumpSkipsFirstLine = true,
-          )
+                )
+        )
+        if (index < row.values.lastIndex) {
+          component.append(Component.newline())
         }
+      }
+
+      DialogStatsSection(
+          row.title,
+          DialogBody.plainMessage(component.build(), 560),
+          dumpSkipsFirstLine = true,
+      )
+    }
 
     return listOf(summarySection) + compSections
   }

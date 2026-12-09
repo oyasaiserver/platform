@@ -296,15 +296,13 @@ object SLDatabase {
     initLatch = CountDownLatch(1)
     initializationFailure = null
 
-    writeExecutor =
-        Executors.newSingleThreadExecutor { runnable ->
-          Thread(runnable, "SL3-SQLite-Write").apply { isDaemon = true }
-        }
+    writeExecutor = Executors.newSingleThreadExecutor { runnable ->
+      Thread(runnable, "SL3-SQLite-Write").apply { isDaemon = true }
+    }
 
-    readExecutor =
-        Executors.newSingleThreadExecutor { runnable ->
-          Thread(runnable, "SL3-SQLite-Read").apply { isDaemon = true }
-        }
+    readExecutor = Executors.newSingleThreadExecutor { runnable ->
+      Thread(runnable, "SL3-SQLite-Read").apply { isDaemon = true }
+    }
 
     writeExecutor?.submit {
       try {
@@ -983,10 +981,9 @@ object SLDatabase {
   }
 
   private fun upsertPlayerNames(taskName: String, entries: Collection<Pair<UUID, String>>) {
-    val normalizedEntries =
-        entries.mapNotNull { (uuid, name) ->
-          name.trim().takeIf { it.isNotEmpty() }?.let { uuid to it }
-        }
+    val normalizedEntries = entries.mapNotNull { (uuid, name) ->
+      name.trim().takeIf { it.isNotEmpty() }?.let { uuid to it }
+    }
     if (normalizedEntries.isEmpty()) return
     normalizedEntries.forEach { (uuid, name) -> playerNameCache[uuid.toString()] = name }
     val seenAt = System.currentTimeMillis()
@@ -1355,20 +1352,18 @@ object SLDatabase {
         }
       }
 
-      val resolvedFromOfflineCache =
-          uncached.mapNotNull { uuidText ->
-            if (playerNameCache.containsKey(uuidText)) return@mapNotNull null
-            val uuid =
-                runCatching { UUID.fromString(uuidText) }.getOrNull() ?: return@mapNotNull null
-            bukkitCount++
-            val name =
-                runCatching { Bukkit.getPlayer(uuid)?.name ?: Bukkit.getOfflinePlayer(uuid).name }
-                    .getOrNull()
-                    ?.trim()
-                    ?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-            playerNameCache[uuidText] = name
-            uuid to name
-          }
+      val resolvedFromOfflineCache = uncached.mapNotNull { uuidText ->
+        if (playerNameCache.containsKey(uuidText)) return@mapNotNull null
+        val uuid = runCatching { UUID.fromString(uuidText) }.getOrNull() ?: return@mapNotNull null
+        bukkitCount++
+        val name =
+            runCatching { Bukkit.getPlayer(uuid)?.name ?: Bukkit.getOfflinePlayer(uuid).name }
+                .getOrNull()
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        playerNameCache[uuidText] = name
+        uuid to name
+      }
       upsertPlayerNames("backfillPlayerNames", resolvedFromOfflineCache)
     }
     val result = normalizedUuids.mapNotNull { u -> playerNameCache[u]?.let { n -> u to n } }.toMap()
@@ -1819,8 +1814,9 @@ object SLDatabase {
 
     val deletions = existing.filterKeys { it !in desired }
     val additions = desired.filterKeys { it !in existing }
-    val updates =
-        desired.filter { (uuid, likedAt) -> uuid in existing && existing[uuid]?.second != likedAt }
+    val updates = desired.filter { (uuid, likedAt) ->
+      uuid in existing && existing[uuid]?.second != likedAt
+    }
 
     connection
         .prepareStatement("DELETE FROM build_likes WHERE build_id = ? AND player_id = ?")

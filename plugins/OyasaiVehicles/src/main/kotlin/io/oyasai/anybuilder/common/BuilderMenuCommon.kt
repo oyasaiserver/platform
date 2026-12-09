@@ -427,14 +427,13 @@ object BuilderMenuSupport {
     val resolved = material ?: return Material.GRASS_BLOCK
     if (resolved.isItem) return resolved
 
-    val mapped =
-        wallMaterialSuffixes.firstNotNullOfOrNull { (from, to) ->
-          if (resolved.name.endsWith(from)) {
-            Material.getMaterial(resolved.name.removeSuffix(from) + to)
-          } else {
-            null
-          }
-        }
+    val mapped = wallMaterialSuffixes.firstNotNullOfOrNull { (from, to) ->
+      if (resolved.name.endsWith(from)) {
+        Material.getMaterial(resolved.name.removeSuffix(from) + to)
+      } else {
+        null
+      }
+    }
 
     return mapped?.takeIf { it.isItem } ?: Material.GRASS_BLOCK
   }

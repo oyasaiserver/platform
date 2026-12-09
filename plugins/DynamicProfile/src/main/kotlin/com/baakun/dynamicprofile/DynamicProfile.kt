@@ -70,8 +70,9 @@ class DynamicProfile : JavaPlugin() {
 
   @Volatile private var stopping = false
   @Volatile private var database: ProfileDatabase? = null
-  private val loader =
-      Executors.newSingleThreadExecutor { task -> Thread(task, "DynamicProfile-loader") }
+  private val loader = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "DynamicProfile-loader")
+  }
 
   /** Snapshot on the caller thread; all SQLite writes run on the serialized writer. */
   fun saveStats(uuid: UUID) {

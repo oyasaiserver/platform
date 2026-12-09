@@ -319,10 +319,9 @@ object ChooseGUi {
     val damageItem =
         ItemStack(Material.DIAMOND_SWORD).apply {
           val meta = itemMeta ?: return@apply
-          val count =
-              targets.count {
-                it.persistentDataContainer.has(EntityPose.INVINCIBLE, PersistentDataType.BYTE)
-              }
+          val count = targets.count {
+            it.persistentDataContainer.has(EntityPose.INVINCIBLE, PersistentDataType.BYTE)
+          }
           meta.setDisplayName("§fダメージ無効 ${count}/${targets.size}体ON")
           itemMeta = meta
         }
@@ -373,10 +372,9 @@ object ChooseGUi {
     val lockitem =
         ItemStack(Material.TRIAL_KEY).apply {
           val meta = itemMeta ?: return@apply
-          val count =
-              targets.count {
-                it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
-              }
+          val count = targets.count {
+            it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
+          }
           meta.setDisplayName("§fアレンジのロック ${count}/${targets.size}体ON")
           itemMeta = meta
         }
@@ -399,10 +397,9 @@ object ChooseGUi {
       val itemlockItem =
           ItemStack(Material.OMINOUS_TRIAL_KEY).apply {
             val meta = itemMeta ?: return@apply
-            val count =
-                targets.count {
-                  it.persistentDataContainer.has(EntityPose.ITEMLOCK, PersistentDataType.BYTE)
-                }
+            val count = targets.count {
+              it.persistentDataContainer.has(EntityPose.ITEMLOCK, PersistentDataType.BYTE)
+            }
             meta.setDisplayName("§fアイテムのロック: ${count}/${targets.size}体ON")
             itemMeta = meta
           }
@@ -438,17 +435,16 @@ object ChooseGUi {
     styles.forEachIndexed { index, (styleKey, displayName) ->
       val item =
           ItemStack(Material.HORSE_SPAWN_EGG).apply {
-            itemMeta =
-                itemMeta?.apply {
-                  setDisplayName("${ChatColor.GREEN}$displayName")
-                  // 1段階目で選んだ「色」と、この枠の「模様」を両方埋め込む
-                  persistentDataContainer.set(
-                      HORSE_COLOR_KEY,
-                      PersistentDataType.STRING,
-                      selectedColor,
-                  )
-                  persistentDataContainer.set(HORSE_STYLE_KEY, PersistentDataType.STRING, styleKey)
-                }
+            itemMeta = itemMeta?.apply {
+              setDisplayName("${ChatColor.GREEN}$displayName")
+              // 1段階目で選んだ「色」と、この枠の「模様」を両方埋め込む
+              persistentDataContainer.set(
+                  HORSE_COLOR_KEY,
+                  PersistentDataType.STRING,
+                  selectedColor,
+              )
+              persistentDataContainer.set(HORSE_STYLE_KEY, PersistentDataType.STRING, styleKey)
+            }
           }
       invs.setItem(index, item)
     }

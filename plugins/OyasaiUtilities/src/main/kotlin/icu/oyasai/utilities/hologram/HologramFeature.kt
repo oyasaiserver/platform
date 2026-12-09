@@ -243,10 +243,9 @@ object HologramFeature : Listener {
     val lines = if (holo.vertical) verticalHologramLines(holo.lines) else holo.lines
     val displayLines =
         if (holo.mode == DisplayMode.END_ROLL) List(holo.windowLines + 1) { "" } else lines
-    spawned[holo.name] =
-        displayLines.mapIndexed { index, line ->
-          HologramDisplay.spawn(world, HologramDisplay.location(world, holo, index), holo, line)
-        }
+    spawned[holo.name] = displayLines.mapIndexed { index, line ->
+      HologramDisplay.spawn(world, HologramDisplay.location(world, holo, index), holo, line)
+    }
     if (holo.mode == DisplayMode.END_ROLL) {
       val scroll = HologramScroll(holo)
       scrolls[holo.name] = scroll

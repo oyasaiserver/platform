@@ -36,10 +36,9 @@ object FollowBuild : Listener {
     val itemListALL0 = mutableMapOf<LocalDateTime, ItemStack>()
     userList.forEach { uuid -> itemListALL0.putAll(UserBuild.getUserBuildItem(uuid)) }
     val iListTimeSort = itemListALL0.asIterable().sortedByDescending { it.key }
-    val itemListNewIte =
-        iListTimeSort.filter {
-          it.key > (logoutTimeList[playerUUID] ?: LocalDateTime.now(BuildTimestamps.ZONE_JST))
-        }
+    val itemListNewIte = iListTimeSort.filter {
+      it.key > (logoutTimeList[playerUUID] ?: LocalDateTime.now(BuildTimestamps.ZONE_JST))
+    }
     val itemListNew = mutableListOf<ItemStack>()
     itemListNewIte.forEach { itemListNew.add(it.value) }
     val itemListALL = itemListALL0.toSortedMap(reverseOrder()).values.toList()

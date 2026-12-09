@@ -76,8 +76,9 @@ object PlaybackBuffer {
                 (bankPolicy == 1 && manifestHash.any { it != 0.toByte() })
         )
         val sorted = notes.sortedBy { it.timeMs }
-        val canonicalCustom =
-            sorted.mapNotNull { note -> note.customSound?.let(::canonicalEventId) }
+        val canonicalCustom = sorted.mapNotNull { note ->
+          note.customSound?.let(::canonicalEventId)
+        }
         val strings =
             canonicalCustom.distinct().sortedWith(Comparator { a, b -> compareUtf8(a, b) })
         require(

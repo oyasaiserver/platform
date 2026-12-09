@@ -15,25 +15,25 @@ class GuidebookStyle(section: ConfigurationSection?, warn: (String) -> Unit = {}
 
   val brackets: Boolean = section?.getBoolean("options.brackets", true) ?: true
 
-  private val roles: Map<String, Role> =
-      DEFAULT_ROLES.mapValues { (key, default) ->
-        val s = section?.getConfigurationSection("roles.$key") ?: return@mapValues default
-        val hex = s.getString("color")
-        val color =
-            hex?.let(TextColor::fromHexString)
-                ?: default.color.also {
-                  if (hex != null)
-                      warn("guidebook.style.roles.$key.color '$hex' は #RRGGBB ではありません。既定値を使います")
-                }
-        Role(
-            color,
-            s.getBoolean("bold", default.bold),
-            s.getBoolean("underline", default.underline),
-        )
-      }
+  private val roles: Map<String, Role> = DEFAULT_ROLES.mapValues { (key, default) ->
+    val s = section?.getConfigurationSection("roles.$key") ?: return@mapValues default
+    val hex = s.getString("color")
+    val color =
+        hex?.let(TextColor::fromHexString)
+            ?: default.color.also {
+              if (hex != null)
+                  warn("guidebook.style.roles.$key.color '$hex' は #RRGGBB ではありません。既定値を使います")
+            }
+    Role(
+        color,
+        s.getBoolean("bold", default.bold),
+        s.getBoolean("underline", default.underline),
+    )
+  }
 
-  private val texts: Map<String, String> =
-      DEFAULT_TEXTS.mapValues { (key, default) -> section?.getString("texts.$key") ?: default }
+  private val texts: Map<String, String> = DEFAULT_TEXTS.mapValues { (key, default) ->
+    section?.getString("texts.$key") ?: default
+  }
 
   fun role(key: String): Role = roles.getValue(key)
 

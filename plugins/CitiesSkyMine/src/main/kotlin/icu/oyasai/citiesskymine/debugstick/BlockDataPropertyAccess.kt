@@ -29,24 +29,22 @@ class BlockDataPropertyAccess {
   ): List<DebugBlockProperty>? {
     val state = invoke(blockData, "getState") ?: return null
     val rawProperties = invoke(state, "getProperties") as? Iterable<*> ?: return null
-    val result =
-        rawProperties.mapNotNull { rawProperty ->
-          val property = rawProperty ?: return@mapNotNull null
-          val name = invoke(property, "getName") as? String ?: return@mapNotNull null
-          val possibleValues =
-              invoke(property, "getPossibleValues") as? Iterable<*> ?: return@mapNotNull null
-          val currentValue = invoke(state, "getValue", property)
-          val values =
-              possibleValues.mapNotNull { rawValue ->
-                rawValue?.let { propertyValueName(property, it) }
-              }
-          val current =
-              currentValue?.let { propertyValueName(property, it) }
-                  ?: parsed.properties[name]
-                  ?: return@mapNotNull null
+    val result = rawProperties.mapNotNull { rawProperty ->
+      val property = rawProperty ?: return@mapNotNull null
+      val name = invoke(property, "getName") as? String ?: return@mapNotNull null
+      val possibleValues =
+          invoke(property, "getPossibleValues") as? Iterable<*> ?: return@mapNotNull null
+      val currentValue = invoke(state, "getValue", property)
+      val values = possibleValues.mapNotNull { rawValue ->
+        rawValue?.let { propertyValueName(property, it) }
+      }
+      val current =
+          currentValue?.let { propertyValueName(property, it) }
+              ?: parsed.properties[name]
+              ?: return@mapNotNull null
 
-          DebugBlockProperty(name, values.distinct(), current)
-        }
+      DebugBlockProperty(name, values.distinct(), current)
+    }
 
     return result.ifEmpty { null }
   }
@@ -83,12 +81,11 @@ class BlockDataPropertyAccess {
     }
     candidates += currentValue
 
-    val valid =
-        candidates.filter { candidate ->
-          withPropertyValue(blockData, propertyName, candidate)?.let { changed ->
-            parse(changed.getAsString()).properties[propertyName] == candidate
-          } == true
-        }
+    val valid = candidates.filter { candidate ->
+      withPropertyValue(blockData, propertyName, candidate)?.let { changed ->
+        parse(changed.getAsString()).properties[propertyName] == candidate
+      } == true
+    }
 
     return sortValues(valid.distinct())
   }
