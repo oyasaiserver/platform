@@ -1,6 +1,12 @@
 package io.oyasai.directstate.phase
 
 import io.oyasai.directstate.settings.PlayerSettings
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.sin
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.minecraft.core.BlockPos
@@ -38,460 +44,453 @@ import org.bukkit.craftbukkit.block.data.CraftBlockData
 import org.bukkit.craftbukkit.entity.CraftPlayer
 import org.bukkit.entity.Player
 import org.bukkit.entity.Pose as BukkitPose
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.hypot
-import kotlin.math.sin
 
 /** クリエイティブ建築向けの疑似スペクテイター(PhaseBuild)セッション管理とクライアント側透視バブル制御。 */
 internal class PhaseManager(
     private val settings: (UUID) -> PlayerSettings,
 ) {
-    private val sessions = HashMap<UUID, PhaseSession>()
-    private val activePlayers: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
-    private val dirtyBubblePlayers = HashSet<UUID>()
+  private val sessions = HashMap<UUID, PhaseSession>()
+  private val activePlayers: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
+  private val dirtyBubblePlayers = HashSet<UUID>()
 
-    internal class RetargetedUse(
-        val packet: ServerboundUseItemOnPacket,
-        val targetBlock: Block,
-        val syncOriginalGhost: () -> Unit,
-    )
+  internal class RetargetedUse(
+      val packet: ServerboundUseItemOnPacket,
+      val targetBlock: Block,
+      val syncOriginalGhost: () -> Unit,
+  )
 
-    fun getOrCreateSession(player: Player): PhaseSession =
-        sessions.computeIfAbsent(player.uniqueId, ::PhaseSession)
+  fun getOrCreateSession(player: Player): PhaseSession =
+      sessions.computeIfAbsent(player.uniqueId, ::PhaseSession)
 
-    fun isPhaseActive(player: Player): Boolean =
-        sessions[player.uniqueId]?.enabled == true
+  fun isPhaseActive(player: Player): Boolean = sessions[player.uniqueId]?.enabled == true
 
-    /** Netty IOスレッドからも安全に参照できるPhaseBuild有効判定。 */
-    fun isPhaseActiveAsync(playerId: UUID): Boolean =
-        playerId in activePlayers
+  /** Netty IOスレッドからも安全に参照できるPhaseBuild有効判定。 */
+  fun isPhaseActiveAsync(playerId: UUID): Boolean = playerId in activePlayers
 
-    fun phasedBlockCount(player: Player): Int =
-        sessions[player.uniqueId]?.phasedBlocks?.size ?: 0
+  fun phasedBlockCount(player: Player): Int = sessions[player.uniqueId]?.phasedBlocks?.size ?: 0
 
-    fun toggle(player: Player): Boolean {
-        val session = getOrCreateSession(player)
-        return if (session.enabled) {
-            disable(player, notify = true)
-            false
-        } else {
-            enable(player)
-        }
+  fun toggle(player: Player): Boolean {
+    val session = getOrCreateSession(player)
+    return if (session.enabled) {
+      disable(player, notify = true)
+      false
+    } else {
+      enable(player)
+    }
+  }
+
+  fun enable(player: Player): Boolean {
+    if (player.gameMode != GameMode.CREATIVE) {
+      player.sendMessage(Component.text("[PhaseBuild] クリエイティブモードでのみ有効化できます。", NamedTextColor.RED))
+      return false
     }
 
-    fun enable(player: Player): Boolean {
-        if (player.gameMode != GameMode.CREATIVE) {
-            player.sendMessage(Component.text("[PhaseBuild] クリエイティブモードでのみ有効化できます。", NamedTextColor.RED))
-            return false
-        }
+    val session = getOrCreateSession(player)
+    if (session.enabled) {
+      return true
+    }
 
-        val session = getOrCreateSession(player)
-        if (session.enabled) {
+    val configured = settings(player.uniqueId)
+    val scaleAttr = player.getAttribute(Attribute.SCALE)
+    if (scaleAttr != null) {
+      session.savedBaseScale = scaleAttr.baseValue
+      scaleAttr.baseValue = configured.phaseScale
+    }
+
+    session.enabled = true
+    session.stationaryTicks = 0
+    activePlayers.add(player.uniqueId)
+    val sp = (player as CraftPlayer).handle
+    session.lastPosition = sp.position()
+    sp.noPhysics = true
+    sp.isSwimming = false
+
+    // Enable flight automatically so the player doesn't immediately fall through the floor
+    player.allowFlight = true
+    player.isFlying = true
+    sp.onUpdateAbilities()
+    lockStandingPose(player, sp)
+    updatePhaseBubble(sp, session, configured)
+
+    player.sendMessage(Component.text("PB ON", NamedTextColor.AQUA))
+    return true
+  }
+
+  fun disable(player: Player, notify: Boolean) {
+    val session = sessions[player.uniqueId]
+    if (session == null || !session.enabled) {
+      return
+    }
+
+    session.enabled = false
+    session.stationaryTicks = 0
+    activePlayers.remove(player.uniqueId)
+    dirtyBubblePlayers.remove(player.uniqueId)
+    restoreAllBlocks(player, session)
+
+    val scaleAttr = player.getAttribute(Attribute.SCALE)
+    if (scaleAttr != null) {
+      scaleAttr.baseValue = session.savedBaseScale
+    }
+
+    val sp = (player as CraftPlayer).handle
+    unlockPose(sp)
+    sp.noPhysics = sp.isSpectator
+
+    if (notify) {
+      player.sendMessage(Component.text("PB OFF", NamedTextColor.GRAY))
+    }
+  }
+
+  fun isInsideSolidBlock(player: Player): Boolean {
+    val sp = (player as CraftPlayer).handle
+    val level = sp.level()
+    val box = standingBoundingBox(sp, sp.position())
+    val minX = floor(box.minX).toInt()
+    val minY = maxOf(level.minY, floor(box.minY).toInt())
+    val maxY = minOf(level.maxY - 1, floor(box.maxY).toInt())
+    val minZ = floor(box.minZ).toInt()
+    val maxX = floor(box.maxX).toInt()
+    val maxZ = floor(box.maxZ).toInt()
+
+    val cursor = BlockPos.MutableBlockPos()
+    for (x in minX..maxX) {
+      for (y in minY..maxY) {
+        for (z in minZ..maxZ) {
+          cursor.set(x, y, z)
+          if (!level.isLoaded(cursor)) {
+            continue
+          }
+          val state = level.getBlockState(cursor)
+          if (!state.isAir && !state.getCollisionShape(level, cursor).isEmpty) {
             return true
+          }
         }
+      }
+    }
+    return false
+  }
 
-        val configured = settings(player.uniqueId)
-        val scaleAttr = player.getAttribute(Attribute.SCALE)
-        if (scaleAttr != null) {
-            session.savedBaseScale = scaleAttr.baseValue
-            scaleAttr.baseValue = configured.phaseScale
+  fun onFlightStateChanged(player: Player, flying: Boolean) {
+    val session = sessions[player.uniqueId]
+    if (session == null || !session.enabled) {
+      return
+    }
+    val sp = (player as CraftPlayer).handle
+    session.stationaryTicks = 0
+    if (flying) {
+      sp.noPhysics = true
+      sp.isSwimming = false
+      lockStandingPose(player, sp)
+      session.lastPosition = sp.position()
+      updatePhaseBubble(sp, session, settings(player.uniqueId))
+    } else {
+      sp.noPhysics = false
+      unlockPose(sp)
+      restoreAllBlocks(player, session)
+    }
+  }
+
+  fun disableAll() {
+    for (uuid in ArrayList(sessions.keys)) {
+      val player = Bukkit.getPlayer(uuid)
+      if (player != null && player.isOnline) {
+        disable(player, notify = false)
+      }
+    }
+    sessions.clear()
+    activePlayers.clear()
+    dirtyBubblePlayers.clear()
+  }
+
+  fun applyScale(player: Player, scale: Double) {
+    val session = sessions[player.uniqueId] ?: return
+    if (session.enabled) {
+      val scaleAttr = player.getAttribute(Attribute.SCALE)
+      if (scaleAttr != null) {
+        scaleAttr.baseValue = scale
+      }
+    }
+  }
+
+  fun onGhostSettingChanged(player: Player, ghostEnabled: Boolean) {
+    val session = sessions[player.uniqueId] ?: return
+    if (session.enabled && !ghostEnabled) {
+      // Immediately despawn existing ghost displays
+      val sp = (player as CraftPlayer).handle
+      val toRemove = ArrayList<Int>()
+      for (entry in session.phasedBlocks.values) {
+        if (entry.hasDisplay) {
+          toRemove.add(entry.displayEntityId)
+          entry.displayEntityId = -1
         }
+      }
+      if (toRemove.isNotEmpty()) {
+        sp.connection.send(ClientboundRemoveEntitiesPacket(*toRemove.toIntArray()))
+      }
+    }
+  }
 
-        session.enabled = true
-        session.stationaryTicks = 0
-        activePlayers.add(player.uniqueId)
-        val sp = (player as CraftPlayer).handle
-        session.lastPosition = sp.position()
+  /**
+   * Called on ServerTickStartEvent: keep noPhysics=true before movement packets & entity ticks, and
+   * update each active player's client-side phase bubble.
+   */
+  fun onTickStart() {
+    for (session in ArrayList(sessions.values)) {
+      if (!session.enabled) {
+        continue
+      }
+      val player = Bukkit.getPlayer(session.playerId)
+      if (player == null || !player.isOnline) {
+        session.enabled = false
+        session.phasedBlocks.clear()
+        activePlayers.remove(session.playerId)
+        dirtyBubblePlayers.remove(session.playerId)
+        continue
+      }
+      if (player.gameMode != GameMode.CREATIVE) {
+        disable(player, notify = true)
+        continue
+      }
+
+      val sp = (player as CraftPlayer).handle
+      if (player.isFlying) {
         sp.noPhysics = true
         sp.isSwimming = false
-
-        // Enable flight automatically so the player doesn't immediately fall through the floor
-        player.allowFlight = true
-        player.isFlying = true
-        sp.onUpdateAbilities()
         lockStandingPose(player, sp)
-        updatePhaseBubble(sp, session, configured)
-
-        player.sendMessage(Component.text("PB ON", NamedTextColor.AQUA))
-        return true
-    }
-
-    fun disable(player: Player, notify: Boolean) {
-        val session = sessions[player.uniqueId]
-        if (session == null || !session.enabled) {
-            return
-        }
-
-        session.enabled = false
-        session.stationaryTicks = 0
-        activePlayers.remove(player.uniqueId)
-        dirtyBubblePlayers.remove(player.uniqueId)
-        restoreAllBlocks(player, session)
-
-        val scaleAttr = player.getAttribute(Attribute.SCALE)
-        if (scaleAttr != null) {
-            scaleAttr.baseValue = session.savedBaseScale
-        }
-
-        val sp = (player as CraftPlayer).handle
+        updatePhaseBubble(sp, session, settings(player.uniqueId))
+      } else {
+        sp.noPhysics = false
         unlockPose(sp)
-        sp.noPhysics = sp.isSpectator
-
-        if (notify) {
-            player.sendMessage(Component.text("PB OFF", NamedTextColor.GRAY))
-        }
-    }
-
-    fun isInsideSolidBlock(player: Player): Boolean {
-        val sp = (player as CraftPlayer).handle
-        val level = sp.level()
-        val box = standingBoundingBox(sp, sp.position())
-        val minX = floor(box.minX).toInt()
-        val minY = maxOf(level.minY, floor(box.minY).toInt())
-        val maxY = minOf(level.maxY - 1, floor(box.maxY).toInt())
-        val minZ = floor(box.minZ).toInt()
-        val maxX = floor(box.maxX).toInt()
-        val maxZ = floor(box.maxZ).toInt()
-
-        val cursor = BlockPos.MutableBlockPos()
-        for (x in minX..maxX) {
-            for (y in minY..maxY) {
-                for (z in minZ..maxZ) {
-                    cursor.set(x, y, z)
-                    if (!level.isLoaded(cursor)) {
-                        continue
-                    }
-                    val state = level.getBlockState(cursor)
-                    if (!state.isAir && !state.getCollisionShape(level, cursor).isEmpty) {
-                        return true
-                    }
-                }
-            }
-        }
-        return false
-    }
-
-    fun onFlightStateChanged(player: Player, flying: Boolean) {
-        val session = sessions[player.uniqueId]
-        if (session == null || !session.enabled) {
-            return
-        }
-        val sp = (player as CraftPlayer).handle
         session.stationaryTicks = 0
-        if (flying) {
-            sp.noPhysics = true
-            sp.isSwimming = false
-            lockStandingPose(player, sp)
-            session.lastPosition = sp.position()
-            updatePhaseBubble(sp, session, settings(player.uniqueId))
-        } else {
-            sp.noPhysics = false
-            unlockPose(sp)
-            restoreAllBlocks(player, session)
+        if (session.phasedBlocks.isNotEmpty()) {
+          restoreAllBlocks(player, session)
         }
+        session.lastPosition = sp.position()
+      }
+    }
+  }
+
+  /**
+   * Called on ServerTickEndEvent: Player#tick() resets noPhysics = isSpectator() every tick, so we
+   * re-apply noPhysics = true at tick end to ensure incoming move packets next tick skip
+   * server-side solid-block collision checks.
+   */
+  fun onTickEnd() {
+    for (session in sessions.values) {
+      if (!session.enabled) {
+        continue
+      }
+      val player = Bukkit.getPlayer(session.playerId)
+      if (player == null || !player.isOnline) {
+        continue
+      }
+      val sp = (player as CraftPlayer).handle
+      val flying = player.isFlying
+      sp.noPhysics = flying
+      if (flying) {
+        sp.isSwimming = false
+        if (dirtyBubblePlayers.remove(session.playerId)) {
+          updatePhaseBubble(sp, session, settings(player.uniqueId))
+        }
+      }
+    }
+    dirtyBubblePlayers.clear()
+  }
+
+  fun onBlockPlaced(player: Player, location: Location) {
+    onBlockModified(location)
+    if (isPhaseActive(player) && player.isFlying) {
+      dirtyBubblePlayers.add(player.uniqueId)
+    }
+  }
+
+  /** PhaseBuild飛行中はプレイヤー自身の体との重なりによる設置拒否を解除する。 */
+  fun canBuildThroughSelf(player: Player, block: Block, blockData: BlockData): Boolean {
+    if (!isPhaseActive(player) || !player.isFlying) {
+      return false
+    }
+    return canPlaceIgnoringSelf(player, block, blockData)
+  }
+
+  /** クライアント側でAIR化されているphasedBlock（下半身が埋まっているブロック等）が 視線上の元ターゲットより手前にある場合、そのブロックへのクリックに差し替える。 */
+  fun retargetUseItemOn(player: Player, packet: ServerboundUseItemOnPacket): RetargetedUse? {
+    val session = sessions[player.uniqueId] ?: return null
+    if (!session.enabled || !player.isFlying || session.phasedBlocks.isEmpty()) {
+      return null
+    }
+    if (!settings(player.uniqueId).phaseGhost) {
+      return null
+    }
+    val sp = (player as CraftPlayer).handle
+    val eyePos = sp.eyePosition
+    val lookVec = sp.getViewVector(1.0f)
+    val hit = raycastPhasedTarget(sp, session, eyePos, lookVec) ?: return null
+
+    val origHit = packet.hitResult
+    if (hit.blockPos == origHit.blockPos) {
+      return null
+    }
+    val hitDistSq = hit.location.distanceToSqr(eyePos)
+    val origDistSq = origHit.location.distanceToSqr(eyePos)
+    if (hitDistSq >= origDistSq - 1e-4) {
+      return null
     }
 
-    fun disableAll() {
-        for (uuid in ArrayList(sessions.keys)) {
-            val player = Bukkit.getPlayer(uuid)
-            if (player != null && player.isOnline) {
-                disable(player, notify = false)
-            }
-        }
-        sessions.clear()
-        activePlayers.clear()
-        dirtyBubblePlayers.clear()
+    val replaced = ServerboundUseItemOnPacket(packet.hand, hit, packet.sequence, packet.timestamp)
+    val targetBlock = player.world.getBlockAt(hit.blockPos.x, hit.blockPos.y, hit.blockPos.z)
+    val origPos = origHit.blockPos
+    val origPlacedPos = origPos.relative(origHit.direction)
+    return RetargetedUse(replaced, targetBlock) {
+      val level = sp.level()
+      if (origPos !in session.phasedBlocks) {
+        restoreSingleBlock(sp, level, origPos)
+      }
+      if (origPlacedPos !in session.phasedBlocks) {
+        restoreSingleBlock(sp, level, origPlacedPos)
+      }
     }
+  }
 
-    fun applyScale(player: Player, scale: Double) {
-        val session = sessions[player.uniqueId] ?: return
-        if (session.enabled) {
-            val scaleAttr = player.getAttribute(Attribute.SCALE)
-            if (scaleAttr != null) {
-                scaleAttr.baseValue = scale
-            }
-        }
+  /**
+   * 空中右クリック（ServerboundUseItemPacket）時に視線上にphasedBlockがあれば
+   * ブロック設置クリック（ServerboundUseItemOnPacket）へ差し替える。
+   */
+  fun retargetUseItem(player: Player, packet: ServerboundUseItemPacket): RetargetedUse? {
+    val session = sessions[player.uniqueId] ?: return null
+    if (!session.enabled || !player.isFlying || session.phasedBlocks.isEmpty()) {
+      return null
     }
-
-    fun onGhostSettingChanged(player: Player, ghostEnabled: Boolean) {
-        val session = sessions[player.uniqueId] ?: return
-        if (session.enabled && !ghostEnabled) {
-            // Immediately despawn existing ghost displays
-            val sp = (player as CraftPlayer).handle
-            val toRemove = ArrayList<Int>()
-            for (entry in session.phasedBlocks.values) {
-                if (entry.hasDisplay) {
-                    toRemove.add(entry.displayEntityId)
-                    entry.displayEntityId = -1
-                }
-            }
-            if (toRemove.isNotEmpty()) {
-                sp.connection.send(ClientboundRemoveEntitiesPacket(*toRemove.toIntArray()))
-            }
-        }
+    if (!settings(player.uniqueId).phaseGhost) {
+      return null
     }
-
-    /**
-     * Called on ServerTickStartEvent: keep noPhysics=true before movement packets & entity ticks,
-     * and update each active player's client-side phase bubble.
-     */
-    fun onTickStart() {
-        for (session in ArrayList(sessions.values)) {
-            if (!session.enabled) {
-                continue
-            }
-            val player = Bukkit.getPlayer(session.playerId)
-            if (player == null || !player.isOnline) {
-                session.enabled = false
-                session.phasedBlocks.clear()
-                activePlayers.remove(session.playerId)
-                dirtyBubblePlayers.remove(session.playerId)
-                continue
-            }
-            if (player.gameMode != GameMode.CREATIVE) {
-                disable(player, notify = true)
-                continue
-            }
-
-            val sp = (player as CraftPlayer).handle
-            if (player.isFlying) {
-                sp.noPhysics = true
-                sp.isSwimming = false
-                lockStandingPose(player, sp)
-                updatePhaseBubble(sp, session, settings(player.uniqueId))
-            } else {
-                sp.noPhysics = false
-                unlockPose(sp)
-                session.stationaryTicks = 0
-                if (session.phasedBlocks.isNotEmpty()) {
-                    restoreAllBlocks(player, session)
-                }
-                session.lastPosition = sp.position()
-            }
-        }
+    val sp = (player as CraftPlayer).handle
+    val held = sp.getItemInHand(packet.hand)
+    if (held.isEmpty || held.item !is BlockItem) {
+      return null
     }
+    val eyePos = sp.eyePosition
+    val lookVec = Vec3.directionFromRotation(packet.xRot, packet.yRot)
+    val hit = raycastPhasedTarget(sp, session, eyePos, lookVec) ?: return null
 
-    /**
-     * Called on ServerTickEndEvent: Player#tick() resets noPhysics = isSpectator() every tick,
-     * so we re-apply noPhysics = true at tick end to ensure incoming move packets next tick
-     * skip server-side solid-block collision checks.
-     */
-    fun onTickEnd() {
-        for (session in sessions.values) {
-            if (!session.enabled) {
-                continue
-            }
-            val player = Bukkit.getPlayer(session.playerId)
-            if (player == null || !player.isOnline) {
-                continue
-            }
-            val sp = (player as CraftPlayer).handle
-            val flying = player.isFlying
-            sp.noPhysics = flying
-            if (flying) {
-                sp.isSwimming = false
-                if (dirtyBubblePlayers.remove(session.playerId)) {
-                    updatePhaseBubble(sp, session, settings(player.uniqueId))
-                }
-            }
-        }
-        dirtyBubblePlayers.clear()
-    }
+    val replaced = ServerboundUseItemOnPacket(packet.hand, hit, packet.sequence, packet.timestamp)
+    val targetBlock = player.world.getBlockAt(hit.blockPos.x, hit.blockPos.y, hit.blockPos.z)
+    return RetargetedUse(replaced, targetBlock) {}
+  }
 
-    fun onBlockPlaced(player: Player, location: Location) {
-        onBlockModified(location)
-        if (isPhaseActive(player) && player.isFlying) {
-            dirtyBubblePlayers.add(player.uniqueId)
-        }
-    }
+  /**
+   * サーバー側ワールドに対して視線レイキャストを行い、目線ブロック(eyeBlockPos)を除いて
+   * 最初にヒットしたブロックがphasedBlocksに含まれていればそのBlockHitResultを返す。
+   */
+  private fun raycastPhasedTarget(
+      sp: ServerPlayer,
+      session: PhaseSession,
+      eyePos: Vec3,
+      lookVec: Vec3,
+  ): BlockHitResult? {
+    val level = sp.level()
+    val reach = sp.blockInteractionRange()
+    val endPos = eyePos.add(lookVec.scale(reach))
+    val eyeBlockPos = BlockPos.containing(eyePos.x, eyePos.y, eyePos.z)
+    val clipContext =
+        ClipContext(eyePos, endPos, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, sp)
 
-    /**
-     * PhaseBuild飛行中はプレイヤー自身の体との重なりによる設置拒否を解除する。
-     */
-    fun canBuildThroughSelf(player: Player, block: Block, blockData: BlockData): Boolean {
-        if (!isPhaseActive(player) || !player.isFlying) {
-            return false
-        }
-        return canPlaceIgnoringSelf(player, block, blockData)
-    }
-
-    /**
-     * クライアント側でAIR化されているphasedBlock（下半身が埋まっているブロック等）が
-     * 視線上の元ターゲットより手前にある場合、そのブロックへのクリックに差し替える。
-     */
-    fun retargetUseItemOn(player: Player, packet: ServerboundUseItemOnPacket): RetargetedUse? {
-        val session = sessions[player.uniqueId] ?: return null
-        if (!session.enabled || !player.isFlying || session.phasedBlocks.isEmpty()) {
-            return null
-        }
-        if (!settings(player.uniqueId).phaseGhost) {
-            return null
-        }
-        val sp = (player as CraftPlayer).handle
-        val eyePos = sp.eyePosition
-        val lookVec = sp.getViewVector(1.0f)
-        val hit = raycastPhasedTarget(sp, session, eyePos, lookVec) ?: return null
-
-        val origHit = packet.hitResult
-        if (hit.blockPos == origHit.blockPos) {
-            return null
-        }
-        val hitDistSq = hit.location.distanceToSqr(eyePos)
-        val origDistSq = origHit.location.distanceToSqr(eyePos)
-        if (hitDistSq >= origDistSq - 1e-4) {
-            return null
-        }
-
-        val replaced = ServerboundUseItemOnPacket(packet.hand, hit, packet.sequence, packet.timestamp)
-        val targetBlock = player.world.getBlockAt(hit.blockPos.x, hit.blockPos.y, hit.blockPos.z)
-        val origPos = origHit.blockPos
-        val origPlacedPos = origPos.relative(origHit.direction)
-        return RetargetedUse(replaced, targetBlock) {
-            val level = sp.level()
-            if (origPos !in session.phasedBlocks) {
-                restoreSingleBlock(sp, level, origPos)
-            }
-            if (origPlacedPos !in session.phasedBlocks) {
-                restoreSingleBlock(sp, level, origPlacedPos)
-            }
-        }
-    }
-
-    /**
-     * 空中右クリック（ServerboundUseItemPacket）時に視線上にphasedBlockがあれば
-     * ブロック設置クリック（ServerboundUseItemOnPacket）へ差し替える。
-     */
-    fun retargetUseItem(player: Player, packet: ServerboundUseItemPacket): RetargetedUse? {
-        val session = sessions[player.uniqueId] ?: return null
-        if (!session.enabled || !player.isFlying || session.phasedBlocks.isEmpty()) {
-            return null
-        }
-        if (!settings(player.uniqueId).phaseGhost) {
-            return null
-        }
-        val sp = (player as CraftPlayer).handle
-        val held = sp.getItemInHand(packet.hand)
-        if (held.isEmpty || held.item !is BlockItem) {
-            return null
-        }
-        val eyePos = sp.eyePosition
-        val lookVec = Vec3.directionFromRotation(packet.xRot, packet.yRot)
-        val hit = raycastPhasedTarget(sp, session, eyePos, lookVec) ?: return null
-
-        val replaced = ServerboundUseItemOnPacket(packet.hand, hit, packet.sequence, packet.timestamp)
-        val targetBlock = player.world.getBlockAt(hit.blockPos.x, hit.blockPos.y, hit.blockPos.z)
-        return RetargetedUse(replaced, targetBlock) {}
-    }
-
-    /**
-     * サーバー側ワールドに対して視線レイキャストを行い、目線ブロック(eyeBlockPos)を除いて
-     * 最初にヒットしたブロックがphasedBlocksに含まれていればそのBlockHitResultを返す。
-     */
-    private fun raycastPhasedTarget(
-        sp: ServerPlayer,
-        session: PhaseSession,
-        eyePos: Vec3,
-        lookVec: Vec3,
-    ): BlockHitResult? {
-        val level = sp.level()
-        val reach = sp.blockInteractionRange()
-        val endPos = eyePos.add(lookVec.scale(reach))
-        val eyeBlockPos = BlockPos.containing(eyePos.x, eyePos.y, eyePos.z)
-        val clipContext = ClipContext(eyePos, endPos, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, sp)
-
-        val firstHit = BlockGetter.traverseBlocks<BlockHitResult, ClipContext>(
+    val firstHit =
+        BlockGetter.traverseBlocks<BlockHitResult, ClipContext>(
             eyePos,
             endPos,
             clipContext,
             { ctx, pos ->
-                if (pos == eyeBlockPos || !level.isLoaded(pos)) {
-                    null
+              if (pos == eyeBlockPos || !level.isLoaded(pos)) {
+                null
+              } else {
+                val state = level.getBlockState(pos)
+                if (state.isAir) {
+                  null
                 } else {
-                    val state = level.getBlockState(pos)
-                    if (state.isAir) {
-                        null
-                    } else {
-                        val shape = ctx.getBlockShape(state, level, pos)
-                        level.clipWithInteractionOverride(eyePos, endPos, pos, shape, state)
-                    }
+                  val shape = ctx.getBlockShape(state, level, pos)
+                  level.clipWithInteractionOverride(eyePos, endPos, pos, shape, state)
                 }
+              }
             },
             {
-                val diff = eyePos.subtract(endPos)
-                BlockHitResult.miss(
-                    endPos,
-                    Direction.getApproximateNearest(diff.x, diff.y, diff.z),
-                    BlockPos.containing(endPos),
-                )
+              val diff = eyePos.subtract(endPos)
+              BlockHitResult.miss(
+                  endPos,
+                  Direction.getApproximateNearest(diff.x, diff.y, diff.z),
+                  BlockPos.containing(endPos),
+              )
             },
         )
 
-        if (firstHit.type != HitResult.Type.BLOCK) {
-            return null
-        }
-        return if (firstHit.blockPos in session.phasedBlocks) firstHit else null
+    if (firstHit.type != HitResult.Type.BLOCK) {
+      return null
     }
+    return if (firstHit.blockPos in session.phasedBlocks) firstHit else null
+  }
 
-    fun onBlockModified(location: Location) {
-        val world = location.world ?: return
-        val changedPos = BlockPos(location.blockX, location.blockY, location.blockZ)
-        for (session in sessions.values) {
-            if (!session.enabled) {
-                continue
-            }
-            val entry = session.phasedBlocks[changedPos] ?: continue
-            val player = Bukkit.getPlayer(session.playerId)
-            if (player == null || !player.isOnline || player.world != world) {
-                continue
-            }
-            // Drop from map so next tick cleanly re-evaluates the new block state
-            val sp = (player as CraftPlayer).handle
-            if (entry.hasDisplay) {
-                sp.connection.send(ClientboundRemoveEntitiesPacket(entry.displayEntityId))
-            }
-            session.phasedBlocks.remove(changedPos)
-        }
+  fun onBlockModified(location: Location) {
+    val world = location.world ?: return
+    val changedPos = BlockPos(location.blockX, location.blockY, location.blockZ)
+    for (session in sessions.values) {
+      if (!session.enabled) {
+        continue
+      }
+      val entry = session.phasedBlocks[changedPos] ?: continue
+      val player = Bukkit.getPlayer(session.playerId)
+      if (player == null || !player.isOnline || player.world != world) {
+        continue
+      }
+      // Drop from map so next tick cleanly re-evaluates the new block state
+      val sp = (player as CraftPlayer).handle
+      if (entry.hasDisplay) {
+        sp.connection.send(ClientboundRemoveEntitiesPacket(entry.displayEntityId))
+      }
+      session.phasedBlocks.remove(changedPos)
     }
+  }
 
-    fun clearPlayerOnWorldChange(player: Player) {
-        val session = sessions[player.uniqueId]
-        if (session == null || !session.enabled) {
-            return
-        }
-        // Old world blocks no longer exist on the client after dimension/world switch
-        session.phasedBlocks.clear()
-        session.stationaryTicks = 0
-        val sp = (player as CraftPlayer).handle
-        session.lastPosition = sp.position()
+  fun clearPlayerOnWorldChange(player: Player) {
+    val session = sessions[player.uniqueId]
+    if (session == null || !session.enabled) {
+      return
     }
+    // Old world blocks no longer exist on the client after dimension/world switch
+    session.phasedBlocks.clear()
+    session.stationaryTicks = 0
+    val sp = (player as CraftPlayer).handle
+    session.lastPosition = sp.position()
+  }
 
-    private fun lockStandingPose(player: Player, sp: ServerPlayer) {
-        if (!sp.fixedPose || sp.pose != NmsPose.STANDING) {
-            player.setPose(BukkitPose.STANDING, true)
-        }
+  private fun lockStandingPose(player: Player, sp: ServerPlayer) {
+    if (!sp.fixedPose || sp.pose != NmsPose.STANDING) {
+      player.setPose(BukkitPose.STANDING, true)
     }
+  }
 
-    private fun unlockPose(sp: ServerPlayer) {
-        if (sp.fixedPose) {
-            sp.fixedPose = false
-        }
+  private fun unlockPose(sp: ServerPlayer) {
+    if (sp.fixedPose) {
+      sp.fixedPose = false
     }
+  }
 
-    private fun standingBoundingBox(sp: ServerPlayer, pos: Vec3): AABB =
-        sp.getDimensions(NmsPose.STANDING).makeBoundingBox(pos)
+  private fun standingBoundingBox(sp: ServerPlayer, pos: Vec3): AABB =
+      sp.getDimensions(NmsPose.STANDING).makeBoundingBox(pos)
 
-    private fun updatePhaseBubble(sp: ServerPlayer, session: PhaseSession, configured: PlayerSettings) {
-        val level = sp.level()
-        val currentPos = sp.position()
-        val lastPos = session.lastPosition
-        val delta = if (lastPos != null) currentPos.subtract(lastPos) else Vec3.ZERO
-        session.lastPosition = currentPos
+  private fun updatePhaseBubble(
+      sp: ServerPlayer,
+      session: PhaseSession,
+      configured: PlayerSettings,
+  ) {
+    val level = sp.level()
+    val currentPos = sp.position()
+    val lastPos = session.lastPosition
+    val delta = if (lastPos != null) currentPos.subtract(lastPos) else Vec3.ZERO
+    session.lastPosition = currentPos
 
-        val input = sp.lastClientInput
-        val moveInput = MoveInput(
+    val input = sp.lastClientInput
+    val moveInput =
+        MoveInput(
             forward = input.forward(),
             backward = input.backward(),
             left = input.left(),
@@ -500,13 +499,15 @@ internal class PhaseManager(
             shift = input.shift(),
             sprint = input.sprint(),
         )
-        val moving = isMoving(delta.x, delta.y, delta.z, moveInput)
-        session.stationaryTicks = if (moving) 0 else minOf(session.stationaryTicks + 1, STATIONARY_DELAY_TICKS)
-        val stationary = session.stationaryTicks >= STATIONARY_DELAY_TICKS
+    val moving = isMoving(delta.x, delta.y, delta.z, moveInput)
+    session.stationaryTicks =
+        if (moving) 0 else minOf(session.stationaryTicks + 1, STATIONARY_DELAY_TICKS)
+    val stationary = session.stationaryTicks >= STATIONARY_DELAY_TICKS
 
-        val base = standingBoundingBox(sp, currentPos)
-        val speedScale = (sp.abilities.flyingSpeed / DEFAULT_FLY_SPEED).toDouble().coerceIn(0.5, 3.0)
-        val sweptBox = computePhaseBubble(
+    val base = standingBoundingBox(sp, currentPos)
+    val speedScale = (sp.abilities.flyingSpeed / DEFAULT_FLY_SPEED).toDouble().coerceIn(0.5, 3.0)
+    val sweptBox =
+        computePhaseBubble(
             base = BubbleBox(base.minX, base.minY, base.minZ, base.maxX, base.maxY, base.maxZ),
             dx = delta.x,
             dy = delta.y,
@@ -519,89 +520,96 @@ internal class PhaseManager(
             speedScale = speedScale,
         )
 
-        val minX = floor(sweptBox.minX).toInt()
-        val minY = maxOf(level.minY, floor(sweptBox.minY).toInt())
-        val maxY = minOf(level.maxY - 1, floor(sweptBox.maxY).toInt())
-        val minZ = floor(sweptBox.minZ).toInt()
-        val maxX = floor(sweptBox.maxX).toInt()
-        val maxZ = floor(sweptBox.maxZ).toInt()
+    val minX = floor(sweptBox.minX).toInt()
+    val minY = maxOf(level.minY, floor(sweptBox.minY).toInt())
+    val maxY = minOf(level.maxY - 1, floor(sweptBox.maxY).toInt())
+    val minZ = floor(sweptBox.minZ).toInt()
+    val maxX = floor(sweptBox.maxX).toInt()
+    val maxZ = floor(sweptBox.maxZ).toInt()
 
-        // Eye block position 
-        val eyePos = sp.eyePosition
-        val eyeBlockPos = BlockPos.containing(eyePos.x, eyePos.y, eyePos.z)
+    // Eye block position
+    val eyePos = sp.eyePosition
+    val eyeBlockPos = BlockPos.containing(eyePos.x, eyePos.y, eyePos.z)
 
-        val desired = HashSet<BlockPos>()
-        val cursor = BlockPos.MutableBlockPos()
-        for (x in minX..maxX) {
-            for (y in minY..maxY) {
-                for (z in minZ..maxZ) {
-                    cursor.set(x, y, z)
-                    if (!level.isLoaded(cursor)) {
-                        continue
-                    }
-                    val state = level.getBlockState(cursor)
-                    if (state.isAir || state.getCollisionShape(level, cursor).isEmpty) {
-                        continue
-                    }
-                    desired.add(cursor.immutable())
-                }
-            }
+    val desired = HashSet<BlockPos>()
+    val cursor = BlockPos.MutableBlockPos()
+    for (x in minX..maxX) {
+      for (y in minY..maxY) {
+        for (z in minZ..maxZ) {
+          cursor.set(x, y, z)
+          if (!level.isLoaded(cursor)) {
+            continue
+          }
+          val state = level.getBlockState(cursor)
+          if (state.isAir || state.getCollisionShape(level, cursor).isEmpty) {
+            continue
+          }
+          desired.add(cursor.immutable())
         }
-
-        val current = session.phasedBlocks
-        val entitiesToRemove = ArrayList<Int>()
-
-        // 1. Restore blocks that left the phase bubble
-        val it = current.entries.iterator()
-        while (it.hasNext()) {
-            val (pos, ghost) = it.next()
-            if (pos !in desired) {
-                if (ghost.hasDisplay) {
-                    entitiesToRemove.add(ghost.displayEntityId)
-                }
-                restoreSingleBlock(sp, level, pos)
-                it.remove()
-            }
-        }
-
-        // 2. Phase newly entered blocks & update eye-block ghost visibility
-        for (pos in desired) {
-            val isEyeBlock = pos == eyeBlockPos
-            val shouldShowGhost = configured.phaseGhost && !isEyeBlock
-
-            val existing = current[pos]
-            if (existing == null) {
-                // Turn real block into client-side AIR
-                sp.connection.send(ClientboundBlockUpdatePacket(pos, Blocks.AIR.defaultBlockState()))
-
-                val displayId = if (shouldShowGhost) {
-                    spawnGhostDisplay(sp, level, pos, level.getBlockState(pos))
-                } else {
-                    -1
-                }
-                current[pos] = PhaseSession.GhostEntry(displayId)
-            } else {
-                // Toggle ghost display when camera enters/exits this exact block
-                if (shouldShowGhost && !existing.hasDisplay) {
-                    existing.displayEntityId = spawnGhostDisplay(sp, level, pos, level.getBlockState(pos))
-                } else if (!shouldShowGhost && existing.hasDisplay) {
-                    entitiesToRemove.add(existing.displayEntityId)
-                    existing.displayEntityId = -1
-                }
-            }
-        }
-
-        if (entitiesToRemove.isNotEmpty()) {
-            sp.connection.send(ClientboundRemoveEntitiesPacket(*entitiesToRemove.toIntArray()))
-        }
+      }
     }
 
-    private fun spawnGhostDisplay(sp: ServerPlayer, level: ServerLevel, pos: BlockPos, realState: BlockState): Int {
-        val display = Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level)
-        display.setPos(pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble())
-        display.setBlockState(realState)
+    val current = session.phasedBlocks
+    val entitiesToRemove = ArrayList<Int>()
 
-        val addPacket = ClientboundAddEntityPacket(
+    // 1. Restore blocks that left the phase bubble
+    val it = current.entries.iterator()
+    while (it.hasNext()) {
+      val (pos, ghost) = it.next()
+      if (pos !in desired) {
+        if (ghost.hasDisplay) {
+          entitiesToRemove.add(ghost.displayEntityId)
+        }
+        restoreSingleBlock(sp, level, pos)
+        it.remove()
+      }
+    }
+
+    // 2. Phase newly entered blocks & update eye-block ghost visibility
+    for (pos in desired) {
+      val isEyeBlock = pos == eyeBlockPos
+      val shouldShowGhost = configured.phaseGhost && !isEyeBlock
+
+      val existing = current[pos]
+      if (existing == null) {
+        // Turn real block into client-side AIR
+        sp.connection.send(ClientboundBlockUpdatePacket(pos, Blocks.AIR.defaultBlockState()))
+
+        val displayId =
+            if (shouldShowGhost) {
+              spawnGhostDisplay(sp, level, pos, level.getBlockState(pos))
+            } else {
+              -1
+            }
+        current[pos] = PhaseSession.GhostEntry(displayId)
+      } else {
+        // Toggle ghost display when camera enters/exits this exact block
+        if (shouldShowGhost && !existing.hasDisplay) {
+          existing.displayEntityId = spawnGhostDisplay(sp, level, pos, level.getBlockState(pos))
+        } else if (!shouldShowGhost && existing.hasDisplay) {
+          entitiesToRemove.add(existing.displayEntityId)
+          existing.displayEntityId = -1
+        }
+      }
+    }
+
+    if (entitiesToRemove.isNotEmpty()) {
+      sp.connection.send(ClientboundRemoveEntitiesPacket(*entitiesToRemove.toIntArray()))
+    }
+  }
+
+  private fun spawnGhostDisplay(
+      sp: ServerPlayer,
+      level: ServerLevel,
+      pos: BlockPos,
+      realState: BlockState,
+  ): Int {
+    val display = Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level)
+    display.setPos(pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble())
+    display.setBlockState(realState)
+
+    val addPacket =
+        ClientboundAddEntityPacket(
             display.id,
             display.uuid,
             pos.x.toDouble(),
@@ -614,60 +622,62 @@ internal class PhaseManager(
             Vec3.ZERO,
             0.0,
         )
-        val data = display.entityData.nonDefaultValues
-        val dataPacket = ClientboundSetEntityDataPacket(
+    val data = display.entityData.nonDefaultValues
+    val dataPacket =
+        ClientboundSetEntityDataPacket(
             display.id,
             data ?: emptyList(),
         )
 
-        sp.connection.send(addPacket)
-        sp.connection.send(dataPacket)
-        return display.id
+    sp.connection.send(addPacket)
+    sp.connection.send(dataPacket)
+    return display.id
+  }
+
+  private fun restoreSingleBlock(sp: ServerPlayer, level: ServerLevel, pos: BlockPos) {
+    if (!level.isLoaded(pos)) {
+      return
     }
-
-    private fun restoreSingleBlock(sp: ServerPlayer, level: ServerLevel, pos: BlockPos) {
-        if (!level.isLoaded(pos)) {
-            return
-        }
-        sp.connection.send(ClientboundBlockUpdatePacket(level, pos))
-        val blockEntity = level.getBlockEntity(pos)
-        if (blockEntity != null) {
-            val updatePacket = blockEntity.updatePacket
-            if (updatePacket != null) {
-                sp.connection.send(updatePacket)
-            }
-        }
+    sp.connection.send(ClientboundBlockUpdatePacket(level, pos))
+    val blockEntity = level.getBlockEntity(pos)
+    if (blockEntity != null) {
+      val updatePacket = blockEntity.updatePacket
+      if (updatePacket != null) {
+        sp.connection.send(updatePacket)
+      }
     }
+  }
 
-    private fun restoreAllBlocks(player: Player, session: PhaseSession) {
-        if (session.phasedBlocks.isEmpty()) {
-            return
-        }
-        val sp = (player as CraftPlayer).handle
-        val level = sp.level()
-        val entitiesToRemove = ArrayList<Int>()
-
-        for ((pos, ghost) in session.phasedBlocks) {
-            if (ghost.hasDisplay) {
-                entitiesToRemove.add(ghost.displayEntityId)
-            }
-            restoreSingleBlock(sp, level, pos)
-        }
-        if (entitiesToRemove.isNotEmpty()) {
-            sp.connection.send(ClientboundRemoveEntitiesPacket(*entitiesToRemove.toIntArray()))
-        }
-        session.phasedBlocks.clear()
+  private fun restoreAllBlocks(player: Player, session: PhaseSession) {
+    if (session.phasedBlocks.isEmpty()) {
+      return
     }
+    val sp = (player as CraftPlayer).handle
+    val level = sp.level()
+    val entitiesToRemove = ArrayList<Int>()
 
-    internal data class BubbleBox(
-        val minX: Double,
-        val minY: Double,
-        val minZ: Double,
-        val maxX: Double,
-        val maxY: Double,
-        val maxZ: Double,
-    ) {
-        fun expandTowards(dx: Double, dy: Double, dz: Double): BubbleBox = BubbleBox(
+    for ((pos, ghost) in session.phasedBlocks) {
+      if (ghost.hasDisplay) {
+        entitiesToRemove.add(ghost.displayEntityId)
+      }
+      restoreSingleBlock(sp, level, pos)
+    }
+    if (entitiesToRemove.isNotEmpty()) {
+      sp.connection.send(ClientboundRemoveEntitiesPacket(*entitiesToRemove.toIntArray()))
+    }
+    session.phasedBlocks.clear()
+  }
+
+  internal data class BubbleBox(
+      val minX: Double,
+      val minY: Double,
+      val minZ: Double,
+      val maxX: Double,
+      val maxY: Double,
+      val maxZ: Double,
+  ) {
+    fun expandTowards(dx: Double, dy: Double, dz: Double): BubbleBox =
+        BubbleBox(
             minX = if (dx < 0.0) minX + dx else minX,
             minY = if (dy < 0.0) minY + dy else minY,
             minZ = if (dz < 0.0) minZ + dz else minZ,
@@ -675,142 +685,147 @@ internal class PhaseManager(
             maxY = if (dy > 0.0) maxY + dy else maxY,
             maxZ = if (dz > 0.0) maxZ + dz else maxZ,
         )
+  }
+
+  internal data class MoveInput(
+      val forward: Boolean = false,
+      val backward: Boolean = false,
+      val left: Boolean = false,
+      val right: Boolean = false,
+      val jump: Boolean = false,
+      val shift: Boolean = false,
+      val sprint: Boolean = false,
+  ) {
+    val hasAnyMovement: Boolean
+      get() = forward || backward || left || right || jump || shift
+  }
+
+  companion object {
+    private const val MAX_LOOKAHEAD_OFFSET = 2.0
+
+    /** プレイヤー自身の体との重なりだけを除外した上で、その位置にブロックを設置可能か判定する。 他エンティティとの衝突や canSurvive 条件は維持する。 */
+    internal fun canPlaceIgnoringSelf(player: Player, block: Block, blockData: BlockData): Boolean {
+      val sp = (player as? CraftPlayer)?.handle ?: return false
+      val level = sp.level()
+      val pos = BlockPos(block.x, block.y, block.z)
+      val state = (blockData as? CraftBlockData)?.state ?: return false
+      if (!state.canSurvive(level, pos)) {
+        return false
+      }
+      val shape = state.getCollisionShape(level, pos, CollisionContext.placementContext(sp))
+      if (shape.isEmpty) {
+        return true
+      }
+      val moved = shape.move(pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble())
+      if (moved.isEmpty) {
+        return true
+      }
+      val others = level.getEntities(sp, moved.bounds())
+      for (entity in others) {
+        if (entity.isRemoved || !entity.blocksBuilding) {
+          continue
+        }
+        if (entity is ServerPlayer && !player.canSee(entity.bukkitEntity)) {
+          continue
+        }
+        if (Shapes.joinIsNotEmpty(moved, Shapes.create(entity.boundingBox), BooleanOp.AND)) {
+          return false
+        }
+      }
+      return true
     }
 
-    internal data class MoveInput(
-        val forward: Boolean = false,
-        val backward: Boolean = false,
-        val left: Boolean = false,
-        val right: Boolean = false,
-        val jump: Boolean = false,
-        val shift: Boolean = false,
-        val sprint: Boolean = false,
-    ) {
-        val hasAnyMovement: Boolean
-            get() = forward || backward || left || right || jump || shift
+    private const val DEFAULT_FLY_SPEED = 0.05f
+    private const val STATIONARY_DELAY_TICKS = 3
+    private const val STATIONARY_PAD = 0.02
+    private const val DOWN_DESCENT_PAD = 0.55
+    private const val UP_ASCENT_PAD = 0.35
+    private const val INPUT_WALK_LOOKAHEAD = 0.6
+    private const val INPUT_SPRINT_LOOKAHEAD = 1.1
+    private const val INPUT_VERTICAL_LOOKAHEAD = 0.6
+    private const val HORIZONTAL_VELOCITY_SQ_THRESHOLD = 1e-4
+    private const val VERTICAL_VELOCITY_THRESHOLD = 0.01
+
+    internal fun isMoving(dx: Double, dy: Double, dz: Double, input: MoveInput): Boolean {
+      if (input.hasAnyMovement) {
+        return true
+      }
+      val horizSq = dx * dx + dz * dz
+      return horizSq > HORIZONTAL_VELOCITY_SQ_THRESHOLD ||
+          kotlin.math.abs(dy) > VERTICAL_VELOCITY_THRESHOLD
     }
 
-    companion object {
-        private const val MAX_LOOKAHEAD_OFFSET = 2.0
+    internal fun computePhaseBubble(
+        base: BubbleBox,
+        dx: Double,
+        dy: Double,
+        dz: Double,
+        input: MoveInput,
+        yawDegrees: Float,
+        margin: Double,
+        lookahead: Double,
+        stationary: Boolean,
+        speedScale: Double = 1.0,
+    ): BubbleBox {
+      val descending = input.shift || dy < -VERTICAL_VELOCITY_THRESHOLD
+      val ascending = input.jump || dy > VERTICAL_VELOCITY_THRESHOLD
 
-        /**
-         * プレイヤー自身の体との重なりだけを除外した上で、その位置にブロックを設置可能か判定する。
-         * 他エンティティとの衝突や canSurvive 条件は維持する。
-         */
-        internal fun canPlaceIgnoringSelf(player: Player, block: Block, blockData: BlockData): Boolean {
-            val sp = (player as? CraftPlayer)?.handle ?: return false
-            val level = sp.level()
-            val pos = BlockPos(block.x, block.y, block.z)
-            val state = (blockData as? CraftBlockData)?.state ?: return false
-            if (!state.canSurvive(level, pos)) {
-                return false
-            }
-            val shape = state.getCollisionShape(level, pos, CollisionContext.placementContext(sp))
-            if (shape.isEmpty) {
-                return true
-            }
-            val moved = shape.move(pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble())
-            if (moved.isEmpty) {
-                return true
-            }
-            val others = level.getEntities(sp, moved.bounds())
-            for (entity in others) {
-                if (entity.isRemoved || !entity.blocksBuilding) {
-                    continue
-                }
-                if (entity is ServerPlayer && !player.canSee(entity.bukkitEntity)) {
-                    continue
-                }
-                if (Shapes.joinIsNotEmpty(moved, Shapes.create(entity.boundingBox), BooleanOp.AND)) {
-                    return false
-                }
-            }
-            return true
-        }
-        private const val DEFAULT_FLY_SPEED = 0.05f
-        private const val STATIONARY_DELAY_TICKS = 3
-        private const val STATIONARY_PAD = 0.02
-        private const val DOWN_DESCENT_PAD = 0.55
-        private const val UP_ASCENT_PAD = 0.35
-        private const val INPUT_WALK_LOOKAHEAD = 0.6
-        private const val INPUT_SPRINT_LOOKAHEAD = 1.1
-        private const val INPUT_VERTICAL_LOOKAHEAD = 0.6
-        private const val HORIZONTAL_VELOCITY_SQ_THRESHOLD = 1e-4
-        private const val VERTICAL_VELOCITY_THRESHOLD = 0.01
+      val tightPad = minOf(margin, STATIONARY_PAD)
+      val horizPad = if (stationary) tightPad else margin
+      val upPad =
+          when {
+            ascending -> maxOf(margin, UP_ASCENT_PAD)
+            stationary -> tightPad
+            else -> margin
+          }
+      val downPad = if (descending) maxOf(margin, DOWN_DESCENT_PAD) else tightPad
 
-        internal fun isMoving(dx: Double, dy: Double, dz: Double, input: MoveInput): Boolean {
-            if (input.hasAnyMovement) {
-                return true
-            }
-            val horizSq = dx * dx + dz * dz
-            return horizSq > HORIZONTAL_VELOCITY_SQ_THRESHOLD || kotlin.math.abs(dy) > VERTICAL_VELOCITY_THRESHOLD
-        }
+      val box =
+          BubbleBox(
+              base.minX - horizPad,
+              base.minY - downPad,
+              base.minZ - horizPad,
+              base.maxX + horizPad,
+              base.maxY + upPad,
+              base.maxZ + horizPad,
+          )
 
-        internal fun computePhaseBubble(
-            base: BubbleBox,
-            dx: Double,
-            dy: Double,
-            dz: Double,
-            input: MoveInput,
-            yawDegrees: Float,
-            margin: Double,
-            lookahead: Double,
-            stationary: Boolean,
-            speedScale: Double = 1.0,
-        ): BubbleBox {
-            val descending = input.shift || dy < -VERTICAL_VELOCITY_THRESHOLD
-            val ascending = input.jump || dy > VERTICAL_VELOCITY_THRESHOLD
+      val velDx = (dx * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
+      val velDy =
+          if (descending || ascending) {
+            (dy * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
+          } else {
+            0.0
+          }
+      val velDz = (dz * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
 
-            val tightPad = minOf(margin, STATIONARY_PAD)
-            val horizPad = if (stationary) tightPad else margin
-            val upPad = when {
-                ascending -> maxOf(margin, UP_ASCENT_PAD)
-                stationary -> tightPad
-                else -> margin
-            }
-            val downPad = if (descending) maxOf(margin, DOWN_DESCENT_PAD) else tightPad
-
-            val box = BubbleBox(
-                base.minX - horizPad,
-                base.minY - downPad,
-                base.minZ - horizPad,
-                base.maxX + horizPad,
-                base.maxY + upPad,
-                base.maxZ + horizPad,
+      val forwardAxis = (if (input.forward) 1.0 else 0.0) - (if (input.backward) 1.0 else 0.0)
+      val strafeAxis = (if (input.left) 1.0 else 0.0) - (if (input.right) 1.0 else 0.0)
+      val (inputDx, inputDz) =
+          if (forwardAxis != 0.0 || strafeAxis != 0.0) {
+            val yawRad = Math.toRadians(yawDegrees.toDouble())
+            val rawX = strafeAxis * cos(yawRad) - forwardAxis * sin(yawRad)
+            val rawZ = forwardAxis * cos(yawRad) + strafeAxis * sin(yawRad)
+            val len = hypot(rawX, rawZ)
+            val reach =
+                (if (input.sprint) INPUT_SPRINT_LOOKAHEAD else INPUT_WALK_LOOKAHEAD) * speedScale
+            val scale = if (len > 0.0) reach / len else 0.0
+            Pair(
+                (rawX * scale).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET),
+                (rawZ * scale).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET),
             )
+          } else {
+            Pair(0.0, 0.0)
+          }
 
-            val velDx = (dx * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
-            val velDy = if (descending || ascending) {
-                (dy * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
-            } else {
-                0.0
-            }
-            val velDz = (dz * lookahead).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
+      val verticalAxis = (if (input.jump) 1.0 else 0.0) - (if (input.shift) 1.0 else 0.0)
+      val inputDy =
+          (verticalAxis * INPUT_VERTICAL_LOOKAHEAD * speedScale).coerceIn(
+              -MAX_LOOKAHEAD_OFFSET,
+              MAX_LOOKAHEAD_OFFSET,
+          )
 
-            val forwardAxis = (if (input.forward) 1.0 else 0.0) - (if (input.backward) 1.0 else 0.0)
-            val strafeAxis = (if (input.left) 1.0 else 0.0) - (if (input.right) 1.0 else 0.0)
-            val (inputDx, inputDz) = if (forwardAxis != 0.0 || strafeAxis != 0.0) {
-                val yawRad = Math.toRadians(yawDegrees.toDouble())
-                val rawX = strafeAxis * cos(yawRad) - forwardAxis * sin(yawRad)
-                val rawZ = forwardAxis * cos(yawRad) + strafeAxis * sin(yawRad)
-                val len = hypot(rawX, rawZ)
-                val reach = (if (input.sprint) INPUT_SPRINT_LOOKAHEAD else INPUT_WALK_LOOKAHEAD) * speedScale
-                val scale = if (len > 0.0) reach / len else 0.0
-                Pair(
-                    (rawX * scale).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET),
-                    (rawZ * scale).coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET),
-                )
-            } else {
-                Pair(0.0, 0.0)
-            }
-
-            val verticalAxis = (if (input.jump) 1.0 else 0.0) - (if (input.shift) 1.0 else 0.0)
-            val inputDy = (verticalAxis * INPUT_VERTICAL_LOOKAHEAD * speedScale)
-                .coerceIn(-MAX_LOOKAHEAD_OFFSET, MAX_LOOKAHEAD_OFFSET)
-
-            return box
-                .expandTowards(velDx, velDy, velDz)
-                .expandTowards(inputDx, inputDy, inputDz)
-        }
+      return box.expandTowards(velDx, velDy, velDz).expandTowards(inputDx, inputDy, inputDz)
     }
+  }
 }

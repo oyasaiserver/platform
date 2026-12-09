@@ -22,8 +22,8 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.java.JavaPlugin
 
 /**
- * PlayerInteractEvent / BlockBreakEvent のどのリスナー（他プラグインの LOWEST を含む）よりも先に、
- * メインスレッドの PacketProcessor キュー上で対象ブロックの状態を確保する。
+ * PlayerInteractEvent / BlockBreakEvent のどのリスナー（他プラグインの LOWEST を含む）よりも先に、 メインスレッドの PacketProcessor
+ * キュー上で対象ブロックの状態を確保する。
  */
 internal class PrePacketHook(
     private val plugin: JavaPlugin,
@@ -31,136 +31,150 @@ internal class PrePacketHook(
     private val onPreAction: (Player, Block) -> Unit,
     private val phaseManager: PhaseManager? = null,
 ) : Listener {
-    private val handlerName = "directstate_pre_packet"
+  private val handlerName = "directstate_pre_packet"
 
-    fun injectAll() {
-        plugin.server.onlinePlayers.forEach(::inject)
+  fun injectAll() {
+    plugin.server.onlinePlayers.forEach(::inject)
+  }
+
+  fun close() {
+    plugin.server.onlinePlayers.forEach(::eject)
+  }
+
+  @EventHandler
+  fun onJoin(event: PlayerJoinEvent) {
+    inject(event.player)
+  }
+
+  private fun inject(player: Player) {
+    val craft = player as? CraftPlayer ?: return
+    val channel = craft.handle.connection.connection.channel
+    if (!channel.isActive) return
+    val pipeline = channel.pipeline()
+    if (pipeline.get("packet_handler") == null || pipeline.get(handlerName) != null) return
+    pipeline.addBefore("packet_handler", handlerName, PacketInterceptor(player, craft))
+  }
+
+  private fun eject(player: Player) {
+    val craft = player as? CraftPlayer ?: return
+    val channel = craft.handle.connection.connection.channel
+    removeHandler(channel)
+  }
+
+  private fun removeHandler(channel: Channel) {
+    val pipeline = channel.pipeline()
+    if (pipeline.get(handlerName) != null) {
+      runCatching { pipeline.remove(handlerName) }
     }
+  }
 
-    fun close() {
-        plugin.server.onlinePlayers.forEach(::eject)
-    }
-
-    @EventHandler
-    fun onJoin(event: PlayerJoinEvent) {
-        inject(event.player)
-    }
-
-    private fun inject(player: Player) {
-        val craft = player as? CraftPlayer ?: return
-        val channel = craft.handle.connection.connection.channel
-        if (!channel.isActive) return
-        val pipeline = channel.pipeline()
-        if (pipeline.get("packet_handler") == null || pipeline.get(handlerName) != null) return
-        pipeline.addBefore("packet_handler", handlerName, PacketInterceptor(player, craft))
-    }
-
-    private fun eject(player: Player) {
-        val craft = player as? CraftPlayer ?: return
-        val channel = craft.handle.connection.connection.channel
-        removeHandler(channel)
-    }
-
-    private fun removeHandler(channel: Channel) {
-        val pipeline = channel.pipeline()
-        if (pipeline.get(handlerName) != null) {
-            runCatching { pipeline.remove(handlerName) }
-        }
-    }
-
-    private inner class PacketInterceptor(
-        private val player: Player,
-        private val craft: CraftPlayer,
-    ) : ChannelDuplexHandler() {
-        override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
-            val phase = phaseManager
-            when (msg) {
-                is ServerboundUseItemOnPacket -> {
-                    if (phase != null && phase.isPhaseActiveAsync(player.uniqueId)) {
-                        if (scheduleRaw(msg.type()) {
-                                val retargeted = phase.retargetUseItemOn(player, msg)
-                                val listener = craft.handle.connection
-                                if (retargeted != null) {
-                                    onPreUseItem(player, retargeted.targetBlock)
-                                    listener.handleUseItemOn(retargeted.packet)
-                                    retargeted.syncOriginalGhost()
-                                } else {
-                                    val pos = msg.hitResult.blockPos
-                                    val world = player.world
-                                    if (world.isChunkLoaded(pos.x shr 4, pos.z shr 4)) {
-                                        onPreUseItem(player, world.getBlockAt(pos.x, pos.y, pos.z))
-                                    }
-                                    listener.handleUseItemOn(msg)
-                                }
-                            }
-                        ) {
-                            return
-                        }
+  private inner class PacketInterceptor(
+      private val player: Player,
+      private val craft: CraftPlayer,
+  ) : ChannelDuplexHandler() {
+    override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
+      val phase = phaseManager
+      when (msg) {
+        is ServerboundUseItemOnPacket -> {
+          if (phase != null && phase.isPhaseActiveAsync(player.uniqueId)) {
+            if (
+                scheduleRaw(msg.type()) {
+                  val retargeted = phase.retargetUseItemOn(player, msg)
+                  val listener = craft.handle.connection
+                  if (retargeted != null) {
+                    onPreUseItem(player, retargeted.targetBlock)
+                    listener.handleUseItemOn(retargeted.packet)
+                    retargeted.syncOriginalGhost()
+                  } else {
+                    val pos = msg.hitResult.blockPos
+                    val world = player.world
+                    if (world.isChunkLoaded(pos.x shr 4, pos.z shr 4)) {
+                      onPreUseItem(player, world.getBlockAt(pos.x, pos.y, pos.z))
                     }
-                    schedule(msg.type(), msg.hitResult.blockPos, onPreUseItem)
+                    listener.handleUseItemOn(msg)
+                  }
                 }
-                is ServerboundUseItemPacket -> {
-                    if (phase != null && phase.isPhaseActiveAsync(player.uniqueId)) {
-                        if (scheduleRaw(msg.type()) {
-                                val retargeted = phase.retargetUseItem(player, msg)
-                                val listener = craft.handle.connection
-                                if (retargeted != null) {
-                                    onPreUseItem(player, retargeted.targetBlock)
-                                    listener.handleUseItemOn(retargeted.packet)
-                                } else {
-                                    listener.handleUseItem(msg)
-                                }
-                            }
-                        ) {
-                            return
-                        }
-                    }
-                }
-                is ServerboundPlayerActionPacket -> {
-                    if (msg.action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK ||
-                        msg.action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK
-                    ) {
-                        schedule(msg.type(), msg.pos, onPreAction)
-                    }
-                }
+            ) {
+              return
             }
-            super.channelRead(ctx, msg)
+          }
+          schedule(msg.type(), msg.hitResult.blockPos, onPreUseItem)
         }
+        is ServerboundUseItemPacket -> {
+          if (phase != null && phase.isPhaseActiveAsync(player.uniqueId)) {
+            if (
+                scheduleRaw(msg.type()) {
+                  val retargeted = phase.retargetUseItem(player, msg)
+                  val listener = craft.handle.connection
+                  if (retargeted != null) {
+                    onPreUseItem(player, retargeted.targetBlock)
+                    listener.handleUseItemOn(retargeted.packet)
+                  } else {
+                    listener.handleUseItem(msg)
+                  }
+                }
+            ) {
+              return
+            }
+          }
+        }
+        is ServerboundPlayerActionPacket -> {
+          if (
+              msg.action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK ||
+                  msg.action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK
+          ) {
+            schedule(msg.type(), msg.pos, onPreAction)
+          }
+        }
+      }
+      super.channelRead(ctx, msg)
+    }
 
-        private fun <T : Packet<ServerGamePacketListener>> scheduleRaw(
-            packetType: PacketType<T>,
-            task: () -> Unit,
-        ): Boolean {
-            val server = (Bukkit.getServer() as? CraftServer)?.server ?: return false
-            val listener = craft.handle.connection
-            server.packetProcessor().scheduleIfPossible(listener, PrePacket(packetType) {
+    private fun <T : Packet<ServerGamePacketListener>> scheduleRaw(
+        packetType: PacketType<T>,
+        task: () -> Unit,
+    ): Boolean {
+      val server = (Bukkit.getServer() as? CraftServer)?.server ?: return false
+      val listener = craft.handle.connection
+      server
+          .packetProcessor()
+          .scheduleIfPossible(
+              listener,
+              PrePacket(packetType) {
                 if (!player.isOnline) return@PrePacket
                 task()
-            })
-            return true
-        }
+              },
+          )
+      return true
+    }
 
-        private fun <T : Packet<ServerGamePacketListener>> schedule(
-            packetType: PacketType<T>,
-            pos: BlockPos,
-            action: (Player, Block) -> Unit,
-        ) {
-            val server = (Bukkit.getServer() as? CraftServer)?.server ?: return
-            val listener = craft.handle.connection
-            server.packetProcessor().scheduleIfPossible(listener, PrePacket(packetType) {
+    private fun <T : Packet<ServerGamePacketListener>> schedule(
+        packetType: PacketType<T>,
+        pos: BlockPos,
+        action: (Player, Block) -> Unit,
+    ) {
+      val server = (Bukkit.getServer() as? CraftServer)?.server ?: return
+      val listener = craft.handle.connection
+      server
+          .packetProcessor()
+          .scheduleIfPossible(
+              listener,
+              PrePacket(packetType) {
                 if (!player.isOnline) return@PrePacket
                 val world = player.world
                 if (!world.isChunkLoaded(pos.x shr 4, pos.z shr 4)) return@PrePacket
                 action(player, world.getBlockAt(pos.x, pos.y, pos.z))
-            })
-        }
+              },
+          )
     }
+  }
 
-    private class PrePacket<T : Packet<ServerGamePacketListener>>(
-        private val packetType: PacketType<T>,
-        private val task: () -> Unit,
-    ) : Packet<ServerGamePacketListener> {
-        override fun type(): PacketType<out Packet<ServerGamePacketListener>> = packetType
-        override fun handle(listener: ServerGamePacketListener) = task()
-    }
+  private class PrePacket<T : Packet<ServerGamePacketListener>>(
+      private val packetType: PacketType<T>,
+      private val task: () -> Unit,
+  ) : Packet<ServerGamePacketListener> {
+    override fun type(): PacketType<out Packet<ServerGamePacketListener>> = packetType
+
+    override fun handle(listener: ServerGamePacketListener) = task()
+  }
 }
