@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/identities_list
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/identities_list
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,13 +10,13 @@ export interface DataInfisicalIdentitiesListConfig extends cdktf.TerraformMetaAr
   /**
   * The filters to apply to the identities list.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/identities_list#filter DataInfisicalIdentitiesList#filter}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/identities_list#filter DataInfisicalIdentitiesList#filter}
   */
   readonly filter?: DataInfisicalIdentitiesListFilter;
   /**
   * The scopes to list identities from. Each value must be `organization` or `project`. `organization` returns the identities that the organization owns. `project` returns the identities that a project owns, for the projects that the caller can access. Defaults to `["organization", "project"]`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/identities_list#scope DataInfisicalIdentitiesList#scope}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/identities_list#scope DataInfisicalIdentitiesList#scope}
   */
   readonly scope?: string[];
 }
@@ -24,7 +24,7 @@ export interface DataInfisicalIdentitiesListFilter {
   /**
   * Only return identities with exactly these names. If the list is empty, no identities are returned. If not set, identities are not filtered by name.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/identities_list#identity_names DataInfisicalIdentitiesList#identity_names}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/identities_list#identity_names DataInfisicalIdentitiesList#identity_names}
   */
   readonly identityNames?: string[];
 }
@@ -233,7 +233,7 @@ export class DataInfisicalIdentitiesListIdentitiesList extends cdktf.ComplexList
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/identities_list infisical_identities_list}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/identities_list infisical_identities_list}
 */
 export class DataInfisicalIdentitiesList extends cdktf.TerraformDataSource {
 
@@ -249,7 +249,7 @@ export class DataInfisicalIdentitiesList extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataInfisicalIdentitiesList resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataInfisicalIdentitiesList to import
-  * @param importFromId The id of the existing DataInfisicalIdentitiesList that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/identities_list#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataInfisicalIdentitiesList that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/identities_list#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataInfisicalIdentitiesList to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -261,7 +261,7 @@ export class DataInfisicalIdentitiesList extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/data-sources/identities_list infisical_identities_list} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/data-sources/identities_list infisical_identities_list} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -272,7 +272,7 @@ export class DataInfisicalIdentitiesList extends cdktf.TerraformDataSource {
       terraformResourceType: 'infisical_identities_list',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,73 +10,73 @@ export interface SecretRotationGcpServiceAccountKeyConfig extends cdktf.Terrafor
   /**
   * Whether secrets should be automatically rotated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#auto_rotation_enabled SecretRotationGcpServiceAccountKey#auto_rotation_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#auto_rotation_enabled SecretRotationGcpServiceAccountKey#auto_rotation_enabled}
   */
   readonly autoRotationEnabled?: boolean | cdktf.IResolvable;
   /**
   * The ID of the connection to use for the secret rotation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#connection_id SecretRotationGcpServiceAccountKey#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#connection_id SecretRotationGcpServiceAccountKey#connection_id}
   */
   readonly connectionId: string;
   /**
   * The description of the secret rotation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#description SecretRotationGcpServiceAccountKey#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#description SecretRotationGcpServiceAccountKey#description}
   */
   readonly description?: string;
   /**
   * The slug of the project environment to rotate secrets from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#environment SecretRotationGcpServiceAccountKey#environment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#environment SecretRotationGcpServiceAccountKey#environment}
   */
   readonly environment: string;
   /**
   * The name of the secret rotation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#name SecretRotationGcpServiceAccountKey#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#name SecretRotationGcpServiceAccountKey#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how secrets are rotated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#parameters SecretRotationGcpServiceAccountKey#parameters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#parameters SecretRotationGcpServiceAccountKey#parameters}
   */
   readonly parameters: SecretRotationGcpServiceAccountKeyParameters;
   /**
   * The ID of the Infisical project to create the secret rotation in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#project_id SecretRotationGcpServiceAccountKey#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#project_id SecretRotationGcpServiceAccountKey#project_id}
   */
   readonly projectId: string;
   /**
   * At which UTC time the rotation should occur.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#rotate_at_utc SecretRotationGcpServiceAccountKey#rotate_at_utc}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#rotate_at_utc SecretRotationGcpServiceAccountKey#rotate_at_utc}
   */
   readonly rotateAtUtc?: SecretRotationGcpServiceAccountKeyRotateAtUtc;
   /**
   * How many days to wait between each rotation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#rotation_interval SecretRotationGcpServiceAccountKey#rotation_interval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#rotation_interval SecretRotationGcpServiceAccountKey#rotation_interval}
   */
   readonly rotationInterval?: number;
   /**
   * The folder path to rotate secrets from.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#secret_path SecretRotationGcpServiceAccountKey#secret_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#secret_path SecretRotationGcpServiceAccountKey#secret_path}
   */
   readonly secretPath: string;
   /**
   * Secret mappings to modify how secrets are rotated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#secrets_mapping SecretRotationGcpServiceAccountKey#secrets_mapping}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#secrets_mapping SecretRotationGcpServiceAccountKey#secrets_mapping}
   */
   readonly secretsMapping: SecretRotationGcpServiceAccountKeySecretsMapping;
   /**
   * Temporary parameters to modify how secrets are rotated.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#temporary_parameters SecretRotationGcpServiceAccountKey#temporary_parameters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#temporary_parameters SecretRotationGcpServiceAccountKey#temporary_parameters}
   */
   readonly temporaryParameters?: SecretRotationGcpServiceAccountKeyTemporaryParameters;
 }
@@ -84,7 +84,7 @@ export interface SecretRotationGcpServiceAccountKeyParameters {
   /**
   * The email of the GCP service account whose keys will be rotated, e.g. my-app@my-project.iam.gserviceaccount.com. The connection's service account needs the Service Account Key Admin role (roles/iam.serviceAccountKeyAdmin) on it.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#service_account_email SecretRotationGcpServiceAccountKey#service_account_email}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#service_account_email SecretRotationGcpServiceAccountKey#service_account_email}
   */
   readonly serviceAccountEmail: string;
 }
@@ -177,13 +177,13 @@ export interface SecretRotationGcpServiceAccountKeyRotateAtUtc {
   /**
   * The hour at which the rotation should occur (UTC).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#hours SecretRotationGcpServiceAccountKey#hours}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#hours SecretRotationGcpServiceAccountKey#hours}
   */
   readonly hours?: number;
   /**
   * The minute at which the rotation should occur (UTC).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#minutes SecretRotationGcpServiceAccountKey#minutes}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#minutes SecretRotationGcpServiceAccountKey#minutes}
   */
   readonly minutes?: number;
 }
@@ -308,7 +308,7 @@ export interface SecretRotationGcpServiceAccountKeySecretsMapping {
   /**
   * The name of the secret that the rotated service account key (the JSON key file) will be mapped to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#service_account_key SecretRotationGcpServiceAccountKey#service_account_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#service_account_key SecretRotationGcpServiceAccountKey#service_account_key}
   */
   readonly serviceAccountKey: string;
 }
@@ -458,7 +458,7 @@ export class SecretRotationGcpServiceAccountKeyTemporaryParametersOutputReferenc
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key infisical_secret_rotation_gcp_service_account_key}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key infisical_secret_rotation_gcp_service_account_key}
 */
 export class SecretRotationGcpServiceAccountKey extends cdktf.TerraformResource {
 
@@ -474,7 +474,7 @@ export class SecretRotationGcpServiceAccountKey extends cdktf.TerraformResource 
   * Generates CDKTF code for importing a SecretRotationGcpServiceAccountKey resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the SecretRotationGcpServiceAccountKey to import
-  * @param importFromId The id of the existing SecretRotationGcpServiceAccountKey that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing SecretRotationGcpServiceAccountKey that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the SecretRotationGcpServiceAccountKey to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -486,7 +486,7 @@ export class SecretRotationGcpServiceAccountKey extends cdktf.TerraformResource 
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_rotation_gcp_service_account_key infisical_secret_rotation_gcp_service_account_key} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_rotation_gcp_service_account_key infisical_secret_rotation_gcp_service_account_key} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -497,7 +497,7 @@ export class SecretRotationGcpServiceAccountKey extends cdktf.TerraformResource 
       terraformResourceType: 'infisical_secret_rotation_gcp_service_account_key',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

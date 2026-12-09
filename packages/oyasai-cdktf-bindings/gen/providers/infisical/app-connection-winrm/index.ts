@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface AppConnectionWinrmConfig extends cdktf.TerraformMetaArguments {
   /**
   * The credentials for the Windows (WinRM) App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#credentials AppConnectionWinrm#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#credentials AppConnectionWinrm#credentials}
   */
   readonly credentials: AppConnectionWinrmCredentials;
   /**
   * An optional description for the Windows (WinRM) App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#description AppConnectionWinrm#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#description AppConnectionWinrm#description}
   */
   readonly description?: string;
   /**
   * The Gateway ID to use for the app connection. Windows (WinRM) connections can only reach the host through a gateway.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#gateway_id AppConnectionWinrm#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#gateway_id AppConnectionWinrm#gateway_id}
   */
   readonly gatewayId: string;
   /**
   * The method used to authenticate with Windows (WinRM). Possible values are: username-password
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#method AppConnectionWinrm#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#method AppConnectionWinrm#method}
   */
   readonly method: string;
   /**
   * The name of the Windows (WinRM) App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#name AppConnectionWinrm#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#name AppConnectionWinrm#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#project_id AppConnectionWinrm#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#project_id AppConnectionWinrm#project_id}
   */
   readonly projectId?: string;
 }
@@ -48,43 +48,43 @@ export interface AppConnectionWinrmCredentials {
   /**
   * The DNS name (FQDN) or IP address of the Windows host.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#host AppConnectionWinrm#host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#host AppConnectionWinrm#host}
   */
   readonly host: string;
   /**
   * The password of the Windows account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#password AppConnectionWinrm#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#password AppConnectionWinrm#password}
   */
   readonly password: string;
   /**
   * The WinRM port, usually 5985 for HTTP and 5986 for HTTPS.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#port AppConnectionWinrm#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#port AppConnectionWinrm#port}
   */
   readonly port?: number;
   /**
   * The PEM-encoded CA certificate used to verify a self-signed WinRM HTTPS listener.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#ssl_certificate AppConnectionWinrm#ssl_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#ssl_certificate AppConnectionWinrm#ssl_certificate}
   */
   readonly sslCertificate?: string;
   /**
   * Whether or not to connect over HTTPS instead of HTTP with NTLM message encryption.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#ssl_enabled AppConnectionWinrm#ssl_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#ssl_enabled AppConnectionWinrm#ssl_enabled}
   */
   readonly sslEnabled?: boolean | cdktf.IResolvable;
   /**
   * Whether or not to reject untrusted TLS certificates presented by the WinRM HTTPS listener.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#ssl_reject_unauthorized AppConnectionWinrm#ssl_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#ssl_reject_unauthorized AppConnectionWinrm#ssl_reject_unauthorized}
   */
   readonly sslRejectUnauthorized?: boolean | cdktf.IResolvable;
   /**
   * The Windows account to authenticate as, in the form `DOMAIN\user` or `user@domain`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#username AppConnectionWinrm#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#username AppConnectionWinrm#username}
   */
   readonly username: string;
 }
@@ -343,7 +343,7 @@ export class AppConnectionWinrmCredentialsOutputReference extends cdktf.ComplexO
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm infisical_app_connection_winrm}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm infisical_app_connection_winrm}
 */
 export class AppConnectionWinrm extends cdktf.TerraformResource {
 
@@ -359,7 +359,7 @@ export class AppConnectionWinrm extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionWinrm resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionWinrm to import
-  * @param importFromId The id of the existing AppConnectionWinrm that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionWinrm that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionWinrm to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -371,7 +371,7 @@ export class AppConnectionWinrm extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_winrm infisical_app_connection_winrm} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_winrm infisical_app_connection_winrm} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -382,7 +382,7 @@ export class AppConnectionWinrm extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_winrm',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

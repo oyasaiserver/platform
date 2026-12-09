@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface PamAccountSshConfig extends cdktf.TerraformMetaArguments {
   /**
   * How to reach the SSH target.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#connection_details PamAccountSsh#connection_details}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#connection_details PamAccountSsh#connection_details}
   */
   readonly connectionDetails: PamAccountSshConnectionDetails;
   /**
-  * The credentials of the account. Secrets are never read back, so changes made outside of Terraform, such as rotation, aren't detected.
+  * The credentials of the account. Secrets are never read back, so changes made outside of Terraform, such as rotation, aren't detected. To stop managing a secret, add it to `lifecycle.ignore_changes`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#credentials PamAccountSsh#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#credentials PamAccountSsh#credentials}
   */
   readonly credentials: PamAccountSshCredentials;
   /**
   * An optional description of the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#description PamAccountSsh#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#description PamAccountSsh#description}
   */
   readonly description?: string;
   /**
   * The ID of the folder the account is in. Changing it moves the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#folder_id PamAccountSsh#folder_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#folder_id PamAccountSsh#folder_id}
   */
   readonly folderId: string;
   /**
   * The ID of the gateway to connect through instead of the template's.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#gateway_id PamAccountSsh#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#gateway_id PamAccountSsh#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The ID of the gateway pool to connect through instead of the template's.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#gateway_pool_id PamAccountSsh#gateway_pool_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#gateway_pool_id PamAccountSsh#gateway_pool_id}
   */
   readonly gatewayPoolId?: string;
   /**
   * The name of the account, unique in its folder. Must be lowercase letters, numbers and hyphens, at most 64 characters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#name PamAccountSsh#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#name PamAccountSsh#name}
   */
   readonly name: string;
   /**
   * The ID of the account template the account uses, which must be a `ssh` template.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#template_id PamAccountSsh#template_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#template_id PamAccountSsh#template_id}
   */
   readonly templateId: string;
 }
@@ -60,13 +60,13 @@ export interface PamAccountSshConnectionDetails {
   /**
   * The hostname or IP address of the SSH server.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#host PamAccountSsh#host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#host PamAccountSsh#host}
   */
   readonly host: string;
   /**
   * The port of the SSH server. Defaults to 22.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#port PamAccountSsh#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#port PamAccountSsh#port}
   */
   readonly port?: number;
 }
@@ -188,25 +188,25 @@ export interface PamAccountSshCredentials {
   /**
   * How the account authenticates: `password`, `public-key`, or `certificate`. With `certificate`, the server must trust the account's Infisical SSH CA: once the account exists, get its public key from `GET /api/v1/pam/accounts/{id}/ssh-ca-public-key` and add it to the server's `TrustedUserCAKeys`. Creation doesn't check this trust, so sessions fail until it is set up.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#auth_method PamAccountSsh#auth_method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#auth_method PamAccountSsh#auth_method}
   */
   readonly authMethod: string;
   /**
   * The password, for the `password` auth method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#password PamAccountSsh#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#password PamAccountSsh#password}
   */
   readonly password?: string;
   /**
   * The PEM-encoded private key, for the `public-key` auth method.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#private_key PamAccountSsh#private_key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#private_key PamAccountSsh#private_key}
   */
   readonly privateKey?: string;
   /**
   * The username to log in as.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#username PamAccountSsh#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#username PamAccountSsh#username}
   */
   readonly username: string;
 }
@@ -381,7 +381,7 @@ export class PamAccountSshCredentialsOutputReference extends cdktf.ComplexObject
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh infisical_pam_account_ssh}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh infisical_pam_account_ssh}
 */
 export class PamAccountSsh extends cdktf.TerraformResource {
 
@@ -397,7 +397,7 @@ export class PamAccountSsh extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamAccountSsh resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamAccountSsh to import
-  * @param importFromId The id of the existing PamAccountSsh that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamAccountSsh that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamAccountSsh to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -409,7 +409,7 @@ export class PamAccountSsh extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_account_ssh infisical_pam_account_ssh} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_account_ssh infisical_pam_account_ssh} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -420,7 +420,7 @@ export class PamAccountSsh extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_account_ssh',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

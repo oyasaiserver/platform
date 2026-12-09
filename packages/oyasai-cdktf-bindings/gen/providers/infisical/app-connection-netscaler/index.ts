@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface AppConnectionNetscalerConfig extends cdktf.TerraformMetaArgumen
   /**
   * The credentials for the NetScaler App Connection
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#credentials AppConnectionNetscaler#credentials}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#credentials AppConnectionNetscaler#credentials}
   */
   readonly credentials: AppConnectionNetscalerCredentials;
   /**
   * An optional description for the NetScaler App Connection.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#description AppConnectionNetscaler#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#description AppConnectionNetscaler#description}
   */
   readonly description?: string;
   /**
   * The Gateway ID to use for the app connection. If not specified, the Internet Gateway will be used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#gateway_id AppConnectionNetscaler#gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#gateway_id AppConnectionNetscaler#gateway_id}
   */
   readonly gatewayId?: string;
   /**
   * The method used to authenticate with NetScaler. Possible values are: basic-auth
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#method AppConnectionNetscaler#method}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#method AppConnectionNetscaler#method}
   */
   readonly method: string;
   /**
   * The name of the NetScaler App Connection to create. Must be slug-friendly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#name AppConnectionNetscaler#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#name AppConnectionNetscaler#name}
   */
   readonly name: string;
   /**
   * The ID of the project to scope the app connection to. If not provided, the app connection will be scoped to the organization.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#project_id AppConnectionNetscaler#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#project_id AppConnectionNetscaler#project_id}
   */
   readonly projectId?: string;
 }
@@ -48,37 +48,37 @@ export interface AppConnectionNetscalerCredentials {
   /**
   * The hostname or IP address of the NetScaler management interface, without scheme or path.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#hostname AppConnectionNetscaler#hostname}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#hostname AppConnectionNetscaler#hostname}
   */
   readonly hostname: string;
   /**
   * The password to authenticate to NetScaler with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#password AppConnectionNetscaler#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#password AppConnectionNetscaler#password}
   */
   readonly password: string;
   /**
   * The port of the NetScaler management interface.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#port AppConnectionNetscaler#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#port AppConnectionNetscaler#port}
   */
   readonly port?: number;
   /**
   * The PEM-encoded CA certificate used to verify the NetScaler TLS certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#ssl_certificate AppConnectionNetscaler#ssl_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#ssl_certificate AppConnectionNetscaler#ssl_certificate}
   */
   readonly sslCertificate?: string;
   /**
   * Whether or not to reject untrusted TLS certificates presented by NetScaler.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#ssl_reject_unauthorized AppConnectionNetscaler#ssl_reject_unauthorized}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#ssl_reject_unauthorized AppConnectionNetscaler#ssl_reject_unauthorized}
   */
   readonly sslRejectUnauthorized?: boolean | cdktf.IResolvable;
   /**
   * The username to authenticate to NetScaler with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#username AppConnectionNetscaler#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#username AppConnectionNetscaler#username}
   */
   readonly username: string;
 }
@@ -308,7 +308,7 @@ export class AppConnectionNetscalerCredentialsOutputReference extends cdktf.Comp
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler infisical_app_connection_netscaler}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler infisical_app_connection_netscaler}
 */
 export class AppConnectionNetscaler extends cdktf.TerraformResource {
 
@@ -324,7 +324,7 @@ export class AppConnectionNetscaler extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a AppConnectionNetscaler resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the AppConnectionNetscaler to import
-  * @param importFromId The id of the existing AppConnectionNetscaler that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing AppConnectionNetscaler that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the AppConnectionNetscaler to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -336,7 +336,7 @@ export class AppConnectionNetscaler extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/app_connection_netscaler infisical_app_connection_netscaler} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/app_connection_netscaler infisical_app_connection_netscaler} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -347,7 +347,7 @@ export class AppConnectionNetscaler extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_app_connection_netscaler',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

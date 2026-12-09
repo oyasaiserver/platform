@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,49 +10,49 @@ export interface CertificateSyncPaloAltoNetworksSslTlsProfileConfig extends cdkt
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#application_id CertificateSyncPaloAltoNetworksSslTlsProfile#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#application_id CertificateSyncPaloAltoNetworksSslTlsProfile#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#auto_sync_enabled CertificateSyncPaloAltoNetworksSslTlsProfile#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#auto_sync_enabled CertificateSyncPaloAltoNetworksSslTlsProfile#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which certificate this sync holds. Set `certificate_order_ids` to one certificate order. Leave the block out to manage the certificate outside Terraform, for example in the Infisical UI.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#certificate_filters CertificateSyncPaloAltoNetworksSslTlsProfile#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#certificate_filters CertificateSyncPaloAltoNetworksSslTlsProfile#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncPaloAltoNetworksSslTlsProfileCertificateFilters;
   /**
   * The ID of the palo-alto-networks Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#connection_id CertificateSyncPaloAltoNetworksSslTlsProfile#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#connection_id CertificateSyncPaloAltoNetworksSslTlsProfile#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Palo Alto Networks SSL/TLS Profile sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#description CertificateSyncPaloAltoNetworksSslTlsProfile#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#description CertificateSyncPaloAltoNetworksSslTlsProfile#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#destination_config CertificateSyncPaloAltoNetworksSslTlsProfile#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#destination_config CertificateSyncPaloAltoNetworksSslTlsProfile#destination_config}
   */
   readonly destinationConfig: CertificateSyncPaloAltoNetworksSslTlsProfileDestinationConfig;
   /**
   * The name of the Palo Alto Networks SSL/TLS Profile sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#name CertificateSyncPaloAltoNetworksSslTlsProfile#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#name CertificateSyncPaloAltoNetworksSslTlsProfile#name}
   */
   readonly name: string;
   /**
   * Parameters to modify how certificates are synced.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#sync_options CertificateSyncPaloAltoNetworksSslTlsProfile#sync_options}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#sync_options CertificateSyncPaloAltoNetworksSslTlsProfile#sync_options}
   */
   readonly syncOptions: CertificateSyncPaloAltoNetworksSslTlsProfileSyncOptions;
 }
@@ -60,13 +60,13 @@ export interface CertificateSyncPaloAltoNetworksSslTlsProfileCertificateFiltersM
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#key CertificateSyncPaloAltoNetworksSslTlsProfile#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#key CertificateSyncPaloAltoNetworksSslTlsProfile#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#value CertificateSyncPaloAltoNetworksSslTlsProfile#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#value CertificateSyncPaloAltoNetworksSslTlsProfile#value}
   */
   readonly value?: string;
 }
@@ -210,19 +210,19 @@ export interface CertificateSyncPaloAltoNetworksSslTlsProfileCertificateFilters 
   /**
   * The certificate order to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. Set one order. The sync keeps holding the newest renewal of that order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#certificate_order_ids CertificateSyncPaloAltoNetworksSslTlsProfile#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#certificate_order_ids CertificateSyncPaloAltoNetworksSslTlsProfile#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Not supported on this sync. Setting it fails the plan.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#metadata CertificateSyncPaloAltoNetworksSslTlsProfile#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#metadata CertificateSyncPaloAltoNetworksSslTlsProfile#metadata}
   */
   readonly metadata?: CertificateSyncPaloAltoNetworksSslTlsProfileCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Not supported on this sync. Setting it fails the plan.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#profile_ids CertificateSyncPaloAltoNetworksSslTlsProfile#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#profile_ids CertificateSyncPaloAltoNetworksSslTlsProfile#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -376,25 +376,25 @@ export interface CertificateSyncPaloAltoNetworksSslTlsProfileDestinationConfig {
   /**
   * Whether to push the template to the firewalls in every template stack that contains it after each sync. Applies only when the connection is a Panorama and `template` is set, and the template must then belong to a template stack. Infisical commits the changes on the connected firewall or Panorama either way. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#push_to_devices CertificateSyncPaloAltoNetworksSslTlsProfile#push_to_devices}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#push_to_devices CertificateSyncPaloAltoNetworksSslTlsProfile#push_to_devices}
   */
   readonly pushToDevices?: boolean | cdktf.IResolvable;
   /**
   * The name of the SSL/TLS service profile to bind the synced certificate to.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#ssl_tls_service_profile_name CertificateSyncPaloAltoNetworksSslTlsProfile#ssl_tls_service_profile_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#ssl_tls_service_profile_name CertificateSyncPaloAltoNetworksSslTlsProfile#ssl_tls_service_profile_name}
   */
   readonly sslTlsServiceProfileName: string;
   /**
   * The virtual system that holds the SSL/TLS service profile, for example `vsys1`. Leave unset when the profile is in the shared scope.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#ssl_tls_service_profile_vsys CertificateSyncPaloAltoNetworksSslTlsProfile#ssl_tls_service_profile_vsys}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#ssl_tls_service_profile_vsys CertificateSyncPaloAltoNetworksSslTlsProfile#ssl_tls_service_profile_vsys}
   */
   readonly sslTlsServiceProfileVsys?: string;
   /**
   * The Panorama template to sync certificates to. Required when the connection is a Panorama, and not allowed when it is a firewall.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#template CertificateSyncPaloAltoNetworksSslTlsProfile#template}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#template CertificateSyncPaloAltoNetworksSslTlsProfile#template}
   */
   readonly template?: string;
 }
@@ -574,25 +574,25 @@ export interface CertificateSyncPaloAltoNetworksSslTlsProfileSyncOptions {
   /**
   * Whether Infisical should remove the certificate from PAN-OS when it leaves this sync. If removing the sync's certificate order while this is `true` would leave the SSL/TLS service profile without a certificate, Infisical rejects the apply. To change the profile's certificate, set `certificate_order_ids` to another certificate order instead. Destroying the sync leaves the certificate in place. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#can_remove_certificates CertificateSyncPaloAltoNetworksSslTlsProfile#can_remove_certificates}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#can_remove_certificates CertificateSyncPaloAltoNetworksSslTlsProfile#can_remove_certificates}
   */
   readonly canRemoveCertificates?: boolean | cdktf.IResolvable;
   /**
   * The naming scheme for synced certificates, which must compile to 1-31 letters, digits, hyphens, or underscores. Available placeholders: {{shortCertificateId}}, {{commonName}} and {{applicationName}}.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#certificate_name_schema CertificateSyncPaloAltoNetworksSslTlsProfile#certificate_name_schema}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#certificate_name_schema CertificateSyncPaloAltoNetworksSslTlsProfile#certificate_name_schema}
   */
   readonly certificateNameSchema: string;
   /**
   * Has no effect for Palo Alto Networks: the sync always imports the full chain, root CA included. Defaults to `false`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#include_root_ca CertificateSyncPaloAltoNetworksSslTlsProfile#include_root_ca}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#include_root_ca CertificateSyncPaloAltoNetworksSslTlsProfile#include_root_ca}
   */
   readonly includeRootCa?: boolean | cdktf.IResolvable;
   /**
   * Whether a renewed certificate replaces its existing PAN-OS certificate instead of creating a new one. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#preserve_item_on_renewal CertificateSyncPaloAltoNetworksSslTlsProfile#preserve_item_on_renewal}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#preserve_item_on_renewal CertificateSyncPaloAltoNetworksSslTlsProfile#preserve_item_on_renewal}
   */
   readonly preserveItemOnRenewal?: boolean | cdktf.IResolvable;
 }
@@ -770,7 +770,7 @@ export class CertificateSyncPaloAltoNetworksSslTlsProfileSyncOptionsOutputRefere
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile infisical_certificate_sync_palo_alto_networks_ssl_tls_profile}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile infisical_certificate_sync_palo_alto_networks_ssl_tls_profile}
 */
 export class CertificateSyncPaloAltoNetworksSslTlsProfile extends cdktf.TerraformResource {
 
@@ -786,7 +786,7 @@ export class CertificateSyncPaloAltoNetworksSslTlsProfile extends cdktf.Terrafor
   * Generates CDKTF code for importing a CertificateSyncPaloAltoNetworksSslTlsProfile resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncPaloAltoNetworksSslTlsProfile to import
-  * @param importFromId The id of the existing CertificateSyncPaloAltoNetworksSslTlsProfile that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncPaloAltoNetworksSslTlsProfile that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncPaloAltoNetworksSslTlsProfile to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -798,7 +798,7 @@ export class CertificateSyncPaloAltoNetworksSslTlsProfile extends cdktf.Terrafor
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile infisical_certificate_sync_palo_alto_networks_ssl_tls_profile} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_palo_alto_networks_ssl_tls_profile infisical_certificate_sync_palo_alto_networks_ssl_tls_profile} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -809,7 +809,7 @@ export class CertificateSyncPaloAltoNetworksSslTlsProfile extends cdktf.Terrafor
       terraformResourceType: 'infisical_certificate_sync_palo_alto_networks_ssl_tls_profile',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

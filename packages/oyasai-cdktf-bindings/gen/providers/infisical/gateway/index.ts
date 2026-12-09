@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,31 +10,31 @@ export interface GatewayConfig extends cdktf.TerraformMetaArguments {
   /**
   * Authenticate the gateway with its AWS IAM identity. The machine re-authenticates on every start, so no secret is stored. At least one of `allowed_principal_arns` or `allowed_account_ids` must be non-empty.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#aws_auth Gateway#aws_auth}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#aws_auth Gateway#aws_auth}
   */
   readonly awsAuth?: GatewayAwsAuth;
   /**
   * Authenticate the gateway with its GCP identity. The machine re-authenticates on every start, so no secret is stored. At least one of `allowed_service_accounts` or `allowed_projects` must be non-empty.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#gcp_auth Gateway#gcp_auth}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#gcp_auth Gateway#gcp_auth}
   */
   readonly gcpAuth?: GatewayGcpAuth;
   /**
   * Authenticate the gateway with its Kubernetes service account token. The pod re-authenticates on every start, so no secret is stored. At least one of `allowed_namespaces` or `allowed_service_account_names` must be non-empty.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#kubernetes_auth Gateway#kubernetes_auth}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#kubernetes_auth Gateway#kubernetes_auth}
   */
   readonly kubernetesAuth?: GatewayKubernetesAuth;
   /**
   * The name of the gateway. Unique within the organization. Renaming is an in-place update, so the gateway keeps its ID and anything referencing it keeps working.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#name Gateway#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#name Gateway#name}
   */
   readonly name: string;
   /**
   * Authenticate the gateway with a one-time enrollment token. The token itself is minted by a separate `infisical_gateway_enrollment_token` resource. This block takes no arguments, because token auth has nothing to configure: write `token_auth = {}`. Prefer `aws_auth`, `gcp_auth` or `kubernetes_auth` where the platform can vouch for the machine, since those re-authenticate on every start and put no secret in state.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#token_auth Gateway#token_auth}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#token_auth Gateway#token_auth}
   */
   readonly tokenAuth?: GatewayTokenAuth;
 }
@@ -42,13 +42,13 @@ export interface GatewayAwsAuth {
   /**
   * AWS account IDs allowed to authenticate as this gateway.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#allowed_account_ids Gateway#allowed_account_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#allowed_account_ids Gateway#allowed_account_ids}
   */
   readonly allowedAccountIds?: string[];
   /**
   * IAM principal ARNs allowed to authenticate as this gateway. Supports `*` wildcards.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#allowed_principal_arns Gateway#allowed_principal_arns}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#allowed_principal_arns Gateway#allowed_principal_arns}
   */
   readonly allowedPrincipalArns?: string[];
 }
@@ -173,25 +173,25 @@ export interface GatewayGcpAuth {
   /**
   * GCP project IDs whose Compute Engine instances are allowed to authenticate as this gateway. Only applies when `type` is `gce`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#allowed_projects Gateway#allowed_projects}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#allowed_projects Gateway#allowed_projects}
   */
   readonly allowedProjects?: string[];
   /**
   * GCP service account emails allowed to authenticate as this gateway.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#allowed_service_accounts Gateway#allowed_service_accounts}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#allowed_service_accounts Gateway#allowed_service_accounts}
   */
   readonly allowedServiceAccounts?: string[];
   /**
   * GCP zones whose Compute Engine instances are allowed to authenticate as this gateway. Only applies when `type` is `gce`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#allowed_zones Gateway#allowed_zones}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#allowed_zones Gateway#allowed_zones}
   */
   readonly allowedZones?: string[];
   /**
   * How the gateway proves its identity. `gce` verifies an ID token from the instance metadata server, which covers Compute Engine VMs and GKE workload identity. `iam` verifies a JWT the service account signed through the IAM Credentials API, for hosts outside Compute Engine. Defaults to `gce`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#type Gateway#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#type Gateway#type}
   */
   readonly type?: string;
 }
@@ -374,61 +374,61 @@ export interface GatewayKubernetesAuth {
   /**
   * The audience the service account token must carry. Leave empty to skip the audience check.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#allowed_audience Gateway#allowed_audience}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#allowed_audience Gateway#allowed_audience}
   */
   readonly allowedAudience?: string;
   /**
   * Kubernetes namespaces whose service accounts are allowed to authenticate as this gateway. Supports `*` wildcards.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#allowed_namespaces Gateway#allowed_namespaces}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#allowed_namespaces Gateway#allowed_namespaces}
   */
   readonly allowedNamespaces?: string[];
   /**
   * Kubernetes service account names allowed to authenticate as this gateway. Supports `*` wildcards.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#allowed_service_account_names Gateway#allowed_service_account_names}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#allowed_service_account_names Gateway#allowed_service_account_names}
   */
   readonly allowedServiceAccountNames?: string[];
   /**
   * The PEM-encoded CA certificate that issued the Kubernetes API server's TLS certificate.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#ca_certificate Gateway#ca_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#ca_certificate Gateway#ca_certificate}
   */
   readonly caCertificate?: string;
   /**
   * The URL of the Kubernetes API server, for example https://my-cluster.example.com:6443. Must be https with no path, and reachable from Infisical over the public internet. Required unless `token_review_mode` is `gateway`, where it must be omitted.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#kubernetes_host Gateway#kubernetes_host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#kubernetes_host Gateway#kubernetes_host}
   */
   readonly kubernetesHost?: string;
   /**
   * The gateway that performs the TokenReview. Required when `token_review_mode` is `gateway`, and must be a different gateway that is already connected in the cluster. Mutually exclusive with `reviewer_gateway_pool_id`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#reviewer_gateway_id Gateway#reviewer_gateway_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#reviewer_gateway_id Gateway#reviewer_gateway_id}
   */
   readonly reviewerGatewayId?: string;
   /**
   * The gateway pool to route TokenReview traffic through. Mutually exclusive with `reviewer_gateway_id`, and rejected when `token_review_mode` is `gateway`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#reviewer_gateway_pool_id Gateway#reviewer_gateway_pool_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#reviewer_gateway_pool_id Gateway#reviewer_gateway_pool_id}
   */
   readonly reviewerGatewayPoolId?: string;
   /**
   * Who performs the TokenReview. `api` means Infisical does, calling `kubernetes_host` directly. `gateway` means another already-connected gateway does it with its own in-cluster service account, which needs no host or reviewer token. Defaults to `api`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#token_review_mode Gateway#token_review_mode}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#token_review_mode Gateway#token_review_mode}
   */
   readonly tokenReviewMode?: string;
   /**
   * A long-lived service account token with the system:auth-delegator ClusterRole, used to submit TokenReview requests. Write-only: Infisical never returns it, so Terraform cannot detect a change made outside this configuration, and an imported gateway leaves it empty.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#token_reviewer_jwt Gateway#token_reviewer_jwt}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#token_reviewer_jwt Gateway#token_reviewer_jwt}
   */
   readonly tokenReviewerJwt?: string;
   /**
   * Whether to verify the Kubernetes API server's TLS certificate. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#verify_tls_certificate Gateway#verify_tls_certificate}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#verify_tls_certificate Gateway#verify_tls_certificate}
   */
   readonly verifyTlsCertificate?: boolean | cdktf.IResolvable;
 }
@@ -847,7 +847,7 @@ export class GatewayTokenAuthOutputReference extends cdktf.ComplexObject {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway infisical_gateway}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway infisical_gateway}
 */
 export class Gateway extends cdktf.TerraformResource {
 
@@ -863,7 +863,7 @@ export class Gateway extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a Gateway resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the Gateway to import
-  * @param importFromId The id of the existing Gateway that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing Gateway that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the Gateway to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -875,7 +875,7 @@ export class Gateway extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/gateway infisical_gateway} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/gateway infisical_gateway} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -886,7 +886,7 @@ export class Gateway extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_gateway',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

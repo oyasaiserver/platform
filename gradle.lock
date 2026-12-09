@@ -3128,8 +3128,8 @@
     }
   },
   "org.jetbrains.kotlin:fus-statistics-gradle-plugin:2.4.21": {
-    "fus-statistics-gradle-plugin-2.4.21-gradle813.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/fus-statistics-gradle-plugin/2.4.21/fus-statistics-gradle-plugin-2.4.21-gradle813.jar",
+    "fus-statistics-gradle-plugin-2.4.21-gradle96.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/fus-statistics-gradle-plugin/2.4.21/fus-statistics-gradle-plugin-2.4.21-gradle96.jar",
       "hash": "sha256-RKB7kgPrLHXOstMzJ/ibmR8tNQlalqDxwiSgEsVGU2c="
     },
     "fus-statistics-gradle-plugin-2.4.21.module": {
@@ -3302,9 +3302,9 @@
     }
   },
   "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21": {
-    "kotlin-gradle-plugin-2.4.21-gradle813.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.4.21/kotlin-gradle-plugin-2.4.21-gradle813.jar",
-      "hash": "sha256-YOr3ssCY1sDiFx5dRUs/e5XCJyFdxfgx0K7v1AXpghM="
+    "kotlin-gradle-plugin-2.4.21-gradle96.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.4.21/kotlin-gradle-plugin-2.4.21-gradle96.jar",
+      "hash": "sha256-0KEZEpNsiAHxdzpH6PxRg1pqtWjXPk4dGIKBlVp/V1s="
     },
     "kotlin-gradle-plugin-2.4.21.module": {
       "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.4.21/kotlin-gradle-plugin-2.4.21.module",
@@ -3326,8 +3326,8 @@
     }
   },
   "org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.4.21": {
-    "kotlin-gradle-plugin-api-2.4.21-gradle813.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.4.21/kotlin-gradle-plugin-api-2.4.21-gradle813.jar",
+    "kotlin-gradle-plugin-api-2.4.21-gradle96.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.4.21/kotlin-gradle-plugin-api-2.4.21-gradle96.jar",
       "hash": "sha256-Q7jHPz5PEjsaXkvI5ivZsljfqEEp5lZL67A8X62oTSM="
     },
     "kotlin-gradle-plugin-api-2.4.21.module": {
@@ -3521,20 +3521,6 @@
       "hash": "sha256-gZT/eanuJKf6P3SmsXnAShhZ3ouYek8JgwVuWUUXId4="
     }
   },
-  "org.jetbrains.kotlin:kotlin-stdlib:2.3.0": {
-    "kotlin-stdlib-2.3.0.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.0/kotlin-stdlib-2.3.0.jar",
-      "hash": "sha256-iHWHyRcTJQrVL+FK2RZtBCwzg1BJiQ6UN/NV/8WhlbE="
-    },
-    "kotlin-stdlib-2.3.0.module": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.0/kotlin-stdlib-2.3.0.module",
-      "hash": "sha256-CRCoo7aWD8eSxFxWqR18Oj8mKG8DKVVUtRnP83h1baI="
-    },
-    "kotlin-stdlib-2.3.0.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.0/kotlin-stdlib-2.3.0.pom",
-      "hash": "sha256-TVJW0+SETmVrDKQF9jUNbyF5XCQ3WzRSUmxUZ92ZtaI="
-    }
-  },
   "org.jetbrains.kotlin:kotlin-stdlib-common:2.4.21": {
     "kotlin-stdlib-common-2.4.21.module": {
       "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/2.4.21/kotlin-stdlib-common-2.4.21.module",
@@ -3543,16 +3529,6 @@
     "kotlin-stdlib-common-2.4.21.pom": {
       "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/2.4.21/kotlin-stdlib-common-2.4.21.pom",
       "hash": "sha256-YCAuh/OAVQGHZZTDStpja30zekYlFu3BOEKKbOEpbBU="
-    }
-  },
-  "org.jetbrains.kotlin:kotlin-stdlib-common:2.3.0": {
-    "kotlin-stdlib-common-2.3.0.module": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/2.3.0/kotlin-stdlib-common-2.3.0.module",
-      "hash": "sha256-/pAljbcTNVWBoBZDfQbAKdBpwgu93uE02R5LiHBz108="
-    },
-    "kotlin-stdlib-common-2.3.0.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/2.3.0/kotlin-stdlib-common-2.3.0.pom",
-      "hash": "sha256-J+2DQuBLgcqy0aP512D06/lQmG9n7Eme1y1cw4d+6NA="
     }
   },
   "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10": {

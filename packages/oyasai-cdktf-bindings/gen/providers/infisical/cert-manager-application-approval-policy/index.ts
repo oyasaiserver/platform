@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,37 +10,37 @@ export interface CertManagerApplicationApprovalPolicyConfig extends cdktf.Terraf
   /**
   * The ID of the Certificate Manager application the policy covers. Every approver must be a member of the application. Changing it creates a new policy.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#application_id CertManagerApplicationApprovalPolicy#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#application_id CertManagerApplicationApprovalPolicy#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates requested by machine identities skip the approval. Defaults to false.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#bypass_for_machine_identities CertManagerApplicationApprovalPolicy#bypass_for_machine_identities}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#bypass_for_machine_identities CertManagerApplicationApprovalPolicy#bypass_for_machine_identities}
   */
   readonly bypassForMachineIdentities?: boolean | cdktf.IResolvable;
   /**
   * How long a certificate request can wait for approval before it expires, such as `7d` or `12h`. Must be between 1 hour and 30 days. Leave it out for requests that never expire.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#max_request_ttl CertManagerApplicationApprovalPolicy#max_request_ttl}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#max_request_ttl CertManagerApplicationApprovalPolicy#max_request_ttl}
   */
   readonly maxRequestTtl?: string;
   /**
   * The name of the approval policy.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#name CertManagerApplicationApprovalPolicy#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#name CertManagerApplicationApprovalPolicy#name}
   */
   readonly name: string;
   /**
   * The names of the certificate profiles whose certificate requests need approval.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#profile_names CertManagerApplicationApprovalPolicy#profile_names}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#profile_names CertManagerApplicationApprovalPolicy#profile_names}
   */
   readonly profileNames: string[];
   /**
   * The approval steps, in the order a request goes through them. A request moves to the next step once the current one has the approvals it requires.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#steps CertManagerApplicationApprovalPolicy#steps}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#steps CertManagerApplicationApprovalPolicy#steps}
   */
   readonly steps: CertManagerApplicationApprovalPolicySteps[] | cdktf.IResolvable;
 }
@@ -48,7 +48,7 @@ export interface CertManagerApplicationApprovalPolicyStepsApprovers {
   /**
   * The ID of the approving user or group.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#id CertManagerApplicationApprovalPolicy#id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#id CertManagerApplicationApprovalPolicy#id}
   *
   * Please be aware that the id field is automatically added to all resources in Terraform providers using a Terraform provider SDK version below 2.
   * If you experience problems setting this value it might not be settable. Please take a look at the provider documentation to ensure it should be settable.
@@ -57,7 +57,7 @@ export interface CertManagerApplicationApprovalPolicyStepsApprovers {
   /**
   * The type of the approver. Options: user, group.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#type CertManagerApplicationApprovalPolicy#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#type CertManagerApplicationApprovalPolicy#type}
   */
   readonly type: string;
 }
@@ -198,25 +198,25 @@ export interface CertManagerApplicationApprovalPolicySteps {
   /**
   * The users and groups that can approve at this step.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#approvers CertManagerApplicationApprovalPolicy#approvers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#approvers CertManagerApplicationApprovalPolicy#approvers}
   */
   readonly approvers: CertManagerApplicationApprovalPolicyStepsApprovers[] | cdktf.IResolvable;
   /**
   * An optional name for the step.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#name CertManagerApplicationApprovalPolicy#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#name CertManagerApplicationApprovalPolicy#name}
   */
   readonly name?: string;
   /**
   * Whether the step's approvers are notified when a request reaches it. Defaults to true.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#notify_approvers CertManagerApplicationApprovalPolicy#notify_approvers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#notify_approvers CertManagerApplicationApprovalPolicy#notify_approvers}
   */
   readonly notifyApprovers?: boolean | cdktf.IResolvable;
   /**
   * How many of the step's approvers must approve before the request moves on. Must be between 1 and 100.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#required_approvals CertManagerApplicationApprovalPolicy#required_approvals}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#required_approvals CertManagerApplicationApprovalPolicy#required_approvals}
   */
   readonly requiredApprovals: number;
 }
@@ -413,7 +413,7 @@ export class CertManagerApplicationApprovalPolicyStepsList extends cdktf.Complex
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy infisical_cert_manager_application_approval_policy}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy infisical_cert_manager_application_approval_policy}
 */
 export class CertManagerApplicationApprovalPolicy extends cdktf.TerraformResource {
 
@@ -429,7 +429,7 @@ export class CertManagerApplicationApprovalPolicy extends cdktf.TerraformResourc
   * Generates CDKTF code for importing a CertManagerApplicationApprovalPolicy resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertManagerApplicationApprovalPolicy to import
-  * @param importFromId The id of the existing CertManagerApplicationApprovalPolicy that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertManagerApplicationApprovalPolicy that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertManagerApplicationApprovalPolicy to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -441,7 +441,7 @@ export class CertManagerApplicationApprovalPolicy extends cdktf.TerraformResourc
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/cert_manager_application_approval_policy infisical_cert_manager_application_approval_policy} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/cert_manager_application_approval_policy infisical_cert_manager_application_approval_policy} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -452,7 +452,7 @@ export class CertManagerApplicationApprovalPolicy extends cdktf.TerraformResourc
       terraformResourceType: 'infisical_cert_manager_application_approval_policy',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,43 +10,43 @@ export interface CertificateSyncNutanixPrismCentralConfig extends cdktf.Terrafor
   /**
   * The ID of the Certificate Manager application to create the sync in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#application_id CertificateSyncNutanixPrismCentral#application_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#application_id CertificateSyncNutanixPrismCentral#application_id}
   */
   readonly applicationId: string;
   /**
   * Whether certificates should be automatically synced to the destination when they are added or renewed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#auto_sync_enabled CertificateSyncNutanixPrismCentral#auto_sync_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#auto_sync_enabled CertificateSyncNutanixPrismCentral#auto_sync_enabled}
   */
   readonly autoSyncEnabled?: boolean | cdktf.IResolvable;
   /**
   * Which certificate this sync holds. Set `certificate_order_ids` to one certificate order. Leave the block out to manage the certificate outside Terraform, for example in the Infisical UI.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#certificate_filters CertificateSyncNutanixPrismCentral#certificate_filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#certificate_filters CertificateSyncNutanixPrismCentral#certificate_filters}
   */
   readonly certificateFilters?: CertificateSyncNutanixPrismCentralCertificateFilters;
   /**
   * The ID of the nutanix-prism-central Connection to use for syncing.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#connection_id CertificateSyncNutanixPrismCentral#connection_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#connection_id CertificateSyncNutanixPrismCentral#connection_id}
   */
   readonly connectionId: string;
   /**
   * An optional description for the Nutanix Prism Central sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#description CertificateSyncNutanixPrismCentral#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#description CertificateSyncNutanixPrismCentral#description}
   */
   readonly description?: string;
   /**
   * The destination configuration for the certificate sync.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#destination_config CertificateSyncNutanixPrismCentral#destination_config}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#destination_config CertificateSyncNutanixPrismCentral#destination_config}
   */
   readonly destinationConfig: CertificateSyncNutanixPrismCentralDestinationConfig;
   /**
   * The name of the Nutanix Prism Central sync to create.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#name CertificateSyncNutanixPrismCentral#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#name CertificateSyncNutanixPrismCentral#name}
   */
   readonly name: string;
 }
@@ -54,13 +54,13 @@ export interface CertificateSyncNutanixPrismCentralCertificateFiltersMetadata {
   /**
   * The metadata key the certificate must carry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#key CertificateSyncNutanixPrismCentral#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#key CertificateSyncNutanixPrismCentral#key}
   */
   readonly key: string;
   /**
   * The value the key must have. Leave unset to match any value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#value CertificateSyncNutanixPrismCentral#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#value CertificateSyncNutanixPrismCentral#value}
   */
   readonly value?: string;
 }
@@ -204,19 +204,19 @@ export interface CertificateSyncNutanixPrismCentralCertificateFilters {
   /**
   * The certificate order to sync, from the `order_id` attribute of `infisical_cert_manager_certificate`. Set one order. The sync keeps holding the newest renewal of that order.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#certificate_order_ids CertificateSyncNutanixPrismCentral#certificate_order_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#certificate_order_ids CertificateSyncNutanixPrismCentral#certificate_order_ids}
   */
   readonly certificateOrderIds?: string[];
   /**
   * Not supported on this sync. Setting it fails the plan.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#metadata CertificateSyncNutanixPrismCentral#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#metadata CertificateSyncNutanixPrismCentral#metadata}
   */
   readonly metadata?: CertificateSyncNutanixPrismCentralCertificateFiltersMetadata[] | cdktf.IResolvable;
   /**
   * Not supported on this sync. Setting it fails the plan.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#profile_ids CertificateSyncNutanixPrismCentral#profile_ids}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#profile_ids CertificateSyncNutanixPrismCentral#profile_ids}
   */
   readonly profileIds?: string[];
 }
@@ -370,13 +370,13 @@ export interface CertificateSyncNutanixPrismCentralDestinationConfig {
   /**
   * The ID of the Nutanix cluster to install the certificate on.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#cluster_id CertificateSyncNutanixPrismCentral#cluster_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#cluster_id CertificateSyncNutanixPrismCentral#cluster_id}
   */
   readonly clusterId: string;
   /**
   * The name of the Nutanix cluster to install the certificate on.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#cluster_name CertificateSyncNutanixPrismCentral#cluster_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#cluster_name CertificateSyncNutanixPrismCentral#cluster_name}
   */
   readonly clusterName: string;
 }
@@ -493,7 +493,7 @@ export class CertificateSyncNutanixPrismCentralDestinationConfigOutputReference 
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central infisical_certificate_sync_nutanix_prism_central}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central infisical_certificate_sync_nutanix_prism_central}
 */
 export class CertificateSyncNutanixPrismCentral extends cdktf.TerraformResource {
 
@@ -509,7 +509,7 @@ export class CertificateSyncNutanixPrismCentral extends cdktf.TerraformResource 
   * Generates CDKTF code for importing a CertificateSyncNutanixPrismCentral resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the CertificateSyncNutanixPrismCentral to import
-  * @param importFromId The id of the existing CertificateSyncNutanixPrismCentral that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing CertificateSyncNutanixPrismCentral that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the CertificateSyncNutanixPrismCentral to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -521,7 +521,7 @@ export class CertificateSyncNutanixPrismCentral extends cdktf.TerraformResource 
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/certificate_sync_nutanix_prism_central infisical_certificate_sync_nutanix_prism_central} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_nutanix_prism_central infisical_certificate_sync_nutanix_prism_central} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -532,7 +532,7 @@ export class CertificateSyncNutanixPrismCentral extends cdktf.TerraformResource 
       terraformResourceType: 'infisical_certificate_sync_nutanix_prism_central',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

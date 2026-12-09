@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_group
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_group
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface PamGroupConfig extends cdktf.TerraformMetaArguments {
   /**
   * The ID of the group. Changing it creates a new membership.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_group#group_id PamGroup#group_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_group#group_id PamGroup#group_id}
   */
   readonly groupId: string;
   /**
   * The role in PAM: `admin` or `member`. Members only get the access their folder and account memberships grant.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_group#role PamGroup#role}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_group#role PamGroup#role}
   */
   readonly role: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_group infisical_pam_group}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_group infisical_pam_group}
 */
 export class PamGroup extends cdktf.TerraformResource {
 
@@ -38,7 +38,7 @@ export class PamGroup extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a PamGroup resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the PamGroup to import
-  * @param importFromId The id of the existing PamGroup that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_group#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing PamGroup that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_group#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the PamGroup to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -50,7 +50,7 @@ export class PamGroup extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/pam_group infisical_pam_group} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/pam_group infisical_pam_group} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -61,7 +61,7 @@ export class PamGroup extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_pam_group',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

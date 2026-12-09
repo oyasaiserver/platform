@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets
+// https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,43 +10,43 @@ export interface SecretValidationRuleStaticSecretsConfig extends cdktf.Terraform
   /**
   * The constraints this Static Secrets rule enforces.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#constraints SecretValidationRuleStaticSecrets#constraints}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#constraints SecretValidationRuleStaticSecrets#constraints}
   */
   readonly constraints: SecretValidationRuleStaticSecretsConstraints;
   /**
   * An optional description of the secret validation rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#description SecretValidationRuleStaticSecrets#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#description SecretValidationRuleStaticSecrets#description}
   */
   readonly description?: string;
   /**
   * The slug of the environment to scope this rule to. Omit to enforce the rule in every environment of the project.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#environment SecretValidationRuleStaticSecrets#environment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#environment SecretValidationRuleStaticSecrets#environment}
   */
   readonly environment?: string;
   /**
   * Whether the rule is enforced. An inactive rule is kept but ignored. Defaults to `true`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#is_active SecretValidationRuleStaticSecrets#is_active}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#is_active SecretValidationRuleStaticSecrets#is_active}
   */
   readonly isActive?: boolean | cdktf.IResolvable;
   /**
   * The name of the secret validation rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#name SecretValidationRuleStaticSecrets#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#name SecretValidationRuleStaticSecrets#name}
   */
   readonly name: string;
   /**
   * The ID of the Infisical project to create the secret validation rule in.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#project_id SecretValidationRuleStaticSecrets#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#project_id SecretValidationRuleStaticSecrets#project_id}
   */
   readonly projectId: string;
   /**
   * The secret path to scope this rule to. Supports glob patterns such as `/apps/**`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#secret_path SecretValidationRuleStaticSecrets#secret_path}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#secret_path SecretValidationRuleStaticSecrets#secret_path}
   */
   readonly secretPath: string;
 }
@@ -54,31 +54,31 @@ export interface SecretValidationRuleStaticSecretsConstraintsKeyConstraints {
   /**
   * The maximum number of characters the secret key may contain.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#max_length SecretValidationRuleStaticSecrets#max_length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#max_length SecretValidationRuleStaticSecrets#max_length}
   */
   readonly maxLength?: number;
   /**
   * The minimum number of characters the secret key must contain.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#min_length SecretValidationRuleStaticSecrets#min_length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#min_length SecretValidationRuleStaticSecrets#min_length}
   */
   readonly minLength?: number;
   /**
   * A regular expression the secret key must match.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#regex_pattern SecretValidationRuleStaticSecrets#regex_pattern}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#regex_pattern SecretValidationRuleStaticSecrets#regex_pattern}
   */
   readonly regexPattern?: string;
   /**
   * A string the secret key must start with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#required_prefix SecretValidationRuleStaticSecrets#required_prefix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#required_prefix SecretValidationRuleStaticSecrets#required_prefix}
   */
   readonly requiredPrefix?: string;
   /**
   * A string the secret key must end with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#required_suffix SecretValidationRuleStaticSecrets#required_suffix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#required_suffix SecretValidationRuleStaticSecrets#required_suffix}
   */
   readonly requiredSuffix?: string;
 }
@@ -290,43 +290,43 @@ export interface SecretValidationRuleStaticSecretsConstraintsValueConstraints {
   /**
   * The maximum number of characters the secret value may contain.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#max_length SecretValidationRuleStaticSecrets#max_length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#max_length SecretValidationRuleStaticSecrets#max_length}
   */
   readonly maxLength?: number;
   /**
   * The minimum number of characters the secret value must contain.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#min_length SecretValidationRuleStaticSecrets#min_length}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#min_length SecretValidationRuleStaticSecrets#min_length}
   */
   readonly minLength?: number;
   /**
   * A regular expression the secret value must match.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#regex_pattern SecretValidationRuleStaticSecrets#regex_pattern}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#regex_pattern SecretValidationRuleStaticSecrets#regex_pattern}
   */
   readonly regexPattern?: string;
   /**
   * A string the secret value must start with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#required_prefix SecretValidationRuleStaticSecrets#required_prefix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#required_prefix SecretValidationRuleStaticSecrets#required_prefix}
   */
   readonly requiredPrefix?: string;
   /**
   * A string the secret value must end with.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#required_suffix SecretValidationRuleStaticSecrets#required_suffix}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#required_suffix SecretValidationRuleStaticSecrets#required_suffix}
   */
   readonly requiredSuffix?: string;
   /**
   * How many of the secret's own previous versions the new value must differ from. Between 1 and 25. Omit to allow a value that repeats a previous version.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#unique_across_last_versions SecretValidationRuleStaticSecrets#unique_across_last_versions}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#unique_across_last_versions SecretValidationRuleStaticSecrets#unique_across_last_versions}
   */
   readonly uniqueAcrossLastVersions?: number;
   /**
   * Set to `true` to reject a value that another secret in the rule's scope already holds. Requires blind indexing on the project. Omit to allow a value another secret already holds.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#unique_within_scope SecretValidationRuleStaticSecrets#unique_within_scope}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#unique_within_scope SecretValidationRuleStaticSecrets#unique_within_scope}
   */
   readonly uniqueWithinScope?: boolean | cdktf.IResolvable;
 }
@@ -596,13 +596,13 @@ export interface SecretValidationRuleStaticSecretsConstraints {
   /**
   * Constraints enforced on the secret key when a secret is created or renamed. Omit to leave keys unconstrained.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#key_constraints SecretValidationRuleStaticSecrets#key_constraints}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#key_constraints SecretValidationRuleStaticSecrets#key_constraints}
   */
   readonly keyConstraints?: SecretValidationRuleStaticSecretsConstraintsKeyConstraints;
   /**
   * Constraints enforced on the secret value when a secret is created or updated. Omit to leave values unconstrained.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#value_constraints SecretValidationRuleStaticSecrets#value_constraints}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#value_constraints SecretValidationRuleStaticSecrets#value_constraints}
   */
   readonly valueConstraints?: SecretValidationRuleStaticSecretsConstraintsValueConstraints;
 }
@@ -725,7 +725,7 @@ export class SecretValidationRuleStaticSecretsConstraintsOutputReference extends
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets infisical_secret_validation_rule_static_secrets}
+* Represents a {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets infisical_secret_validation_rule_static_secrets}
 */
 export class SecretValidationRuleStaticSecrets extends cdktf.TerraformResource {
 
@@ -741,7 +741,7 @@ export class SecretValidationRuleStaticSecrets extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a SecretValidationRuleStaticSecrets resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the SecretValidationRuleStaticSecrets to import
-  * @param importFromId The id of the existing SecretValidationRuleStaticSecrets that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing SecretValidationRuleStaticSecrets that should be imported. Refer to the {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the SecretValidationRuleStaticSecrets to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -753,7 +753,7 @@ export class SecretValidationRuleStaticSecrets extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.16/docs/resources/secret_validation_rule_static_secrets infisical_secret_validation_rule_static_secrets} Resource
+  * Create a new {@link https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/secret_validation_rule_static_secrets infisical_secret_validation_rule_static_secrets} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -764,7 +764,7 @@ export class SecretValidationRuleStaticSecrets extends cdktf.TerraformResource {
       terraformResourceType: 'infisical_secret_validation_rule_static_secrets',
       terraformGeneratorMetadata: {
         providerName: 'infisical',
-        providerVersion: '0.20.16'
+        providerVersion: '0.20.20'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
