@@ -53,20 +53,20 @@
   },
   "geyser": {
     "velocity": {
-      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1329/downloads/velocity",
-      "hash": "sha256-lJYyWIgkSBrxsrqQZmWpQ7/vtIcqMPcyeSpKJjyj0cE="
+      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1333/downloads/velocity",
+      "hash": "sha256-3aQqXEETxRTC7//QCZDzfmcRB3v+4YN7TOhIgBJ4pko="
     }
   },
   "luckperms": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar",
-        "hash": "sha256-Sc7LZvof0ioTMDmkkOnB5QlaI4581m650qFv5siXVQ0="
+        "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar",
+        "hash": "sha256-9Vm60e/6DqoA9EGR0TUS3M6WLycRhgQ+1+4cEPOfNs8="
       }
     },
     "velocity": {
-      "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/tamnmXad/LuckPerms-Velocity-5.5.71.jar",
-      "hash": "sha256-o6yS704p/Yek1wbckkRf2UbxyvHTNSbKGEIqYlVPoYo="
+      "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/tjCAiB2t/LuckPerms-Velocity-5.5.95.jar",
+      "hash": "sha256-iS9BGqgvBpAFQnlnnJGfVmqKeOnOEhF0VFlSQLip/zw="
     }
   },
   "plugmanx": {
