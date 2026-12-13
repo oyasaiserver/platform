@@ -14,6 +14,8 @@ dependencies {
   testImplementation(libs.mockito.core)
 }
 
+tasks.test { jvmArgs("-XX:+EnableDynamicAgentLoading") }
+
 tasks.named<ShadowJar>("shadowJar") {
   // Keep the production Linux targets and the macOS development target.
   exclude(

@@ -22,7 +22,10 @@ import org.bukkit.inventory.meta.ItemMeta
 import org.bukkit.inventory.view.AnvilView
 import org.bukkit.plugin.Plugin
 
-class AnvilEdit(private val plugin: Plugin) : Listener {
+class AnvilEdit(
+    private val plugin: Plugin,
+    private val openAnvil: ((AnvilEdit, Player) -> Unit)? = null,
+) : Listener {
   private companion object {
     const val BRUSH_MODEL = 831
     const val INPUT_SLOT = 0
@@ -36,9 +39,14 @@ class AnvilEdit(private val plugin: Plugin) : Listener {
   fun leftClick(event: PlayerInteractEvent) {
     if (event.action != Action.LEFT_CLICK_AIR && event.action != Action.LEFT_CLICK_BLOCK) return
     val player = event.player
-    if (brushMeta(event.item) == null && brushMeta(player.inventory.itemInOffHand) == null) return
+    if (brushMeta(event.item) == null) return
     event.isCancelled = true
     if (sessions.containsKey(player.uniqueId)) return
+
+    if (openAnvil != null) {
+      openAnvil.invoke(this, player)
+      return
+    }
 
     val view =
         MenuType.ANVIL.builder()

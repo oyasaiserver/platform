@@ -48,12 +48,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BRANCH: chore/plugin-registry-automatic-update
         run: |
-          OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty')
-          if [ -n "$OPEN_PR" ]; then
-            echo "Update already awaiting review: $OPEN_PR"
-            exit 0
-          fi
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -71,5 +65,11 @@ jobs:
           git commit -m "chore(oyasai-plugin-registry): update lockfile"
 
           git push -f -u origin "$BRANCH"
+
+          OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty')
+          if [ -n "$OPEN_PR" ]; then
+            echo "Updated existing PR awaiting review: $OPEN_PR"
+            exit 0
+          fi
 
           gh pr create --fill

@@ -2,16 +2,20 @@ package com.github.srain3.painttools.events
 
 import java.util.UUID
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.Server
 import org.bukkit.entity.Player
+import org.bukkit.event.block.Action
 import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.PrepareAnvilEvent
+import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.AnvilInventory
+import org.bukkit.inventory.InventoryView
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.PlayerInventory
 import org.bukkit.inventory.meta.ItemMeta
@@ -23,11 +27,69 @@ import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 
 class AnvilEditTest {
+  @Test
+  fun `leftClick ignores non-brush main hand even when off-hand holds a brush`() {
+    var opened = 0
+    val fixture = Fixture { _, _ -> opened++ }
+    val dye = mock(ItemStack::class.java)
+    `when`(dye.type).thenReturn(Material.RED_DYE)
+    val (offBrush, _) = fixture.brush()
+    `when`(fixture.hands.itemInMainHand).thenReturn(dye)
+    `when`(fixture.hands.itemInOffHand).thenReturn(offBrush)
+
+    val interact = mock(PlayerInteractEvent::class.java)
+    `when`(interact.action).thenReturn(Action.LEFT_CLICK_BLOCK)
+    `when`(interact.player).thenReturn(fixture.player)
+    `when`(interact.item).thenReturn(dye)
+
+    fixture.editor.leftClick(interact)
+
+    verify(interact, never()).isCancelled = true
+    assertEquals(0, opened)
+  }
+
+  @Test
+  fun `leftClick opens anvil for main-hand brush and ignores repeat click while open`() {
+    var opened = 0
+    val fixture = Fixture { editor, player ->
+      opened++
+      editor.open(
+          player,
+          mock(AnvilView::class.java).also {
+            `when`(it.player).thenReturn(player)
+            `when`(it.topInventory).thenReturn(mock(AnvilInventory::class.java))
+            `when`(player.openInventory).thenReturn(it)
+          },
+          mock(ItemStack::class.java).also {
+            `when`(it.clone()).thenReturn(mock(ItemStack::class.java))
+          },
+      )
+    }
+    val (mainBrush, _) = fixture.brush()
+    val first = mock(PlayerInteractEvent::class.java)
+    `when`(first.action).thenReturn(Action.LEFT_CLICK_AIR)
+    `when`(first.player).thenReturn(fixture.player)
+    `when`(first.item).thenReturn(mainBrush)
+
+    val second = mock(PlayerInteractEvent::class.java)
+    `when`(second.action).thenReturn(Action.LEFT_CLICK_AIR)
+    `when`(second.player).thenReturn(fixture.player)
+    `when`(second.item).thenReturn(mainBrush)
+
+    fixture.editor.leftClick(first)
+    fixture.editor.leftClick(second)
+
+    verify(first).isCancelled = true
+    verify(second).isCancelled = true
+    assertEquals(1, opened)
+  }
+
   @Test
   fun `seeds the output before opening and accepts the first rename`() {
     val fixture = Fixture()
@@ -50,7 +112,7 @@ class AnvilEditTest {
   }
 
   @Test
-  fun `invalid input leaves the session available for an off-hand retry`() {
+  fun `invalid input does not update brush and allows retry`() {
     val fixture = Fixture()
     val (brush, meta) = fixture.brush()
     `when`(fixture.hands.itemInOffHand).thenReturn(brush)
@@ -58,6 +120,8 @@ class AnvilEditTest {
 
     val invalid = fixture.click(text = "256,0,0")
     verify(invalid).isCancelled = true
+    verify(meta, never()).displayName(Component.text("256,0,0"))
+    verify(brush, never()).itemMeta = meta
     verifyNoInteractions(fixture.scheduler)
 
     `when`(fixture.view.renameText).thenReturn("#a1b2c3")
@@ -69,6 +133,48 @@ class AnvilEditTest {
     fixture.click(text = "#a1b2c3")
     verify(meta).displayName(Component.text("#a1b2c3"))
     verify(brush).itemMeta = meta
+  }
+
+  @Test
+  fun `prevents double submission on repeated output clicks`() {
+    val fixture = Fixture()
+    val (brush, meta) = fixture.brush()
+    `when`(fixture.hands.itemInMainHand).thenReturn(brush)
+    fixture.open()
+
+    fixture.click(text = "10,20,30")
+    fixture.click(text = "40,50,60")
+
+    verify(meta, times(1)).displayName(Component.text("10,20,30"))
+    verify(meta, never()).displayName(Component.text("40,50,60"))
+    verify(brush, times(1)).itemMeta = meta
+    verify(fixture.scheduler, times(1))
+        .runTask(eq(fixture.plugin), org.mockito.ArgumentMatchers.any(Runnable::class.java))
+  }
+
+  @Test
+  fun `discards session and clears slots when opening fails`() {
+    val fixture = Fixture()
+    `when`(fixture.player.openInventory).thenReturn(mock(InventoryView::class.java))
+
+    fixture.open()
+
+    verify(fixture.inventory).clear()
+    val click = fixture.click(text = "255,0,0")
+    verify(click, never()).isCancelled = true
+  }
+
+  @Test
+  fun `closeAll discards active sessions and closes open view`() {
+    val fixture = Fixture()
+    fixture.open()
+
+    fixture.editor.closeAll()
+
+    verify(fixture.inventory).clear()
+    verify(fixture.player).closeInventory()
+    val click = fixture.click(text = "255,0,0")
+    verify(click, never()).isCancelled = true
   }
 
   @Test
@@ -111,7 +217,7 @@ class AnvilEditTest {
     verifyNoInteractions(fixture.scheduler)
   }
 
-  private class Fixture {
+  private class Fixture(openAnvil: ((AnvilEdit, Player) -> Unit)? = null) {
     val plugin = mock(Plugin::class.java)
     val scheduler = mock(BukkitScheduler::class.java)
     val player = mock(Player::class.java)
@@ -121,7 +227,7 @@ class AnvilEditTest {
     val inputPaper = mock(ItemStack::class.java)
     val outputPaper = mock(ItemStack::class.java)
     val previewPaper = mock(ItemStack::class.java)
-    val editor = AnvilEdit(plugin)
+    val editor = AnvilEdit(plugin, openAnvil)
     private val paper = mock(ItemStack::class.java)
 
     init {
