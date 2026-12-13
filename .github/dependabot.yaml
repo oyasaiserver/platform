@@ -43,11 +43,19 @@ updates:
     schedule:
       interval: "weekly"
     groups:
-      all:
+      build-tools:
         patterns:
-          - "*"
+          - "com.gradleup.shadow:shadow-gradle-plugin"
+          - "com.diffplug.spotless:spotless-plugin-gradle"
+          - "io.papermc.paperweight.userdev"
+          - "org.junit.*:*"
+          - "org.mockito:mockito-core"
+    # Kotlin's Gradle plugin and bundled stdlib share a version, so they update outside this group.
     ignore:
       - dependency-name: "*paperweight*"
       - dependency-name: "*purpur-api*"
       - dependency-name: "gradle-wrapper"
       - dependency-name: "*spotless*"
+      # This release broke GUI creation. Later releases get individual PRs.
+      - dependency-name: "com.github.stefvanschie.inventoryframework:IF"
+        versions: ["0.12.1"]
