@@ -15,6 +15,7 @@ import icu.oyasai.frames.OyasaiFrames
 import org.bukkit.scheduler.BukkitTask
 
 class PaintTools(private val plugin: OyasaiFrames) {
+  private val anvilEdit = AnvilEdit(plugin)
   private lateinit var store: CanvasStore
   private var saveTask: BukkitTask? = null
   private var undoTask: BukkitTask? = null
@@ -43,7 +44,7 @@ class PaintTools(private val plugin: OyasaiFrames) {
                 plugin.getCommand("painttools")?.setExecutor(PaintToolsCmd)
                 plugin.getCommand("painttools")?.tabCompleter = PaintToolsCmdTab
                 plugin.getCommand("toumeigakubuti")?.setExecutor(ToumeiGakubutiCmd)
-                listOf(ClickFrameMapEvent, LoadChunkEvent, PlayerClickEvent, AnvilEdit).forEach {
+                listOf(ClickFrameMapEvent, LoadChunkEvent, PlayerClickEvent, anvilEdit).forEach {
                   plugin.server.pluginManager.registerEvents(it, plugin)
                 }
                 saveTask =
@@ -67,6 +68,7 @@ class PaintTools(private val plugin: OyasaiFrames) {
   }
 
   fun onDisable() {
+    anvilEdit.closeAll()
     saveTask?.cancel()
     undoTask?.cancel()
     if (ready) {

@@ -9,7 +9,6 @@ sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
 zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstd-jni" }
 floodgate-api = { module = "org.geysermc.floodgate:api", version.ref = "floodgate-api" }
 coreprotect-api = { module = "net.coreprotect:coreprotect", version.ref = "coreprotect" }
-anvilgui = { module = "net.wesjd:anvilgui", version.ref = "anvilgui" }
 discord-webhooks = { module = "club.minnced:discord-webhooks", version.ref = "discord-webhooks" }
 discordsrv = { module = "com.discordsrv:discordsrv", version.ref = "discordsrv" }
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
@@ -40,7 +39,6 @@ sqlite-jdbc = "3.54.1.0"
 zstd-jni = "1.6.0-1"
 floodgate-api = "2.2.5-SNAPSHOT"
 coreprotect = "22.4"
-anvilgui = "1.10.13-SNAPSHOT"
 discord-webhooks = "0.8.4"
 discordsrv = "1.30.5"
 exposed = "1.6.1"

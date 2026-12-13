@@ -2081,22 +2081,6 @@
       "hash": "sha256-amd2O3avzZyAuV5cXiR4LRjMGw49m0VK0/h1THa3aBU="
     }
   },
-  "net.wesjd:anvilgui:1.10.13-SNAPSHOT": {
-    "anvilgui-1.10.13-SNAPSHOT.jar": {
-      "url": "https://mvn.wesjd.net/net/wesjd/anvilgui/1.10.13-SNAPSHOT/anvilgui-1.10.13-20261012.033955-1.jar",
-      "hash": "sha256-mQLhNM3mrT4FSCFkHS0IrTujDV2dZJAS3fUY2OZ6N94="
-    },
-    "anvilgui-1.10.13-SNAPSHOT.pom": {
-      "url": "https://mvn.wesjd.net/net/wesjd/anvilgui/1.10.13-SNAPSHOT/anvilgui-1.10.13-20261012.033955-1.pom",
-      "hash": "sha256-ZlJgWfJtnU4F45OyrBfKrdVB0tKq2i/bHPmo+eQtBvc="
-    }
-  },
-  "net.wesjd:anvilgui-parent:1.10.13-SNAPSHOT": {
-    "anvilgui-parent-1.10.13-SNAPSHOT.pom": {
-      "url": "https://mvn.wesjd.net/net/wesjd/anvilgui-parent/1.10.13-SNAPSHOT/anvilgui-parent-1.10.13-20261012.033955-1.pom",
-      "hash": "sha256-Mgw2vi4RWdOTFJ4hHnZ7Rrb/DB+d1CCBj6+ZOqlVElo="
-    }
-  },
   "org.abego.treelayout:org.abego.treelayout.core:1.0.3": {
     "org.abego.treelayout.core-1.0.3.jar": {
       "url": "https://repo.maven.apache.org/maven2/org/abego/treelayout/org.abego.treelayout.core/1.0.3/org.abego.treelayout.core-1.0.3.jar",
