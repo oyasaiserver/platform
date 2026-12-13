@@ -19,10 +19,7 @@ let
 
     nativeBuildInputs = [ makeWrapper ];
 
-    postPatch = ''
-      substituteInPlace src/main/resources/plugin.yml \
-        --replace-fail 'branch: ''${project.branch}' 'branch: development'
-    '';
+    mvnParameters = "-Dproject.branch=development";
 
     installPhase = ''
       runHook preInstall
