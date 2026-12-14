@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_risk_behavior
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -8,25 +8,36 @@ import * as cdktf from 'cdktf';
 
 export interface ZeroTrustRiskBehaviorConfig extends cdktf.TerraformMetaArguments {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_risk_behavior#account_id ZeroTrustRiskBehavior#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior#account_id ZeroTrustRiskBehavior#account_id}
   */
   readonly accountId: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_risk_behavior#behaviors ZeroTrustRiskBehavior#behaviors}
+  * Settings for each behavior to update, keyed by behavior ID.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior#behaviors ZeroTrustRiskBehavior#behaviors}
   */
   readonly behaviors: { [key: string]: ZeroTrustRiskBehaviorBehaviors } | cdktf.IResolvable;
 }
 export interface ZeroTrustRiskBehaviorBehaviors {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_risk_behavior#enabled ZeroTrustRiskBehavior#enabled}
+  * Whether the behavior counts toward the risk score.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior#enabled ZeroTrustRiskBehavior#enabled}
   */
   readonly enabled: boolean | cdktf.IResolvable;
   /**
+  * Risk score points of the behavior. A null value is the same as an omitted value.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior#points ZeroTrustRiskBehavior#points}
+  */
+  readonly points?: number;
+  /**
+  * Risk level of a behavior or an event.
   * Available values: "info", "low", "medium", "high".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_risk_behavior#risk_level ZeroTrustRiskBehavior#risk_level}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior#risk_level ZeroTrustRiskBehavior#risk_level}
   */
-  readonly riskLevel: string;
+  readonly riskLevel?: string;
 }
 
 export function zeroTrustRiskBehaviorBehaviorsToTerraform(struct?: ZeroTrustRiskBehaviorBehaviors | cdktf.IResolvable): any {
@@ -36,6 +47,7 @@ export function zeroTrustRiskBehaviorBehaviorsToTerraform(struct?: ZeroTrustRisk
   }
   return {
     enabled: cdktf.booleanToTerraform(struct!.enabled),
+    points: cdktf.numberToTerraform(struct!.points),
     risk_level: cdktf.stringToTerraform(struct!.riskLevel),
   }
 }
@@ -52,6 +64,12 @@ export function zeroTrustRiskBehaviorBehaviorsToHclTerraform(struct?: ZeroTrustR
       isBlock: false,
       type: "simple",
       storageClassType: "boolean",
+    },
+    points: {
+      value: cdktf.numberToHclTerraform(struct!.points),
+      isBlock: false,
+      type: "simple",
+      storageClassType: "number",
     },
     risk_level: {
       value: cdktf.stringToHclTerraform(struct!.riskLevel),
@@ -88,6 +106,10 @@ export class ZeroTrustRiskBehaviorBehaviorsOutputReference extends cdktf.Complex
       hasAnyValues = true;
       internalValueResult.enabled = this._enabled;
     }
+    if (this._points !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.points = this._points;
+    }
     if (this._riskLevel !== undefined) {
       hasAnyValues = true;
       internalValueResult.riskLevel = this._riskLevel;
@@ -100,6 +122,7 @@ export class ZeroTrustRiskBehaviorBehaviorsOutputReference extends cdktf.Complex
       this.isEmptyObject = false;
       this.resolvableValue = undefined;
       this._enabled = undefined;
+      this._points = undefined;
       this._riskLevel = undefined;
     }
     else if (cdktf.Tokenization.isResolvable(value)) {
@@ -110,6 +133,7 @@ export class ZeroTrustRiskBehaviorBehaviorsOutputReference extends cdktf.Complex
       this.isEmptyObject = Object.keys(value).length === 0;
       this.resolvableValue = undefined;
       this._enabled = value.enabled;
+      this._points = value.points;
       this._riskLevel = value.riskLevel;
     }
   }
@@ -127,13 +151,32 @@ export class ZeroTrustRiskBehaviorBehaviorsOutputReference extends cdktf.Complex
     return this._enabled;
   }
 
-  // risk_level - computed: false, optional: false, required: true
+  // points - computed: false, optional: true, required: false
+  private _points?: number; 
+  public get points() {
+    return this.getNumberAttribute('points');
+  }
+  public set points(value: number) {
+    this._points = value;
+  }
+  public resetPoints() {
+    this._points = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get pointsInput() {
+    return this._points;
+  }
+
+  // risk_level - computed: false, optional: true, required: false
   private _riskLevel?: string; 
   public get riskLevel() {
     return this.getStringAttribute('risk_level');
   }
   public set riskLevel(value: string) {
     this._riskLevel = value;
+  }
+  public resetRiskLevel() {
+    this._riskLevel = undefined;
   }
   // Temporarily expose input value. Use with caution.
   public get riskLevelInput() {
@@ -161,7 +204,7 @@ export class ZeroTrustRiskBehaviorBehaviorsMap extends cdktf.ComplexMap {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_risk_behavior cloudflare_zero_trust_risk_behavior}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior cloudflare_zero_trust_risk_behavior}
 */
 export class ZeroTrustRiskBehavior extends cdktf.TerraformResource {
 
@@ -177,7 +220,7 @@ export class ZeroTrustRiskBehavior extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a ZeroTrustRiskBehavior resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the ZeroTrustRiskBehavior to import
-  * @param importFromId The id of the existing ZeroTrustRiskBehavior that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_risk_behavior#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing ZeroTrustRiskBehavior that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the ZeroTrustRiskBehavior to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -189,7 +232,7 @@ export class ZeroTrustRiskBehavior extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_risk_behavior cloudflare_zero_trust_risk_behavior} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_risk_behavior cloudflare_zero_trust_risk_behavior} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -200,7 +243,7 @@ export class ZeroTrustRiskBehavior extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_zero_trust_risk_behavior',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

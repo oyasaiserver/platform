@@ -52,7 +52,6 @@ jobs:
           nix run .#oyasai-cdktf -- \
             ${{ inputs.operation }} \
             ${{ inputs.stack }} \
-            --ignore-missing-stack-dependencies \
             --auto-approve
       - name: Delete TF state
         if: inputs.operation == 'destroy'

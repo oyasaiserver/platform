@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,23 +10,23 @@ export interface DataCloudflareDnsRecordConfig extends cdktf.TerraformMetaArgume
   /**
   * Identifier.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#dns_record_id DataCloudflareDnsRecord#dns_record_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#dns_record_id DataCloudflareDnsRecord#dns_record_id}
   */
   readonly dnsRecordId?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#filter DataCloudflareDnsRecord#filter}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#filter DataCloudflareDnsRecord#filter}
   */
   readonly filter?: DataCloudflareDnsRecordFilter;
   /**
   * Whether to include shadow metadata in the `meta` field of each record in the response. See [Shadowed records](https://developers.cloudflare.com/dns/manage-dns-records/reference/shadowed-records).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#include_shadow_metadata DataCloudflareDnsRecord#include_shadow_metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#include_shadow_metadata DataCloudflareDnsRecord#include_shadow_metadata}
   */
   readonly includeShadowMetadata?: boolean | cdktf.IResolvable;
   /**
   * Identifier.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#zone_id DataCloudflareDnsRecord#zone_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#zone_id DataCloudflareDnsRecord#zone_id}
   */
   readonly zoneId?: string;
 }
@@ -264,37 +264,37 @@ export interface DataCloudflareDnsRecordFilterComment {
   /**
   * If this parameter is present, only records *without* a comment are returned.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#absent DataCloudflareDnsRecord#absent}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#absent DataCloudflareDnsRecord#absent}
   */
   readonly absent?: string;
   /**
   * Substring of the DNS record comment. Comment filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#contains DataCloudflareDnsRecord#contains}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#contains DataCloudflareDnsRecord#contains}
   */
   readonly contains?: string;
   /**
   * Suffix of the DNS record comment. Comment filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#endswith DataCloudflareDnsRecord#endswith}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#endswith DataCloudflareDnsRecord#endswith}
   */
   readonly endswith?: string;
   /**
   * Exact value of the DNS record comment. Comment filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#exact DataCloudflareDnsRecord#exact}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#exact DataCloudflareDnsRecord#exact}
   */
   readonly exact?: string;
   /**
   * If this parameter is present, only records *with* a comment are returned.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#present DataCloudflareDnsRecord#present}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#present DataCloudflareDnsRecord#present}
   */
   readonly present?: string;
   /**
   * Prefix of the DNS record comment. Comment filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#startswith DataCloudflareDnsRecord#startswith}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#startswith DataCloudflareDnsRecord#startswith}
   */
   readonly startswith?: string;
 }
@@ -535,25 +535,25 @@ export interface DataCloudflareDnsRecordFilterContent {
   /**
   * Substring of the DNS record content. Content filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#contains DataCloudflareDnsRecord#contains}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#contains DataCloudflareDnsRecord#contains}
   */
   readonly contains?: string;
   /**
   * Suffix of the DNS record content. Content filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#endswith DataCloudflareDnsRecord#endswith}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#endswith DataCloudflareDnsRecord#endswith}
   */
   readonly endswith?: string;
   /**
   * Exact value of the DNS record content. Content filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#exact DataCloudflareDnsRecord#exact}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#exact DataCloudflareDnsRecord#exact}
   */
   readonly exact?: string;
   /**
   * Prefix of the DNS record content. Content filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#startswith DataCloudflareDnsRecord#startswith}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#startswith DataCloudflareDnsRecord#startswith}
   */
   readonly startswith?: string;
 }
@@ -736,25 +736,25 @@ export interface DataCloudflareDnsRecordFilterName {
   /**
   * Substring of the DNS record name. Name filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#contains DataCloudflareDnsRecord#contains}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#contains DataCloudflareDnsRecord#contains}
   */
   readonly contains?: string;
   /**
   * Suffix of the DNS record name. Name filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#endswith DataCloudflareDnsRecord#endswith}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#endswith DataCloudflareDnsRecord#endswith}
   */
   readonly endswith?: string;
   /**
   * Exact value of the DNS record name. Name filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#exact DataCloudflareDnsRecord#exact}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#exact DataCloudflareDnsRecord#exact}
   */
   readonly exact?: string;
   /**
   * Prefix of the DNS record name. Name filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#startswith DataCloudflareDnsRecord#startswith}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#startswith DataCloudflareDnsRecord#startswith}
   */
   readonly startswith?: string;
 }
@@ -937,37 +937,37 @@ export interface DataCloudflareDnsRecordFilterTag {
   /**
   * Name of a tag which must *not* be present on the DNS record. Tag filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#absent DataCloudflareDnsRecord#absent}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#absent DataCloudflareDnsRecord#absent}
   */
   readonly absent?: string;
   /**
   * A tag and value, of the form `<tag-name>:<tag-value>`. The API will only return DNS records that have a tag named `<tag-name>` whose value contains `<tag-value>`. Tag filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#contains DataCloudflareDnsRecord#contains}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#contains DataCloudflareDnsRecord#contains}
   */
   readonly contains?: string;
   /**
   * A tag and value, of the form `<tag-name>:<tag-value>`. The API will only return DNS records that have a tag named `<tag-name>` whose value ends with `<tag-value>`. Tag filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#endswith DataCloudflareDnsRecord#endswith}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#endswith DataCloudflareDnsRecord#endswith}
   */
   readonly endswith?: string;
   /**
   * A tag and value, of the form `<tag-name>:<tag-value>`. The API will only return DNS records that have a tag named `<tag-name>` whose value is `<tag-value>`. Tag filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#exact DataCloudflareDnsRecord#exact}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#exact DataCloudflareDnsRecord#exact}
   */
   readonly exact?: string;
   /**
   * Name of a tag which must be present on the DNS record. Tag filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#present DataCloudflareDnsRecord#present}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#present DataCloudflareDnsRecord#present}
   */
   readonly present?: string;
   /**
   * A tag and value, of the form `<tag-name>:<tag-value>`. The API will only return DNS records that have a tag named `<tag-name>` whose value starts with `<tag-value>`. Tag filters are case-insensitive.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#startswith DataCloudflareDnsRecord#startswith}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#startswith DataCloudflareDnsRecord#startswith}
   */
   readonly startswith?: string;
 }
@@ -1206,78 +1206,90 @@ export class DataCloudflareDnsRecordFilterTagOutputReference extends cdktf.Compl
 }
 export interface DataCloudflareDnsRecordFilter {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#comment DataCloudflareDnsRecord#comment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#comment DataCloudflareDnsRecord#comment}
   */
   readonly comment?: DataCloudflareDnsRecordFilterComment;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#content DataCloudflareDnsRecord#content}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#content DataCloudflareDnsRecord#content}
   */
   readonly content?: DataCloudflareDnsRecordFilterContent;
+  /**
+  * Opaque token for cursor pagination, obtained from `result_info.cursor` of the previous response. An empty value starts cursor pagination. Mutually exclusive with `page` and `prev_cursor`.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#cursor DataCloudflareDnsRecord#cursor}
+  */
+  readonly cursor?: string;
   /**
   * Direction to order DNS records in.
   * Available values: "asc", "desc".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#direction DataCloudflareDnsRecord#direction}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#direction DataCloudflareDnsRecord#direction}
   */
   readonly direction?: string;
   /**
   * Whether to match all search requirements or at least one (any). If set to `all`, acts like a logical AND between filters. If set to `any`, acts like a logical OR instead. Note that the interaction between tag filters is controlled by the `tag-match` parameter instead.
   * Available values: "any", "all".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#match DataCloudflareDnsRecord#match}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#match DataCloudflareDnsRecord#match}
   */
   readonly match?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#name DataCloudflareDnsRecord#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#name DataCloudflareDnsRecord#name}
   */
   readonly name?: DataCloudflareDnsRecordFilterName;
   /**
   * Field to order DNS records by.
-  * Available values: "type", "name", "content", "ttl", "proxied".
+  * Available values: "type", "name", "content", "ttl", "proxied", "created_on", "modified_on".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#order DataCloudflareDnsRecord#order}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#order DataCloudflareDnsRecord#order}
   */
   readonly order?: string;
   /**
+  * Opaque token for requesting the previous page in cursor pagination, obtained from `result_info.prev_cursor` of the previous response. Mutually exclusive with `page` and `cursor`.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#prev_cursor DataCloudflareDnsRecord#prev_cursor}
+  */
+  readonly prevCursor?: string;
+  /**
   * Whether the record is receiving the performance and security benefits of Cloudflare.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#proxied DataCloudflareDnsRecord#proxied}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#proxied DataCloudflareDnsRecord#proxied}
   */
   readonly proxied?: boolean | cdktf.IResolvable;
   /**
   * Allows searching in multiple properties of a DNS record simultaneously. This parameter is intended for human users, not automation. Its exact behavior is intentionally left unspecified and is subject to change in the future. This parameter works independently of the `match` setting. For automated searches, please use the other available parameters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#search DataCloudflareDnsRecord#search}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#search DataCloudflareDnsRecord#search}
   */
   readonly search?: string;
   /**
   * Filters the response to records at or below the specified NS delegation name. NS, DS, and NSEC records at the delegation name are excluded because they are not shadowed by that delegation. Those record types are included only when they exist below the delegation. The value must be a non-apex subdomain of the zone. Requires `include_shadow_metadata=true`. See [Shadowed records](https://developers.cloudflare.com/dns/manage-dns-records/reference/shadowed-records).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#shadowed_by_name DataCloudflareDnsRecord#shadowed_by_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#shadowed_by_name DataCloudflareDnsRecord#shadowed_by_name}
   */
   readonly shadowedByName?: string;
   /**
   * Returns NS records that shadow the given name, searching at the name itself and each of its ancestor names within the zone, excluding the zone apex. The value must be a subdomain of the zone; the zone apex is not accepted. See [Shadowed records](https://developers.cloudflare.com/dns/manage-dns-records/reference/shadowed-records).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#shadowing_name DataCloudflareDnsRecord#shadowing_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#shadowing_name DataCloudflareDnsRecord#shadowing_name}
   */
   readonly shadowingName?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#tag DataCloudflareDnsRecord#tag}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#tag DataCloudflareDnsRecord#tag}
   */
   readonly tag?: DataCloudflareDnsRecordFilterTag;
   /**
-  * Whether to match all tag search requirements or at least one (any). If set to `all`, acts like a logical AND between tag filters. If set to `any`, acts like a logical OR instead. Note that the regular `match` parameter is still used to combine the resulting condition with other filters that aren't related to tags.
+  * Whether to match all tag search requirements or at least one (any). If set to `all`, acts like a logical AND between tag filters. If set to `any`, acts like a logical OR instead. Note that the regular `match` parameter is still used to combine the resulting condition with other filters that aren't related to tags. The legacy `tag-match` parameter is an alias for this parameter.
   * Available values: "any", "all".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#tag_match DataCloudflareDnsRecord#tag_match}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#tag_match DataCloudflareDnsRecord#tag_match}
   */
   readonly tagMatch?: string;
   /**
   * Record type.
   * Available values: "A", "AAAA", "CAA", "CERT", "CNAME", "DNSKEY", "DS", "HTTPS", "LOC", "MX", "NAPTR", "NS", "OPENPGPKEY", "PTR", "SMIMEA", "SRV", "SSHFP", "SVCB", "TLSA", "TXT", "URI".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#type DataCloudflareDnsRecord#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#type DataCloudflareDnsRecord#type}
   */
   readonly type?: string;
 }
@@ -1290,10 +1302,12 @@ export function dataCloudflareDnsRecordFilterToTerraform(struct?: DataCloudflare
   return {
     comment: dataCloudflareDnsRecordFilterCommentToTerraform(struct!.comment),
     content: dataCloudflareDnsRecordFilterContentToTerraform(struct!.content),
+    cursor: cdktf.stringToTerraform(struct!.cursor),
     direction: cdktf.stringToTerraform(struct!.direction),
     match: cdktf.stringToTerraform(struct!.match),
     name: dataCloudflareDnsRecordFilterNameToTerraform(struct!.name),
     order: cdktf.stringToTerraform(struct!.order),
+    prev_cursor: cdktf.stringToTerraform(struct!.prevCursor),
     proxied: cdktf.booleanToTerraform(struct!.proxied),
     search: cdktf.stringToTerraform(struct!.search),
     shadowed_by_name: cdktf.stringToTerraform(struct!.shadowedByName),
@@ -1323,6 +1337,12 @@ export function dataCloudflareDnsRecordFilterToHclTerraform(struct?: DataCloudfl
       type: "struct",
       storageClassType: "DataCloudflareDnsRecordFilterContent",
     },
+    cursor: {
+      value: cdktf.stringToHclTerraform(struct!.cursor),
+      isBlock: false,
+      type: "simple",
+      storageClassType: "string",
+    },
     direction: {
       value: cdktf.stringToHclTerraform(struct!.direction),
       isBlock: false,
@@ -1343,6 +1363,12 @@ export function dataCloudflareDnsRecordFilterToHclTerraform(struct?: DataCloudfl
     },
     order: {
       value: cdktf.stringToHclTerraform(struct!.order),
+      isBlock: false,
+      type: "simple",
+      storageClassType: "string",
+    },
+    prev_cursor: {
+      value: cdktf.stringToHclTerraform(struct!.prevCursor),
       isBlock: false,
       type: "simple",
       storageClassType: "string",
@@ -1421,6 +1447,10 @@ export class DataCloudflareDnsRecordFilterOutputReference extends cdktf.ComplexO
       hasAnyValues = true;
       internalValueResult.content = this._content?.internalValue;
     }
+    if (this._cursor !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.cursor = this._cursor;
+    }
     if (this._direction !== undefined) {
       hasAnyValues = true;
       internalValueResult.direction = this._direction;
@@ -1436,6 +1466,10 @@ export class DataCloudflareDnsRecordFilterOutputReference extends cdktf.ComplexO
     if (this._order !== undefined) {
       hasAnyValues = true;
       internalValueResult.order = this._order;
+    }
+    if (this._prevCursor !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.prevCursor = this._prevCursor;
     }
     if (this._proxied !== undefined) {
       hasAnyValues = true;
@@ -1474,10 +1508,12 @@ export class DataCloudflareDnsRecordFilterOutputReference extends cdktf.ComplexO
       this.resolvableValue = undefined;
       this._comment.internalValue = undefined;
       this._content.internalValue = undefined;
+      this._cursor = undefined;
       this._direction = undefined;
       this._match = undefined;
       this._name.internalValue = undefined;
       this._order = undefined;
+      this._prevCursor = undefined;
       this._proxied = undefined;
       this._search = undefined;
       this._shadowedByName = undefined;
@@ -1495,10 +1531,12 @@ export class DataCloudflareDnsRecordFilterOutputReference extends cdktf.ComplexO
       this.resolvableValue = undefined;
       this._comment.internalValue = value.comment;
       this._content.internalValue = value.content;
+      this._cursor = value.cursor;
       this._direction = value.direction;
       this._match = value.match;
       this._name.internalValue = value.name;
       this._order = value.order;
+      this._prevCursor = value.prevCursor;
       this._proxied = value.proxied;
       this._search = value.search;
       this._shadowedByName = value.shadowedByName;
@@ -1539,6 +1577,22 @@ export class DataCloudflareDnsRecordFilterOutputReference extends cdktf.ComplexO
   // Temporarily expose input value. Use with caution.
   public get contentInput() {
     return this._content.internalValue;
+  }
+
+  // cursor - computed: false, optional: true, required: false
+  private _cursor?: string; 
+  public get cursor() {
+    return this.getStringAttribute('cursor');
+  }
+  public set cursor(value: string) {
+    this._cursor = value;
+  }
+  public resetCursor() {
+    this._cursor = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get cursorInput() {
+    return this._cursor;
   }
 
   // direction - computed: true, optional: true, required: false
@@ -1603,6 +1657,22 @@ export class DataCloudflareDnsRecordFilterOutputReference extends cdktf.ComplexO
   // Temporarily expose input value. Use with caution.
   public get orderInput() {
     return this._order;
+  }
+
+  // prev_cursor - computed: false, optional: true, required: false
+  private _prevCursor?: string; 
+  public get prevCursor() {
+    return this.getStringAttribute('prev_cursor');
+  }
+  public set prevCursor(value: string) {
+    this._prevCursor = value;
+  }
+  public resetPrevCursor() {
+    this._prevCursor = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get prevCursorInput() {
+    return this._prevCursor;
   }
 
   // proxied - computed: true, optional: true, required: false
@@ -1852,7 +1922,7 @@ export class DataCloudflareDnsRecordSettingsOutputReference extends cdktf.Comple
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record cloudflare_dns_record}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record cloudflare_dns_record}
 */
 export class DataCloudflareDnsRecord extends cdktf.TerraformDataSource {
 
@@ -1868,7 +1938,7 @@ export class DataCloudflareDnsRecord extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataCloudflareDnsRecord resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareDnsRecord to import
-  * @param importFromId The id of the existing DataCloudflareDnsRecord that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareDnsRecord that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareDnsRecord to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -1880,7 +1950,7 @@ export class DataCloudflareDnsRecord extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/dns_record cloudflare_dns_record} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/dns_record cloudflare_dns_record} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -1891,7 +1961,7 @@ export class DataCloudflareDnsRecord extends cdktf.TerraformDataSource {
       terraformResourceType: 'cloudflare_dns_record',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

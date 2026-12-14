@@ -369,8 +369,11 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
               "versions",
               // keep-sorted end
             ].join(","),
+            // Group by tag (the container name): restic groups by hostname by
+            // default, which is the container ID and changes on every
+            // redeploy, so old groups were never pruned.
             PRUNE_RESTIC_RETENTION:
-              "--keep-daily 7 --keep-weekly 4 --keep-monthly 3",
+              "--group-by tags --keep-daily 7 --keep-weekly 4 --keep-monthly 3",
             RCON_HOST: minecraftContainer.name,
             RCON_PASSWORD: randoms.rconPassword.result,
             RESTIC_ADDITIONAL_TAGS: "", // Set to an empty string to disable additional tags.

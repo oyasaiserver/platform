@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,44 +10,44 @@ export interface WorkersDeploymentConfig extends cdktf.TerraformMetaArguments {
   /**
   * Identifier.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#account_id WorkersDeployment#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#account_id WorkersDeployment#account_id}
   */
   readonly accountId: string;
   /**
   * Metadata attached to the deployment.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#annotations WorkersDeployment#annotations}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#annotations WorkersDeployment#annotations}
   */
   readonly annotations?: WorkersDeploymentAnnotations;
   /**
   * Choose whether to apply Durable Object code updates immediately or defer them. When omitted, the default strategy applies.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#code_update_strategy WorkersDeployment#code_update_strategy}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#code_update_strategy WorkersDeployment#code_update_strategy}
   */
   readonly codeUpdateStrategy?: WorkersDeploymentCodeUpdateStrategy;
   /**
   * If set to true, the deployment will be created even if normally blocked by something such rolling back to an older version when a secret has changed.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#force WorkersDeployment#force}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#force WorkersDeployment#force}
   */
   readonly force?: boolean | cdktf.IResolvable;
   /**
   * Name of the script.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#script_name WorkersDeployment#script_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#script_name WorkersDeployment#script_name}
   */
   readonly scriptName: string;
   /**
   * Strategy for routing traffic across the listed versions. `percentage` splits traffic according to each version's `percentage`.
   * Available values: "percentage".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#strategy WorkersDeployment#strategy}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#strategy WorkersDeployment#strategy}
   */
   readonly strategy: string;
   /**
   * Worker versions included in this deployment. Each object must contain a `version_id` UUID and a `percentage`; percentages across all objects must total 100. In the `cf` CLI, pass the entire array as one JSON value to `--versions`, either inline, for example `--versions '[{"version_id":"023e105f-2a42-4f8b-a1c1-73f6a2a30c0f","percentage":100}]'`, or from a JSON file with `--versions @versions.json`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#versions WorkersDeployment#versions}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#versions WorkersDeployment#versions}
   */
   readonly versions: WorkersDeploymentVersions[] | cdktf.IResolvable;
 }
@@ -55,7 +55,7 @@ export interface WorkersDeploymentAnnotations {
   /**
   * Human-readable message about the deployment. Truncated to 1000 bytes if longer.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#workers_message WorkersDeployment#workers_message}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#workers_message WorkersDeployment#workers_message}
   */
   readonly workersMessage?: string;
 }
@@ -156,7 +156,7 @@ export interface WorkersDeploymentCodeUpdateStrategy {
   /**
   * For `mode: deferred`: Set the maximum number of seconds to wait before forcing the update. When omitted, the default maximum delay applies.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#max_delay WorkersDeployment#max_delay}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#max_delay WorkersDeployment#max_delay}
   */
   readonly maxDelay?: number;
   /**
@@ -165,7 +165,7 @@ export interface WorkersDeploymentCodeUpdateStrategy {
   * For `mode: deferred`: Allow active Durable Objects to hibernate before updating their code.
   * Available values: "immediate", "deferred".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#mode WorkersDeployment#mode}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#mode WorkersDeployment#mode}
   */
   readonly mode: string;
 }
@@ -287,13 +287,13 @@ export interface WorkersDeploymentVersions {
   /**
   * Percentage of traffic served by this version.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#percentage WorkersDeployment#percentage}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#percentage WorkersDeployment#percentage}
   */
   readonly percentage: number;
   /**
   * Identifier of the Worker Version.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#version_id WorkersDeployment#version_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#version_id WorkersDeployment#version_id}
   */
   readonly versionId: string;
 }
@@ -432,7 +432,7 @@ export class WorkersDeploymentVersionsList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment cloudflare_workers_deployment}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment cloudflare_workers_deployment}
 */
 export class WorkersDeployment extends cdktf.TerraformResource {
 
@@ -448,7 +448,7 @@ export class WorkersDeployment extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a WorkersDeployment resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the WorkersDeployment to import
-  * @param importFromId The id of the existing WorkersDeployment that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing WorkersDeployment that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the WorkersDeployment to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -460,7 +460,7 @@ export class WorkersDeployment extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/workers_deployment cloudflare_workers_deployment} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/workers_deployment cloudflare_workers_deployment} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -471,7 +471,7 @@ export class WorkersDeployment extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_workers_deployment',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

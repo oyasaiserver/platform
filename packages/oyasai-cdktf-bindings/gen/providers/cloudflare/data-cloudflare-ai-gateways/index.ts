@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ai_gateways
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ai_gateways
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -8,19 +8,19 @@ import * as cdktf from 'cdktf';
 
 export interface DataCloudflareAiGatewaysConfig extends cdktf.TerraformMetaArguments {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ai_gateways#account_id DataCloudflareAiGateways#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ai_gateways#account_id DataCloudflareAiGateways#account_id}
   */
   readonly accountId?: string;
   /**
   * Max items to fetch, default: 1000
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ai_gateways#max_items DataCloudflareAiGateways#max_items}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ai_gateways#max_items DataCloudflareAiGateways#max_items}
   */
   readonly maxItems?: number;
   /**
   * Search by id
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ai_gateways#search DataCloudflareAiGateways#search}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ai_gateways#search DataCloudflareAiGateways#search}
   */
   readonly search?: string;
 }
@@ -1206,6 +1206,11 @@ export class DataCloudflareAiGatewaysResultOutputReference extends cdktf.Complex
     return this.getStringAttribute('id');
   }
 
+  // internal_id - computed: true, optional: false, required: false
+  public get internalId() {
+    return this.getStringAttribute('internal_id');
+  }
+
   // is_default - computed: true, optional: false, required: false
   public get isDefault() {
     return this.getBooleanAttribute('is_default');
@@ -1239,6 +1244,11 @@ export class DataCloudflareAiGatewaysResultOutputReference extends cdktf.Complex
   // modified_at - computed: true, optional: false, required: false
   public get modifiedAt() {
     return this.getStringAttribute('modified_at');
+  }
+
+  // multiprovider_enabled - computed: true, optional: false, required: false
+  public get multiproviderEnabled() {
+    return this.getBooleanAttribute('multiprovider_enabled');
   }
 
   // otel - computed: true, optional: false, required: false
@@ -1325,7 +1335,7 @@ export class DataCloudflareAiGatewaysResultList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ai_gateways cloudflare_ai_gateways}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ai_gateways cloudflare_ai_gateways}
 */
 export class DataCloudflareAiGateways extends cdktf.TerraformDataSource {
 
@@ -1341,7 +1351,7 @@ export class DataCloudflareAiGateways extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataCloudflareAiGateways resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareAiGateways to import
-  * @param importFromId The id of the existing DataCloudflareAiGateways that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ai_gateways#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareAiGateways that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ai_gateways#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareAiGateways to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -1353,7 +1363,7 @@ export class DataCloudflareAiGateways extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ai_gateways cloudflare_ai_gateways} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ai_gateways cloudflare_ai_gateways} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -1364,7 +1374,7 @@ export class DataCloudflareAiGateways extends cdktf.TerraformDataSource {
       terraformResourceType: 'cloudflare_ai_gateways',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

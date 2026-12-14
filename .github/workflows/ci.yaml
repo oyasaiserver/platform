@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - master
+  # Nightly, to rebuild and re-upload anything expired from the Nix cache.
+  # 3AM JST = 6PM UTC
+  schedule:
+    - cron: "0 18 * * *"
 jobs:
   nocommit:
     runs-on: ubuntu-slim
