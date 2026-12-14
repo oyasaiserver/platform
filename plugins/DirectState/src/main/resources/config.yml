@@ -1,1 +1,13 @@
 ignored-block-pdc-keys: []
+
+replace-placement-guard:
+  # 視点速度に応じた先読みを有効にする最低角速度 (度/tick)
+  fast-look-threshold: 2.0
+  # 先読みの最大倍率 (tick先)
+  lookahead-ticks: 1.5
+  # 視線移動時の線状予測のステップ数 (1〜6)
+  line-steps: 3
+  # 予測線の太さ (クリック面と平行な方向の拡張半径: 0=単一ブロック, 1=周囲1ブロック)
+  line-thickness: 1
+  # 1プレイヤーあたりの最大ガードエンティティ数
+  max-entities: 48

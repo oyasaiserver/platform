@@ -76,7 +76,15 @@ class DirectState : JavaPlugin(), Listener {
     val typeReplacement =
         TypeReplacement(Material.entries.filter { it.isBlock }.map { it.name }.toSet())
     val blockReplacement = BlockReplacement(typeReplacement)
-    replacePlacementGuard = ReplacePlacementGuard(server, playerSettings, tools)
+    replacePlacementGuard =
+        ReplacePlacementGuard(
+            server,
+            playerSettings,
+            tools,
+            ReplacePlacementGuard.Config.fromSection(
+                config.getConfigurationSection("replace-placement-guard")
+            ),
+        )
     holdEditor = HoldEditor(server, tools::isHoldTool, ::applyEdit)
 
     updateMode =
