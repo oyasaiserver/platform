@@ -446,7 +446,3 @@ docs/*Outputs/**
 # Python
 __pycache__/
 *.pyc
-
-# Secrets: plaintext env and the CI age private key. Never commit.
-.env
-.age.txt

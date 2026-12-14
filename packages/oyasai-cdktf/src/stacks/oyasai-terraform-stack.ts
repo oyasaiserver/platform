@@ -2,7 +2,7 @@ import { S3Backend, TerraformStack } from "cdktf";
 import { Construct } from "constructs";
 
 const CLOUDFLARE_ACCOUNT_ID = "7befe273c79e6f7993c1cd4534d6afff";
-const STATE_BUCKET = "oyasai-terraform-state";
+export const STATE_BUCKET = "oyasai-terraform-state";
 
 /**
  * An opinionated stack for managing Oyasai infrastructure.

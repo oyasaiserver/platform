@@ -39,15 +39,20 @@ wrapWithSops {
   name = "oyasai-cdktf";
   program = lib.getExe unwrapped;
   secrets = [
-    # S3 backend (Cloudflare R2), mapped below.
+    "CLOUDFLARE_API_TOKEN"
     "CLOUDFLARE_ACCESS_KEY_ID"
     "CLOUDFLARE_SECRET_ACCESS_KEY"
-    # Cloudflare provider
-    "CLOUDFLARE_API_TOKEN"
-    # GitHub provider (app auth), used by common-internal
     "GITHUB_APP_ID"
     "GITHUB_APP_INSTALLATION_ID"
     "GITHUB_APP_PEM_FILE"
+    "DISCORDSRV_TOKEN"
+    "DISCORD_X_CRON_WEBHOOK_URL"
+    "MARIADB_PASSWORD"
+    "RESTIC_PASSWORD"
+    "TLS_CA_PEM"
+    "TLS_CERT_PEM"
+    "TLS_KEY_PEM"
+    "TWITTERAPIIO_API_KEY"
   ];
   # The S3 backend (Cloudflare R2) reads the standard AWS env vars.
   preExec = ''

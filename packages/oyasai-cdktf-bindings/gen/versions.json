@@ -1,5 +1,4 @@
 {
-  "registry.terraform.io/carlpett/sops": "1.4.1",
   "registry.terraform.io/cloudflare/cloudflare": "5.29.0",
   "registry.terraform.io/hashicorp/random": "3.9.1",
   "registry.terraform.io/integrations/github": "6.13.0",

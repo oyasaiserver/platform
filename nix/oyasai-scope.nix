@@ -17,7 +17,6 @@ let
       oyasaiTerraformProviders =
         with (inputs.nixpkgs-terraform-providers-bin.legacyPackages.${system}.providers); [
           # keep-sorted start
-          carlpett.sops
           cloudflare.cloudflare
           hashicorp.random
           integrations.github

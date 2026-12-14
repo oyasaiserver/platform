@@ -11,7 +11,10 @@ import { WorkflowRepositoryPermissions } from "@oyasaiserver/cdktf-bindings/prov
 import type { Construct } from "constructs";
 import { DAY_IN_SECONDS, mustEnv } from "../helpers.ts";
 import type { CommonInfra } from "./common-infra.ts";
-import { OyasaiTerraformStack } from "./oyasai-terraform-stack.ts";
+import {
+  OyasaiTerraformStack,
+  STATE_BUCKET,
+} from "./oyasai-terraform-stack.ts";
 
 type Props = {
   commonInfra: CommonInfra;
@@ -26,6 +29,18 @@ export class CommonInternal extends OyasaiTerraformStack {
     new CloudflareProvider(this, this.t("cloudflare-provider"));
 
     const { oyasaiIoRegistrarDomain, oyasaiIoZone } = commonInfra;
+
+    // Holds every stack's state, including this one's.
+    new R2Bucket(this, "terraform-state-r2-bucket", {
+      accountId: commonInfra.cloudflareAccountId,
+      name: STATE_BUCKET,
+      // Most popular location for GitHub Action runners
+      location: "enam",
+      // DANGER: never destroy the state bucket.
+      lifecycle: {
+        preventDestroy: true,
+      },
+    });
 
     const nixCacheBucket = new R2Bucket(this, "nix-cache-r2-bucket", {
       accountId: commonInfra.cloudflareAccountId,

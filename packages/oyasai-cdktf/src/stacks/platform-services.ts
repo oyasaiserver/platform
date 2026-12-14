@@ -2,7 +2,6 @@ import { Container } from "@oyasaiserver/cdktf-bindings/providers/docker/contain
 import { Image } from "@oyasaiserver/cdktf-bindings/providers/docker/image";
 import { Network } from "@oyasaiserver/cdktf-bindings/providers/docker/network";
 import { DockerProvider } from "@oyasaiserver/cdktf-bindings/providers/docker/provider";
-import { SopsProvider } from "@oyasaiserver/cdktf-bindings/providers/sops/provider";
 import { Bytes } from "@oyasaiserver/cdktf-bindings/providers/random/bytes";
 import { Password } from "@oyasaiserver/cdktf-bindings/providers/random/password";
 import { RandomProvider } from "@oyasaiserver/cdktf-bindings/providers/random/provider";
@@ -11,7 +10,7 @@ import { Construct } from "constructs";
 import { ok } from "node:assert";
 import { join } from "node:path";
 import { envs, mapRecord, mustEnv, ports } from "../helpers.ts";
-import { createSecrets } from "../secrets.ts";
+import { secret } from "../secrets.ts";
 import type { CommonInfra } from "./common-infra.ts";
 import { OyasaiPlatformTerraformStack } from "./oyasai-terraform-stack.ts";
 import type { PlatformInfra } from "./platform-infra.ts";
@@ -30,20 +29,18 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
   ) {
     super(scope, id, environment);
 
-    new SopsProvider(this, this.t("sops-provider"));
     new RandomProvider(this, this.t("random-provider"));
 
     const { r2Bucket } = platformInfra;
-    const secrets = createSecrets(this);
 
     if (this.isMaster) {
       this.createS3Backend();
 
       new DockerProvider(this, id, {
         host: `tcp://${platformInfra.ipv4}:2376`,
-        caMaterial: secrets.get("TLS_CA_PEM"),
-        certMaterial: secrets.get("TLS_CERT_PEM"),
-        keyMaterial: secrets.get("TLS_KEY_PEM"),
+        caMaterial: secret("TLS_CA_PEM"),
+        certMaterial: secret("TLS_CERT_PEM"),
+        keyMaterial: secret("TLS_KEY_PEM"),
       });
     } else {
       new LocalBackend(this);
@@ -115,7 +112,7 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
       name: "mariadb",
       restart: "unless-stopped",
       env: envs({
-        MARIADB_ROOT_PASSWORD: secrets.get("MARIADB_PASSWORD"),
+        MARIADB_ROOT_PASSWORD: secret("MARIADB_PASSWORD"),
       }),
       networksAdvanced: [network],
       volumes: [
@@ -161,7 +158,7 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
           RCON_PASSWORD: randoms.rconPassword.result,
 
           ...(this.isMaster && {
-            DISCORDSRV_TOKEN: secrets.get("DISCORDSRV_TOKEN"),
+            DISCORDSRV_TOKEN: secret("DISCORDSRV_TOKEN"),
           }),
           FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
           PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
@@ -353,8 +350,8 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
           restart: "unless-stopped",
           env: envs({
             // keep-sorted start block=yes
-            AWS_ACCESS_KEY_ID: secrets.get("CLOUDFLARE_ACCESS_KEY_ID"),
-            AWS_SECRET_ACCESS_KEY: secrets.get("CLOUDFLARE_SECRET_ACCESS_KEY"),
+            AWS_ACCESS_KEY_ID: secret("CLOUDFLARE_ACCESS_KEY_ID"),
+            AWS_SECRET_ACCESS_KEY: secret("CLOUDFLARE_SECRET_ACCESS_KEY"),
             BACKUP_INTERVAL: "6h",
             BACKUP_METHOD: "restic",
             BACKUP_NAME: minecraftContainer.name,
@@ -377,7 +374,7 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
             RCON_HOST: minecraftContainer.name,
             RCON_PASSWORD: randoms.rconPassword.result,
             RESTIC_ADDITIONAL_TAGS: "", // Set to an empty string to disable additional tags.
-            RESTIC_PASSWORD: secrets.get("RESTIC_PASSWORD"),
+            RESTIC_PASSWORD: secret("RESTIC_PASSWORD"),
             RESTIC_REPOSITORY: `s3:${cloudflareBaseUrl}/${r2Bucket.name}/${backupId}-backup`,
             // keep-sorted end
           }),
@@ -394,16 +391,16 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
         command: ["dump"],
         env: envs({
           // keep-sorted start
-          AWS_ACCESS_KEY_ID: secrets.get("CLOUDFLARE_ACCESS_KEY_ID"),
+          AWS_ACCESS_KEY_ID: secret("CLOUDFLARE_ACCESS_KEY_ID"),
           AWS_ENDPOINT_URL: cloudflareBaseUrl,
           AWS_REGION: "auto",
-          AWS_SECRET_ACCESS_KEY: secrets.get("CLOUDFLARE_SECRET_ACCESS_KEY"),
+          AWS_SECRET_ACCESS_KEY: secret("CLOUDFLARE_SECRET_ACCESS_KEY"),
           DB_DEBUG: true,
           DB_DUMP_COMPRESSION: "gzip",
           DB_DUMP_FREQUENCY: 360,
           DB_DUMP_RETENTION: "14d",
           DB_DUMP_TARGET: `s3://${r2Bucket.name}/mariadb-backup`,
-          DB_PASS: secrets.get("MARIADB_PASSWORD"),
+          DB_PASS: secret("MARIADB_PASSWORD"),
           DB_SERVER: "mariadb",
           DB_USER: "root",
           // keep-sorted end
@@ -417,8 +414,8 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
         restart: "unless-stopped",
         env: envs({
           // keep-sorted start
-          DISCORD_WEBHOOK_URL: secrets.get("DISCORD_X_CRON_WEBHOOK_URL"),
-          TWITTERAPIIO_API_KEY: secrets.get("TWITTERAPIIO_API_KEY"),
+          DISCORD_WEBHOOK_URL: secret("DISCORD_X_CRON_WEBHOOK_URL"),
+          TWITTERAPIIO_API_KEY: secret("TWITTERAPIIO_API_KEY"),
           // keep-sorted end
         }),
       });

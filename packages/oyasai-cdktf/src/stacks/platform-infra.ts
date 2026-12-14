@@ -1,9 +1,7 @@
 import { DnsRecord } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/dns-record";
 import { CloudflareProvider } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/provider";
 import { R2Bucket } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/r2-bucket";
-import { SopsProvider } from "@oyasaiserver/cdktf-bindings/providers/sops/provider";
 import type { Construct } from "constructs";
-import { createSecrets } from "../secrets.ts";
 import type { CommonInfra } from "./common-infra.ts";
 import { OyasaiPlatformTerraformStack } from "./oyasai-terraform-stack.ts";
 
@@ -29,10 +27,7 @@ export class PlatformInfra extends OyasaiPlatformTerraformStack {
 
     new CloudflareProvider(this, this.t("cloudflare-provider"));
 
-    new SopsProvider(this, this.t("sops-provider"));
-
     const { oyasaiIoZone, oyasaiIoRegistrarDomain } = commonInfra;
-    const secrets = createSecrets(this);
 
     this.r2Bucket = new R2Bucket(this, this.t("r2-bucket"), {
       accountId: commonInfra.cloudflareAccountId,
