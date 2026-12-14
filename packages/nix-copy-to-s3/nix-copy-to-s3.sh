@@ -12,4 +12,4 @@ nix store sign --key-file "$signkey" --all
 
 nix path-info --all |
   grep -v -E '\.(drv|check|drv\.chroot|lock)$' |
-  xargs -n 50 -P 8 sudo -i nix copy --to "$NIX_CACHE_SUBSTITUTER"
+  xargs -n 50 -P 8 nix copy --to "$NIX_CACHE_SUBSTITUTER"

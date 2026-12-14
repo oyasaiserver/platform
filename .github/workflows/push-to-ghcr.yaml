@@ -14,25 +14,14 @@ jobs:
           path: "~/.cache/nix"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
-      - uses: ./packages/oyasai-secrets-action
-        env:
-          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        with:
-          secrets: |
-            CLOUDFLARE_ACCESS_KEY_ID
-            CLOUDFLARE_SECRET_ACCESS_KEY
-            NIX_CACHE_SIGNING_KEY
-      - name: Configure Cloudflare R2 credentials
-        run: |
-          sudo -i aws configure set aws_access_key_id "$CLOUDFLARE_ACCESS_KEY_ID"
-          sudo -i aws configure set aws_secret_access_key "$CLOUDFLARE_SECRET_ACCESS_KEY"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - run: nix run .#oyasai-push-nix-images
-      - run: nix run .#nix-copy-to-s3
+      - run: nix run .#oyasai-nix-copy-to-s3
         if: always()
         env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
           NIX_CACHE_SUBSTITUTER: ${{ vars.NIX_CACHE_SUBSTITUTER }}

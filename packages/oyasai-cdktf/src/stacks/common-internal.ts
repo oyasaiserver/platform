@@ -77,13 +77,17 @@ export class CommonInternal extends OyasaiTerraformStack {
     // "proxied" domains. - shun 2026-04
     //
     // https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/#cloudflare-specific-information
-    new R2CustomDomain(this, "nix-cache-r2-custom-domain", {
-      accountId: this.cloudflareAccountId,
-      bucketName: nixCacheBucket.name,
-      domain: `nix-cache.${oyasaiIoRegistrarDomain}`,
-      enabled: true,
-      zoneId: oyasaiIoZone.id,
-    });
+    const nixCacheCustomDomain = new R2CustomDomain(
+      this,
+      "nix-cache-r2-custom-domain",
+      {
+        accountId: this.cloudflareAccountId,
+        bucketName: nixCacheBucket.name,
+        domain: `nix-cache.${oyasaiIoRegistrarDomain}`,
+        enabled: true,
+        zoneId: oyasaiIoZone.id,
+      },
+    );
 
     new GithubProvider(this, "github-provider", {
       // Required for app auth
@@ -191,6 +195,18 @@ export class CommonInternal extends OyasaiTerraformStack {
       {
         variableName: "NIX_CACHE_SUBSTITUTER",
         value: `s3://${nixCacheBucket.name}?endpoint=${this.cloudflareAccountId}.r2.cloudflarestorage.com&compression=zstd`,
+        visibility: "all",
+      },
+    );
+
+    // Anonymous read access via the custom domain. The S3 endpoint above
+    // always requires credentials, so it is only used for uploads.
+    new ActionsOrganizationVariable(
+      this,
+      this.t("public-nix-cache-substituter-actions-org-variable"),
+      {
+        variableName: "PUBLIC_NIX_CACHE_SUBSTITUTER",
+        value: `https://${nixCacheCustomDomain.domain}`,
         visibility: "all",
       },
     );

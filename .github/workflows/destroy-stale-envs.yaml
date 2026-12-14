@@ -22,35 +22,20 @@ jobs:
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
         with:
           extra_nix_config: |
-            extra-substituters = ${{ vars.NIX_CACHE_SUBSTITUTER }}
+            extra-substituters = ${{ vars.PUBLIC_NIX_CACHE_SUBSTITUTER }}
             extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
-      - uses: ./packages/oyasai-secrets-action
-        env:
-          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        with:
-          secrets: |
-            CLOUDFLARE_ACCESS_KEY_ID
-            CLOUDFLARE_SECRET_ACCESS_KEY
       - name: List State Environments
         id: list-stale-step
         env:
           GH_TOKEN: ${{ github.token }}
-          AWS_ACCESS_KEY_ID: ${{ env.CLOUDFLARE_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ env.CLOUDFLARE_SECRET_ACCESS_KEY }}
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
         # We use TF state files as the source-of-truth. TODO: maybe one day we'd
         # manage environments via labels, but this is ok for now.
         run: |
           stale_environments="$(
-            aws s3api list-objects-v2 \
-              --region auto \
-              --endpoint-url https://7befe273c79e6f7993c1cd4534d6afff.r2.cloudflarestorage.com \
-              --bucket oyasai-terraform-state \
-              --output json |
-              jq -r '
-                (.Contents // [])
-                  | map(.Key | scan("pr-[[:digit:]]+"))
-                  | unique
-                  | .[]' |
+            nix run .#oyasai-infra -- terraform_state::list |
+              { grep -oE 'pr-[[:digit:]]+' || true; } |
+              sort -u |
               while read -r stale_environment; do
                 pr_number="$(echo "$stale_environment" | grep -oE '[[:digit:]]+')"
                 gh_state=$(gh api \
