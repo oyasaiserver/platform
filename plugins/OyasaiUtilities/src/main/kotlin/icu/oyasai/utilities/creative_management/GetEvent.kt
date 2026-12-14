@@ -6,6 +6,7 @@ import kotlin.random.Random
 import org.bukkit.*
 import org.bukkit.block.Block
 import org.bukkit.block.DoubleChest
+import org.bukkit.entity.AbstractWindCharge
 import org.bukkit.entity.Entity
 import org.bukkit.entity.HumanEntity
 import org.bukkit.entity.Player
@@ -87,6 +88,11 @@ object GetEvent : Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun entityExplodeEvent(e: EntityExplodeEvent) {
+    if (e.entity is AbstractWindCharge) {
+      // 押し出しは爆発に任せ、ブロックへの作用だけを制限する。
+      e.blockList().clear()
+      return
+    }
     handleExplosion(e.blockList())
   }
 
