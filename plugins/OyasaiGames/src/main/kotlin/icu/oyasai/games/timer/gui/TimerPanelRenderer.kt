@@ -50,9 +50,10 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
         TimerSlots.CLEAR,
         TimerGuiItems.createItem(
             Material.STRUCTURE_VOID,
-            "<red><bold>✖ クリア (0秒)</bold></red>",
+            "<red><bold>✖ クリア</bold></red>",
             listOf(
                 "<gray>セット時間を <yellow>0秒</yellow> にリセットします</gray>",
+                "<gray>動いている最中は、足し引きした時間を取り消します</gray>",
                 DIVIDER,
                 "<yellow>クリックでクリア</yellow>",
             ),
@@ -77,7 +78,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
     )
   }
 
-  /** 3行目: 一時停止/再開・停止・リセット */
+  /** 3行目: 一時停止/再開・終了・リセット */
   private fun renderControlButtons(inv: Inventory, timer: TimerManager) {
     val pauseResume =
         when {
@@ -106,8 +107,8 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
         TimerSlots.STOP,
         TimerGuiItems.createItem(
             Material.REDSTONE_BLOCK,
-            "<red><bold>⏹ 停止 (Stop)</bold></red>",
-            listOf("<gray>タイマーを停止します</gray>"),
+            "<red><bold>⏹ 終了 (Stop)</bold></red>",
+            listOf("<gray>タイマーを終了します</gray>"),
         ),
     )
     inv.setItem(

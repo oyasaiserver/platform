@@ -99,7 +99,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
           )
       "stop" -> {
         timer.stop()
-        player.sendMini("<yellow>タイマーを停止しました。</yellow>")
+        player.sendMini("<yellow>タイマーを終了しました。</yellow>")
       }
       "reset" -> {
         timer.reset()
@@ -317,7 +317,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
             " start <時間>" to "(短縮: /{label} s) - タイマー開始 (例: 5m, 1h, 90s)",
             " pause" to "(短縮: /{label} p) - 一時停止",
             " resume" to "(短縮: /{label} r) - 再開",
-            " stop" to "- タイマー停止",
+            " stop" to "- タイマー終了",
             " reset" to "- タイマー初期化再開",
             " direction <right|left|toggle>" to "(短縮: /{label} dir) - 目盛りの減る方向 (右/左)",
             " blink <on|off|toggle>" to "(短縮: /{label} b) - 赤ゾーン点滅のON/OFF",

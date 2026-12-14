@@ -70,6 +70,7 @@ class TimerManager(
   var blinkEnabled: Boolean = config.defaultBlinkEnabled
 
   private var titlePrefix: String? = null
+  private val adjustments = TimeAdjustments()
   private var lastNotifiedZone: TimerZone? = null
   private var isBlinkDark: Boolean = false
   private var destroyed = false
@@ -122,19 +123,31 @@ class TimerManager(
   /** 開始前にセットする時間を増減する。動いている最中なら、残り時間も同じだけ増減する。 */
   fun addSetupSeconds(delta: Long) {
     cancelFinishClearTask()
+    val before = currentSeconds()
     setupSeconds = (setupSeconds + delta).coerceAtLeast(0L)
     if (isRunning) {
       val newRemaining = (remainingSeconds + delta).coerceAtLeast(1L)
       totalSeconds = (totalSeconds + delta).coerceAtLeast(newRemaining)
       remainingSeconds = newRemaining
+      adjustments.record(before, currentSeconds())
     }
     updateDisplay()
   }
 
+  /** クリア。動いている最中に足し引きした時間があれば取り消して元に戻し、なければセット時間を 0 にする。 */
   fun clearSetupSeconds() {
-    setupSeconds = 0L
+    if (isRunning && !adjustments.isEmpty) {
+      val reverted = adjustments.revert(currentSeconds())
+      totalSeconds = reverted.total
+      remainingSeconds = reverted.remaining
+      setupSeconds = reverted.setup
+    } else {
+      setupSeconds = 0L
+    }
     updateDisplay()
   }
+
+  private fun currentSeconds() = TimerSeconds(totalSeconds, remainingSeconds, setupSeconds)
 
   fun pause(): Boolean {
     if (!isRunning || isPaused) return false
@@ -207,6 +220,7 @@ class TimerManager(
     blinkTask = null
     isBlinkDark = false
     lastNotifiedZone = null
+    adjustments.clear()
     cancelFinishClearTask()
   }
 
