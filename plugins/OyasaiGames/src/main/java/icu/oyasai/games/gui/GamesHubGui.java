@@ -22,6 +22,7 @@ public class GamesHubGui {
     public static final int INVENTORY_SIZE = 27;
 
     public static final int SLOT_ABOUT = 4;
+    public static final int SLOT_TIMER = 9;
     public static final int SLOT_ROULETTE = 11;
     public static final int SLOT_DICE = 13;
     public static final int SLOT_HEADHUNT = 15;
@@ -125,6 +126,23 @@ public class GamesHubGui {
         ItemStack bedwarsItem = new ItemStack(Material.RED_BED);
         bedwarsItem.editMeta(meta -> meta.displayName(Component.text("BedWars", NamedTextColor.GOLD)));
         inv.setItem(SLOT_BEDWARS, bedwarsItem);
+
+        // スロット 9: おやさいタイマー
+        ItemStack timerItem = new ItemStack(Material.CLOCK);
+        ItemMeta tMeta = timerItem.getItemMeta();
+        if (tMeta != null) {
+            tMeta.displayName(Component.text("⏱ おやさいタイマー", NamedTextColor.GOLD, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
+            List<Component> lore = new ArrayList<>();
+            lore.add(Component.text("色で残り時間が分かるタイマー", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.empty());
+            lore.add(Component.text("・自分専用、またはグループで共有", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text("・ポモドーロ、ワールド設置にも対応", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.empty());
+            lore.add(Component.text("▶ クリックしてタイマーを開く！", NamedTextColor.GREEN, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
+            tMeta.lore(lore);
+            timerItem.setItemMeta(tMeta);
+        }
+        inv.setItem(SLOT_TIMER, timerItem);
 
         // スロット 22: 閉じる
         ItemStack closeItem = new ItemStack(Material.BARRIER);
