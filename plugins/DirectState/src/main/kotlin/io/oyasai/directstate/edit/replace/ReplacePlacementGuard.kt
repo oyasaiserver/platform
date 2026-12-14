@@ -106,7 +106,12 @@ internal class ReplacePlacementGuard(
   private fun shouldGuard(player: Player): Boolean {
     if (!player.isOnline || player.isDead || player.isSneaking) return false
     val settings = playerSettings.get(player.uniqueId)
-    if (!settings.replacementEnabled || settings.itemlessModesDisabled || !settings.replacePlacementGuard) return false
+    if (
+        !settings.replacementEnabled ||
+            settings.itemlessModesDisabled ||
+            !settings.replacePlacementGuard
+    )
+        return false
     if (!Permissions.has(player, Permissions.REPLACE)) return false
     val item = player.inventory.itemInMainHand
     return item.type.isBlock && !item.type.isAir && !tools.isTool(item)
