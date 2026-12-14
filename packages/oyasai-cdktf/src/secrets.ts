@@ -1,5 +1,6 @@
-import { DataInfisicalSecrets } from "@oyasaiserver/cdktf-bindings/providers/infisical/data-infisical-secrets";
+import { DataSopsFile } from "@oyasaiserver/cdktf-bindings/providers/sops/data-sops-file";
 import { Fn, TerraformDataSource } from "cdktf";
+import { resolve } from "node:path";
 import type { OyasaiTerraformStack } from "./stacks/oyasai-terraform-stack.ts";
 
 export interface Secrets<T> {
@@ -43,24 +44,21 @@ export class OyasaiCommonSecrets implements Secrets<SecretKey> {
   get(key: SecretKey): string {
     const value = this.dataSource.getStringAttribute(
       // Creates malformatted reference in CSR - ueda 2026-07
-      `secrets["${key}"].value`,
+      `data["${key}"]`,
     );
     return Fn.sensitive(value);
   }
 }
 
 export function createSecrets(scope: OyasaiTerraformStack) {
-  // The Infisical project is no longer managed here; read it until secrets
-  // move to sops. - 2026-12
-  const dataInfisicalSecrets = new DataInfisicalSecrets(
+  const dataSopsFile = new DataSopsFile(
     scope,
-    scope.t("platform-data-infisical-secrets"),
+    scope.t("platform-data-sops-file"),
     {
-      folderPath: "/",
-      workspaceId: "160ddd7e-ecdc-40cd-bff6-3d123b0689f7",
-      envSlug: "common",
+      // cdktf runs from packages/oyasai-cdktf, where cdktf.json lives.
+      sourceFile: resolve("../../secrets.yaml"),
     },
   );
 
-  return new OyasaiCommonSecrets(dataInfisicalSecrets);
+  return new OyasaiCommonSecrets(dataSopsFile);
 }

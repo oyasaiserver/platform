@@ -1,7 +1,4 @@
-{
-  prettier-plugins,
-}:
-{
+{ prettier-plugins }: {
   programs = {
     # keep-sorted start block=yes
     actionlint.enable = true;
@@ -72,6 +69,8 @@
       "*/gen/*"
       "*/generated.*"
       "docs/*"
+      # sops owns this file's layout.
+      "secrets.yaml"
     ];
   };
 }

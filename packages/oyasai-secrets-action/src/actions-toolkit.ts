@@ -8,7 +8,6 @@ import { ok } from "node:assert";
 import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { env, stdout } from "node:process";
-import { URL } from "node:url";
 
 export interface InputOptions {
   required?: boolean;
@@ -36,31 +35,6 @@ export function exportVariable(name: string, val: string): void {
 
 export function setSecret(secret: string): void {
   issueCommand("add-mask", {}, secret);
-}
-
-export async function getIDToken(audience: string): Promise<string> {
-  const tokenUrl = env.ACTIONS_ID_TOKEN_REQUEST_URL;
-  const tokenRequest = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
-
-  if (!tokenUrl || !tokenRequest) {
-    throw new Error(
-      "OIDC token request URL or token not available. Ensure 'id-token: write' permission is set.",
-    );
-  }
-
-  const url = new URL(tokenUrl);
-  if (audience) url.searchParams.set("audience", audience);
-
-  const response = await fetch(url.href, {
-    headers: { Authorization: `Bearer ${tokenRequest}` },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch OIDC token: ${response.statusText}`);
-  }
-
-  const data = (await response.json()) as { value: string };
-  return data.value;
 }
 
 function issueCommand(

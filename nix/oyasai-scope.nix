@@ -17,10 +17,9 @@ let
       oyasaiTerraformProviders =
         with (inputs.nixpkgs-terraform-providers-bin.legacyPackages.${system}.providers); [
           # keep-sorted start
+          carlpett.sops
           cloudflare.cloudflare
-          grafana.grafana
           hashicorp.random
-          infisical.infisical
           integrations.github
           kreuzwerker.docker
           # keep-sorted end
@@ -99,6 +98,7 @@ let
       oyasaiPurpur = callPackage ./oyasai-purpur.nix { };
       oyasaiVelocity = callPackage ./oyasai-velocity.nix { };
       oyasaiDockerTools = callPackage ./oyasai-docker-tools.nix { };
+      wrapWithSops = callPackage ./wrap-with-sops.nix { };
     }
     // lib.packagesFromDirectoryRecursive {
       inherit callPackage;

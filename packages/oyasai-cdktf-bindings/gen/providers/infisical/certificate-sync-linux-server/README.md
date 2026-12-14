@@ -1,3 +1,0 @@
-# `infisical_certificate_sync_linux_server`
-
-Refer to the Terraform Registry for docs: [`infisical_certificate_sync_linux_server`](https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/certificate_sync_linux_server).

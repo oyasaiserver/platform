@@ -2,4 +2,3 @@
 
 list:
     just --justfile {{ justfile() }} --list --list-submodules
-

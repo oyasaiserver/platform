@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: write
-  id-token: write
 
 concurrency:
   group: codegen-${{ github.event.pull_request.number }}
@@ -35,10 +34,9 @@ jobs:
             extra-substituters = ${{ vars.NIX_CACHE_SUBSTITUTER }}
             extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
       - uses: ./packages/oyasai-secrets-action
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
         with:
-          env-slug: common
-          project-slug: platform
-          identity-id: "c3685c4e-acbd-4668-aca0-1920d1e0c83d"
           secrets: |
             CLOUDFLARE_ACCESS_KEY_ID
             CLOUDFLARE_SECRET_ACCESS_KEY

@@ -1,28 +1,11 @@
 name: Oyasai Secrets Action
-description: Fetches secrets from Infisical using OIDC authentication and exports them as environment variables
+description: Decrypts a sops file and exports the selected secrets as environment variables. Reads the age key from the SOPS_AGE_KEY environment variable.
 
 inputs:
-  identity-id:
-    description: Infisical machine identity ID for OIDC authentication.
-    required: true
-  oidc-audience:
-    description: Audience for the GitHub OIDC token.
+  file:
+    description: Path to the sops-encrypted file, relative to the repository root.
     required: false
-    default: ""
-  domain:
-    description: Infisical instance URL.
-    required: false
-    default: "https://app.infisical.com"
-  env-slug:
-    description: Infisical environment slug to fetch secrets from.
-    required: true
-  project-slug:
-    description: Infisical project slug.
-    required: true
-  secret-path:
-    description: Path within the project to fetch secrets from.
-    required: false
-    default: "/"
+    default: secrets.yaml
   secrets:
     description: Newline-separated list of secret names to inject.
     required: true

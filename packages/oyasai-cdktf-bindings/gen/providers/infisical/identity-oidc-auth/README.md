@@ -1,3 +1,0 @@
-# `infisical_identity_oidc_auth`
-
-Refer to the Terraform Registry for docs: [`infisical_identity_oidc_auth`](https://registry.terraform.io/providers/infisical/infisical/0.20.20/docs/resources/identity_oidc_auth).

@@ -10,7 +10,7 @@ jobs:
   list-stale-environments:
     runs-on: ubuntu-latest
     permissions:
-      id-token: write
+      contents: read
     outputs:
       stale-environments: ${{ steps.list-stale-step.outputs.stale-environments }}
     steps:
@@ -25,10 +25,9 @@ jobs:
             extra-substituters = ${{ vars.NIX_CACHE_SUBSTITUTER }}
             extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
       - uses: ./packages/oyasai-secrets-action
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
         with:
-          env-slug: common
-          project-slug: platform
-          identity-id: "c3685c4e-acbd-4668-aca0-1920d1e0c83d"
           secrets: |
             CLOUDFLARE_ACCESS_KEY_ID
             CLOUDFLARE_SECRET_ACCESS_KEY
@@ -46,10 +45,10 @@ jobs:
               --region auto \
               --endpoint-url https://7befe273c79e6f7993c1cd4534d6afff.r2.cloudflarestorage.com \
               --bucket oyasai-terraform-state \
-              --query 'Contents[].Key || `[]`' \
               --output json |
               jq -r '
-                map(scan("pr-[[:digit:]]+"))
+                (.Contents // [])
+                  | map(.Key | scan("pr-[[:digit:]]+"))
                   | unique
                   | .[]' |
               while read -r stale_environment; do

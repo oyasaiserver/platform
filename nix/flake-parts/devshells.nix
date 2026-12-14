@@ -11,8 +11,8 @@
           with oyasaiScope;
           [
             # keep-sorted start
+            age
             gradle
-            infisical
             jdk
             just
             nixd
@@ -20,6 +20,7 @@
             npm-list
             nvfetcher
             restic
+            sops
             terraform
             typescript-language-server
             # keep-sorted end

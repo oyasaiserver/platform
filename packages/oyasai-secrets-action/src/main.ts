@@ -1,92 +1,53 @@
+import { execFileSync } from "node:child_process";
 import { EOL } from "node:os";
-import {
-  exportVariable,
-  getIDToken,
-  getInput,
-  setSecret,
-} from "./actions-toolkit.ts";
-import type {
-  GetSecretsOptions,
-  GetSecretsResponse,
-  OidcLoginResponse,
-} from "./types.ts";
+import { resolve } from "node:path";
+import { env } from "node:process";
+import { exportVariable, getInput, setSecret } from "./actions-toolkit.ts";
 
-async function oidcLogin(
-  domain: string,
-  identityId: string,
-  oidcAudience: string,
-) {
-  const jwt = await getIDToken(oidcAudience);
-  const url = new URL("/api/v1/auth/oidc-auth/login", domain);
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      identityId,
-      jwt,
-    }),
-  });
-  const { accessToken } = (await response.json()) as OidcLoginResponse;
-  return accessToken;
-}
-
-async function getSecrets({
-  domain,
-  envSlug,
-  infisicalToken,
-  projectSlug,
-  secretPath,
-}: GetSecretsOptions) {
-  const url = new URL("/api/v3/secrets/raw", domain);
-  url.searchParams.set("secretPath", secretPath);
-  url.searchParams.set("environment", envSlug);
-  url.searchParams.set("workspaceSlug", projectSlug);
-
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${infisicalToken}`,
-    },
-  });
-  const { secrets } = (await response.json()) as GetSecretsResponse;
-  return secrets;
-}
-
-async function main() {
-  const identityId = getInput("identity-id", { required: true });
-  const oidcAudience = getInput("oidc-audience");
-  const domain = getInput("domain", { required: true });
-  const envSlug = getInput("env-slug", { required: true });
-  const projectSlug = getInput("project-slug", { required: true });
-  const secretPath = getInput("secret-path");
-  const secretsInput = getInput("secrets", { required: true });
-
-  const secretFilter = new Set(
-    secretsInput
-      .split(EOL)
-      .map((s) => s.trim())
-      .filter(Boolean),
+function decrypt(workspace: string, file: string): Record<string, string> {
+  const output = execFileSync(
+    "nix",
+    [
+      "run",
+      "--inputs-from",
+      workspace,
+      "nixpkgs#sops",
+      "--",
+      "decrypt",
+      "--output-type",
+      "json",
+      resolve(workspace, file),
+    ],
+    { encoding: "utf-8", stdio: ["ignore", "pipe", "inherit"] },
   );
+  return JSON.parse(output) as Record<string, string>;
+}
 
-  const infisicalToken = await oidcLogin(domain, identityId, oidcAudience);
+function main() {
+  const file = getInput("file", { required: true });
+  const secretsInput = getInput("secrets", { required: true });
+  const workspace = env.GITHUB_WORKSPACE;
+  if (!workspace) throw new Error("GITHUB_WORKSPACE is not set");
 
-  setSecret(infisicalToken);
-  if (secretFilter.has("INFISICAL_TOKEN")) {
-    exportVariable("INFISICAL_TOKEN", infisicalToken);
+  const secretNames = secretsInput
+    .split(EOL)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const secrets = decrypt(workspace, file);
+
+  // Multi-line values (e.g. PEMs) are logged line by line, so mask each line.
+  for (const value of Object.values(secrets)) {
+    setSecret(value);
+    for (const line of value.split("\n")) {
+      if (line.trim()) setSecret(line);
+    }
   }
 
-  const secrets = await getSecrets({
-    domain,
-    envSlug,
-    infisicalToken,
-    projectSlug,
-    secretPath,
-  });
-
-  for (const { secretKey, secretValue } of secrets) {
-    setSecret(secretValue);
-    if (secretFilter.has(secretKey)) {
-      exportVariable(secretKey, secretValue);
-    }
+  for (const name of secretNames) {
+    const value = secrets[name];
+    if (value === undefined) throw new Error(`Secret not found: ${name}`);
+    exportVariable(name, value);
   }
 }
 

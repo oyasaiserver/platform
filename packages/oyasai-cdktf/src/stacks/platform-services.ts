@@ -2,7 +2,7 @@ import { Container } from "@oyasaiserver/cdktf-bindings/providers/docker/contain
 import { Image } from "@oyasaiserver/cdktf-bindings/providers/docker/image";
 import { Network } from "@oyasaiserver/cdktf-bindings/providers/docker/network";
 import { DockerProvider } from "@oyasaiserver/cdktf-bindings/providers/docker/provider";
-import { InfisicalProvider } from "@oyasaiserver/cdktf-bindings/providers/infisical/provider";
+import { SopsProvider } from "@oyasaiserver/cdktf-bindings/providers/sops/provider";
 import { Bytes } from "@oyasaiserver/cdktf-bindings/providers/random/bytes";
 import { Password } from "@oyasaiserver/cdktf-bindings/providers/random/password";
 import { RandomProvider } from "@oyasaiserver/cdktf-bindings/providers/random/provider";
@@ -30,7 +30,7 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
   ) {
     super(scope, id, environment);
 
-    new InfisicalProvider(this, this.t("infisical-provider"));
+    new SopsProvider(this, this.t("sops-provider"));
     new RandomProvider(this, this.t("random-provider"));
 
     const { r2Bucket } = platformInfra;
