@@ -1,0 +1,4 @@
+creation_rules:
+  - path_regex: secrets.yaml
+    pgp: C879B61CBD7C81A8783AD90965A3009821043C2C
+    age: age1h8wppl7qrhldpn3pkf3spmujx682l2cdl35sw8dae80kz7cp9unscenlrc

@@ -1,3 +1,0 @@
-# `provider`
-
-Refer to the Terraform Registry for docs: [`grafana`](https://registry.terraform.io/providers/grafana/grafana/4.55.0/docs).

@@ -10,7 +10,7 @@ jobs:
   list-stale-environments:
     runs-on: ubuntu-latest
     permissions:
-      id-token: write
+      contents: read
     outputs:
       stale-environments: ${{ steps.list-stale-step.outputs.stale-environments }}
     steps:
@@ -22,30 +22,20 @@ jobs:
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
         with:
           extra_nix_config: |
-            extra-substituters = ${{ vars.NIX_CACHE_SUBSTITUTER }}
+            extra-substituters = ${{ vars.PUBLIC_NIX_CACHE_SUBSTITUTER }}
             extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
-      - uses: ./packages/oyasai-secrets-action
-        with:
-          env-slug: common
-          project-slug: platform
-          identity-id: "c3685c4e-acbd-4668-aca0-1920d1e0c83d"
-          secrets: |
-            TF_API_TOKEN
       - name: List State Environments
         id: list-stale-step
         env:
           GH_TOKEN: ${{ github.token }}
-        # We use TF workspace as the source-of-truth. TODO: maybe one day we'd
-        # manage workspace via labels, but this is ok for now.
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        # We use TF state files as the source-of-truth. TODO: maybe one day we'd
+        # manage environments via labels, but this is ok for now.
         run: |
           stale_environments="$(
-            nix run .#oyasai-infra -- terraform_io::list_workspaces |
-              jq -r '
-                .data
-                  | map(.attributes.name
-                    | scan("pr-[[:digit:]]+"))
-                    | unique
-                    | .[]' |
+            nix run .#oyasai-infra -- terraform_state::list |
+              { grep -oE 'pr-[[:digit:]]+' || true; } |
+              sort -u |
               while read -r stale_environment; do
                 pr_number="$(echo "$stale_environment" | grep -oE '[[:digit:]]+')"
                 gh_state=$(gh api \

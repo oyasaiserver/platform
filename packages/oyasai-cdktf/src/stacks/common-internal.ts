@@ -8,7 +8,6 @@ import { GithubProvider } from "@oyasaiserver/cdktf-bindings/providers/github/pr
 import { Repository } from "@oyasaiserver/cdktf-bindings/providers/github/repository";
 import { RepositoryRuleset } from "@oyasaiserver/cdktf-bindings/providers/github/repository-ruleset";
 import { WorkflowRepositoryPermissions } from "@oyasaiserver/cdktf-bindings/providers/github/workflow-repository-permissions";
-import { InfisicalProvider } from "@oyasaiserver/cdktf-bindings/providers/infisical/provider";
 import type { Construct } from "constructs";
 import { DAY_IN_SECONDS, mustEnv } from "../helpers.ts";
 import type { CommonInfra } from "./common-infra.ts";
@@ -22,16 +21,27 @@ export class CommonInternal extends OyasaiTerraformStack {
   constructor(scope: Construct, id: string, { commonInfra }: Props) {
     super(scope, id);
 
-    this.createCloudBackend();
+    const backend = this.createS3Backend();
 
     new CloudflareProvider(this, this.t("cloudflare-provider"));
 
-    new InfisicalProvider(this, this.t("infisical-provider"));
-
     const { oyasaiIoRegistrarDomain, oyasaiIoZone } = commonInfra;
 
+    // Holds every stack's state, including this one's.
+    new R2Bucket(this, "terraform-state-r2-bucket", {
+      accountId: this.cloudflareAccountId,
+      // Bucket name is hidden 🤷
+      name: backend.toTerraform().terraform.backend.s3.bucket,
+      // Most popular location for GitHub Action runners
+      location: "enam",
+      // DANGER: never destroy the state bucket.
+      lifecycle: {
+        preventDestroy: true,
+      },
+    });
+
     const nixCacheBucket = new R2Bucket(this, "nix-cache-r2-bucket", {
-      accountId: commonInfra.cloudflareAccountId,
+      accountId: this.cloudflareAccountId,
       name: "nix-cache",
       // Most popular location for GitHub Action runners
       location: "enam",
@@ -40,7 +50,7 @@ export class CommonInternal extends OyasaiTerraformStack {
     const nixCacheExpirationDays = 180;
 
     new R2BucketLifecycle(this, this.t("nix-cache-r2-bucket-lifecycle"), {
-      accountId: commonInfra.cloudflareAccountId,
+      accountId: this.cloudflareAccountId,
       bucketName: nixCacheBucket.name,
       rules: [
         {
@@ -67,13 +77,17 @@ export class CommonInternal extends OyasaiTerraformStack {
     // "proxied" domains. - shun 2026-04
     //
     // https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/#cloudflare-specific-information
-    new R2CustomDomain(this, "nix-cache-r2-custom-domain", {
-      accountId: commonInfra.cloudflareAccountId,
-      bucketName: nixCacheBucket.name,
-      domain: `nix-cache.${oyasaiIoRegistrarDomain}`,
-      enabled: true,
-      zoneId: oyasaiIoZone.id,
-    });
+    const nixCacheCustomDomain = new R2CustomDomain(
+      this,
+      "nix-cache-r2-custom-domain",
+      {
+        accountId: this.cloudflareAccountId,
+        bucketName: nixCacheBucket.name,
+        domain: `nix-cache.${oyasaiIoRegistrarDomain}`,
+        enabled: true,
+        zoneId: oyasaiIoZone.id,
+      },
+    );
 
     new GithubProvider(this, "github-provider", {
       // Required for app auth
@@ -180,7 +194,19 @@ export class CommonInternal extends OyasaiTerraformStack {
       this.t("nix-cache-substituter-actions-org-variable"),
       {
         variableName: "NIX_CACHE_SUBSTITUTER",
-        value: `s3://${nixCacheBucket.name}?endpoint=${commonInfra.cloudflareAccountId}.r2.cloudflarestorage.com&compression=zstd`,
+        value: `s3://${nixCacheBucket.name}?endpoint=${this.cloudflareAccountId}.r2.cloudflarestorage.com&compression=zstd`,
+        visibility: "all",
+      },
+    );
+
+    // Anonymous read access via the custom domain. The S3 endpoint above
+    // always requires credentials, so it is only used for uploads.
+    new ActionsOrganizationVariable(
+      this,
+      this.t("public-nix-cache-substituter-actions-org-variable"),
+      {
+        variableName: "PUBLIC_NIX_CACHE_SUBSTITUTER",
+        value: `https://${nixCacheCustomDomain.domain}`,
         visibility: "all",
       },
     );

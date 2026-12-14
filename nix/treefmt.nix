@@ -1,9 +1,4 @@
-{
-  prettier-plugins,
-  lib,
-  grafana-alloy,
-}:
-{
+{ prettier-plugins }: {
   programs = {
     # keep-sorted start block=yes
     actionlint.enable = true;
@@ -70,21 +65,12 @@
     # keep-sorted end
   };
   settings = {
-    formatter = {
-      alloy = {
-        command = lib.getExe grafana-alloy;
-        options = [
-          "fmt"
-          "--write"
-        ];
-        includes = [ "*.alloy" ];
-      };
-    };
-
     global.excludes = [
       "*/gen/*"
       "*/generated.*"
       "docs/*"
+      # sops owns this file's layout.
+      "secrets.yaml"
     ];
   };
 }

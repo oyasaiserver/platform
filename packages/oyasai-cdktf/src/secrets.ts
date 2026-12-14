@@ -1,18 +1,12 @@
-import { DataInfisicalSecrets } from "@oyasaiserver/cdktf-bindings/providers/infisical/data-infisical-secrets";
-import { Fn, TerraformDataSource } from "cdktf";
-import type { CommonInfra } from "./stacks/common-infra.ts";
-import type { OyasaiTerraformStack } from "./stacks/oyasai-terraform-stack.ts";
+import { Fn } from "cdktf";
+import { mustEnv } from "./helpers.ts";
 
-export interface Secrets<T> {
-  get(key: T): string;
-}
-
-// Keep this list minimal.
+// Keep this list minimal. The oyasai-cdktf wrapper exports these from
+// secrets.yaml (see packages/oyasai-cdktf/package.nix).
 const secretKeys = [
-  // Secrets required by CI. Set as ActionSecrets via GitHub provider.
+  // R2 access for backups
   "CLOUDFLARE_ACCESS_KEY_ID",
   "CLOUDFLARE_SECRET_ACCESS_KEY",
-  "NIX_CACHE_SIGNING_KEY",
 
   // Runtime secrets
   "DISCORDSRV_TOKEN",
@@ -34,35 +28,7 @@ const secretKeys = [
 
 export type SecretKey = (typeof secretKeys)[number];
 
-export class OyasaiCommonSecrets implements Secrets<SecretKey> {
-  private readonly dataSource: TerraformDataSource;
-
-  constructor(dataSource: TerraformDataSource) {
-    this.dataSource = dataSource;
-  }
-
-  get(key: SecretKey): string {
-    const value = this.dataSource.getStringAttribute(
-      // Creates malformatted reference in CSR - ueda 2026-07
-      `secrets["${key}"].value`,
-    );
-    return Fn.sensitive(value);
-  }
-}
-
-export function createSecrets(
-  scope: OyasaiTerraformStack,
-  commonInfra: CommonInfra,
-) {
-  const dataInfisicalSecrets = new DataInfisicalSecrets(
-    scope,
-    scope.t("platform-data-infisical-secrets"),
-    {
-      folderPath: "/",
-      workspaceId: commonInfra.platformInfisicalProject.id,
-      envSlug: commonInfra.platformInfisicalProjectEnvironment.slug,
-    },
-  );
-
-  return new OyasaiCommonSecrets(dataInfisicalSecrets);
+/** Reads a secret from the env, marked sensitive so plans redact it. */
+export function secret(key: SecretKey): string {
+  return Fn.sensitive(mustEnv(key));
 }
