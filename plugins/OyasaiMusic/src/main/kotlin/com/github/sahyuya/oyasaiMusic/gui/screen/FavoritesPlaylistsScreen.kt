@@ -110,9 +110,6 @@ class FavoritesPlaylistsScreen(
           },
       )
     }
-
-    if (page == 0) inventory.setItem(ControllerSlots.PAGE_PREV, null)
-    if (page == lastPage) inventory.setItem(ControllerSlots.PAGE_NEXT, null)
   }
 
   private fun favoritesIcon(favoriteCount: Int) =
