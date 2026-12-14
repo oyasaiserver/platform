@@ -19,7 +19,7 @@ let
 
     nativeBuildInputs = [ makeWrapper ];
 
-    mvnParameters = "-Dproject.branch=development";
+    mvnParameters = "-Dproject.branch=master";
 
     installPhase = ''
       runHook preInstall
