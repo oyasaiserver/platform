@@ -11,14 +11,14 @@ object TimerSlots {
   const val POMODORO = 15
 
   // 3行目: コントロールボタン
-  const val PAUSE_RESUME = 23
+  const val PAUSE_RESUME = 22
   const val STOP = 24
   const val RESET = 25
 
   // 5行目: 設定ボタン
-  const val WORLD_TIMER = 39 // 🔭 ワールド設置型タイマー
-  const val BAR_DIRECTION = 40 // 🧭 目盛りの減る向き
-  const val BLINK_EFFECT = 41 // 💡 赤ゾーン点滅演出
+  const val WORLD_TIMER = 37 // 🔭 ワールド設置型タイマー
+  const val BAR_DIRECTION = 38 // 🧭 目盛りの減る向き
+  const val BLINK_EFFECT = 39 // 💡 赤ゾーン点滅演出
   const val GROUP = 42 // 👥 グループ
   const val LEAVE = 43 // 🚪 グループから抜ける
   const val GLOBAL = 44 // 📢 全体表示
