@@ -22,5 +22,6 @@ internal data class PlayerSettings(
     var phaseScale: Double = PhaseSession.DEFAULT_SCALE,
     var phaseMargin: Double = PhaseSession.DEFAULT_MARGIN,
     var phaseGhost: Boolean = true,
+    var replacePlacementGuard: Boolean = true,
     var playerName: String? = null,
 )

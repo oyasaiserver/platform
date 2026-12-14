@@ -214,7 +214,15 @@ internal class SettingsMenu(
             "自分の体と重なる位置にも設置",
         )
       }
-      Page.REPLACE -> menu.setItem(13, link(Material.RED_STAINED_GLASS_PANE, "何もありません"))
+      Page.REPLACE ->
+          boolean(
+              13,
+              Material.BARRIER,
+              "仮置きガード",
+              configured.replacePlacementGuard,
+              "視線先に不可視エンティティを置き",
+              "置換時の一瞬の仮置きを抑制",
+          )
       Page.GENERAL -> {
         boolean(10, Material.NOTE_BLOCK, "編集音", configured.editSound)
         boolean(12, Material.BRUSH, "Ctrl+ピックで状態コピー", configured.pickBlockState, "形状や状態込みでブロックをコピー")
@@ -411,7 +419,11 @@ internal class SettingsMenu(
             }
             else -> return
           }
-      Page.REPLACE -> return
+      Page.REPLACE ->
+          when (slot) {
+            13 -> save(player) { it.replacePlacementGuard = !it.replacePlacementGuard }
+            else -> return
+          }
     }
     openPage(player, holder.page)
   }
