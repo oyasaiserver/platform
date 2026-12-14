@@ -8,7 +8,6 @@ import { GithubProvider } from "@oyasaiserver/cdktf-bindings/providers/github/pr
 import { Repository } from "@oyasaiserver/cdktf-bindings/providers/github/repository";
 import { RepositoryRuleset } from "@oyasaiserver/cdktf-bindings/providers/github/repository-ruleset";
 import { WorkflowRepositoryPermissions } from "@oyasaiserver/cdktf-bindings/providers/github/workflow-repository-permissions";
-import { InfisicalProvider } from "@oyasaiserver/cdktf-bindings/providers/infisical/provider";
 import type { Construct } from "constructs";
 import { DAY_IN_SECONDS, mustEnv } from "../helpers.ts";
 import type { CommonInfra } from "./common-infra.ts";
@@ -22,11 +21,9 @@ export class CommonInternal extends OyasaiTerraformStack {
   constructor(scope: Construct, id: string, { commonInfra }: Props) {
     super(scope, id);
 
-    this.createCloudBackend();
+    this.createS3Backend();
 
     new CloudflareProvider(this, this.t("cloudflare-provider"));
-
-    new InfisicalProvider(this, this.t("infisical-provider"));
 
     const { oyasaiIoRegistrarDomain, oyasaiIoZone } = commonInfra;
 

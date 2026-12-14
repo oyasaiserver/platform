@@ -1,6 +1,5 @@
 import { DataInfisicalSecrets } from "@oyasaiserver/cdktf-bindings/providers/infisical/data-infisical-secrets";
 import { Fn, TerraformDataSource } from "cdktf";
-import type { CommonInfra } from "./stacks/common-infra.ts";
 import type { OyasaiTerraformStack } from "./stacks/oyasai-terraform-stack.ts";
 
 export interface Secrets<T> {
@@ -50,17 +49,16 @@ export class OyasaiCommonSecrets implements Secrets<SecretKey> {
   }
 }
 
-export function createSecrets(
-  scope: OyasaiTerraformStack,
-  commonInfra: CommonInfra,
-) {
+export function createSecrets(scope: OyasaiTerraformStack) {
+  // The Infisical project is no longer managed here; read it until secrets
+  // move to sops. - 2026-12
   const dataInfisicalSecrets = new DataInfisicalSecrets(
     scope,
     scope.t("platform-data-infisical-secrets"),
     {
       folderPath: "/",
-      workspaceId: commonInfra.platformInfisicalProject.id,
-      envSlug: commonInfra.platformInfisicalProjectEnvironment.slug,
+      workspaceId: "160ddd7e-ecdc-40cd-bff6-3d123b0689f7",
+      envSlug: "common",
     },
   );
 

@@ -34,10 +34,10 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
     new RandomProvider(this, this.t("random-provider"));
 
     const { r2Bucket } = platformInfra;
-    const secrets = createSecrets(this, commonInfra);
+    const secrets = createSecrets(this);
 
     if (this.isMaster) {
-      this.createCloudBackend();
+      this.createS3Backend();
 
       new DockerProvider(this, id, {
         host: `tcp://${platformInfra.ipv4}:2376`,
@@ -108,33 +108,6 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
 
     const network = new Network(this, this.t("network"), {
       name: "network",
-    });
-
-    new Container(this, this.t("alloy-container"), {
-      name: "alloy",
-      image: imageId("alloy"),
-      restart: "unless-stopped",
-      env: envs({
-        ENVIRONMENT: this.environment,
-        GRAFANA_LOKI_URL: `${commonInfra.platformCloudGrafanaStack.logsUrl}/loki/api/v1/push`,
-        GRAFANA_LOKI_USERNAME: commonInfra.platformCloudGrafanaStack.logsUserId,
-        GRAFANA_CLOUD_API_KEY: commonInfra.platformAllServicesToken.token,
-      }),
-      upload: [
-        {
-          content: this.assets("config.alloy"),
-          file: "/etc/alloy/config.alloy",
-        },
-      ],
-      command: ["run", "/etc/alloy/config.alloy"],
-      volumes: [
-        {
-          containerPath: "/var/run/docker.sock",
-          hostPath: "/var/run/docker.sock",
-          readOnly: true,
-        },
-      ],
-      networksAdvanced: [network],
     });
 
     const mariadbContainer = new Container(this, this.t("mariadb-container"), {

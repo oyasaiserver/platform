@@ -54,9 +54,6 @@ jobs:
           secrets: |
             CLOUDFLARE_ACCESS_KEY_ID
             CLOUDFLARE_SECRET_ACCESS_KEY
-            GRAFANA_CLOUD_ACCESS_POLICY_TOKEN
-            TF_API_TOKEN
-            TF_TOKEN_app_terraform_io
             CLOUDFLARE_API_TOKEN
             NIX_CACHE_SIGNING_KEY
             INFISICAL_TOKEN
@@ -64,25 +61,26 @@ jobs:
         run: |
           sudo -i aws configure set aws_access_key_id "$CLOUDFLARE_ACCESS_KEY_ID"
           sudo -i aws configure set aws_secret_access_key "$CLOUDFLARE_SECRET_ACCESS_KEY"
-      - name: Create TF Workspace
-        if: inputs.operation == 'deploy'
-        run: |
-          nix run .#oyasai-infra -- \
-            terraform_io::create_workspace \
-            ${{ inputs.stack }}
       - name: ${{ inputs.operation }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ env.CLOUDFLARE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ env.CLOUDFLARE_SECRET_ACCESS_KEY }}
         run: |
           nix run .#oyasai-cdktf -- \
             ${{ inputs.operation }} \
             ${{ inputs.stack }} \
             --ignore-missing-stack-dependencies \
             --auto-approve
-      - name: Delete TF Workspace
+      - name: Delete TF state
         if: inputs.operation == 'destroy'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ env.CLOUDFLARE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ env.CLOUDFLARE_SECRET_ACCESS_KEY }}
         run: |
-          nix run .#oyasai-infra -- \
-            terraform_io::delete_workspace \
-            ${{ inputs.stack }}
+          aws s3 rm \
+            --region auto \
+            --endpoint-url https://7befe273c79e6f7993c1cd4534d6afff.r2.cloudflarestorage.com \
+            "s3://oyasai-terraform-state/${{ inputs.stack }}.tfstate"
       - run: nix run .#nix-copy-to-s3
         env:
           NIX_CACHE_SUBSTITUTER: ${{ vars.NIX_CACHE_SUBSTITUTER }}

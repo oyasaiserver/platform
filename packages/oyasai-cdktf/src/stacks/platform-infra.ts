@@ -25,14 +25,14 @@ export class PlatformInfra extends OyasaiPlatformTerraformStack {
   ) {
     super(scope, id, environment);
 
-    this.createCloudBackend();
+    this.createS3Backend();
 
     new CloudflareProvider(this, this.t("cloudflare-provider"));
 
     new InfisicalProvider(this, this.t("infisical-provider"));
 
     const { oyasaiIoZone, oyasaiIoRegistrarDomain } = commonInfra;
-    const secrets = createSecrets(this, commonInfra);
+    const secrets = createSecrets(this);
 
     this.r2Bucket = new R2Bucket(this, this.t("r2-bucket"), {
       accountId: commonInfra.cloudflareAccountId,

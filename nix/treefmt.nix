@@ -1,7 +1,5 @@
 {
   prettier-plugins,
-  lib,
-  grafana-alloy,
 }:
 {
   programs = {
@@ -70,17 +68,6 @@
     # keep-sorted end
   };
   settings = {
-    formatter = {
-      alloy = {
-        command = lib.getExe grafana-alloy;
-        options = [
-          "fmt"
-          "--write"
-        ];
-        includes = [ "*.alloy" ];
-      };
-    };
-
     global.excludes = [
       "*/gen/*"
       "*/generated.*"

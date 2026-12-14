@@ -6,18 +6,6 @@
   dockerTools,
 }:
 {
-  alloy = {
-    pname = "alloy";
-    version = "v1.19.2";
-    src = dockerTools.pullImage {
-      imageName = "grafana/alloy";
-      imageDigest = "sha256:b8ec653c44235fbe910879145dac3597d66b0aaecf60bcbbe82580767771a839";
-      sha256 = "sha256-4H7bR6t4jSPuV4LNLBOwA8XCPMr2x281caZLbFnMJRI=";
-      finalImageTag = "v1.19.2";
-      os = "linux";
-      arch = "amd64";
-    };
-  };
   caddy = {
     pname = "caddy";
     version = "2.11.3";

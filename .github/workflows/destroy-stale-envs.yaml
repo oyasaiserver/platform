@@ -30,22 +30,28 @@ jobs:
           project-slug: platform
           identity-id: "c3685c4e-acbd-4668-aca0-1920d1e0c83d"
           secrets: |
-            TF_API_TOKEN
+            CLOUDFLARE_ACCESS_KEY_ID
+            CLOUDFLARE_SECRET_ACCESS_KEY
       - name: List State Environments
         id: list-stale-step
         env:
           GH_TOKEN: ${{ github.token }}
-        # We use TF workspace as the source-of-truth. TODO: maybe one day we'd
-        # manage workspace via labels, but this is ok for now.
+          AWS_ACCESS_KEY_ID: ${{ env.CLOUDFLARE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ env.CLOUDFLARE_SECRET_ACCESS_KEY }}
+        # We use TF state files as the source-of-truth. TODO: maybe one day we'd
+        # manage environments via labels, but this is ok for now.
         run: |
           stale_environments="$(
-            nix run .#oyasai-infra -- terraform_io::list_workspaces |
+            aws s3api list-objects-v2 \
+              --region auto \
+              --endpoint-url https://7befe273c79e6f7993c1cd4534d6afff.r2.cloudflarestorage.com \
+              --bucket oyasai-terraform-state \
+              --query 'Contents[].Key || `[]`' \
+              --output json |
               jq -r '
-                .data
-                  | map(.attributes.name
-                    | scan("pr-[[:digit:]]+"))
-                    | unique
-                    | .[]' |
+                map(scan("pr-[[:digit:]]+"))
+                  | unique
+                  | .[]' |
               while read -r stale_environment; do
                 pr_number="$(echo "$stale_environment" | grep -oE '[[:digit:]]+')"
                 gh_state=$(gh api \

@@ -1,7 +1,8 @@
-import { CloudBackend, NamedCloudWorkspace, TerraformStack } from "cdktf";
+import { S3Backend, TerraformStack } from "cdktf";
 import { Construct } from "constructs";
-import { readFileSync, type PathLike } from "node:fs";
-import { join } from "node:path";
+
+const CLOUDFLARE_ACCOUNT_ID = "7befe273c79e6f7993c1cd4534d6afff";
+const STATE_BUCKET = "oyasai-terraform-state";
 
 /**
  * An opinionated stack for managing Oyasai infrastructure.
@@ -18,17 +19,24 @@ export abstract class OyasaiTerraformStack extends TerraformStack {
     return fragments.join("-");
   }
 
-  protected assets(name: string) {
-    const path = join(import.meta.dirname, "../..", "assets", name);
-    return readFileSync(path, "utf-8");
-  }
-
-  protected createCloudBackend(): CloudBackend {
-    return new CloudBackend(this, {
-      hostname: "app.terraform.io",
-      organization: "oyasaiserver",
-      workspaces: new NamedCloudWorkspace(this.id),
+  protected createS3Backend(): S3Backend {
+    const backend = new S3Backend(this, {
+      bucket: STATE_BUCKET,
+      key: `${this.id}.tfstate`,
+      region: "auto",
+      endpoints: {
+        s3: `https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      },
+      usePathStyle: true,
+      skipCredentialsValidation: true,
+      skipRegionValidation: true,
+      skipRequestingAccountId: true,
+      skipMetadataApiCheck: true,
+      skipS3Checksum: true,
     });
+    // Not exposed by cdktf 0.21. R2 supports the conditional writes it needs.
+    backend.addOverride("use_lockfile", true);
+    return backend;
   }
 }
 
