@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ruleset
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,28 +10,34 @@ export interface DataCloudflareRulesetConfig extends cdktf.TerraformMetaArgument
   /**
   * The unique ID of the account.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ruleset#account_id DataCloudflareRuleset#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset#account_id DataCloudflareRuleset#account_id}
   */
   readonly accountId?: string;
   /**
   * The unique ID of the ruleset.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ruleset#id DataCloudflareRuleset#id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset#id DataCloudflareRuleset#id}
   *
   * Please be aware that the id field is automatically added to all resources in Terraform providers using a Terraform provider SDK version below 2.
   * If you experience problems setting this value it might not be settable. Please take a look at the provider documentation to ensure it should be settable.
   */
   readonly id?: string;
   /**
+  * Whether to store the ruleset's rules in `rules`. Defaults to `true`. Set to `false` when you only need the ruleset's other attributes, such as its ID. A managed ruleset can have thousands of rules, which makes the state large and plans slow.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset#include_rules DataCloudflareRuleset#include_rules}
+  */
+  readonly includeRules?: boolean | cdktf.IResolvable;
+  /**
   * The unique ID of the ruleset.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ruleset#ruleset_id DataCloudflareRuleset#ruleset_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset#ruleset_id DataCloudflareRuleset#ruleset_id}
   */
   readonly rulesetId?: string;
   /**
   * The unique ID of the zone.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ruleset#zone_id DataCloudflareRuleset#zone_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset#zone_id DataCloudflareRuleset#zone_id}
   */
   readonly zoneId?: string;
 }
@@ -4336,7 +4342,7 @@ export class DataCloudflareRulesetRulesList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ruleset cloudflare_ruleset}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset cloudflare_ruleset}
 */
 export class DataCloudflareRuleset extends cdktf.TerraformDataSource {
 
@@ -4352,7 +4358,7 @@ export class DataCloudflareRuleset extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataCloudflareRuleset resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareRuleset to import
-  * @param importFromId The id of the existing DataCloudflareRuleset that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ruleset#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareRuleset that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareRuleset to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -4364,7 +4370,7 @@ export class DataCloudflareRuleset extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/ruleset cloudflare_ruleset} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/ruleset cloudflare_ruleset} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -4375,7 +4381,7 @@ export class DataCloudflareRuleset extends cdktf.TerraformDataSource {
       terraformResourceType: 'cloudflare_ruleset',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -4387,6 +4393,7 @@ export class DataCloudflareRuleset extends cdktf.TerraformDataSource {
     });
     this._accountId = config.accountId;
     this._id = config.id;
+    this._includeRules = config.includeRules;
     this._rulesetId = config.rulesetId;
     this._zoneId = config.zoneId;
   }
@@ -4430,6 +4437,22 @@ export class DataCloudflareRuleset extends cdktf.TerraformDataSource {
   // Temporarily expose input value. Use with caution.
   public get idInput() {
     return this._id;
+  }
+
+  // include_rules - computed: false, optional: true, required: false
+  private _includeRules?: boolean | cdktf.IResolvable; 
+  public get includeRules() {
+    return this.getBooleanAttribute('include_rules');
+  }
+  public set includeRules(value: boolean | cdktf.IResolvable) {
+    this._includeRules = value;
+  }
+  public resetIncludeRules() {
+    this._includeRules = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get includeRulesInput() {
+    return this._includeRules;
   }
 
   // kind - computed: true, optional: false, required: false
@@ -4503,6 +4526,7 @@ export class DataCloudflareRuleset extends cdktf.TerraformDataSource {
     return {
       account_id: cdktf.stringToTerraform(this._accountId),
       id: cdktf.stringToTerraform(this._id),
+      include_rules: cdktf.booleanToTerraform(this._includeRules),
       ruleset_id: cdktf.stringToTerraform(this._rulesetId),
       zone_id: cdktf.stringToTerraform(this._zoneId),
     };
@@ -4521,6 +4545,12 @@ export class DataCloudflareRuleset extends cdktf.TerraformDataSource {
         isBlock: false,
         type: "simple",
         storageClassType: "string",
+      },
+      include_rules: {
+        value: cdktf.booleanToHclTerraform(this._includeRules),
+        isBlock: false,
+        type: "simple",
+        storageClassType: "boolean",
       },
       ruleset_id: {
         value: cdktf.stringToHclTerraform(this._rulesetId),

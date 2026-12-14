@@ -148,6 +148,8 @@ Object.defineProperty(exports, 'schemaValidationSchemas', { get: function () { r
 Object.defineProperty(exports, 'schemaValidationSettings', { get: function () { return require('./schema-validation-settings'); } });
 Object.defineProperty(exports, 'secretsStore', { get: function () { return require('./secrets-store'); } });
 Object.defineProperty(exports, 'secretsStoreSecret', { get: function () { return require('./secrets-store-secret'); } });
+Object.defineProperty(exports, 'securityInsightsConfiguration', { get: function () { return require('./security-insights-configuration'); } });
+Object.defineProperty(exports, 'securityTxt', { get: function () { return require('./security-txt'); } });
 Object.defineProperty(exports, 'share', { get: function () { return require('./share'); } });
 Object.defineProperty(exports, 'shareRecipient', { get: function () { return require('./share-recipient'); } });
 Object.defineProperty(exports, 'shareResource', { get: function () { return require('./share-resource'); } });
@@ -178,6 +180,7 @@ Object.defineProperty(exports, 'userGroupMembers', { get: function () { return r
 Object.defineProperty(exports, 'vulnerabilityScannerCredential', { get: function () { return require('./vulnerability-scanner-credential'); } });
 Object.defineProperty(exports, 'vulnerabilityScannerCredentialSet', { get: function () { return require('./vulnerability-scanner-credential-set'); } });
 Object.defineProperty(exports, 'vulnerabilityScannerTargetEnvironment', { get: function () { return require('./vulnerability-scanner-target-environment'); } });
+Object.defineProperty(exports, 'wafPayloadLoggingKey', { get: function () { return require('./waf-payload-logging-key'); } });
 Object.defineProperty(exports, 'waitingRoom', { get: function () { return require('./waiting-room'); } });
 Object.defineProperty(exports, 'waitingRoomEvent', { get: function () { return require('./waiting-room-event'); } });
 Object.defineProperty(exports, 'waitingRoomRules', { get: function () { return require('./waiting-room-rules'); } });
@@ -546,6 +549,8 @@ Object.defineProperty(exports, 'dataCloudflareSecretsStore', { get: function () 
 Object.defineProperty(exports, 'dataCloudflareSecretsStoreSecret', { get: function () { return require('./data-cloudflare-secrets-store-secret'); } });
 Object.defineProperty(exports, 'dataCloudflareSecretsStoreSecrets', { get: function () { return require('./data-cloudflare-secrets-store-secrets'); } });
 Object.defineProperty(exports, 'dataCloudflareSecretsStores', { get: function () { return require('./data-cloudflare-secrets-stores'); } });
+Object.defineProperty(exports, 'dataCloudflareSecurityInsightsConfiguration', { get: function () { return require('./data-cloudflare-security-insights-configuration'); } });
+Object.defineProperty(exports, 'dataCloudflareSecurityTxt', { get: function () { return require('./data-cloudflare-security-txt'); } });
 Object.defineProperty(exports, 'dataCloudflareShare', { get: function () { return require('./data-cloudflare-share'); } });
 Object.defineProperty(exports, 'dataCloudflareShareRecipient', { get: function () { return require('./data-cloudflare-share-recipient'); } });
 Object.defineProperty(exports, 'dataCloudflareShareRecipients', { get: function () { return require('./data-cloudflare-share-recipients'); } });
@@ -595,6 +600,7 @@ Object.defineProperty(exports, 'dataCloudflareVulnerabilityScannerCredentialSets
 Object.defineProperty(exports, 'dataCloudflareVulnerabilityScannerCredentials', { get: function () { return require('./data-cloudflare-vulnerability-scanner-credentials'); } });
 Object.defineProperty(exports, 'dataCloudflareVulnerabilityScannerTargetEnvironment', { get: function () { return require('./data-cloudflare-vulnerability-scanner-target-environment'); } });
 Object.defineProperty(exports, 'dataCloudflareVulnerabilityScannerTargetEnvironments', { get: function () { return require('./data-cloudflare-vulnerability-scanner-target-environments'); } });
+Object.defineProperty(exports, 'dataCloudflareWafPayloadLoggingKey', { get: function () { return require('./data-cloudflare-waf-payload-logging-key'); } });
 Object.defineProperty(exports, 'dataCloudflareWaitingRoom', { get: function () { return require('./data-cloudflare-waiting-room'); } });
 Object.defineProperty(exports, 'dataCloudflareWaitingRoomEvent', { get: function () { return require('./data-cloudflare-waiting-room-event'); } });
 Object.defineProperty(exports, 'dataCloudflareWaitingRoomEvents', { get: function () { return require('./data-cloudflare-waiting-room-events'); } });

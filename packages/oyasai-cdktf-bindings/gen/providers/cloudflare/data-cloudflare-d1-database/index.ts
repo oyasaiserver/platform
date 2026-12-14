@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,32 +10,38 @@ export interface DataCloudflareD1DatabaseConfig extends cdktf.TerraformMetaArgum
   /**
   * Account identifier tag.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database#account_id DataCloudflareD1Database#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database#account_id DataCloudflareD1Database#account_id}
   */
   readonly accountId?: string;
   /**
   * D1 database identifier (UUID).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database#database_id DataCloudflareD1Database#database_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database#database_id DataCloudflareD1Database#database_id}
   */
   readonly databaseId?: string;
   /**
   * Comma-separated list of fields to include in the response. When omitted,
   * all fields are returned.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database#fields DataCloudflareD1Database#fields}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database#fields DataCloudflareD1Database#fields}
   */
   readonly fields?: string[];
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database#filter DataCloudflareD1Database#filter}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database#filter DataCloudflareD1Database#filter}
   */
   readonly filter?: DataCloudflareD1DatabaseFilter;
 }
 export interface DataCloudflareD1DatabaseFilter {
   /**
+  * Comma-separated list of fields to include for each database. When omitted, every field except `recommendation_count` is returned.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database#fields DataCloudflareD1Database#fields}
+  */
+  readonly fields?: string[];
+  /**
   * a database name to search for.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database#name DataCloudflareD1Database#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database#name DataCloudflareD1Database#name}
   */
   readonly name?: string;
 }
@@ -46,6 +52,7 @@ export function dataCloudflareD1DatabaseFilterToTerraform(struct?: DataCloudflar
     throw new Error("A complex element was used as configuration, this is not supported: https://cdk.tf/complex-object-as-configuration");
   }
   return {
+    fields: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.fields),
     name: cdktf.stringToTerraform(struct!.name),
   }
 }
@@ -57,6 +64,12 @@ export function dataCloudflareD1DatabaseFilterToHclTerraform(struct?: DataCloudf
     throw new Error("A complex element was used as configuration, this is not supported: https://cdk.tf/complex-object-as-configuration");
   }
   const attrs = {
+    fields: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.fields),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
     name: {
       value: cdktf.stringToHclTerraform(struct!.name),
       isBlock: false,
@@ -87,6 +100,10 @@ export class DataCloudflareD1DatabaseFilterOutputReference extends cdktf.Complex
     }
     let hasAnyValues = this.isEmptyObject;
     const internalValueResult: any = {};
+    if (this._fields !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.fields = this._fields;
+    }
     if (this._name !== undefined) {
       hasAnyValues = true;
       internalValueResult.name = this._name;
@@ -98,6 +115,7 @@ export class DataCloudflareD1DatabaseFilterOutputReference extends cdktf.Complex
     if (value === undefined) {
       this.isEmptyObject = false;
       this.resolvableValue = undefined;
+      this._fields = undefined;
       this._name = undefined;
     }
     else if (cdktf.Tokenization.isResolvable(value)) {
@@ -107,8 +125,25 @@ export class DataCloudflareD1DatabaseFilterOutputReference extends cdktf.Complex
     else {
       this.isEmptyObject = Object.keys(value).length === 0;
       this.resolvableValue = undefined;
+      this._fields = value.fields;
       this._name = value.name;
     }
+  }
+
+  // fields - computed: false, optional: true, required: false
+  private _fields?: string[]; 
+  public get fields() {
+    return this.getListAttribute('fields');
+  }
+  public set fields(value: string[]) {
+    this._fields = value;
+  }
+  public resetFields() {
+    this._fields = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get fieldsInput() {
+    return this._fields;
   }
 
   // name - computed: false, optional: true, required: false
@@ -183,7 +218,7 @@ export class DataCloudflareD1DatabaseReadReplicationOutputReference extends cdkt
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database cloudflare_d1_database}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database cloudflare_d1_database}
 */
 export class DataCloudflareD1Database extends cdktf.TerraformDataSource {
 
@@ -199,7 +234,7 @@ export class DataCloudflareD1Database extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataCloudflareD1Database resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareD1Database to import
-  * @param importFromId The id of the existing DataCloudflareD1Database that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareD1Database that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareD1Database to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -211,7 +246,7 @@ export class DataCloudflareD1Database extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_database cloudflare_d1_database} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_database cloudflare_d1_database} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -222,7 +257,7 @@ export class DataCloudflareD1Database extends cdktf.TerraformDataSource {
       terraformResourceType: 'cloudflare_d1_database',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/field_extractor
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/field_extractor
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,13 +10,13 @@ export interface DataCloudflareFieldExtractorConfig extends cdktf.TerraformMetaA
   /**
   * Cloudflare account ID.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/field_extractor#account_id DataCloudflareFieldExtractor#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/field_extractor#account_id DataCloudflareFieldExtractor#account_id}
   */
   readonly accountId: string;
   /**
   * Extractor type.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/field_extractor#extractor DataCloudflareFieldExtractor#extractor}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/field_extractor#extractor DataCloudflareFieldExtractor#extractor}
   */
   readonly extractor: string;
 }
@@ -188,7 +188,7 @@ export class DataCloudflareFieldExtractorRulesList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/field_extractor cloudflare_field_extractor}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/field_extractor cloudflare_field_extractor}
 */
 export class DataCloudflareFieldExtractor extends cdktf.TerraformDataSource {
 
@@ -204,7 +204,7 @@ export class DataCloudflareFieldExtractor extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataCloudflareFieldExtractor resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareFieldExtractor to import
-  * @param importFromId The id of the existing DataCloudflareFieldExtractor that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/field_extractor#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareFieldExtractor that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/field_extractor#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareFieldExtractor to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -216,7 +216,7 @@ export class DataCloudflareFieldExtractor extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/field_extractor cloudflare_field_extractor} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/field_extractor cloudflare_field_extractor} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -227,7 +227,7 @@ export class DataCloudflareFieldExtractor extends cdktf.TerraformDataSource {
       terraformResourceType: 'cloudflare_field_extractor',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

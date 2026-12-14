@@ -47,7 +47,7 @@ export class CommonInternal extends OyasaiTerraformStack {
       location: "enam",
     });
 
-    const nixCacheExpirationDays = 180;
+    const nixCacheExpirationDays = 7;
 
     new R2BucketLifecycle(this, this.t("nix-cache-r2-bucket-lifecycle"), {
       accountId: this.cloudflareAccountId,

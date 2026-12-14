@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,80 +10,80 @@ export interface ZeroTrustGatewayPolicyConfig extends cdktf.TerraformMetaArgumen
   /**
   * Specify the Cloudflare account identifier.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#account_id ZeroTrustGatewayPolicy#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#account_id ZeroTrustGatewayPolicy#account_id}
   */
   readonly accountId: string;
   /**
   * Specify the action to perform when the associated traffic, identity, and device posture expressions either absent or evaluate to `true`.
   * Available values: "on", "off", "allow", "block", "scan", "noscan", "safesearch", "ytrestricted", "isolate", "noisolate", "override", "l4_override", "egress", "resolve", "quarantine", "redirect", "forward".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#action ZeroTrustGatewayPolicy#action}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#action ZeroTrustGatewayPolicy#action}
   */
   readonly action: string;
   /**
   * Specify the rule description.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#description ZeroTrustGatewayPolicy#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#description ZeroTrustGatewayPolicy#description}
   */
   readonly description?: string;
   /**
   * Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#device_posture ZeroTrustGatewayPolicy#device_posture}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#device_posture ZeroTrustGatewayPolicy#device_posture}
   */
   readonly devicePosture?: string;
   /**
   * Specify whether the rule is enabled.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#enabled ZeroTrustGatewayPolicy#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#enabled ZeroTrustGatewayPolicy#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
   /**
-  * Defines the expiration time stamp and default duration of a DNS policy. Takes precedence over the policy's `schedule` configuration, if any. This  does not apply to HTTP or network policies. Settable only for `dns` rules.
+  * Defines the expiration time stamp and default duration of a DNS policy. Takes precedence over the policy's `schedule` configuration, if any. This does not apply to HTTP or network policies. Settable only for `dns` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#expiration ZeroTrustGatewayPolicy#expiration}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#expiration ZeroTrustGatewayPolicy#expiration}
   */
   readonly expiration?: ZeroTrustGatewayPolicyExpiration;
   /**
   * Specify the protocol or layer to evaluate the traffic, identity, and device posture expressions. Can only contain a single value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#filters ZeroTrustGatewayPolicy#filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#filters ZeroTrustGatewayPolicy#filters}
   */
   readonly filters?: string[];
   /**
   * Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#identity ZeroTrustGatewayPolicy#identity}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#identity ZeroTrustGatewayPolicy#identity}
   */
   readonly identity?: string;
   /**
   * Specify the rule name.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#name ZeroTrustGatewayPolicy#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#name ZeroTrustGatewayPolicy#name}
   */
   readonly name: string;
   /**
   * Set the order of your rules. Lower values indicate higher precedence. At each processing phase, evaluate applicable rules in ascending order of this value. Refer to [Order of enforcement](http://developers.cloudflare.com/learning-paths/secure-internet-traffic/understand-policies/order-of-enforcement/#manage-precedence-with-terraform) to manage precedence via Terraform.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#precedence ZeroTrustGatewayPolicy#precedence}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#precedence ZeroTrustGatewayPolicy#precedence}
   */
   readonly precedence?: number;
   /**
   * Defines settings for this rule. Settings apply only to specific rule types and must use compatible selectors. If Terraform detects drift, confirm the setting supports your rule type and check whether the API modifies the value. Use API-returned values in your configuration to prevent drift.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#rule_settings ZeroTrustGatewayPolicy#rule_settings}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#rule_settings ZeroTrustGatewayPolicy#rule_settings}
   */
   readonly ruleSettings?: ZeroTrustGatewayPolicyRuleSettings;
   /**
   * Defines the schedule for activating DNS policies. Settable only for `dns` and `dns_resolver` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#schedule ZeroTrustGatewayPolicy#schedule}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#schedule ZeroTrustGatewayPolicy#schedule}
   */
   readonly schedule?: ZeroTrustGatewayPolicySchedule;
   /**
   * Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#traffic ZeroTrustGatewayPolicy#traffic}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#traffic ZeroTrustGatewayPolicy#traffic}
   */
   readonly traffic?: string;
 }
@@ -91,13 +91,13 @@ export interface ZeroTrustGatewayPolicyExpiration {
   /**
   * Defines the default duration a policy active in minutes. Must set in order to use the `reset_expiration` endpoint on this rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#duration ZeroTrustGatewayPolicy#duration}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#duration ZeroTrustGatewayPolicy#duration}
   */
   readonly duration?: number;
   /**
-  * Show the timestamp when the policy expires and stops applying.  The value must follow RFC 3339 and include a UTC offset.  The system accepts non-zero offsets but converts them to the equivalent UTC+00:00  value and returns timestamps with a trailing Z. Expiration policies ignore client  timezones and expire globally at the specified expires_at time.
+  * Show the timestamp when the policy expires and stops applying. The value must follow RFC 3339 and include a UTC offset. The system accepts non-zero offsets but converts them to the equivalent UTC+00:00 value and returns timestamps with a trailing Z. Expiration policies ignore client timezones and expire globally at the specified expires_at time.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#expires_at ZeroTrustGatewayPolicy#expires_at}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#expires_at ZeroTrustGatewayPolicy#expires_at}
   */
   readonly expiresAt: string;
 }
@@ -186,7 +186,7 @@ export class ZeroTrustGatewayPolicyExpirationOutputReference extends cdktf.Compl
     }
   }
 
-  // duration - computed: true, optional: true, required: false
+  // duration - computed: false, optional: true, required: false
   private _duration?: number; 
   public get duration() {
     return this.getNumberAttribute('duration');
@@ -207,7 +207,7 @@ export class ZeroTrustGatewayPolicyExpirationOutputReference extends cdktf.Compl
     return this.getBooleanAttribute('expired');
   }
 
-  // expires_at - computed: true, optional: false, required: true
+  // expires_at - computed: false, optional: false, required: true
   private _expiresAt?: string; 
   public get expiresAt() {
     return this.getStringAttribute('expires_at');
@@ -225,85 +225,85 @@ export interface ZeroTrustGatewayPolicyRuleSettingsBisoAdminControls {
   * Configure copy behavior. If set to remote_only, users cannot copy isolated content from the remote browser to the local clipboard. If this field is absent, copying remains enabled. Applies only when version == "v2".
   * Available values: "enabled", "disabled", "remote_only".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#copy ZeroTrustGatewayPolicy#copy}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#copy ZeroTrustGatewayPolicy#copy}
   */
   readonly copy?: string;
   /**
   * Set to false to enable copy-pasting. Only applies when `version == "v1"`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#dcp ZeroTrustGatewayPolicy#dcp}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#dcp ZeroTrustGatewayPolicy#dcp}
   */
   readonly dcp?: boolean | cdktf.IResolvable;
   /**
   * Set to false to enable downloading. Only applies when `version == "v1"`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#dd ZeroTrustGatewayPolicy#dd}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#dd ZeroTrustGatewayPolicy#dd}
   */
   readonly dd?: boolean | cdktf.IResolvable;
   /**
   * Set to false to enable keyboard usage. Only applies when `version == "v1"`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#dk ZeroTrustGatewayPolicy#dk}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#dk ZeroTrustGatewayPolicy#dk}
   */
   readonly dk?: boolean | cdktf.IResolvable;
   /**
   * Configure download behavior. When set to remote_only, users can view downloads but cannot save them. If this field is absent, downloading remains enabled. Applies only when version == "v2".
   * Available values: "enabled", "disabled", "remote_only".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#download ZeroTrustGatewayPolicy#download}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#download ZeroTrustGatewayPolicy#download}
   */
   readonly download?: string;
   /**
   * Set to false to enable printing. Only applies when `version == "v1"`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#dp ZeroTrustGatewayPolicy#dp}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#dp ZeroTrustGatewayPolicy#dp}
   */
   readonly dp?: boolean | cdktf.IResolvable;
   /**
   * Set to false to enable uploading. Only applies when `version == "v1"`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#du ZeroTrustGatewayPolicy#du}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#du ZeroTrustGatewayPolicy#du}
   */
   readonly du?: boolean | cdktf.IResolvable;
   /**
   * Configure keyboard usage behavior. When set to enable_read_only_actions, only approved browser commands (find, copy, print, zoom, and select-all) may execute; other keyboard input is blocked from reaching the page. Copy and print remain subject to their independent controls. If this field is absent, keyboard usage remains enabled. Applies only when version == "v2". The enable_read_only_actions value requires an explicit version of "v2".
   * Available values: "enabled", "disabled", "enable_read_only_actions".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#keyboard ZeroTrustGatewayPolicy#keyboard}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#keyboard ZeroTrustGatewayPolicy#keyboard}
   */
   readonly keyboard?: string;
   /**
   * Configure paste behavior. If set to remote_only, users cannot paste content from the local clipboard into isolated pages. If this field is absent, pasting remains enabled. Applies only when version == "v2".
   * Available values: "enabled", "disabled", "remote_only".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#paste ZeroTrustGatewayPolicy#paste}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#paste ZeroTrustGatewayPolicy#paste}
   */
   readonly paste?: string;
   /**
   * Configure print behavior. Default, Printing is enabled. Applies only when version == "v2".
   * Available values: "enabled", "disabled".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#printing ZeroTrustGatewayPolicy#printing}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#printing ZeroTrustGatewayPolicy#printing}
   */
   readonly printing?: string;
   /**
   * Configure upload behavior. If this field is absent, uploading remains enabled. Applies only when version == "v2".
   * Available values: "enabled", "disabled".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#upload ZeroTrustGatewayPolicy#upload}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#upload ZeroTrustGatewayPolicy#upload}
   */
   readonly upload?: string;
   /**
   * Indicate which version of the browser isolation controls should apply.
   * Available values: "v1", "v2".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#version ZeroTrustGatewayPolicy#version}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#version ZeroTrustGatewayPolicy#version}
   */
   readonly version?: string;
   /**
   * Specify the watermark ID (UUID) to apply to the isolated browser session. When present, enables watermark rendering in the isolated browser.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#wm_id ZeroTrustGatewayPolicy#wm_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#wm_id ZeroTrustGatewayPolicy#wm_id}
   */
   readonly wmId?: string;
 }
@@ -535,7 +535,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     }
   }
 
-  // copy - computed: true, optional: true, required: false
+  // copy - computed: false, optional: true, required: false
   private _copy?: string; 
   public get copy() {
     return this.getStringAttribute('copy');
@@ -551,7 +551,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._copy;
   }
 
-  // dcp - computed: true, optional: true, required: false
+  // dcp - computed: false, optional: true, required: false
   private _dcp?: boolean | cdktf.IResolvable; 
   public get dcp() {
     return this.getBooleanAttribute('dcp');
@@ -567,7 +567,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._dcp;
   }
 
-  // dd - computed: true, optional: true, required: false
+  // dd - computed: false, optional: true, required: false
   private _dd?: boolean | cdktf.IResolvable; 
   public get dd() {
     return this.getBooleanAttribute('dd');
@@ -583,7 +583,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._dd;
   }
 
-  // dk - computed: true, optional: true, required: false
+  // dk - computed: false, optional: true, required: false
   private _dk?: boolean | cdktf.IResolvable; 
   public get dk() {
     return this.getBooleanAttribute('dk');
@@ -599,7 +599,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._dk;
   }
 
-  // download - computed: true, optional: true, required: false
+  // download - computed: false, optional: true, required: false
   private _download?: string; 
   public get download() {
     return this.getStringAttribute('download');
@@ -615,7 +615,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._download;
   }
 
-  // dp - computed: true, optional: true, required: false
+  // dp - computed: false, optional: true, required: false
   private _dp?: boolean | cdktf.IResolvable; 
   public get dp() {
     return this.getBooleanAttribute('dp');
@@ -631,7 +631,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._dp;
   }
 
-  // du - computed: true, optional: true, required: false
+  // du - computed: false, optional: true, required: false
   private _du?: boolean | cdktf.IResolvable; 
   public get du() {
     return this.getBooleanAttribute('du');
@@ -647,7 +647,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._du;
   }
 
-  // keyboard - computed: true, optional: true, required: false
+  // keyboard - computed: false, optional: true, required: false
   private _keyboard?: string; 
   public get keyboard() {
     return this.getStringAttribute('keyboard');
@@ -663,7 +663,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._keyboard;
   }
 
-  // paste - computed: true, optional: true, required: false
+  // paste - computed: false, optional: true, required: false
   private _paste?: string; 
   public get paste() {
     return this.getStringAttribute('paste');
@@ -679,7 +679,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._paste;
   }
 
-  // printing - computed: true, optional: true, required: false
+  // printing - computed: false, optional: true, required: false
   private _printing?: string; 
   public get printing() {
     return this.getStringAttribute('printing');
@@ -695,7 +695,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._printing;
   }
 
-  // upload - computed: true, optional: true, required: false
+  // upload - computed: false, optional: true, required: false
   private _upload?: string; 
   public get upload() {
     return this.getStringAttribute('upload');
@@ -711,7 +711,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._upload;
   }
 
-  // version - computed: true, optional: true, required: false
+  // version - computed: false, optional: true, required: false
   private _version?: string; 
   public get version() {
     return this.getStringAttribute('version');
@@ -727,7 +727,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference 
     return this._version;
   }
 
-  // wm_id - computed: true, optional: true, required: false
+  // wm_id - computed: false, optional: true, required: false
   private _wmId?: string; 
   public get wmId() {
     return this.getStringAttribute('wm_id');
@@ -747,13 +747,13 @@ export interface ZeroTrustGatewayPolicyRuleSettingsBlockPage {
   /**
   * Specify whether to pass the context information as query parameters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#include_context ZeroTrustGatewayPolicy#include_context}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#include_context ZeroTrustGatewayPolicy#include_context}
   */
   readonly includeContext?: boolean | cdktf.IResolvable;
   /**
   * Specify the URI to which the user is redirected.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#target_uri ZeroTrustGatewayPolicy#target_uri}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#target_uri ZeroTrustGatewayPolicy#target_uri}
   */
   readonly targetUri: string;
 }
@@ -842,7 +842,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBlockPageOutputReference extends 
     }
   }
 
-  // include_context - computed: true, optional: true, required: false
+  // include_context - computed: false, optional: true, required: false
   private _includeContext?: boolean | cdktf.IResolvable; 
   public get includeContext() {
     return this.getBooleanAttribute('include_context');
@@ -858,7 +858,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsBlockPageOutputReference extends 
     return this._includeContext;
   }
 
-  // target_uri - computed: true, optional: false, required: true
+  // target_uri - computed: false, optional: false, required: true
   private _targetUri?: string; 
   public get targetUri() {
     return this.getStringAttribute('target_uri');
@@ -875,13 +875,13 @@ export interface ZeroTrustGatewayPolicyRuleSettingsCheckSession {
   /**
   * Sets the required session freshness threshold. The API returns a normalized version of this value.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#duration ZeroTrustGatewayPolicy#duration}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#duration ZeroTrustGatewayPolicy#duration}
   */
   readonly duration?: string;
   /**
   * Enable session enforcement.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#enforce ZeroTrustGatewayPolicy#enforce}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#enforce ZeroTrustGatewayPolicy#enforce}
   */
   readonly enforce?: boolean | cdktf.IResolvable;
 }
@@ -970,7 +970,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsCheckSessionOutputReference exten
     }
   }
 
-  // duration - computed: true, optional: true, required: false
+  // duration - computed: false, optional: true, required: false
   private _duration?: string; 
   public get duration() {
     return this.getStringAttribute('duration');
@@ -986,7 +986,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsCheckSessionOutputReference exten
     return this._duration;
   }
 
-  // enforce - computed: true, optional: true, required: false
+  // enforce - computed: false, optional: true, required: false
   private _enforce?: boolean | cdktf.IResolvable; 
   public get enforce() {
     return this.getBooleanAttribute('enforce');
@@ -1006,25 +1006,25 @@ export interface ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv4 {
   /**
   * Specify the IPv4 address of the upstream resolver.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ip ZeroTrustGatewayPolicy#ip}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ip ZeroTrustGatewayPolicy#ip}
   */
   readonly ip: string;
   /**
   * Specify a port number to use for the upstream resolver. Defaults to 53 if unspecified.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#port ZeroTrustGatewayPolicy#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#port ZeroTrustGatewayPolicy#port}
   */
   readonly port?: number;
   /**
   * Indicate whether to connect to this resolver over a private network. Must set when vnet_id set.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#route_through_private_network ZeroTrustGatewayPolicy#route_through_private_network}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#route_through_private_network ZeroTrustGatewayPolicy#route_through_private_network}
   */
   readonly routeThroughPrivateNetwork?: boolean | cdktf.IResolvable;
   /**
   * Specify an optional virtual network for this resolver. Uses default virtual network id if omitted.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#vnet_id ZeroTrustGatewayPolicy#vnet_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#vnet_id ZeroTrustGatewayPolicy#vnet_id}
   */
   readonly vnetId?: string;
 }
@@ -1141,7 +1141,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv4OutputReference e
     }
   }
 
-  // ip - computed: true, optional: false, required: true
+  // ip - computed: false, optional: false, required: true
   private _ip?: string; 
   public get ip() {
     return this.getStringAttribute('ip');
@@ -1154,7 +1154,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv4OutputReference e
     return this._ip;
   }
 
-  // port - computed: true, optional: true, required: false
+  // port - computed: false, optional: true, required: false
   private _port?: number; 
   public get port() {
     return this.getNumberAttribute('port');
@@ -1170,7 +1170,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv4OutputReference e
     return this._port;
   }
 
-  // route_through_private_network - computed: true, optional: true, required: false
+  // route_through_private_network - computed: false, optional: true, required: false
   private _routeThroughPrivateNetwork?: boolean | cdktf.IResolvable; 
   public get routeThroughPrivateNetwork() {
     return this.getBooleanAttribute('route_through_private_network');
@@ -1186,7 +1186,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv4OutputReference e
     return this._routeThroughPrivateNetwork;
   }
 
-  // vnet_id - computed: true, optional: true, required: false
+  // vnet_id - computed: false, optional: true, required: false
   private _vnetId?: string; 
   public get vnetId() {
     return this.getStringAttribute('vnet_id');
@@ -1226,25 +1226,25 @@ export interface ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv6 {
   /**
   * Specify the IPv6 address of the upstream resolver.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ip ZeroTrustGatewayPolicy#ip}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ip ZeroTrustGatewayPolicy#ip}
   */
   readonly ip: string;
   /**
   * Specify a port number to use for the upstream resolver. Defaults to 53 if unspecified.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#port ZeroTrustGatewayPolicy#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#port ZeroTrustGatewayPolicy#port}
   */
   readonly port?: number;
   /**
   * Indicate whether to connect to this resolver over a private network. Must set when vnet_id set.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#route_through_private_network ZeroTrustGatewayPolicy#route_through_private_network}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#route_through_private_network ZeroTrustGatewayPolicy#route_through_private_network}
   */
   readonly routeThroughPrivateNetwork?: boolean | cdktf.IResolvable;
   /**
   * Specify an optional virtual network for this resolver. Uses default virtual network id if omitted.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#vnet_id ZeroTrustGatewayPolicy#vnet_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#vnet_id ZeroTrustGatewayPolicy#vnet_id}
   */
   readonly vnetId?: string;
 }
@@ -1361,7 +1361,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv6OutputReference e
     }
   }
 
-  // ip - computed: true, optional: false, required: true
+  // ip - computed: false, optional: false, required: true
   private _ip?: string; 
   public get ip() {
     return this.getStringAttribute('ip');
@@ -1374,7 +1374,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv6OutputReference e
     return this._ip;
   }
 
-  // port - computed: true, optional: true, required: false
+  // port - computed: false, optional: true, required: false
   private _port?: number; 
   public get port() {
     return this.getNumberAttribute('port');
@@ -1390,7 +1390,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv6OutputReference e
     return this._port;
   }
 
-  // route_through_private_network - computed: true, optional: true, required: false
+  // route_through_private_network - computed: false, optional: true, required: false
   private _routeThroughPrivateNetwork?: boolean | cdktf.IResolvable; 
   public get routeThroughPrivateNetwork() {
     return this.getBooleanAttribute('route_through_private_network');
@@ -1406,7 +1406,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv6OutputReference e
     return this._routeThroughPrivateNetwork;
   }
 
-  // vnet_id - computed: true, optional: true, required: false
+  // vnet_id - computed: false, optional: true, required: false
   private _vnetId?: string; 
   public get vnetId() {
     return this.getStringAttribute('vnet_id');
@@ -1444,11 +1444,11 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv6List extends cdkt
 }
 export interface ZeroTrustGatewayPolicyRuleSettingsDnsResolvers {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ipv4 ZeroTrustGatewayPolicy#ipv4}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ipv4 ZeroTrustGatewayPolicy#ipv4}
   */
   readonly ipv4?: ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv4[] | cdktf.IResolvable;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ipv6 ZeroTrustGatewayPolicy#ipv6}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ipv6 ZeroTrustGatewayPolicy#ipv6}
   */
   readonly ipv6?: ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv6[] | cdktf.IResolvable;
 }
@@ -1537,7 +1537,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversOutputReference exten
     }
   }
 
-  // ipv4 - computed: true, optional: true, required: false
+  // ipv4 - computed: false, optional: true, required: false
   private _ipv4 = new ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv4List(this, "ipv4", false);
   public get ipv4() {
     return this._ipv4;
@@ -1553,7 +1553,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsDnsResolversOutputReference exten
     return this._ipv4.internalValue;
   }
 
-  // ipv6 - computed: true, optional: true, required: false
+  // ipv6 - computed: false, optional: true, required: false
   private _ipv6 = new ZeroTrustGatewayPolicyRuleSettingsDnsResolversIpv6List(this, "ipv6", false);
   public get ipv6() {
     return this._ipv6;
@@ -1573,19 +1573,19 @@ export interface ZeroTrustGatewayPolicyRuleSettingsEgress {
   /**
   * Specify the IPv4 address to use for egress.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ipv4 ZeroTrustGatewayPolicy#ipv4}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ipv4 ZeroTrustGatewayPolicy#ipv4}
   */
   readonly ipv4?: string;
   /**
   * Specify the fallback IPv4 address to use for egress when the primary IPv4 fails. Set '0.0.0.0' to indicate local egress via WARP IPs.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ipv4_fallback ZeroTrustGatewayPolicy#ipv4_fallback}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ipv4_fallback ZeroTrustGatewayPolicy#ipv4_fallback}
   */
   readonly ipv4Fallback?: string;
   /**
   * Specify the IPv6 range to use for egress.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ipv6 ZeroTrustGatewayPolicy#ipv6}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ipv6 ZeroTrustGatewayPolicy#ipv6}
   */
   readonly ipv6?: string;
 }
@@ -1687,7 +1687,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsEgressOutputReference extends cdk
     }
   }
 
-  // ipv4 - computed: true, optional: true, required: false
+  // ipv4 - computed: false, optional: true, required: false
   private _ipv4?: string; 
   public get ipv4() {
     return this.getStringAttribute('ipv4');
@@ -1703,7 +1703,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsEgressOutputReference extends cdk
     return this._ipv4;
   }
 
-  // ipv4_fallback - computed: true, optional: true, required: false
+  // ipv4_fallback - computed: false, optional: true, required: false
   private _ipv4Fallback?: string; 
   public get ipv4Fallback() {
     return this.getStringAttribute('ipv4_fallback');
@@ -1719,7 +1719,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsEgressOutputReference extends cdk
     return this._ipv4Fallback;
   }
 
-  // ipv6 - computed: true, optional: true, required: false
+  // ipv6 - computed: false, optional: true, required: false
   private _ipv6?: string; 
   public get ipv6() {
     return this.getStringAttribute('ipv6');
@@ -1739,7 +1739,7 @@ export interface ZeroTrustGatewayPolicyRuleSettingsForensicCopy {
   /**
   * Enable sending the copy to storage.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#enabled ZeroTrustGatewayPolicy#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#enabled ZeroTrustGatewayPolicy#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
 }
@@ -1815,7 +1815,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsForensicCopyOutputReference exten
     }
   }
 
-  // enabled - computed: true, optional: true, required: false
+  // enabled - computed: false, optional: true, required: false
   private _enabled?: boolean | cdktf.IResolvable; 
   public get enabled() {
     return this.getBooleanAttribute('enabled');
@@ -1835,7 +1835,7 @@ export interface ZeroTrustGatewayPolicyRuleSettingsForward {
   /**
   * Specify the public Worker ID of the target Worker.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#worker_id ZeroTrustGatewayPolicy#worker_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#worker_id ZeroTrustGatewayPolicy#worker_id}
   */
   readonly workerId: string;
 }
@@ -1911,7 +1911,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsForwardOutputReference extends cd
     }
   }
 
-  // worker_id - computed: true, optional: false, required: true
+  // worker_id - computed: false, optional: false, required: true
   private _workerId?: string; 
   public get workerId() {
     return this.getStringAttribute('worker_id');
@@ -1928,13 +1928,13 @@ export interface ZeroTrustGatewayPolicyRuleSettingsL4Override {
   /**
   * Defines the IPv4 or IPv6 address.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ip ZeroTrustGatewayPolicy#ip}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ip ZeroTrustGatewayPolicy#ip}
   */
   readonly ip?: string;
   /**
   * Defines a port number to use for TCP/UDP overrides.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#port ZeroTrustGatewayPolicy#port}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#port ZeroTrustGatewayPolicy#port}
   */
   readonly port?: number;
 }
@@ -2023,7 +2023,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsL4OverrideOutputReference extends
     }
   }
 
-  // ip - computed: true, optional: true, required: false
+  // ip - computed: false, optional: true, required: false
   private _ip?: string; 
   public get ip() {
     return this.getStringAttribute('ip');
@@ -2039,7 +2039,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsL4OverrideOutputReference extends
     return this._ip;
   }
 
-  // port - computed: true, optional: true, required: false
+  // port - computed: false, optional: true, required: false
   private _port?: number; 
   public get port() {
     return this.getNumberAttribute('port');
@@ -2059,25 +2059,25 @@ export interface ZeroTrustGatewayPolicyRuleSettingsNotificationSettings {
   /**
   * Enable notification.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#enabled ZeroTrustGatewayPolicy#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#enabled ZeroTrustGatewayPolicy#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
   /**
   * Indicates whether to pass the context information as query parameters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#include_context ZeroTrustGatewayPolicy#include_context}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#include_context ZeroTrustGatewayPolicy#include_context}
   */
   readonly includeContext?: boolean | cdktf.IResolvable;
   /**
   * Customize the message shown in the notification.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#msg ZeroTrustGatewayPolicy#msg}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#msg ZeroTrustGatewayPolicy#msg}
   */
   readonly msg?: string;
   /**
   * Defines an optional URL to direct users to additional information. If unset, the notification opens a block page.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#support_url ZeroTrustGatewayPolicy#support_url}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#support_url ZeroTrustGatewayPolicy#support_url}
   */
   readonly supportUrl?: string;
 }
@@ -2192,7 +2192,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsNotificationSettingsOutputReferen
     }
   }
 
-  // enabled - computed: true, optional: true, required: false
+  // enabled - computed: false, optional: true, required: false
   private _enabled?: boolean | cdktf.IResolvable; 
   public get enabled() {
     return this.getBooleanAttribute('enabled');
@@ -2208,7 +2208,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsNotificationSettingsOutputReferen
     return this._enabled;
   }
 
-  // include_context - computed: true, optional: true, required: false
+  // include_context - computed: false, optional: true, required: false
   private _includeContext?: boolean | cdktf.IResolvable; 
   public get includeContext() {
     return this.getBooleanAttribute('include_context');
@@ -2224,7 +2224,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsNotificationSettingsOutputReferen
     return this._includeContext;
   }
 
-  // msg - computed: true, optional: true, required: false
+  // msg - computed: false, optional: true, required: false
   private _msg?: string; 
   public get msg() {
     return this.getStringAttribute('msg');
@@ -2240,7 +2240,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsNotificationSettingsOutputReferen
     return this._msg;
   }
 
-  // support_url - computed: true, optional: true, required: false
+  // support_url - computed: false, optional: true, required: false
   private _supportUrl?: string; 
   public get supportUrl() {
     return this.getStringAttribute('support_url');
@@ -2260,7 +2260,7 @@ export interface ZeroTrustGatewayPolicyRuleSettingsPayloadLog {
   /**
   * Enable DLP payload logging for this rule.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#enabled ZeroTrustGatewayPolicy#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#enabled ZeroTrustGatewayPolicy#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
 }
@@ -2336,7 +2336,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsPayloadLogOutputReference extends
     }
   }
 
-  // enabled - computed: true, optional: true, required: false
+  // enabled - computed: false, optional: true, required: false
   private _enabled?: boolean | cdktf.IResolvable; 
   public get enabled() {
     return this.getBooleanAttribute('enabled');
@@ -2356,7 +2356,7 @@ export interface ZeroTrustGatewayPolicyRuleSettingsQuarantine {
   /**
   * Specify the types of files to sandbox.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#file_types ZeroTrustGatewayPolicy#file_types}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#file_types ZeroTrustGatewayPolicy#file_types}
   */
   readonly fileTypes?: string[];
 }
@@ -2432,7 +2432,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsQuarantineOutputReference extends
     }
   }
 
-  // file_types - computed: true, optional: true, required: false
+  // file_types - computed: false, optional: true, required: false
   private _fileTypes?: string[]; 
   public get fileTypes() {
     return this.getListAttribute('file_types');
@@ -2452,19 +2452,19 @@ export interface ZeroTrustGatewayPolicyRuleSettingsRedirect {
   /**
   * Specify whether to pass the context information as query parameters.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#include_context ZeroTrustGatewayPolicy#include_context}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#include_context ZeroTrustGatewayPolicy#include_context}
   */
   readonly includeContext?: boolean | cdktf.IResolvable;
   /**
   * Specify whether to append the path and query parameters from the original request to target_uri.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#preserve_path_and_query ZeroTrustGatewayPolicy#preserve_path_and_query}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#preserve_path_and_query ZeroTrustGatewayPolicy#preserve_path_and_query}
   */
   readonly preservePathAndQuery?: boolean | cdktf.IResolvable;
   /**
   * Specify the URI to which the user is redirected.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#target_uri ZeroTrustGatewayPolicy#target_uri}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#target_uri ZeroTrustGatewayPolicy#target_uri}
   */
   readonly targetUri: string;
 }
@@ -2566,7 +2566,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsRedirectOutputReference extends c
     }
   }
 
-  // include_context - computed: true, optional: true, required: false
+  // include_context - computed: false, optional: true, required: false
   private _includeContext?: boolean | cdktf.IResolvable; 
   public get includeContext() {
     return this.getBooleanAttribute('include_context');
@@ -2582,7 +2582,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsRedirectOutputReference extends c
     return this._includeContext;
   }
 
-  // preserve_path_and_query - computed: true, optional: true, required: false
+  // preserve_path_and_query - computed: false, optional: true, required: false
   private _preservePathAndQuery?: boolean | cdktf.IResolvable; 
   public get preservePathAndQuery() {
     return this.getBooleanAttribute('preserve_path_and_query');
@@ -2598,7 +2598,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsRedirectOutputReference extends c
     return this._preservePathAndQuery;
   }
 
-  // target_uri - computed: true, optional: false, required: true
+  // target_uri - computed: false, optional: false, required: true
   private _targetUri?: string; 
   public get targetUri() {
     return this.getStringAttribute('target_uri');
@@ -2616,13 +2616,13 @@ export interface ZeroTrustGatewayPolicyRuleSettingsResolveDnsInternally {
   * Specify the fallback behavior to apply when the internal DNS response code differs from 'NOERROR' or when the response data contains only CNAME records for 'A' or 'AAAA' queries.
   * Available values: "none", "public_dns".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#fallback ZeroTrustGatewayPolicy#fallback}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#fallback ZeroTrustGatewayPolicy#fallback}
   */
   readonly fallback?: string;
   /**
   * Specify the internal DNS view identifier to pass to the internal DNS service.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#view_id ZeroTrustGatewayPolicy#view_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#view_id ZeroTrustGatewayPolicy#view_id}
   */
   readonly viewId?: string;
 }
@@ -2711,7 +2711,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsResolveDnsInternallyOutputReferen
     }
   }
 
-  // fallback - computed: true, optional: true, required: false
+  // fallback - computed: false, optional: true, required: false
   private _fallback?: string; 
   public get fallback() {
     return this.getStringAttribute('fallback');
@@ -2727,7 +2727,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsResolveDnsInternallyOutputReferen
     return this._fallback;
   }
 
-  // view_id - computed: true, optional: true, required: false
+  // view_id - computed: false, optional: true, required: false
   private _viewId?: string; 
   public get viewId() {
     return this.getStringAttribute('view_id');
@@ -2748,7 +2748,7 @@ export interface ZeroTrustGatewayPolicyRuleSettingsUntrustedCert {
   * Defines the action performed when an untrusted certificate seen. The default action an error with HTTP code 526.
   * Available values: "pass_through", "block", "error".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#action ZeroTrustGatewayPolicy#action}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#action ZeroTrustGatewayPolicy#action}
   */
   readonly action?: string;
 }
@@ -2824,7 +2824,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsUntrustedCertOutputReference exte
     }
   }
 
-  // action - computed: true, optional: true, required: false
+  // action - computed: false, optional: true, required: false
   private _action?: string; 
   public get action() {
     return this.getStringAttribute('action');
@@ -2844,169 +2844,169 @@ export interface ZeroTrustGatewayPolicyRuleSettings {
   /**
   * Add custom headers to allowed requests as key-value pairs. Use header names as keys that map to arrays of header values. Settable only for `http` rules with the action set to `allow`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#add_headers ZeroTrustGatewayPolicy#add_headers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#add_headers ZeroTrustGatewayPolicy#add_headers}
   */
   readonly addHeaders?: { [key: string]: string[] } | cdktf.IResolvable;
   /**
   * Set to enable MSP children to bypass this rule. Only parent MSP accounts can set this. this rule. Settable for all types of rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#allow_child_bypass ZeroTrustGatewayPolicy#allow_child_bypass}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#allow_child_bypass ZeroTrustGatewayPolicy#allow_child_bypass}
   */
   readonly allowChildBypass?: boolean | cdktf.IResolvable;
   /**
   * Configure browser isolation behavior. Settable only for `http` rules with the action set to `isolate`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#biso_admin_controls ZeroTrustGatewayPolicy#biso_admin_controls}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#biso_admin_controls ZeroTrustGatewayPolicy#biso_admin_controls}
   */
   readonly bisoAdminControls?: ZeroTrustGatewayPolicyRuleSettingsBisoAdminControls;
   /**
   * Configure custom block page settings. If missing or null, use the account settings. Settable only for `http` rules with the action set to `block`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#block_page ZeroTrustGatewayPolicy#block_page}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#block_page ZeroTrustGatewayPolicy#block_page}
   */
   readonly blockPage?: ZeroTrustGatewayPolicyRuleSettingsBlockPage;
   /**
   * Enable the custom block page. Settable only for `dns` rules with action `block`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#block_page_enabled ZeroTrustGatewayPolicy#block_page_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#block_page_enabled ZeroTrustGatewayPolicy#block_page_enabled}
   */
   readonly blockPageEnabled?: boolean | cdktf.IResolvable;
   /**
   * Explain why the rule blocks the request. The custom block page shows this text (if enabled). Settable only for `dns`, `l4`, and `http` rules when the action set to `block`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#block_reason ZeroTrustGatewayPolicy#block_reason}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#block_reason ZeroTrustGatewayPolicy#block_reason}
   */
   readonly blockReason?: string;
   /**
   * Set to enable MSP accounts to bypass their parent's rules. Only MSP child accounts can set this. Settable for all types of rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#bypass_parent_rule ZeroTrustGatewayPolicy#bypass_parent_rule}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#bypass_parent_rule ZeroTrustGatewayPolicy#bypass_parent_rule}
   */
   readonly bypassParentRule?: boolean | cdktf.IResolvable;
   /**
   * Configure session check behavior. Settable only for `l4` and `http` rules with the action set to `allow`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#check_session ZeroTrustGatewayPolicy#check_session}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#check_session ZeroTrustGatewayPolicy#check_session}
   */
   readonly checkSession?: ZeroTrustGatewayPolicyRuleSettingsCheckSession;
   /**
   * Remove headers from allowed requests by name. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes. Settable only for `http` rules with the action set to `allow`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#delete_headers ZeroTrustGatewayPolicy#delete_headers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#delete_headers ZeroTrustGatewayPolicy#delete_headers}
   */
   readonly deleteHeaders?: string[];
   /**
   * Configure custom resolvers to route queries that match the resolver policy. Unused with 'resolve_dns_through_cloudflare' or 'resolve_dns_internally' settings. DNS queries get routed to the address closest to their origin. Only valid when a rule's action set to 'resolve'. Settable only for `dns_resolver` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#dns_resolvers ZeroTrustGatewayPolicy#dns_resolvers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#dns_resolvers ZeroTrustGatewayPolicy#dns_resolvers}
   */
   readonly dnsResolvers?: ZeroTrustGatewayPolicyRuleSettingsDnsResolvers;
   /**
   * Configure how Gateway Proxy traffic egresses. You can enable this setting for rules with Egress actions and filters, or omit it to indicate local egress via WARP IPs. Settable only for `egress` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#egress ZeroTrustGatewayPolicy#egress}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#egress ZeroTrustGatewayPolicy#egress}
   */
   readonly egress?: ZeroTrustGatewayPolicyRuleSettingsEgress;
   /**
   * Configure whether a copy of the HTTP request will be sent to storage when the rule matches.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#forensic_copy ZeroTrustGatewayPolicy#forensic_copy}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#forensic_copy ZeroTrustGatewayPolicy#forensic_copy}
   */
   readonly forensicCopy?: ZeroTrustGatewayPolicyRuleSettingsForensicCopy;
   /**
   * Forward matching HTTP requests to a Worker. Required for `http` rules with the action set to `forward`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#forward ZeroTrustGatewayPolicy#forward}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#forward ZeroTrustGatewayPolicy#forward}
   */
   readonly forward?: ZeroTrustGatewayPolicyRuleSettingsForward;
   /**
   * Ignore category matches at CNAME domains in a response. When off, evaluate categories in this rule against all CNAME domain categories in the response. Settable only for `dns` and `dns_resolver` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ignore_cname_category_matches ZeroTrustGatewayPolicy#ignore_cname_category_matches}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ignore_cname_category_matches ZeroTrustGatewayPolicy#ignore_cname_category_matches}
   */
   readonly ignoreCnameCategoryMatches?: boolean | cdktf.IResolvable;
   /**
   * Specify whether to disable DNSSEC validation (for Allow actions) [INSECURE]. Settable only for `dns` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#insecure_disable_dnssec_validation ZeroTrustGatewayPolicy#insecure_disable_dnssec_validation}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#insecure_disable_dnssec_validation ZeroTrustGatewayPolicy#insecure_disable_dnssec_validation}
   */
   readonly insecureDisableDnssecValidation?: boolean | cdktf.IResolvable;
   /**
   * Enable IPs in DNS resolver category blocks. The system blocks only domain name categories unless you enable this setting. Settable only for `dns` and `dns_resolver` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ip_categories ZeroTrustGatewayPolicy#ip_categories}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ip_categories ZeroTrustGatewayPolicy#ip_categories}
   */
   readonly ipCategories?: boolean | cdktf.IResolvable;
   /**
   * Indicates whether to include IPs in DNS resolver indicator feed blocks. Default, indicator feeds block only domain names. Settable only for `dns` and `dns_resolver` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#ip_indicator_feeds ZeroTrustGatewayPolicy#ip_indicator_feeds}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#ip_indicator_feeds ZeroTrustGatewayPolicy#ip_indicator_feeds}
   */
   readonly ipIndicatorFeeds?: boolean | cdktf.IResolvable;
   /**
   * Send matching traffic to the supplied destination IP address and port. Settable only for `l4` rules with the action set to `l4_override`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#l4override ZeroTrustGatewayPolicy#l4override}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#l4override ZeroTrustGatewayPolicy#l4override}
   */
   readonly l4Override?: ZeroTrustGatewayPolicyRuleSettingsL4Override;
   /**
   * Configure a notification to display on the user's device when this rule matched. Settable for all types of rules with the action set to `block`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#notification_settings ZeroTrustGatewayPolicy#notification_settings}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#notification_settings ZeroTrustGatewayPolicy#notification_settings}
   */
   readonly notificationSettings?: ZeroTrustGatewayPolicyRuleSettingsNotificationSettings;
   /**
   * Defines a hostname for override, for the matching DNS queries. Settable only for `dns` rules with the action set to `override`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#override_host ZeroTrustGatewayPolicy#override_host}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#override_host ZeroTrustGatewayPolicy#override_host}
   */
   readonly overrideHost?: string;
   /**
   * Defines a an IP or set of IPs for overriding matched DNS queries. Settable only for `dns` rules with the action set to `override`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#override_ips ZeroTrustGatewayPolicy#override_ips}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#override_ips ZeroTrustGatewayPolicy#override_ips}
   */
   readonly overrideIps?: string[];
   /**
   * Configure DLP payload logging. Settable only for `http` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#payload_log ZeroTrustGatewayPolicy#payload_log}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#payload_log ZeroTrustGatewayPolicy#payload_log}
   */
   readonly payloadLog?: ZeroTrustGatewayPolicyRuleSettingsPayloadLog;
   /**
   * Configure settings that apply to quarantine rules. Settable only for `http` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#quarantine ZeroTrustGatewayPolicy#quarantine}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#quarantine ZeroTrustGatewayPolicy#quarantine}
   */
   readonly quarantine?: ZeroTrustGatewayPolicyRuleSettingsQuarantine;
   /**
   * Apply settings to redirect rules. Settable only for `http` rules with the action set to `redirect`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#redirect ZeroTrustGatewayPolicy#redirect}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#redirect ZeroTrustGatewayPolicy#redirect}
   */
   readonly redirect?: ZeroTrustGatewayPolicyRuleSettingsRedirect;
   /**
   * Configure to forward the query to the internal DNS service, passing the specified 'view_id' as input. Not used when 'dns_resolvers' is specified or 'resolve_dns_through_cloudflare' is set. Only valid when a rule's action set to 'resolve'. Settable only for `dns_resolver` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#resolve_dns_internally ZeroTrustGatewayPolicy#resolve_dns_internally}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#resolve_dns_internally ZeroTrustGatewayPolicy#resolve_dns_internally}
   */
   readonly resolveDnsInternally?: ZeroTrustGatewayPolicyRuleSettingsResolveDnsInternally;
   /**
   * Enable to send queries that match the policy to Cloudflare's default 1.1.1.1 DNS resolver. Cannot set when 'dns_resolvers' specified or 'resolve_dns_internally' is set. Only valid when a rule's action set to 'resolve'. Settable only for `dns_resolver` rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#resolve_dns_through_cloudflare ZeroTrustGatewayPolicy#resolve_dns_through_cloudflare}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#resolve_dns_through_cloudflare ZeroTrustGatewayPolicy#resolve_dns_through_cloudflare}
   */
   readonly resolveDnsThroughCloudflare?: boolean | cdktf.IResolvable;
   /**
   * Replace existing headers on allowed requests with the specified key-value pairs. If a header does not exist, it is added. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#set_headers ZeroTrustGatewayPolicy#set_headers}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#set_headers ZeroTrustGatewayPolicy#set_headers}
   */
   readonly setHeaders?: { [key: string]: string[] } | cdktf.IResolvable;
   /**
   * Configure behavior when an upstream certificate is invalid or an SSL error occurs. Settable only for `http` rules with the action set to `allow`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#untrusted_cert ZeroTrustGatewayPolicy#untrusted_cert}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#untrusted_cert ZeroTrustGatewayPolicy#untrusted_cert}
   */
   readonly untrustedCert?: ZeroTrustGatewayPolicyRuleSettingsUntrustedCert;
 }
@@ -3433,7 +3433,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     }
   }
 
-  // add_headers - computed: true, optional: true, required: false
+  // add_headers - computed: false, optional: true, required: false
   private _addHeaders?: { [key: string]: string[] } | cdktf.IResolvable; 
   public get addHeaders() {
     return this.interpolationForAttribute('add_headers');
@@ -3449,7 +3449,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._addHeaders;
   }
 
-  // allow_child_bypass - computed: true, optional: true, required: false
+  // allow_child_bypass - computed: false, optional: true, required: false
   private _allowChildBypass?: boolean | cdktf.IResolvable; 
   public get allowChildBypass() {
     return this.getBooleanAttribute('allow_child_bypass');
@@ -3465,7 +3465,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._allowChildBypass;
   }
 
-  // biso_admin_controls - computed: true, optional: true, required: false
+  // biso_admin_controls - computed: false, optional: true, required: false
   private _bisoAdminControls = new ZeroTrustGatewayPolicyRuleSettingsBisoAdminControlsOutputReference(this, "biso_admin_controls");
   public get bisoAdminControls() {
     return this._bisoAdminControls;
@@ -3481,7 +3481,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._bisoAdminControls.internalValue;
   }
 
-  // block_page - computed: true, optional: true, required: false
+  // block_page - computed: false, optional: true, required: false
   private _blockPage = new ZeroTrustGatewayPolicyRuleSettingsBlockPageOutputReference(this, "block_page");
   public get blockPage() {
     return this._blockPage;
@@ -3497,7 +3497,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._blockPage.internalValue;
   }
 
-  // block_page_enabled - computed: true, optional: true, required: false
+  // block_page_enabled - computed: false, optional: true, required: false
   private _blockPageEnabled?: boolean | cdktf.IResolvable; 
   public get blockPageEnabled() {
     return this.getBooleanAttribute('block_page_enabled');
@@ -3513,7 +3513,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._blockPageEnabled;
   }
 
-  // block_reason - computed: true, optional: true, required: false
+  // block_reason - computed: false, optional: true, required: false
   private _blockReason?: string; 
   public get blockReason() {
     return this.getStringAttribute('block_reason');
@@ -3529,7 +3529,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._blockReason;
   }
 
-  // bypass_parent_rule - computed: true, optional: true, required: false
+  // bypass_parent_rule - computed: false, optional: true, required: false
   private _bypassParentRule?: boolean | cdktf.IResolvable; 
   public get bypassParentRule() {
     return this.getBooleanAttribute('bypass_parent_rule');
@@ -3545,7 +3545,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._bypassParentRule;
   }
 
-  // check_session - computed: true, optional: true, required: false
+  // check_session - computed: false, optional: true, required: false
   private _checkSession = new ZeroTrustGatewayPolicyRuleSettingsCheckSessionOutputReference(this, "check_session");
   public get checkSession() {
     return this._checkSession;
@@ -3561,7 +3561,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._checkSession.internalValue;
   }
 
-  // delete_headers - computed: true, optional: true, required: false
+  // delete_headers - computed: false, optional: true, required: false
   private _deleteHeaders?: string[]; 
   public get deleteHeaders() {
     return this.getListAttribute('delete_headers');
@@ -3577,7 +3577,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._deleteHeaders;
   }
 
-  // dns_resolvers - computed: true, optional: true, required: false
+  // dns_resolvers - computed: false, optional: true, required: false
   private _dnsResolvers = new ZeroTrustGatewayPolicyRuleSettingsDnsResolversOutputReference(this, "dns_resolvers");
   public get dnsResolvers() {
     return this._dnsResolvers;
@@ -3593,7 +3593,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._dnsResolvers.internalValue;
   }
 
-  // egress - computed: true, optional: true, required: false
+  // egress - computed: false, optional: true, required: false
   private _egress = new ZeroTrustGatewayPolicyRuleSettingsEgressOutputReference(this, "egress");
   public get egress() {
     return this._egress;
@@ -3609,7 +3609,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._egress.internalValue;
   }
 
-  // forensic_copy - computed: true, optional: true, required: false
+  // forensic_copy - computed: false, optional: true, required: false
   private _forensicCopy = new ZeroTrustGatewayPolicyRuleSettingsForensicCopyOutputReference(this, "forensic_copy");
   public get forensicCopy() {
     return this._forensicCopy;
@@ -3625,7 +3625,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._forensicCopy.internalValue;
   }
 
-  // forward - computed: true, optional: true, required: false
+  // forward - computed: false, optional: true, required: false
   private _forward = new ZeroTrustGatewayPolicyRuleSettingsForwardOutputReference(this, "forward");
   public get forward() {
     return this._forward;
@@ -3641,7 +3641,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._forward.internalValue;
   }
 
-  // ignore_cname_category_matches - computed: true, optional: true, required: false
+  // ignore_cname_category_matches - computed: false, optional: true, required: false
   private _ignoreCnameCategoryMatches?: boolean | cdktf.IResolvable; 
   public get ignoreCnameCategoryMatches() {
     return this.getBooleanAttribute('ignore_cname_category_matches');
@@ -3657,7 +3657,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._ignoreCnameCategoryMatches;
   }
 
-  // insecure_disable_dnssec_validation - computed: true, optional: true, required: false
+  // insecure_disable_dnssec_validation - computed: false, optional: true, required: false
   private _insecureDisableDnssecValidation?: boolean | cdktf.IResolvable; 
   public get insecureDisableDnssecValidation() {
     return this.getBooleanAttribute('insecure_disable_dnssec_validation');
@@ -3673,7 +3673,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._insecureDisableDnssecValidation;
   }
 
-  // ip_categories - computed: true, optional: true, required: false
+  // ip_categories - computed: false, optional: true, required: false
   private _ipCategories?: boolean | cdktf.IResolvable; 
   public get ipCategories() {
     return this.getBooleanAttribute('ip_categories');
@@ -3689,7 +3689,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._ipCategories;
   }
 
-  // ip_indicator_feeds - computed: true, optional: true, required: false
+  // ip_indicator_feeds - computed: false, optional: true, required: false
   private _ipIndicatorFeeds?: boolean | cdktf.IResolvable; 
   public get ipIndicatorFeeds() {
     return this.getBooleanAttribute('ip_indicator_feeds');
@@ -3705,7 +3705,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._ipIndicatorFeeds;
   }
 
-  // l4override - computed: true, optional: true, required: false
+  // l4override - computed: false, optional: true, required: false
   private _l4Override = new ZeroTrustGatewayPolicyRuleSettingsL4OverrideOutputReference(this, "l4override");
   public get l4Override() {
     return this._l4Override;
@@ -3721,7 +3721,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._l4Override.internalValue;
   }
 
-  // notification_settings - computed: true, optional: true, required: false
+  // notification_settings - computed: false, optional: true, required: false
   private _notificationSettings = new ZeroTrustGatewayPolicyRuleSettingsNotificationSettingsOutputReference(this, "notification_settings");
   public get notificationSettings() {
     return this._notificationSettings;
@@ -3737,7 +3737,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._notificationSettings.internalValue;
   }
 
-  // override_host - computed: true, optional: true, required: false
+  // override_host - computed: false, optional: true, required: false
   private _overrideHost?: string; 
   public get overrideHost() {
     return this.getStringAttribute('override_host');
@@ -3753,7 +3753,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._overrideHost;
   }
 
-  // override_ips - computed: true, optional: true, required: false
+  // override_ips - computed: false, optional: true, required: false
   private _overrideIps?: string[]; 
   public get overrideIps() {
     return this.getListAttribute('override_ips');
@@ -3769,7 +3769,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._overrideIps;
   }
 
-  // payload_log - computed: true, optional: true, required: false
+  // payload_log - computed: false, optional: true, required: false
   private _payloadLog = new ZeroTrustGatewayPolicyRuleSettingsPayloadLogOutputReference(this, "payload_log");
   public get payloadLog() {
     return this._payloadLog;
@@ -3785,7 +3785,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._payloadLog.internalValue;
   }
 
-  // quarantine - computed: true, optional: true, required: false
+  // quarantine - computed: false, optional: true, required: false
   private _quarantine = new ZeroTrustGatewayPolicyRuleSettingsQuarantineOutputReference(this, "quarantine");
   public get quarantine() {
     return this._quarantine;
@@ -3801,7 +3801,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._quarantine.internalValue;
   }
 
-  // redirect - computed: true, optional: true, required: false
+  // redirect - computed: false, optional: true, required: false
   private _redirect = new ZeroTrustGatewayPolicyRuleSettingsRedirectOutputReference(this, "redirect");
   public get redirect() {
     return this._redirect;
@@ -3817,7 +3817,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._redirect.internalValue;
   }
 
-  // resolve_dns_internally - computed: true, optional: true, required: false
+  // resolve_dns_internally - computed: false, optional: true, required: false
   private _resolveDnsInternally = new ZeroTrustGatewayPolicyRuleSettingsResolveDnsInternallyOutputReference(this, "resolve_dns_internally");
   public get resolveDnsInternally() {
     return this._resolveDnsInternally;
@@ -3833,7 +3833,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._resolveDnsInternally.internalValue;
   }
 
-  // resolve_dns_through_cloudflare - computed: true, optional: true, required: false
+  // resolve_dns_through_cloudflare - computed: false, optional: true, required: false
   private _resolveDnsThroughCloudflare?: boolean | cdktf.IResolvable; 
   public get resolveDnsThroughCloudflare() {
     return this.getBooleanAttribute('resolve_dns_through_cloudflare');
@@ -3849,7 +3849,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._resolveDnsThroughCloudflare;
   }
 
-  // set_headers - computed: true, optional: true, required: false
+  // set_headers - computed: false, optional: true, required: false
   private _setHeaders?: { [key: string]: string[] } | cdktf.IResolvable; 
   public get setHeaders() {
     return this.interpolationForAttribute('set_headers');
@@ -3865,7 +3865,7 @@ export class ZeroTrustGatewayPolicyRuleSettingsOutputReference extends cdktf.Com
     return this._setHeaders;
   }
 
-  // untrusted_cert - computed: true, optional: true, required: false
+  // untrusted_cert - computed: false, optional: true, required: false
   private _untrustedCert = new ZeroTrustGatewayPolicyRuleSettingsUntrustedCertOutputReference(this, "untrusted_cert");
   public get untrustedCert() {
     return this._untrustedCert;
@@ -3885,49 +3885,49 @@ export interface ZeroTrustGatewayPolicySchedule {
   /**
   * Specify the time intervals when the rule is active on Fridays, in the increasing order from 00:00-24:00.  If this parameter omitted, the rule is deactivated on Fridays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#fri ZeroTrustGatewayPolicy#fri}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#fri ZeroTrustGatewayPolicy#fri}
   */
   readonly fri?: string;
   /**
   * Specify the time intervals when the rule is active on Mondays, in the increasing order from 00:00-24:00(capped at maximum of 6 time splits). If this parameter omitted, the rule is deactivated on Mondays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#mon ZeroTrustGatewayPolicy#mon}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#mon ZeroTrustGatewayPolicy#mon}
   */
   readonly mon?: string;
   /**
   * Specify the time intervals when the rule is active on Saturdays, in the increasing order from 00:00-24:00.  If this parameter omitted, the rule is deactivated on Saturdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#sat ZeroTrustGatewayPolicy#sat}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#sat ZeroTrustGatewayPolicy#sat}
   */
   readonly sat?: string;
   /**
   * Specify the time intervals when the rule is active on Sundays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Sundays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#sun ZeroTrustGatewayPolicy#sun}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#sun ZeroTrustGatewayPolicy#sun}
   */
   readonly sun?: string;
   /**
   * Specify the time intervals when the rule is active on Thursdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Thursdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#thu ZeroTrustGatewayPolicy#thu}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#thu ZeroTrustGatewayPolicy#thu}
   */
   readonly thu?: string;
   /**
   * Specify the time zone for rule evaluation. When a [valid time zone city name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List) is provided, Gateway always uses the current time for that time zone. When this parameter is omitted, Gateway uses the time zone determined from the user's IP address. Colo time zone is used when the user's IP address does not resolve to a location.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#time_zone ZeroTrustGatewayPolicy#time_zone}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#time_zone ZeroTrustGatewayPolicy#time_zone}
   */
   readonly timeZone?: string;
   /**
   * Specify the time intervals when the rule is active on Tuesdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Tuesdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#tue ZeroTrustGatewayPolicy#tue}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#tue ZeroTrustGatewayPolicy#tue}
   */
   readonly tue?: string;
   /**
   * Specify the time intervals when the rule is active on Wednesdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Wednesdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#wed ZeroTrustGatewayPolicy#wed}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#wed ZeroTrustGatewayPolicy#wed}
   */
   readonly wed?: string;
 }
@@ -4094,7 +4094,7 @@ export class ZeroTrustGatewayPolicyScheduleOutputReference extends cdktf.Complex
     }
   }
 
-  // fri - computed: true, optional: true, required: false
+  // fri - computed: false, optional: true, required: false
   private _fri?: string; 
   public get fri() {
     return this.getStringAttribute('fri');
@@ -4110,7 +4110,7 @@ export class ZeroTrustGatewayPolicyScheduleOutputReference extends cdktf.Complex
     return this._fri;
   }
 
-  // mon - computed: true, optional: true, required: false
+  // mon - computed: false, optional: true, required: false
   private _mon?: string; 
   public get mon() {
     return this.getStringAttribute('mon');
@@ -4126,7 +4126,7 @@ export class ZeroTrustGatewayPolicyScheduleOutputReference extends cdktf.Complex
     return this._mon;
   }
 
-  // sat - computed: true, optional: true, required: false
+  // sat - computed: false, optional: true, required: false
   private _sat?: string; 
   public get sat() {
     return this.getStringAttribute('sat');
@@ -4142,7 +4142,7 @@ export class ZeroTrustGatewayPolicyScheduleOutputReference extends cdktf.Complex
     return this._sat;
   }
 
-  // sun - computed: true, optional: true, required: false
+  // sun - computed: false, optional: true, required: false
   private _sun?: string; 
   public get sun() {
     return this.getStringAttribute('sun');
@@ -4158,7 +4158,7 @@ export class ZeroTrustGatewayPolicyScheduleOutputReference extends cdktf.Complex
     return this._sun;
   }
 
-  // thu - computed: true, optional: true, required: false
+  // thu - computed: false, optional: true, required: false
   private _thu?: string; 
   public get thu() {
     return this.getStringAttribute('thu');
@@ -4190,7 +4190,7 @@ export class ZeroTrustGatewayPolicyScheduleOutputReference extends cdktf.Complex
     return this._timeZone;
   }
 
-  // tue - computed: true, optional: true, required: false
+  // tue - computed: false, optional: true, required: false
   private _tue?: string; 
   public get tue() {
     return this.getStringAttribute('tue');
@@ -4206,7 +4206,7 @@ export class ZeroTrustGatewayPolicyScheduleOutputReference extends cdktf.Complex
     return this._tue;
   }
 
-  // wed - computed: true, optional: true, required: false
+  // wed - computed: false, optional: true, required: false
   private _wed?: string; 
   public get wed() {
     return this.getStringAttribute('wed');
@@ -4224,7 +4224,7 @@ export class ZeroTrustGatewayPolicyScheduleOutputReference extends cdktf.Complex
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy cloudflare_zero_trust_gateway_policy}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy cloudflare_zero_trust_gateway_policy}
 */
 export class ZeroTrustGatewayPolicy extends cdktf.TerraformResource {
 
@@ -4240,7 +4240,7 @@ export class ZeroTrustGatewayPolicy extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a ZeroTrustGatewayPolicy resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the ZeroTrustGatewayPolicy to import
-  * @param importFromId The id of the existing ZeroTrustGatewayPolicy that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing ZeroTrustGatewayPolicy that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the ZeroTrustGatewayPolicy to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -4252,7 +4252,7 @@ export class ZeroTrustGatewayPolicy extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_gateway_policy cloudflare_zero_trust_gateway_policy} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_gateway_policy cloudflare_zero_trust_gateway_policy} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -4263,7 +4263,7 @@ export class ZeroTrustGatewayPolicy extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_zero_trust_gateway_policy',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -4328,7 +4328,7 @@ export class ZeroTrustGatewayPolicy extends cdktf.TerraformResource {
     return this.getStringAttribute('deleted_at');
   }
 
-  // description - computed: false, optional: true, required: false
+  // description - computed: true, optional: true, required: false
   private _description?: string; 
   public get description() {
     return this.getStringAttribute('description');
@@ -4376,7 +4376,7 @@ export class ZeroTrustGatewayPolicy extends cdktf.TerraformResource {
     return this._enabled;
   }
 
-  // expiration - computed: true, optional: true, required: false
+  // expiration - computed: false, optional: true, required: false
   private _expiration = new ZeroTrustGatewayPolicyExpirationOutputReference(this, "expiration");
   public get expiration() {
     return this._expiration;
@@ -4463,7 +4463,7 @@ export class ZeroTrustGatewayPolicy extends cdktf.TerraformResource {
     return this.getBooleanAttribute('read_only');
   }
 
-  // rule_settings - computed: true, optional: true, required: false
+  // rule_settings - computed: false, optional: true, required: false
   private _ruleSettings = new ZeroTrustGatewayPolicyRuleSettingsOutputReference(this, "rule_settings");
   public get ruleSettings() {
     return this._ruleSettings;
@@ -4479,7 +4479,7 @@ export class ZeroTrustGatewayPolicy extends cdktf.TerraformResource {
     return this._ruleSettings.internalValue;
   }
 
-  // schedule - computed: true, optional: true, required: false
+  // schedule - computed: false, optional: true, required: false
   private _schedule = new ZeroTrustGatewayPolicyScheduleOutputReference(this, "schedule");
   public get schedule() {
     return this._schedule;

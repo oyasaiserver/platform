@@ -1,3 +1,3 @@
 # `cloudflare_account_subscription`
 
-Refer to the Terraform Registry for docs: [`cloudflare_account_subscription`](https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/account_subscription).
+Refer to the Terraform Registry for docs: [`cloudflare_account_subscription`](https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/account_subscription).

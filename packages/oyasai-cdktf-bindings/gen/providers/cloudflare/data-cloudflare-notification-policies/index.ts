@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/notification_policies
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/notification_policies
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,13 +10,13 @@ export interface DataCloudflareNotificationPoliciesConfig extends cdktf.Terrafor
   /**
   * The account id
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/notification_policies#account_id DataCloudflareNotificationPolicies#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/notification_policies#account_id DataCloudflareNotificationPolicies#account_id}
   */
   readonly accountId?: string;
   /**
   * Max items to fetch, default: 1000
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/notification_policies#max_items DataCloudflareNotificationPolicies#max_items}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/notification_policies#max_items DataCloudflareNotificationPolicies#max_items}
   */
   readonly maxItems?: number;
 }
@@ -99,9 +99,34 @@ export class DataCloudflareNotificationPoliciesResultFiltersOutputReference exte
     return this.getListAttribute('alert_trigger_preferences');
   }
 
+  // alert_trigger_preferences_long_window - computed: true, optional: false, required: false
+  public get alertTriggerPreferencesLongWindow() {
+    return this.getListAttribute('alert_trigger_preferences_long_window');
+  }
+
+  // alert_trigger_preferences_minimum_threshold - computed: true, optional: false, required: false
+  public get alertTriggerPreferencesMinimumThreshold() {
+    return this.getListAttribute('alert_trigger_preferences_minimum_threshold');
+  }
+
+  // alert_trigger_preferences_operator - computed: true, optional: false, required: false
+  public get alertTriggerPreferencesOperator() {
+    return this.getListAttribute('alert_trigger_preferences_operator');
+  }
+
+  // alert_trigger_preferences_short_window - computed: true, optional: false, required: false
+  public get alertTriggerPreferencesShortWindow() {
+    return this.getListAttribute('alert_trigger_preferences_short_window');
+  }
+
   // alert_trigger_preferences_value - computed: true, optional: false, required: false
   public get alertTriggerPreferencesValue() {
     return this.getListAttribute('alert_trigger_preferences_value');
+  }
+
+  // check_id - computed: true, optional: false, required: false
+  public get checkId() {
+    return this.getListAttribute('check_id');
   }
 
   // enabled - computed: true, optional: false, required: false
@@ -127,6 +152,11 @@ export class DataCloudflareNotificationPoliciesResultFiltersOutputReference exte
   // event_type - computed: true, optional: false, required: false
   public get eventType() {
     return this.getListAttribute('event_type');
+  }
+
+  // execution_interval - computed: true, optional: false, required: false
+  public get executionInterval() {
+    return this.getListAttribute('execution_interval');
   }
 
   // group_by - computed: true, optional: false, required: false
@@ -209,6 +239,11 @@ export class DataCloudflareNotificationPoliciesResultFiltersOutputReference exte
     return this.getListAttribute('protocol');
   }
 
+  // query_id - computed: true, optional: false, required: false
+  public get queryId() {
+    return this.getListAttribute('query_id');
+  }
+
   // query_tag - computed: true, optional: false, required: false
   public get queryTag() {
     return this.getListAttribute('query_tag');
@@ -234,6 +269,11 @@ export class DataCloudflareNotificationPoliciesResultFiltersOutputReference exte
     return this.getListAttribute('slo');
   }
 
+  // source - computed: true, optional: false, required: false
+  public get source() {
+    return this.getListAttribute('source');
+  }
+
   // status - computed: true, optional: false, required: false
   public get status() {
     return this.getListAttribute('status');
@@ -257,6 +297,11 @@ export class DataCloudflareNotificationPoliciesResultFiltersOutputReference exte
   // token_id - computed: true, optional: false, required: false
   public get tokenId() {
     return this.getListAttribute('token_id');
+  }
+
+  // total_spend_dollars - computed: true, optional: false, required: false
+  public get totalSpendDollars() {
+    return this.getListAttribute('total_spend_dollars');
   }
 
   // traffic_exclusions - computed: true, optional: false, required: false
@@ -705,7 +750,7 @@ export class DataCloudflareNotificationPoliciesResultList extends cdktf.ComplexL
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/notification_policies cloudflare_notification_policies}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/notification_policies cloudflare_notification_policies}
 */
 export class DataCloudflareNotificationPolicies extends cdktf.TerraformDataSource {
 
@@ -721,7 +766,7 @@ export class DataCloudflareNotificationPolicies extends cdktf.TerraformDataSourc
   * Generates CDKTF code for importing a DataCloudflareNotificationPolicies resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareNotificationPolicies to import
-  * @param importFromId The id of the existing DataCloudflareNotificationPolicies that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/notification_policies#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareNotificationPolicies that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/notification_policies#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareNotificationPolicies to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -733,7 +778,7 @@ export class DataCloudflareNotificationPolicies extends cdktf.TerraformDataSourc
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/notification_policies cloudflare_notification_policies} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/notification_policies cloudflare_notification_policies} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -744,7 +789,7 @@ export class DataCloudflareNotificationPolicies extends cdktf.TerraformDataSourc
       terraformResourceType: 'cloudflare_notification_policies',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,42 +10,42 @@ export interface UserGroupMembersConfig extends cdktf.TerraformMetaArguments {
   /**
   * Account identifier tag.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#account_id UserGroupMembers#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#account_id UserGroupMembers#account_id}
   */
   readonly accountId: string;
   /**
   * The sort order of returned user group members by email.
   * Available values: "asc", "desc".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#direction UserGroupMembers#direction}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#direction UserGroupMembers#direction}
   */
   readonly direction?: string;
   /**
   * A string used for filtering members by partial email match.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#fuzzy_email UserGroupMembers#fuzzy_email}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#fuzzy_email UserGroupMembers#fuzzy_email}
   */
   readonly fuzzyEmail?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#members UserGroupMembers#members}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#members UserGroupMembers#members}
   */
   readonly members: UserGroupMembersMembers[] | cdktf.IResolvable;
   /**
   * Page number of paginated results.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#page UserGroupMembers#page}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#page UserGroupMembers#page}
   */
   readonly page?: number;
   /**
   * Maximum number of results per page.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#per_page UserGroupMembers#per_page}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#per_page UserGroupMembers#per_page}
   */
   readonly perPage?: number;
   /**
   * User Group identifier tag.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#user_group_id UserGroupMembers#user_group_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#user_group_id UserGroupMembers#user_group_id}
   */
   readonly userGroupId: string;
 }
@@ -53,7 +53,7 @@ export interface UserGroupMembersMembers {
   /**
   * The identifier of an existing account Member.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#id UserGroupMembers#id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#id UserGroupMembers#id}
   *
   * Please be aware that the id field is automatically added to all resources in Terraform providers using a Terraform provider SDK version below 2.
   * If you experience problems setting this value it might not be settable. Please take a look at the provider documentation to ensure it should be settable.
@@ -169,7 +169,7 @@ export class UserGroupMembersMembersList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members cloudflare_user_group_members}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members cloudflare_user_group_members}
 */
 export class UserGroupMembers extends cdktf.TerraformResource {
 
@@ -185,7 +185,7 @@ export class UserGroupMembers extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a UserGroupMembers resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the UserGroupMembers to import
-  * @param importFromId The id of the existing UserGroupMembers that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing UserGroupMembers that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the UserGroupMembers to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -197,7 +197,7 @@ export class UserGroupMembers extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/user_group_members cloudflare_user_group_members} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/user_group_members cloudflare_user_group_members} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -208,7 +208,7 @@ export class UserGroupMembers extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_user_group_members',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

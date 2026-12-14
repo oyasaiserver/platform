@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,90 +10,90 @@ export interface FlagshipFlagConfig extends cdktf.TerraformMetaArguments {
   /**
   * Cloudflare account ID that owns the Flagship app.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#account_id FlagshipFlag#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#account_id FlagshipFlag#account_id}
   */
   readonly accountId: string;
   /**
   * Flagship app ID returned when the app was created.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#app_id FlagshipFlag#app_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#app_id FlagshipFlag#app_id}
   */
   readonly appId: string;
   /**
   * Variation served when no rule matches or the flag is disabled. Must be a key in `variations`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#default_variation FlagshipFlag#default_variation}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#default_variation FlagshipFlag#default_variation}
   */
   readonly defaultVariation: string;
   /**
   * Optional operator-facing description. It does not affect flag evaluation.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#description FlagshipFlag#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#description FlagshipFlag#description}
   */
   readonly description?: string;
   /**
   * When false, the flag bypasses all rules and always serves `default_variation`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#enabled FlagshipFlag#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#enabled FlagshipFlag#enabled}
   */
   readonly enabled: boolean | cdktf.IResolvable;
   /**
   * Unique identifier for the flag within an app. Used in all evaluation and SDK calls.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#key FlagshipFlag#key}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#key FlagshipFlag#key}
   */
   readonly key: string;
   /**
   * Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#metadata FlagshipFlag#metadata}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#metadata FlagshipFlag#metadata}
   */
   readonly metadata?: { [key: string]: any };
   /**
   * Targeting rules evaluated in ascending `priority`; the first matching rule wins. An empty array means the flag always serves `default_variation`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#rules FlagshipFlag#rules}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#rules FlagshipFlag#rules}
   */
   readonly rules: FlagshipFlagRules[] | cdktf.IResolvable;
   /**
   * Deprecated compatibility field. Omit it; the API ignores this value and infers the type from the flag's variations.
   * Available values: "boolean", "string", "number", "json".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#type FlagshipFlag#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#type FlagshipFlag#type}
   */
   readonly type?: string;
   /**
-  * Map of variation name to value. All values must be the same type (boolean, string, number, or JSON object/array). Each serialized value must be 10KB or smaller.
+  * Map of variation name to value. All values share the same type (boolean, string, number, or JSON object/array), and each serialized value stays within 10KB.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#variations FlagshipFlag#variations}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#variations FlagshipFlag#variations}
   */
-  readonly variations: { [key: string]: string };
+  readonly variations: { [key: string]: any };
 }
 export interface FlagshipFlagRulesConditionsClauses {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#attribute FlagshipFlag#attribute}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#attribute FlagshipFlag#attribute}
   */
   readonly attribute?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#clauses FlagshipFlag#clauses}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#clauses FlagshipFlag#clauses}
   */
   readonly clauses?: FlagshipFlagRulesConditionsClauses[] | cdktf.IResolvable;
   /**
   * Available values: "AND", "OR".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#logical_operator FlagshipFlag#logical_operator}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#logical_operator FlagshipFlag#logical_operator}
   */
   readonly logicalOperator?: string;
   /**
   * Available values: "equals", "not_equals", "greater_than", "less_than", "greater_than_or_equals", "less_than_or_equals", "contains", "starts_with", "ends_with", "in", "not_in", "has", "not_has".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#operator FlagshipFlag#operator}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#operator FlagshipFlag#operator}
   */
   readonly operator?: string;
   /**
   * Value to compare against the context attribute. Must be an array for `in` and `not_in`; numeric and ISO-8601 datetime strings are accepted by the ordering operators.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#value FlagshipFlag#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#value FlagshipFlag#value}
   */
   readonly value?: string;
 }
@@ -325,29 +325,29 @@ export class FlagshipFlagRulesConditionsClausesList extends cdktf.ComplexList {
 }
 export interface FlagshipFlagRulesConditions {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#attribute FlagshipFlag#attribute}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#attribute FlagshipFlag#attribute}
   */
   readonly attribute?: string;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#clauses FlagshipFlag#clauses}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#clauses FlagshipFlag#clauses}
   */
   readonly clauses?: FlagshipFlagRulesConditionsClauses[] | cdktf.IResolvable;
   /**
   * Available values: "AND", "OR".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#logical_operator FlagshipFlag#logical_operator}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#logical_operator FlagshipFlag#logical_operator}
   */
   readonly logicalOperator?: string;
   /**
   * Available values: "equals", "not_equals", "greater_than", "less_than", "greater_than_or_equals", "less_than_or_equals", "contains", "starts_with", "ends_with", "in", "not_in", "has", "not_has".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#operator FlagshipFlag#operator}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#operator FlagshipFlag#operator}
   */
   readonly operator?: string;
   /**
   * Value to compare against the context attribute. Must be an array for `in` and `not_in`; numeric and ISO-8601 datetime strings are accepted by the ordering operators.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#value FlagshipFlag#value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#value FlagshipFlag#value}
   */
   readonly value?: string;
 }
@@ -581,13 +581,13 @@ export interface FlagshipFlagRulesRollout {
   /**
   * Context attribute used for sticky bucketing. Defaults to `targetingKey`. If absent at evaluation time, bucketing is random per request.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#attribute FlagshipFlag#attribute}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#attribute FlagshipFlag#attribute}
   */
   readonly attribute?: string;
   /**
   * Percentage of matching traffic (0–100, up to 2 decimal places) served this variation. For multi-way splits, use cumulative upper bounds across rules (e.g. 30, 70, 100).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#percentage FlagshipFlag#percentage}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#percentage FlagshipFlag#percentage}
   */
   readonly percentage: number;
 }
@@ -709,23 +709,23 @@ export interface FlagshipFlagRules {
   /**
   * Conditions the context must satisfy for this rule to match. An empty array matches all contexts.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#conditions FlagshipFlag#conditions}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#conditions FlagshipFlag#conditions}
   */
   readonly conditions: FlagshipFlagRulesConditions[] | cdktf.IResolvable;
   /**
   * Evaluation order; lower numbers are evaluated first. Must be unique across the flag's rules.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#priority FlagshipFlag#priority}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#priority FlagshipFlag#priority}
   */
   readonly priority: number;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#rollout FlagshipFlag#rollout}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#rollout FlagshipFlag#rollout}
   */
   readonly rollout?: FlagshipFlagRulesRollout;
   /**
   * Variation served when this rule matches. Must be a key in `variations`.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#serve_variation FlagshipFlag#serve_variation}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#serve_variation FlagshipFlag#serve_variation}
   */
   readonly serveVariation: string;
 }
@@ -919,7 +919,7 @@ export class FlagshipFlagRulesList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag cloudflare_flagship_flag}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag cloudflare_flagship_flag}
 */
 export class FlagshipFlag extends cdktf.TerraformResource {
 
@@ -935,7 +935,7 @@ export class FlagshipFlag extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a FlagshipFlag resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the FlagshipFlag to import
-  * @param importFromId The id of the existing FlagshipFlag that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing FlagshipFlag that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the FlagshipFlag to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -947,7 +947,7 @@ export class FlagshipFlag extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/flagship_flag cloudflare_flagship_flag} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/flagship_flag cloudflare_flagship_flag} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -958,7 +958,7 @@ export class FlagshipFlag extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_flagship_flag',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -1126,11 +1126,11 @@ export class FlagshipFlag extends cdktf.TerraformResource {
   }
 
   // variations - computed: false, optional: false, required: true
-  private _variations?: { [key: string]: string }; 
+  private _variations?: { [key: string]: any }; 
   public get variations() {
-    return this.getStringMapAttribute('variations');
+    return this.getAnyMapAttribute('variations');
   }
-  public set variations(value: { [key: string]: string }) {
+  public set variations(value: { [key: string]: any }) {
     this._variations = value;
   }
   // Temporarily expose input value. Use with caution.
@@ -1153,7 +1153,7 @@ export class FlagshipFlag extends cdktf.TerraformResource {
       metadata: cdktf.hashMapper(cdktf.anyToTerraform)(this._metadata),
       rules: cdktf.listMapper(flagshipFlagRulesToTerraform, false)(this._rules.internalValue),
       type: cdktf.stringToTerraform(this._type),
-      variations: cdktf.hashMapper(cdktf.stringToTerraform)(this._variations),
+      variations: cdktf.hashMapper(cdktf.anyToTerraform)(this._variations),
     };
   }
 
@@ -1214,10 +1214,10 @@ export class FlagshipFlag extends cdktf.TerraformResource {
         storageClassType: "string",
       },
       variations: {
-        value: cdktf.hashMapperHcl(cdktf.stringToHclTerraform)(this._variations),
+        value: cdktf.hashMapperHcl(cdktf.anyToHclTerraform)(this._variations),
         isBlock: false,
         type: "map",
-        storageClassType: "stringMap",
+        storageClassType: "anyMap",
       },
     };
 

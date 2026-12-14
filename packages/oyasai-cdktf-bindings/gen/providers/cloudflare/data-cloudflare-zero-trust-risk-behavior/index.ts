@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_risk_behavior
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_risk_behavior
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -8,9 +8,9 @@ import * as cdktf from 'cdktf';
 
 export interface DataCloudflareZeroTrustRiskBehaviorConfig extends cdktf.TerraformMetaArguments {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_risk_behavior#account_id DataCloudflareZeroTrustRiskBehavior#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_risk_behavior#account_id DataCloudflareZeroTrustRiskBehavior#account_id}
   */
-  readonly accountId?: string;
+  readonly accountId: string;
 }
 export interface DataCloudflareZeroTrustRiskBehaviorBehaviors {
 }
@@ -77,6 +77,11 @@ export class DataCloudflareZeroTrustRiskBehaviorBehaviorsOutputReference extends
     return this.getStringAttribute('name');
   }
 
+  // points - computed: true, optional: false, required: false
+  public get points() {
+    return this.getNumberAttribute('points');
+  }
+
   // risk_level - computed: true, optional: false, required: false
   public get riskLevel() {
     return this.getStringAttribute('risk_level');
@@ -102,7 +107,7 @@ export class DataCloudflareZeroTrustRiskBehaviorBehaviorsMap extends cdktf.Compl
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_risk_behavior cloudflare_zero_trust_risk_behavior}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_risk_behavior cloudflare_zero_trust_risk_behavior}
 */
 export class DataCloudflareZeroTrustRiskBehavior extends cdktf.TerraformDataSource {
 
@@ -118,7 +123,7 @@ export class DataCloudflareZeroTrustRiskBehavior extends cdktf.TerraformDataSour
   * Generates CDKTF code for importing a DataCloudflareZeroTrustRiskBehavior resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareZeroTrustRiskBehavior to import
-  * @param importFromId The id of the existing DataCloudflareZeroTrustRiskBehavior that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_risk_behavior#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareZeroTrustRiskBehavior that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_risk_behavior#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareZeroTrustRiskBehavior to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -130,18 +135,18 @@ export class DataCloudflareZeroTrustRiskBehavior extends cdktf.TerraformDataSour
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_risk_behavior cloudflare_zero_trust_risk_behavior} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_risk_behavior cloudflare_zero_trust_risk_behavior} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
-  * @param options DataCloudflareZeroTrustRiskBehaviorConfig = {}
+  * @param options DataCloudflareZeroTrustRiskBehaviorConfig
   */
-  public constructor(scope: Construct, id: string, config: DataCloudflareZeroTrustRiskBehaviorConfig = {}) {
+  public constructor(scope: Construct, id: string, config: DataCloudflareZeroTrustRiskBehaviorConfig) {
     super(scope, id, {
       terraformResourceType: 'cloudflare_zero_trust_risk_behavior',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -158,16 +163,13 @@ export class DataCloudflareZeroTrustRiskBehavior extends cdktf.TerraformDataSour
   // ATTRIBUTES
   // ==========
 
-  // account_id - computed: false, optional: true, required: false
+  // account_id - computed: false, optional: false, required: true
   private _accountId?: string; 
   public get accountId() {
     return this.getStringAttribute('account_id');
   }
   public set accountId(value: string) {
     this._accountId = value;
-  }
-  public resetAccountId() {
-    this._accountId = undefined;
   }
   // Temporarily expose input value. Use with caution.
   public get accountIdInput() {

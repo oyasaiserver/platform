@@ -21,6 +21,7 @@ let
 
     runtimeEnv = {
       CDKTF_APP = lib.getExe oyasaiCdktf;
+      CDKTF_IGNORE_MISSING_STACK_DEPENDENCIES = "true";
       NIX_CACHE_PUBLIC_KEY = constants.oyasai.nix-cache.publicKey;
     }
     // (lib.optionalAttrs (oyasaiImageIds != null) { OYASAI_IMAGE_IDS = lib.toJSON oyasaiImageIds; });
