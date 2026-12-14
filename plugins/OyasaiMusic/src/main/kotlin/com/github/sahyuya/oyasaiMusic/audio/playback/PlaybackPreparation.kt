@@ -85,6 +85,7 @@ class PlaybackPreparation : AutoCloseable {
           computations.incrementAndGet()
           val result = build()
           synchronized(this) {
+            pending.remove(scoped, future)
             val size = weight(result).coerceAtLeast(0)
             if (epoch == generation && size <= MAX_BYTES) {
               cache[scoped] = Cached(result, size)
@@ -99,10 +100,10 @@ class PlaybackPreparation : AutoCloseable {
           }
           future.complete(result)
         } catch (error: Throwable) {
+          synchronized(this) { pending.remove(scoped, future) }
           future.completeExceptionally(error)
         } finally {
           preparationNanos.addAndGet(System.nanoTime() - started)
-          synchronized(this) { pending.remove(scoped) }
         }
       }
     } catch (error: RejectedExecutionException) {
