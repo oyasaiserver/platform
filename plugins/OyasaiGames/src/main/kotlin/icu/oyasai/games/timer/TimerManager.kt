@@ -123,6 +123,12 @@ class TimerManager(
   /** 開始前にセットする時間を増減する。動いている最中なら、残り時間も同じだけ増減する。 */
   fun addSetupSeconds(delta: Long) {
     cancelFinishClearTask()
+    // ポモドーロは、引き算で残りがなくなったら次のフェーズへ進まず、全体を終了する
+    if (isRunning && pomodoroSession != null && remainingSeconds + delta <= 0L) {
+      notifier.announce(Messages.parse(POMODORO_CANCELLED_MESSAGE))
+      stop()
+      return
+    }
     val before = currentSeconds()
     setupSeconds = (setupSeconds + delta).coerceAtLeast(0L)
     if (isRunning) {
@@ -384,6 +390,8 @@ class TimerManager(
     const val FADE_OUT_TICKS = 20L
 
     const val TIMER_DONE_MESSAGE = "<gold>[Timer]</gold> <red><bold>時間になりました！ (00:00)</bold></red>"
+    const val POMODORO_CANCELLED_MESSAGE =
+        "<gold>[Pomodoro]</gold> <yellow>残り時間が 0 になったので、ポモドーロを終了しました。</yellow>"
     const val POMODORO_DONE_MESSAGE =
         "<gold><bold>[Pomodoro]</bold> お疲れ様でした！ポモドーロ全セットが完了しました！🎉</gold>"
   }
