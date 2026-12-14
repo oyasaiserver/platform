@@ -113,7 +113,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
     inv.setItem(
         TimerSlots.RESET,
         TimerGuiItems.createItem(
-            Material.REPEATER,
+            Material.LEVER,
             "<yellow><bold>🔄 リセット (Reset)</bold></yellow>",
             listOf("<gray>現在のタイマーを初期値で再スタートします</gray>"),
         ),
