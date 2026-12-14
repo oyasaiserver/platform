@@ -53,6 +53,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
             "phase_scale" to "REAL NOT NULL DEFAULT 0.4",
             "phase_margin" to "REAL NOT NULL DEFAULT 0.25",
             "phase_ghost" to "INTEGER NOT NULL DEFAULT 1",
+            "replace_placement_guard" to "INTEGER NOT NULL DEFAULT 1",
             "player_name" to "TEXT",
         )
     connection.createStatement().use { statement ->
@@ -71,7 +72,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     connection
         .prepareStatement(
             "SELECT uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, " +
-                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, player_name " +
+                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, player_name " +
                 "FROM player_settings"
         )
         .use { statement ->
@@ -111,6 +112,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                               .getDouble("phase_margin")
                               .coerceIn(PhaseSession.MIN_MARGIN, PhaseSession.MAX_MARGIN),
                       phaseGhost = rows.getInt("phase_ghost") != 0,
+                      replacePlacementGuard = rows.getInt("replace_placement_guard") != 0,
                       playerName = rows.getString("player_name"),
                   )
             }
@@ -163,8 +165,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         .prepareStatement(
             """
             INSERT INTO player_settings
-                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, player_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, player_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 hand_enabled = excluded.hand_enabled,
                 update_enabled = excluded.update_enabled,
@@ -183,6 +185,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                 phase_scale = excluded.phase_scale,
                 phase_margin = excluded.phase_margin,
                 phase_ghost = excluded.phase_ghost,
+                replace_placement_guard = excluded.replace_placement_guard,
                 player_name = excluded.player_name
             """
                 .trimIndent()
@@ -206,7 +209,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
           statement.setDouble(16, settings.phaseScale)
           statement.setDouble(17, settings.phaseMargin)
           statement.setInt(18, if (settings.phaseGhost) 1 else 0)
-          statement.setString(19, settings.playerName)
+          statement.setInt(19, if (settings.replacePlacementGuard) 1 else 0)
+          statement.setString(20, settings.playerName)
           statement.executeUpdate()
         }
   }

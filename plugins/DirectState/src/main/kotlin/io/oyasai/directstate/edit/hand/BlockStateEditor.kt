@@ -17,6 +17,8 @@ import io.oyasai.directstate.edit.hand.HandGeometry.isPistonHeadRootHit
 import io.oyasai.directstate.edit.hand.HandGeometry.isRedstonePowerCenterHit
 import io.oyasai.directstate.edit.hand.HandGeometry.isVerticalFace
 import io.oyasai.directstate.edit.hand.HandGeometry.localPart
+import io.oyasai.directstate.edit.hand.HandGeometry.railCornerShape
+import io.oyasai.directstate.edit.hand.HandGeometry.railDirection
 import io.oyasai.directstate.edit.hand.HandGeometry.selectClickedFace
 import io.oyasai.directstate.edit.hand.HandGeometry.toggleChorusFace
 import io.oyasai.directstate.edit.hand.HandGeometry.toggleMultipleFacing
@@ -126,6 +128,7 @@ internal object BlockStateEditor {
               ::editRedstone,
           ),
           rule<Observer>("observer", { it.material.name == "OBSERVER" }, ::editObserver),
+          rule<Rail>("rail", edit = ::editRail),
       )
 
   internal val geometryRuleIds
@@ -140,7 +143,6 @@ internal object BlockStateEditor {
     when (data) {
       is Furnace,
       is Gate,
-      is Rail,
       is TripwireHook,
       is Campfire,
       is LightningRod,
@@ -355,10 +357,6 @@ internal object BlockStateEditor {
         }
         if (data is Directional) cycleFacing(data, reverse)
         else if (data is Ageable) data.age = next(data.age, data.maximumAge, reverse = reverse)
-      }
-      data is Rail -> {
-        val shapes = data.shapes.toList().sortedBy { it.ordinal }
-        if (shapes.isNotEmpty()) data.shape = cycle(shapes, data.shape, reverse)
       }
       data is Gate -> {
         if (click.isVertical) data.isInWall = !data.isInWall else cycleFacing(data, reverse)
@@ -926,6 +924,48 @@ internal object BlockStateEditor {
     } else {
       cycleFacing(data, reverse)
     }
+    return Result(data)
+  }
+
+  /** 四隅とその側面では曲げ、それ以外の4方向では向き変更・おなじ向きなら立ち上がりを切り替える。 */
+  private fun editRail(data: Rail, click: BlockClick): Result {
+    val cornerShape = railCornerShape(click.position)
+    val targetShape =
+        if (cornerShape != null) {
+          cornerShape
+        } else {
+          val dir = railDirection(click.position, click.face) ?: return Result(data)
+          val isNorthSouth = dir == BlockFace.NORTH || dir == BlockFace.SOUTH
+          val flatShape = if (isNorthSouth) Rail.Shape.NORTH_SOUTH else Rail.Shape.EAST_WEST
+          val ascendingShape =
+              when (dir) {
+                BlockFace.NORTH -> Rail.Shape.ASCENDING_NORTH
+                BlockFace.SOUTH -> Rail.Shape.ASCENDING_SOUTH
+                BlockFace.EAST -> Rail.Shape.ASCENDING_EAST
+                BlockFace.WEST -> Rail.Shape.ASCENDING_WEST
+                else -> return Result(data)
+              }
+          val sameAxisShapes =
+              if (isNorthSouth) {
+                setOf(
+                    Rail.Shape.NORTH_SOUTH,
+                    Rail.Shape.ASCENDING_NORTH,
+                    Rail.Shape.ASCENDING_SOUTH,
+                )
+              } else {
+                setOf(
+                    Rail.Shape.EAST_WEST,
+                    Rail.Shape.ASCENDING_EAST,
+                    Rail.Shape.ASCENDING_WEST,
+                )
+              }
+          if (data.shape !in sameAxisShapes || data.shape == ascendingShape) {
+            flatShape
+          } else {
+            ascendingShape
+          }
+        }
+    if (targetShape in data.shapes) data.shape = targetShape
     return Result(data)
   }
 
