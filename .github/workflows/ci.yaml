@@ -36,6 +36,7 @@ jobs:
           extra_nix_config: |
             extra-substituters = ${{ vars.PUBLIC_NIX_CACHE_SUBSTITUTER }}
             extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
+            fallback = true
       - run: nix run .#nix-flake-check-changed
       - run: nix run .#oyasai-nix-copy-to-s3
         if: always()
@@ -77,6 +78,7 @@ jobs:
           extra_nix_config: |
             extra-substituters = ${{ vars.PUBLIC_NIX_CACHE_SUBSTITUTER }}
             extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
+            fallback = true
       - uses: nicknovitski/nix-develop@5da6ac475f1ffbcf54ee562fa3056646e146be95
       - run: nix run .#oyasai-nix-copy-to-s3
         if: always()

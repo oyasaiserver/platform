@@ -47,6 +47,7 @@ jobs:
           extra_nix_config: |
             extra-substituters = ${{ vars.PUBLIC_NIX_CACHE_SUBSTITUTER }}
             extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
+            fallback = true
       - name: ${{ inputs.operation }}
         run: |
           nix run .#oyasai-cdktf -- \
