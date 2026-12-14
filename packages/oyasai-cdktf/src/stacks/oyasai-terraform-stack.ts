@@ -1,14 +1,13 @@
 import { S3Backend, TerraformStack } from "cdktf";
 import { Construct } from "constructs";
 
-const CLOUDFLARE_ACCOUNT_ID = "7befe273c79e6f7993c1cd4534d6afff";
-export const STATE_BUCKET = "oyasai-terraform-state";
-
 /**
  * An opinionated stack for managing Oyasai infrastructure.
  */
 export abstract class OyasaiTerraformStack extends TerraformStack {
   protected readonly id: string;
+
+  readonly cloudflareAccountId = "7befe273c79e6f7993c1cd4534d6afff";
 
   protected constructor(scope: Construct, id: string) {
     super(scope, id);
@@ -21,11 +20,11 @@ export abstract class OyasaiTerraformStack extends TerraformStack {
 
   protected createS3Backend(): S3Backend {
     const backend = new S3Backend(this, {
-      bucket: STATE_BUCKET,
+      bucket: "oyasai-terraform-state",
       key: `${this.id}.tfstate`,
       region: "auto",
       endpoints: {
-        s3: `https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+        s3: `https://${this.cloudflareAccountId}.r2.cloudflarestorage.com`,
       },
       usePathStyle: true,
       skipCredentialsValidation: true,

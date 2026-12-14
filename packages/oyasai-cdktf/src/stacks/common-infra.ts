@@ -4,8 +4,6 @@ import type { Construct } from "constructs";
 import { OyasaiTerraformStack } from "./oyasai-terraform-stack.ts";
 
 export class CommonInfra extends OyasaiTerraformStack {
-  readonly cloudflareAccountId = "7befe273c79e6f7993c1cd4534d6afff";
-
   readonly oyasaiIoRegistrarDomain = "oyasai.io" as string;
   readonly oyasaiIoZone: Zone;
 

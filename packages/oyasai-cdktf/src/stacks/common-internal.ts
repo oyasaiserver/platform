@@ -11,10 +11,7 @@ import { WorkflowRepositoryPermissions } from "@oyasaiserver/cdktf-bindings/prov
 import type { Construct } from "constructs";
 import { DAY_IN_SECONDS, mustEnv } from "../helpers.ts";
 import type { CommonInfra } from "./common-infra.ts";
-import {
-  OyasaiTerraformStack,
-  STATE_BUCKET,
-} from "./oyasai-terraform-stack.ts";
+import { OyasaiTerraformStack } from "./oyasai-terraform-stack.ts";
 
 type Props = {
   commonInfra: CommonInfra;
@@ -24,7 +21,7 @@ export class CommonInternal extends OyasaiTerraformStack {
   constructor(scope: Construct, id: string, { commonInfra }: Props) {
     super(scope, id);
 
-    this.createS3Backend();
+    const backend = this.createS3Backend();
 
     new CloudflareProvider(this, this.t("cloudflare-provider"));
 
@@ -32,8 +29,9 @@ export class CommonInternal extends OyasaiTerraformStack {
 
     // Holds every stack's state, including this one's.
     new R2Bucket(this, "terraform-state-r2-bucket", {
-      accountId: commonInfra.cloudflareAccountId,
-      name: STATE_BUCKET,
+      accountId: this.cloudflareAccountId,
+      // Bucket name is hidden 🤷
+      name: backend.toTerraform().terraform.backend.s3.bucket,
       // Most popular location for GitHub Action runners
       location: "enam",
       // DANGER: never destroy the state bucket.
@@ -43,7 +41,7 @@ export class CommonInternal extends OyasaiTerraformStack {
     });
 
     const nixCacheBucket = new R2Bucket(this, "nix-cache-r2-bucket", {
-      accountId: commonInfra.cloudflareAccountId,
+      accountId: this.cloudflareAccountId,
       name: "nix-cache",
       // Most popular location for GitHub Action runners
       location: "enam",
@@ -52,7 +50,7 @@ export class CommonInternal extends OyasaiTerraformStack {
     const nixCacheExpirationDays = 180;
 
     new R2BucketLifecycle(this, this.t("nix-cache-r2-bucket-lifecycle"), {
-      accountId: commonInfra.cloudflareAccountId,
+      accountId: this.cloudflareAccountId,
       bucketName: nixCacheBucket.name,
       rules: [
         {
@@ -80,7 +78,7 @@ export class CommonInternal extends OyasaiTerraformStack {
     //
     // https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/#cloudflare-specific-information
     new R2CustomDomain(this, "nix-cache-r2-custom-domain", {
-      accountId: commonInfra.cloudflareAccountId,
+      accountId: this.cloudflareAccountId,
       bucketName: nixCacheBucket.name,
       domain: `nix-cache.${oyasaiIoRegistrarDomain}`,
       enabled: true,
@@ -192,7 +190,7 @@ export class CommonInternal extends OyasaiTerraformStack {
       this.t("nix-cache-substituter-actions-org-variable"),
       {
         variableName: "NIX_CACHE_SUBSTITUTER",
-        value: `s3://${nixCacheBucket.name}?endpoint=${commonInfra.cloudflareAccountId}.r2.cloudflarestorage.com&compression=zstd`,
+        value: `s3://${nixCacheBucket.name}?endpoint=${this.cloudflareAccountId}.r2.cloudflarestorage.com&compression=zstd`,
         visibility: "all",
       },
     );
