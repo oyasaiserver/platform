@@ -89,8 +89,8 @@ object GetEvent : Listener {
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun entityExplodeEvent(e: EntityExplodeEvent) {
     if (e.entity is AbstractWindCharge) {
-      // ウィンドチャージの対象一覧には、ボタンなどを作動させるためのブロックも含まれる。
-      e.blockList().removeIf(CreativeBlockStore::isMarked)
+      // 押し出しは爆発に任せ、ブロックへの作用だけを制限する。
+      e.blockList().clear()
       return
     }
     handleExplosion(e.blockList())
