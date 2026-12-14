@@ -27,6 +27,7 @@ oyasaiPurpur rec {
     arceon-axiom
     axiom-paper-plugin
     citiesskymine
+    directstate
     ezedits
     fastasyncvoxelsniper
     fastasyncworldedit
