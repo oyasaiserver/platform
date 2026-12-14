@@ -4,6 +4,7 @@ import io.oyasai.directstate.integration.BlockEntityAccess
 import io.papermc.paper.datacomponent.DataComponentTypes
 import java.util.UUID
 import org.bukkit.*
+import org.bukkit.attribute.Attribute
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.BlockState
@@ -58,7 +59,10 @@ internal class ForcePlacement(
     val eye = player.eyeLocation.toVector()
     val direction = point.subtract(eye)
     if (direction.lengthSquared() == 0.0) return
-    val hit = cushion.boundingBox.rayTrace(eye, direction, 6.0) ?: return
+    val entityReach =
+        (player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE)?.value ?: 3.0) +
+            if (player.gameMode == GameMode.CREATIVE) 2.0 else 0.0
+    val hit = cushion.boundingBox.rayTrace(eye, direction, entityReach) ?: return
     val face = hit.hitBlockFace ?: return
     if (face != BlockFace.UP && face != BlockFace.DOWN && face !in horizontal) return
     // 面のわずか内側のセルをクリック元にし、境界上でも隣のセルを取り違えない。

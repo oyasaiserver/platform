@@ -10,6 +10,7 @@ import io.oyasai.directstate.edit.ToolItems
 import io.oyasai.directstate.edit.hand.HandEditor
 import io.oyasai.directstate.edit.hold.HoldEditor
 import io.oyasai.directstate.edit.replace.BlockReplacement
+import io.oyasai.directstate.edit.replace.ReplacePlacementGuard
 import io.oyasai.directstate.edit.replace.TypeReplacement
 import io.oyasai.directstate.edit.shape.ShapeEditor
 import io.oyasai.directstate.integration.BlockEntityAccess
@@ -29,6 +30,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.plugin.java.JavaPlugin
 
 class DirectState : JavaPlugin(), Listener {
@@ -38,6 +40,7 @@ class DirectState : JavaPlugin(), Listener {
   private lateinit var updateMode: UpdateMode
   private lateinit var prePacketHook: PrePacketHook
   private lateinit var phaseManager: PhaseManager
+  private lateinit var replacePlacementGuard: ReplacePlacementGuard
   private var regionUpdateRule: PlayerUpdateRule = PlayerUpdateRule { false }
 
   /** WorldGuardのフラグはonEnableより前に登録する必要があるらしい */
@@ -73,6 +76,7 @@ class DirectState : JavaPlugin(), Listener {
     val typeReplacement =
         TypeReplacement(Material.entries.filter { it.isBlock }.map { it.name }.toSet())
     val blockReplacement = BlockReplacement(typeReplacement)
+    replacePlacementGuard = ReplacePlacementGuard(server, playerSettings, tools)
     holdEditor = HoldEditor(server, tools::isHoldTool, ::applyEdit)
 
     updateMode =
@@ -162,6 +166,7 @@ class DirectState : JavaPlugin(), Listener {
         Runnable {
           edits.tick()
           holdEditor.tick()
+          replacePlacementGuard.tick()
         },
         1L,
         1L,
@@ -173,7 +178,13 @@ class DirectState : JavaPlugin(), Listener {
     playerSettings.recordName(event.player.uniqueId, event.player.name)
   }
 
+  @EventHandler
+  fun playerQuit(event: PlayerQuitEvent) {
+    if (::replacePlacementGuard.isInitialized) replacePlacementGuard.remove(event.player)
+  }
+
   override fun onDisable() {
+    if (::replacePlacementGuard.isInitialized) replacePlacementGuard.clear()
     if (::phaseManager.isInitialized) phaseManager.disableAll()
     if (::edits.isInitialized) edits.flush()
     BlockEntityAccess.flush()

@@ -15,9 +15,11 @@ import kotlin.math.floor
 import kotlin.math.roundToLong
 import net.kyori.adventure.text.Component
 import org.bukkit.FluidCollisionMode
+import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
+import org.bukkit.attribute.Attribute
 import org.bukkit.block.Block
 import org.bukkit.block.TileState
 import org.bukkit.block.data.type.Door
@@ -67,7 +69,7 @@ internal class EditInteractionListener(
     val eye = player.eyeLocation.toVector()
     val direction = point.clone().subtract(eye)
     if (direction.lengthSquared() == 0.0) return
-    val hit = entity.boundingBox.rayTrace(eye, direction, 6.0) ?: return
+    val hit = entity.boundingBox.rayTrace(eye, direction, entityReach(player)) ?: return
     val face = hit.hitBlockFace ?: return
     if (
         entity is org.bukkit.entity.ItemFrame &&
@@ -125,7 +127,7 @@ internal class EditInteractionListener(
     val direction = point.subtract(eye)
     if (direction.lengthSquared() == 0.0) return
     val box = cushion.boundingBox
-    val face = box.rayTrace(eye, direction, 6.0)?.hitBlockFace ?: return
+    val face = box.rayTrace(eye, direction, entityReach(player))?.hitBlockFace ?: return
     if (face !in HandGeometry.sixFaces) return
     event.isCancelled = true
     if (event.hand != EquipmentSlot.HAND) return
@@ -279,7 +281,7 @@ internal class EditInteractionListener(
       leftClick: Boolean,
   ) {
     val player = event.player
-    val ray = player.rayTraceBlocks(6.0, FluidCollisionMode.NEVER) ?: return
+    val ray = player.rayTraceBlocks(blockReach(player), FluidCollisionMode.NEVER) ?: return
     val block = ray.hitBlock ?: return
     if (event.clickedBlock != block) return
 
@@ -397,4 +399,12 @@ internal class EditInteractionListener(
   fun breakBlock(event: BlockBreakEvent) {
     if (tools.isTool(event.player.inventory.itemInMainHand)) event.isCancelled = true
   }
+
+  private fun blockReach(player: Player): Double =
+      (player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE)?.value ?: 4.5) +
+          if (player.gameMode == GameMode.CREATIVE) 0.5 else 0.0
+
+  private fun entityReach(player: Player): Double =
+      (player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE)?.value ?: 3.0) +
+          if (player.gameMode == GameMode.CREATIVE) 2.0 else 0.0
 }
