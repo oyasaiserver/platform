@@ -109,7 +109,7 @@ object TimerGuiItems {
       )
     } else {
       createItem(
-          Material.IRON_DOOR,
+          Material.OAK_DOOR,
           "<gray>🚪 グループから抜ける</gray>",
           listOf("<gray>いまは自分1人だけなので、抜けるグループはありません。</gray>"),
       )
