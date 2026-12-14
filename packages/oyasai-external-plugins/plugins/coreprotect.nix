@@ -15,7 +15,7 @@ let
 
     mvnJdk = jdk;
 
-    mvnHash = "sha256-UBmkPaIcwfr0ihve1Nqf427MzFF986cm69XM9T8BMl4=";
+    mvnHash = "sha256-Q2rTJg1GXyvtNh/6YYvNE3zBEHtqyEI7BKn4XGB3gbY=";
 
     nativeBuildInputs = [ makeWrapper ];
 
