@@ -19,9 +19,9 @@ object TimerSlots {
   const val WORLD_TIMER = 37 // 🔭 ワールド設置型タイマー
   const val BAR_DIRECTION = 38 // 🧭 目盛りの減る向き
   const val BLINK_EFFECT = 39 // 💡 赤ゾーン点滅演出
-  const val GROUP = 42 // 👥 グループ
-  const val LEAVE = 43 // 🚪 グループから抜ける
-  const val GLOBAL = 44 // 📢 全体表示
+  const val GROUP = 41 // 👥 グループ
+  const val LEAVE = 42 // 🚪 グループから抜ける
+  const val GLOBAL = 43 // 📢 全体表示
 
   // 6行目: 閉じる・ステータス・スタート
   const val CLOSE = 45
