@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_secret
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_secret
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,31 +10,31 @@ export interface ZeroTrustCwsBasicAuthSecretConfig extends cdktf.TerraformMetaAr
   /**
   * Cloudflare account ID (32-character hexadecimal string)
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_secret#account_id ZeroTrustCwsBasicAuthSecret#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_secret#account_id ZeroTrustCwsBasicAuthSecret#account_id}
   */
   readonly accountId: string;
   /**
   * ID of the parent credential
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_secret#credential_id ZeroTrustCwsBasicAuthSecret#credential_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_secret#credential_id ZeroTrustCwsBasicAuthSecret#credential_id}
   */
   readonly credentialId: string;
   /**
   * Optional deactivation deadline (RFC 3339). Omit or null for no expiry.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_secret#expires_at ZeroTrustCwsBasicAuthSecret#expires_at}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_secret#expires_at ZeroTrustCwsBasicAuthSecret#expires_at}
   */
   readonly expiresAt?: string;
   /**
   * Password stored only as a one-way hash and never returned. Maximum 72 UTF-8 bytes.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_secret#password ZeroTrustCwsBasicAuthSecret#password}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_secret#password ZeroTrustCwsBasicAuthSecret#password}
   */
   readonly password?: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_secret cloudflare_zero_trust_cws_basic_auth_secret}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_secret cloudflare_zero_trust_cws_basic_auth_secret}
 */
 export class ZeroTrustCwsBasicAuthSecret extends cdktf.TerraformResource {
 
@@ -50,7 +50,7 @@ export class ZeroTrustCwsBasicAuthSecret extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a ZeroTrustCwsBasicAuthSecret resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the ZeroTrustCwsBasicAuthSecret to import
-  * @param importFromId The id of the existing ZeroTrustCwsBasicAuthSecret that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_secret#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing ZeroTrustCwsBasicAuthSecret that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_secret#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the ZeroTrustCwsBasicAuthSecret to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -62,7 +62,7 @@ export class ZeroTrustCwsBasicAuthSecret extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_secret cloudflare_zero_trust_cws_basic_auth_secret} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_secret cloudflare_zero_trust_cws_basic_auth_secret} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -73,7 +73,7 @@ export class ZeroTrustCwsBasicAuthSecret extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_zero_trust_cws_basic_auth_secret',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

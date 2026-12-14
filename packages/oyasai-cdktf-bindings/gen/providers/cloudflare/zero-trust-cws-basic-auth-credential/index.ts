@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_credential
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_credential
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,19 @@ export interface ZeroTrustCwsBasicAuthCredentialConfig extends cdktf.TerraformMe
   /**
   * Cloudflare account ID (32-character hexadecimal string)
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_credential#account_id ZeroTrustCwsBasicAuthCredential#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_credential#account_id ZeroTrustCwsBasicAuthCredential#account_id}
   */
   readonly accountId: string;
   /**
   * Login presented by the client. Printable ASCII only, excluding space and colon.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_credential#username ZeroTrustCwsBasicAuthCredential#username}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_credential#username ZeroTrustCwsBasicAuthCredential#username}
   */
   readonly username: string;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_credential cloudflare_zero_trust_cws_basic_auth_credential}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_credential cloudflare_zero_trust_cws_basic_auth_credential}
 */
 export class ZeroTrustCwsBasicAuthCredential extends cdktf.TerraformResource {
 
@@ -38,7 +38,7 @@ export class ZeroTrustCwsBasicAuthCredential extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a ZeroTrustCwsBasicAuthCredential resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the ZeroTrustCwsBasicAuthCredential to import
-  * @param importFromId The id of the existing ZeroTrustCwsBasicAuthCredential that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_credential#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing ZeroTrustCwsBasicAuthCredential that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_credential#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the ZeroTrustCwsBasicAuthCredential to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -50,7 +50,7 @@ export class ZeroTrustCwsBasicAuthCredential extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_cws_basic_auth_credential cloudflare_zero_trust_cws_basic_auth_credential} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_cws_basic_auth_credential cloudflare_zero_trust_cws_basic_auth_credential} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -61,7 +61,7 @@ export class ZeroTrustCwsBasicAuthCredential extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_zero_trust_cws_basic_auth_credential',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

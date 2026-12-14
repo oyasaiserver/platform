@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/hostname_tls_settings
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -8,11 +8,23 @@ import * as cdktf from 'cdktf';
 
 export interface DataCloudflareHostnameTlsSettingsConfig extends cdktf.TerraformMetaArguments {
   /**
+  * Alias for per_page. Defaults to 50 when neither per_page nor limit is provided. Takes precedence over per_page. Values above 1000 are capped at 1000.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings#limit DataCloudflareHostnameTlsSettings#limit}
+  */
+  readonly limit?: number;
+  /**
   * Max items to fetch, default: 1000
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/hostname_tls_settings#max_items DataCloudflareHostnameTlsSettings#max_items}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings#max_items DataCloudflareHostnameTlsSettings#max_items}
   */
   readonly maxItems?: number;
+  /**
+  * Number of results to skip. Defaults to 0. Takes precedence over page, including when offset is 0.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings#offset DataCloudflareHostnameTlsSettings#offset}
+  */
+  readonly offset?: number;
   /**
   * The TLS Setting name.
   * The value type depends on the setting:
@@ -21,13 +33,13 @@ export interface DataCloudflareHostnameTlsSettingsConfig extends cdktf.Terraform
   * - `http2`: value is `"on"` or `"off"`.
   * Available values: "ciphers", "min_tls_version", "http2".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/hostname_tls_settings#setting_id DataCloudflareHostnameTlsSettings#setting_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings#setting_id DataCloudflareHostnameTlsSettings#setting_id}
   */
   readonly settingId: string;
   /**
   * Identifier.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/hostname_tls_settings#zone_id DataCloudflareHostnameTlsSettings#zone_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings#zone_id DataCloudflareHostnameTlsSettings#zone_id}
   */
   readonly zoneId: string;
 }
@@ -128,7 +140,7 @@ export class DataCloudflareHostnameTlsSettingsResultList extends cdktf.ComplexLi
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/hostname_tls_settings cloudflare_hostname_tls_settings}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings cloudflare_hostname_tls_settings}
 */
 export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource {
 
@@ -144,7 +156,7 @@ export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource
   * Generates CDKTF code for importing a DataCloudflareHostnameTlsSettings resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareHostnameTlsSettings to import
-  * @param importFromId The id of the existing DataCloudflareHostnameTlsSettings that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/hostname_tls_settings#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareHostnameTlsSettings that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareHostnameTlsSettings to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -156,7 +168,7 @@ export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/hostname_tls_settings cloudflare_hostname_tls_settings} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/hostname_tls_settings cloudflare_hostname_tls_settings} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -167,7 +179,7 @@ export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource
       terraformResourceType: 'cloudflare_hostname_tls_settings',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -177,7 +189,9 @@ export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource
       connection: config.connection,
       forEach: config.forEach
     });
+    this._limit = config.limit;
     this._maxItems = config.maxItems;
+    this._offset = config.offset;
     this._settingId = config.settingId;
     this._zoneId = config.zoneId;
   }
@@ -185,6 +199,22 @@ export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource
   // ==========
   // ATTRIBUTES
   // ==========
+
+  // limit - computed: false, optional: true, required: false
+  private _limit?: number; 
+  public get limit() {
+    return this.getNumberAttribute('limit');
+  }
+  public set limit(value: number) {
+    this._limit = value;
+  }
+  public resetLimit() {
+    this._limit = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get limitInput() {
+    return this._limit;
+  }
 
   // max_items - computed: false, optional: true, required: false
   private _maxItems?: number; 
@@ -200,6 +230,22 @@ export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource
   // Temporarily expose input value. Use with caution.
   public get maxItemsInput() {
     return this._maxItems;
+  }
+
+  // offset - computed: false, optional: true, required: false
+  private _offset?: number; 
+  public get offset() {
+    return this.getNumberAttribute('offset');
+  }
+  public set offset(value: number) {
+    this._offset = value;
+  }
+  public resetOffset() {
+    this._offset = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get offsetInput() {
+    return this._offset;
   }
 
   // result - computed: true, optional: false, required: false
@@ -240,7 +286,9 @@ export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource
 
   protected synthesizeAttributes(): { [name: string]: any } {
     return {
+      limit: cdktf.numberToTerraform(this._limit),
       max_items: cdktf.numberToTerraform(this._maxItems),
+      offset: cdktf.numberToTerraform(this._offset),
       setting_id: cdktf.stringToTerraform(this._settingId),
       zone_id: cdktf.stringToTerraform(this._zoneId),
     };
@@ -248,8 +296,20 @@ export class DataCloudflareHostnameTlsSettings extends cdktf.TerraformDataSource
 
   protected synthesizeHclAttributes(): { [name: string]: any } {
     const attrs = {
+      limit: {
+        value: cdktf.numberToHclTerraform(this._limit),
+        isBlock: false,
+        type: "simple",
+        storageClassType: "number",
+      },
       max_items: {
         value: cdktf.numberToHclTerraform(this._maxItems),
+        isBlock: false,
+        type: "simple",
+        storageClassType: "number",
+      },
+      offset: {
+        value: cdktf.numberToHclTerraform(this._offset),
         isBlock: false,
         type: "simple",
         storageClassType: "number",

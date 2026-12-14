@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,25 +10,25 @@ export interface LogExplorerDatasetConfig extends cdktf.TerraformMetaArguments {
   /**
   * The Account ID to use for this endpoint. Mutually exclusive with the Zone ID.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#account_id LogExplorerDataset#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#account_id LogExplorerDataset#account_id}
   */
   readonly accountId?: string;
   /**
   * Dataset type name to create (e.g. `http_requests`).
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#dataset LogExplorerDataset#dataset}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#dataset LogExplorerDataset#dataset}
   */
   readonly dataset: string;
   /**
   * Set to `false` to allow deletion of this dataset.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#deletion_protection LogExplorerDataset#deletion_protection}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#deletion_protection LogExplorerDataset#deletion_protection}
   */
   readonly deletionProtection?: boolean | cdktf.IResolvable;
   /**
   * Whether to enable or disable log ingest for this dataset.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#enabled LogExplorerDataset#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#enabled LogExplorerDataset#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
   /**
@@ -38,7 +38,7 @@ export interface LogExplorerDatasetConfig extends cdktf.TerraformMetaArguments {
   * field name varies per dataset type); omitting it from an explicit
   * selection is rejected by the API.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#fields LogExplorerDataset#fields}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#fields LogExplorerDataset#fields}
   */
   readonly fields?: LogExplorerDatasetFields[] | cdktf.IResolvable;
   /**
@@ -49,19 +49,19 @@ export interface LogExplorerDatasetConfig extends cdktf.TerraformMetaArguments {
   * See [Logpush filters](https://developers.cloudflare.com/logs/reference/filters/)
   * for syntax and examples.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#filter LogExplorerDataset#filter}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#filter LogExplorerDataset#filter}
   */
   readonly filter?: string;
   /**
   * Whether to filter attack traffic from the Logpush job. The API defaults to true on creation for http_requests, firewall_events, and network_analytics_logs. If omitted on update, the existing setting is kept. The API omits this setting for datasets that do not support it.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#filter_attack_traffic LogExplorerDataset#filter_attack_traffic}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#filter_attack_traffic LogExplorerDataset#filter_attack_traffic}
   */
   readonly filterAttackTraffic?: boolean | cdktf.IResolvable;
   /**
   * The Zone ID to use for this endpoint. Mutually exclusive with the Account ID.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#zone_id LogExplorerDataset#zone_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#zone_id LogExplorerDataset#zone_id}
   */
   readonly zoneId?: string;
 }
@@ -69,13 +69,13 @@ export interface LogExplorerDatasetFields {
   /**
   * Whether the API includes this field in log ingest.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#enabled LogExplorerDataset#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#enabled LogExplorerDataset#enabled}
   */
   readonly enabled: boolean | cdktf.IResolvable;
   /**
   * Field name. Names are matched without regard to case.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#name LogExplorerDataset#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#name LogExplorerDataset#name}
   */
   readonly name: string;
 }
@@ -214,7 +214,7 @@ export class LogExplorerDatasetFieldsList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset cloudflare_log_explorer_dataset}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset cloudflare_log_explorer_dataset}
 */
 export class LogExplorerDataset extends cdktf.TerraformResource {
 
@@ -230,7 +230,7 @@ export class LogExplorerDataset extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a LogExplorerDataset resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the LogExplorerDataset to import
-  * @param importFromId The id of the existing LogExplorerDataset that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing LogExplorerDataset that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the LogExplorerDataset to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -242,7 +242,7 @@ export class LogExplorerDataset extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/log_explorer_dataset cloudflare_log_explorer_dataset} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/log_explorer_dataset cloudflare_log_explorer_dataset} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -253,7 +253,7 @@ export class LogExplorerDataset extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_log_explorer_dataset',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

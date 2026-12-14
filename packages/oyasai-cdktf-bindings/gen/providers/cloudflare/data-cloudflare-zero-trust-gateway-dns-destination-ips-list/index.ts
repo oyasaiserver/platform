@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,13 +10,13 @@ export interface DataCloudflareZeroTrustGatewayDnsDestinationIpsListConfig exten
   /**
   * Specify the Cloudflare account identifier.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list#account_id DataCloudflareZeroTrustGatewayDnsDestinationIpsList#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list#account_id DataCloudflareZeroTrustGatewayDnsDestinationIpsList#account_id}
   */
   readonly accountId: string;
   /**
   * Max items to fetch, default: 1000
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list#max_items DataCloudflareZeroTrustGatewayDnsDestinationIpsList#max_items}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list#max_items DataCloudflareZeroTrustGatewayDnsDestinationIpsList#max_items}
   */
   readonly maxItems?: number;
 }
@@ -112,7 +112,7 @@ export class DataCloudflareZeroTrustGatewayDnsDestinationIpsListResultList exten
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list cloudflare_zero_trust_gateway_dns_destination_ips_list}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list cloudflare_zero_trust_gateway_dns_destination_ips_list}
 */
 export class DataCloudflareZeroTrustGatewayDnsDestinationIpsList extends cdktf.TerraformDataSource {
 
@@ -128,7 +128,7 @@ export class DataCloudflareZeroTrustGatewayDnsDestinationIpsList extends cdktf.T
   * Generates CDKTF code for importing a DataCloudflareZeroTrustGatewayDnsDestinationIpsList resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareZeroTrustGatewayDnsDestinationIpsList to import
-  * @param importFromId The id of the existing DataCloudflareZeroTrustGatewayDnsDestinationIpsList that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareZeroTrustGatewayDnsDestinationIpsList that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareZeroTrustGatewayDnsDestinationIpsList to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -140,7 +140,7 @@ export class DataCloudflareZeroTrustGatewayDnsDestinationIpsList extends cdktf.T
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list cloudflare_zero_trust_gateway_dns_destination_ips_list} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/zero_trust_gateway_dns_destination_ips_list cloudflare_zero_trust_gateway_dns_destination_ips_list} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -151,7 +151,7 @@ export class DataCloudflareZeroTrustGatewayDnsDestinationIpsList extends cdktf.T
       terraformResourceType: 'cloudflare_zero_trust_gateway_dns_destination_ips_list',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,

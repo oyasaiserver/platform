@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,50 +10,50 @@ export interface NotificationPolicyConfig extends cdktf.TerraformMetaArguments {
   /**
   * The account id
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#account_id NotificationPolicy#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#account_id NotificationPolicy#account_id}
   */
   readonly accountId: string;
   /**
   * Optional specification of how often to re-alert from the same incident, not support on all alert types.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#alert_interval NotificationPolicy#alert_interval}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#alert_interval NotificationPolicy#alert_interval}
   */
   readonly alertInterval?: string;
   /**
-  * Refers to which event will trigger a Notification dispatch. You can use the endpoint to get available alert types which then will give you a list of possible values.
-  * Available values: "abuse_report_alert", "access_custom_certificate_expiration_type", "advanced_ddos_attack_l4_alert", "advanced_ddos_attack_l7_alert", "advanced_http_alert_error", "bgp_hijack_notification", "billing_usage_alert", "block_notification_block_removed", "block_notification_new_block", "block_notification_review_rejected", "bot_traffic_basic_alert", "brand_protection_alert", "brand_protection_digest", "clickhouse_alert_fw_anomaly", "clickhouse_alert_fw_ent_anomaly", "cloudforce_one_request_notification", "cni_maintenance_notification", "custom_analytics", "custom_bot_detection_alert", "custom_ssl_certificate_event_type", "dedicated_ssl_certificate_event_type", "device_connectivity_anomaly_alert", "dos_attack_l4", "dos_attack_l7", "expiring_service_token_alert", "failing_logpush_job_disabled_alert", "fbm_auto_advertisement", "fbm_dosd_attack", "fbm_volumetric_attack", "health_check_status_notification", "hostname_aop_custom_certificate_expiration_type", "http_alert_edge_error", "http_alert_origin_error", "image_notification", "image_resizing_notification", "incident_alert", "load_balancing_health_alert", "load_balancing_pool_enablement_alert", "logo_match_alert", "magic_tunnel_health_check_event", "magic_wan_tunnel_health", "maintenance_event_notification", "mtls_certificate_store_certificate_expiration_type", "pages_event_alert", "radar_notification", "real_origin_monitoring", "scriptmonitor_alert_new_code_change_detections", "scriptmonitor_alert_new_hosts", "scriptmonitor_alert_new_malicious_hosts", "scriptmonitor_alert_new_malicious_scripts", "scriptmonitor_alert_new_malicious_url", "scriptmonitor_alert_new_max_length_resource_url", "scriptmonitor_alert_new_resources", "secondary_dns_all_primaries_failing", "secondary_dns_primaries_failing", "secondary_dns_warning", "secondary_dns_zone_successfully_updated", "secondary_dns_zone_validation_warning", "security_insights_alert", "sentinel_alert", "stream_live_notifications", "synthetic_test_latency_alert", "synthetic_test_low_availability_alert", "traffic_anomalies_alert", "tunnel_health_event", "tunnel_update_event", "universal_ssl_event_type", "web_analytics_metrics_update", "zone_aop_custom_certificate_expiration_type".
+  * Refers to which event will trigger a Notification dispatch. You can use the endpoint to get available alert types which then will give you a list of possible values. This enum lists every alert type, not the ones a given account can create, since some types depend on entitlements or account type. To get the alert types an account can create, call `GET /accounts/{account_id}/alerting/v3/available_alerts`.
+  * Available values: "abuse_report_alert", "access_custom_certificate_expiration_type", "advanced_ddos_attack_l4_alert", "advanced_ddos_attack_l7_alert", "advanced_http_alert_error", "attack_lifecycle", "bgp_advertisement_change", "bgp_hijack_notification", "billing_budget_alert", "billing_usage_alert", "block_notification_block_removed", "block_notification_new_block", "block_notification_review_rejected", "bot_traffic_basic_alert", "brand_protection_alert", "brand_protection_digest", "casb_weekly_digest", "clickhouse_alert_fw_anomaly", "clickhouse_alert_fw_ent_anomaly", "closed_port_scan_alert", "cloudforce_one_request_notification", "cmd_managed_defense_notification", "cni_maintenance_notification", "containers_security_alert", "custom_analytics", "custom_bot_detection_alert", "custom_ssl_certificate_event_type", "dedicated_ssl_certificate_event_type", "device_connectivity_anomaly_alert", "dex_device_connectivity_alert", "dex_synthetic_test_availability_alert", "dex_synthetic_test_latency_alert", "dos_attack_l4", "dos_attack_l7", "executive_communications", "expiring_service_token_alert", "failing_logpush_job_disabled_alert", "fbm_auto_advertisement", "fbm_dosd_attack", "fbm_volumetric_attack", "health_check_status_notification", "hostname_aop_custom_certificate_expiration_type", "http_alert_edge_error", "http_alert_origin_error", "image_notification", "image_resizing_notification", "incident_alert", "leaked_service_token_alert", "load_balancing_health_alert", "load_balancing_pool_enablement_alert", "log_explorer_ingest_rate_limit", "log_explorer_scheduled_query_results_alert", "logo_match_alert", "magic_endpoint_healthcheck_alert", "magic_tunnel_health_check_event", "magic_wan_tunnel_health", "maintenance_event_notification", "mtls_certificate_store_certificate_expiration_type", "open_port_scan_alert", "pages_event_alert", "radar_notification", "real_origin_monitoring", "scriptmonitor_alert_new_code_change_detections", "scriptmonitor_alert_new_hosts", "scriptmonitor_alert_new_malicious_hosts", "scriptmonitor_alert_new_malicious_scripts", "scriptmonitor_alert_new_malicious_url", "scriptmonitor_alert_new_max_length_resource_url", "scriptmonitor_alert_new_resources", "secondary_dns_all_primaries_failing", "secondary_dns_primaries_failing", "secondary_dns_warning", "secondary_dns_zone_successfully_updated", "secondary_dns_zone_validation_warning", "security_insights_alert", "sentinel_alert", "stakeout_credential_leak_alert", "stakeout_saved_query_daily_digest_alert", "stakeout_saved_query_immediate_alert", "stream_live_notifications", "synthetic_test_latency_alert", "synthetic_test_low_availability_alert", "traffic_anomalies_alert", "tunnel_health_event", "tunnel_update_event", "universal_ssl_event_type", "web_analytics_metrics_update", "workers_for_platforms_security_alert", "workers_observability_alert", "workers_observability_real_time_issue", "zone_aop_custom_certificate_expiration_type".
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#alert_type NotificationPolicy#alert_type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#alert_type NotificationPolicy#alert_type}
   */
   readonly alertType: string;
   /**
   * Optional description for the Notification policy.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#description NotificationPolicy#description}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#description NotificationPolicy#description}
   */
   readonly description?: string;
   /**
   * Whether or not the Notification policy is enabled.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#enabled NotificationPolicy#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#enabled NotificationPolicy#enabled}
   */
   readonly enabled?: boolean | cdktf.IResolvable;
   /**
   * Optional filters that allow you to be alerted only on a subset of events for that alert type based on some criteria. This is only available for select alert types. See alert type documentation for more details.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#filters NotificationPolicy#filters}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#filters NotificationPolicy#filters}
   */
   readonly filters?: NotificationPolicyFilters;
   /**
   * List of IDs that will be used when dispatching a notification. IDs for email type will be the email address.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#mechanisms NotificationPolicy#mechanisms}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#mechanisms NotificationPolicy#mechanisms}
   */
   readonly mechanisms: NotificationPolicyMechanisms;
   /**
   * Name of the policy.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#name NotificationPolicy#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#name NotificationPolicy#name}
   */
   readonly name: string;
 }
@@ -61,265 +61,319 @@ export interface NotificationPolicyFilters {
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#actions NotificationPolicy#actions}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#actions NotificationPolicy#actions}
   */
   readonly actions?: string[];
   /**
   * Used for configuring radar_notification
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#affected_asns NotificationPolicy#affected_asns}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#affected_asns NotificationPolicy#affected_asns}
   */
   readonly affectedAsns?: string[];
   /**
   * Used for configuring incident_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#affected_components NotificationPolicy#affected_components}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#affected_components NotificationPolicy#affected_components}
   */
   readonly affectedComponents?: string[];
   /**
   * Used for configuring radar_notification
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#affected_locations NotificationPolicy#affected_locations}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#affected_locations NotificationPolicy#affected_locations}
   */
   readonly affectedLocations?: string[];
   /**
   * Used for configuring maintenance_event_notification
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#airport_code NotificationPolicy#airport_code}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#airport_code NotificationPolicy#airport_code}
   */
   readonly airportCode?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#alert_trigger_preferences NotificationPolicy#alert_trigger_preferences}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#alert_trigger_preferences NotificationPolicy#alert_trigger_preferences}
   */
   readonly alertTriggerPreferences?: string[];
   /**
+  * Usage depends on specific alert type. Takes at most one value, a duration such as `4h`. custom_analytics requires it when alert_trigger_preferences is slo, zscore_spike, zscore_drop or zscore_spike_and_drop. There it must be at most 24h, and for the z-score types at least six times alert_trigger_preferences_short_window.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#alert_trigger_preferences_long_window NotificationPolicy#alert_trigger_preferences_long_window}
+  */
+  readonly alertTriggerPreferencesLongWindow?: string[];
+  /**
+  * Usage depends on specific alert type. Takes at most one value, a number as a string.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#alert_trigger_preferences_minimum_threshold NotificationPolicy#alert_trigger_preferences_minimum_threshold}
+  */
+  readonly alertTriggerPreferencesMinimumThreshold?: string[];
+  /**
+  * Used for configuring custom_analytics, which requires it. Takes exactly one value, the operator that compares the result with alert_trigger_preferences_value. It must be `<` unless alert_trigger_preferences is threshold.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#alert_trigger_preferences_operator NotificationPolicy#alert_trigger_preferences_operator}
+  */
+  readonly alertTriggerPreferencesOperator?: string[];
+  /**
+  * Usage depends on specific alert type. Takes at most one value, a duration such as `5m`. custom_analytics requires it, and it must be at least 1m there. queues_lag_alert requires it, at least 5m.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#alert_trigger_preferences_short_window NotificationPolicy#alert_trigger_preferences_short_window}
+  */
+  readonly alertTriggerPreferencesShortWindow?: string[];
+  /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#alert_trigger_preferences_value NotificationPolicy#alert_trigger_preferences_value}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#alert_trigger_preferences_value NotificationPolicy#alert_trigger_preferences_value}
   */
   readonly alertTriggerPreferencesValue?: string[];
   /**
+  * Used for configuring magic_endpoint_healthcheck_alert. Takes one or more health check IDs, each a UUID. That alert type requires check_id together with alert_trigger_preferences set to slo, a numeric alert_trigger_preferences_value, and selectors set to failures.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#check_id NotificationPolicy#check_id}
+  */
+  readonly checkId?: string[];
+  /**
   * Used for configuring load_balancing_pool_enablement_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#enabled NotificationPolicy#enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#enabled NotificationPolicy#enabled}
   */
   readonly enabled?: string[];
   /**
   * Used for configuring pages_event_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#environment NotificationPolicy#environment}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#environment NotificationPolicy#environment}
   */
   readonly environment?: string[];
   /**
   * Used for configuring pages_event_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#event NotificationPolicy#event}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#event NotificationPolicy#event}
   */
   readonly event?: string[];
   /**
   * Used for configuring load_balancing_health_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#event_source NotificationPolicy#event_source}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#event_source NotificationPolicy#event_source}
   */
   readonly eventSource?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#event_type NotificationPolicy#event_type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#event_type NotificationPolicy#event_type}
   */
   readonly eventType?: string[];
   /**
+  * Used for configuring custom_analytics when source is sql_api. Other sources reject it. Takes at most one value, how often the query runs, as a duration in whole seconds such as `5m`. It can't be shorter than the minimum for the query, which is 1m, or 10m for Log Explorer datasets. If it's omitted, the API sets it to that minimum. Removing it from the configuration while nothing else changes keeps the stored value.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#execution_interval NotificationPolicy#execution_interval}
+  */
+  readonly executionInterval?: string[];
+  /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#group_by NotificationPolicy#group_by}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#group_by NotificationPolicy#group_by}
   */
   readonly groupBy?: string[];
   /**
   * Used for configuring health_check_status_notification
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#health_check_id NotificationPolicy#health_check_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#health_check_id NotificationPolicy#health_check_id}
   */
   readonly healthCheckId?: string[];
   /**
   * Used for configuring incident_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#incident_impact NotificationPolicy#incident_impact}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#incident_impact NotificationPolicy#incident_impact}
   */
   readonly incidentImpact?: string[];
   /**
   * Used for configuring stream_live_notifications
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#input_id NotificationPolicy#input_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#input_id NotificationPolicy#input_id}
   */
   readonly inputId?: string[];
   /**
   * Used for configuring security_insights_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#insight_class NotificationPolicy#insight_class}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#insight_class NotificationPolicy#insight_class}
   */
   readonly insightClass?: string[];
   /**
   * Used for configuring billing_usage_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#limit NotificationPolicy#limit}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#limit NotificationPolicy#limit}
   */
   readonly limit?: string[];
   /**
   * Used for configuring logo_match_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#logo_tag NotificationPolicy#logo_tag}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#logo_tag NotificationPolicy#logo_tag}
   */
   readonly logoTag?: string[];
   /**
   * Used for configuring advanced_ddos_attack_l4_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#megabits_per_second NotificationPolicy#megabits_per_second}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#megabits_per_second NotificationPolicy#megabits_per_second}
   */
   readonly megabitsPerSecond?: string[];
   /**
   * Used for configuring load_balancing_health_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#new_health NotificationPolicy#new_health}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#new_health NotificationPolicy#new_health}
   */
   readonly newHealth?: string[];
   /**
   * Used for configuring tunnel_health_event
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#new_status NotificationPolicy#new_status}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#new_status NotificationPolicy#new_status}
   */
   readonly newStatus?: string[];
   /**
   * Used for configuring advanced_ddos_attack_l4_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#packets_per_second NotificationPolicy#packets_per_second}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#packets_per_second NotificationPolicy#packets_per_second}
   */
   readonly packetsPerSecond?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#pool_id NotificationPolicy#pool_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#pool_id NotificationPolicy#pool_id}
   */
   readonly poolId?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#pop_names NotificationPolicy#pop_names}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#pop_names NotificationPolicy#pop_names}
   */
   readonly popNames?: string[];
   /**
   * Used for configuring billing_usage_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#product NotificationPolicy#product}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#product NotificationPolicy#product}
   */
   readonly product?: string[];
   /**
   * Used for configuring pages_event_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#project_id NotificationPolicy#project_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#project_id NotificationPolicy#project_id}
   */
   readonly projectId?: string[];
   /**
   * Used for configuring advanced_ddos_attack_l4_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#protocol NotificationPolicy#protocol}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#protocol NotificationPolicy#protocol}
   */
   readonly protocol?: string[];
   /**
+  * Used for configuring stakeout_saved_query_daily_digest_alert and stakeout_saved_query_immediate_alert, which require it. Takes exactly one value, the saved query ID.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#query_id NotificationPolicy#query_id}
+  */
+  readonly queryId?: string[];
+  /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#query_tag NotificationPolicy#query_tag}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#query_tag NotificationPolicy#query_tag}
   */
   readonly queryTag?: string[];
   /**
   * Used for configuring advanced_ddos_attack_l7_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#requests_per_second NotificationPolicy#requests_per_second}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#requests_per_second NotificationPolicy#requests_per_second}
   */
   readonly requestsPerSecond?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#selectors NotificationPolicy#selectors}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#selectors NotificationPolicy#selectors}
   */
   readonly selectors?: string[];
   /**
   * Used for configuring clickhouse_alert_fw_ent_anomaly
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#services NotificationPolicy#services}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#services NotificationPolicy#services}
   */
   readonly services?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#slo NotificationPolicy#slo}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#slo NotificationPolicy#slo}
   */
   readonly slo?: string[];
   /**
+  * Used for configuring custom_analytics, which requires it. Takes exactly one value, the dataset the alert queries.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#source NotificationPolicy#source}
+  */
+  readonly source?: string[];
+  /**
   * Used for configuring health_check_status_notification
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#status NotificationPolicy#status}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#status NotificationPolicy#status}
   */
   readonly status?: string[];
   /**
   * Used for configuring advanced_ddos_attack_l7_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#target_hostname NotificationPolicy#target_hostname}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#target_hostname NotificationPolicy#target_hostname}
   */
   readonly targetHostname?: string[];
   /**
   * Used for configuring advanced_ddos_attack_l4_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#target_ip NotificationPolicy#target_ip}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#target_ip NotificationPolicy#target_ip}
   */
   readonly targetIp?: string[];
   /**
   * Used for configuring advanced_ddos_attack_l7_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#target_zone_name NotificationPolicy#target_zone_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#target_zone_name NotificationPolicy#target_zone_name}
   */
   readonly targetZoneName?: string[];
   /**
   * Access service token IDs to include for expiring_service_token_alert. Omit this property to include all current and future service tokens.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#token_id NotificationPolicy#token_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#token_id NotificationPolicy#token_id}
   */
   readonly tokenId?: string[];
   /**
+  * Used for configuring billing_budget_alert. Takes exactly one value, the budget threshold in US dollars, as a string greater than zero.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#total_spend_dollars NotificationPolicy#total_spend_dollars}
+  */
+  readonly totalSpendDollars?: string[];
+  /**
   * Used for configuring traffic_anomalies_alert
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#traffic_exclusions NotificationPolicy#traffic_exclusions}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#traffic_exclusions NotificationPolicy#traffic_exclusions}
   */
   readonly trafficExclusions?: string[];
   /**
   * Used for configuring tunnel_health_event
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#tunnel_id NotificationPolicy#tunnel_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#tunnel_id NotificationPolicy#tunnel_id}
   */
   readonly tunnelId?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#tunnel_name NotificationPolicy#tunnel_name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#tunnel_name NotificationPolicy#tunnel_name}
   */
   readonly tunnelName?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#type NotificationPolicy#type}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#type NotificationPolicy#type}
   */
   readonly type?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#where NotificationPolicy#where}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#where NotificationPolicy#where}
   */
   readonly where?: string[];
   /**
   * Usage depends on specific alert type
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#zones NotificationPolicy#zones}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#zones NotificationPolicy#zones}
   */
   readonly zones?: string[];
 }
@@ -336,12 +390,18 @@ export function notificationPolicyFiltersToTerraform(struct?: NotificationPolicy
     affected_locations: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.affectedLocations),
     airport_code: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.airportCode),
     alert_trigger_preferences: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.alertTriggerPreferences),
+    alert_trigger_preferences_long_window: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.alertTriggerPreferencesLongWindow),
+    alert_trigger_preferences_minimum_threshold: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.alertTriggerPreferencesMinimumThreshold),
+    alert_trigger_preferences_operator: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.alertTriggerPreferencesOperator),
+    alert_trigger_preferences_short_window: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.alertTriggerPreferencesShortWindow),
     alert_trigger_preferences_value: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.alertTriggerPreferencesValue),
+    check_id: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.checkId),
     enabled: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.enabled),
     environment: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.environment),
     event: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.event),
     event_source: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.eventSource),
     event_type: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.eventType),
+    execution_interval: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.executionInterval),
     group_by: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.groupBy),
     health_check_id: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.healthCheckId),
     incident_impact: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.incidentImpact),
@@ -358,16 +418,19 @@ export function notificationPolicyFiltersToTerraform(struct?: NotificationPolicy
     product: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.product),
     project_id: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.projectId),
     protocol: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.protocol),
+    query_id: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.queryId),
     query_tag: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.queryTag),
     requests_per_second: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.requestsPerSecond),
     selectors: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.selectors),
     services: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.services),
     slo: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.slo),
+    source: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.source),
     status: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.status),
     target_hostname: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.targetHostname),
     target_ip: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.targetIp),
     target_zone_name: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.targetZoneName),
     token_id: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.tokenId),
+    total_spend_dollars: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.totalSpendDollars),
     traffic_exclusions: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.trafficExclusions),
     tunnel_id: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.tunnelId),
     tunnel_name: cdktf.listMapper(cdktf.stringToTerraform, false)(struct!.tunnelName),
@@ -420,8 +483,38 @@ export function notificationPolicyFiltersToHclTerraform(struct?: NotificationPol
       type: "list",
       storageClassType: "stringList",
     },
+    alert_trigger_preferences_long_window: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.alertTriggerPreferencesLongWindow),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
+    alert_trigger_preferences_minimum_threshold: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.alertTriggerPreferencesMinimumThreshold),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
+    alert_trigger_preferences_operator: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.alertTriggerPreferencesOperator),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
+    alert_trigger_preferences_short_window: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.alertTriggerPreferencesShortWindow),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
     alert_trigger_preferences_value: {
       value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.alertTriggerPreferencesValue),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
+    check_id: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.checkId),
       isBlock: false,
       type: "list",
       storageClassType: "stringList",
@@ -452,6 +545,12 @@ export function notificationPolicyFiltersToHclTerraform(struct?: NotificationPol
     },
     event_type: {
       value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.eventType),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
+    execution_interval: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.executionInterval),
       isBlock: false,
       type: "list",
       storageClassType: "stringList",
@@ -552,6 +651,12 @@ export function notificationPolicyFiltersToHclTerraform(struct?: NotificationPol
       type: "list",
       storageClassType: "stringList",
     },
+    query_id: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.queryId),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
     query_tag: {
       value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.queryTag),
       isBlock: false,
@@ -582,6 +687,12 @@ export function notificationPolicyFiltersToHclTerraform(struct?: NotificationPol
       type: "list",
       storageClassType: "stringList",
     },
+    source: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.source),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
     status: {
       value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.status),
       isBlock: false,
@@ -608,6 +719,12 @@ export function notificationPolicyFiltersToHclTerraform(struct?: NotificationPol
     },
     token_id: {
       value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.tokenId),
+      isBlock: false,
+      type: "list",
+      storageClassType: "stringList",
+    },
+    total_spend_dollars: {
+      value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(struct!.totalSpendDollars),
       isBlock: false,
       type: "list",
       storageClassType: "stringList",
@@ -696,9 +813,29 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
       hasAnyValues = true;
       internalValueResult.alertTriggerPreferences = this._alertTriggerPreferences;
     }
+    if (this._alertTriggerPreferencesLongWindow !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.alertTriggerPreferencesLongWindow = this._alertTriggerPreferencesLongWindow;
+    }
+    if (this._alertTriggerPreferencesMinimumThreshold !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.alertTriggerPreferencesMinimumThreshold = this._alertTriggerPreferencesMinimumThreshold;
+    }
+    if (this._alertTriggerPreferencesOperator !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.alertTriggerPreferencesOperator = this._alertTriggerPreferencesOperator;
+    }
+    if (this._alertTriggerPreferencesShortWindow !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.alertTriggerPreferencesShortWindow = this._alertTriggerPreferencesShortWindow;
+    }
     if (this._alertTriggerPreferencesValue !== undefined) {
       hasAnyValues = true;
       internalValueResult.alertTriggerPreferencesValue = this._alertTriggerPreferencesValue;
+    }
+    if (this._checkId !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.checkId = this._checkId;
     }
     if (this._enabled !== undefined) {
       hasAnyValues = true;
@@ -719,6 +856,10 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     if (this._eventType !== undefined) {
       hasAnyValues = true;
       internalValueResult.eventType = this._eventType;
+    }
+    if (this._executionInterval !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.executionInterval = this._executionInterval;
     }
     if (this._groupBy !== undefined) {
       hasAnyValues = true;
@@ -784,6 +925,10 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
       hasAnyValues = true;
       internalValueResult.protocol = this._protocol;
     }
+    if (this._queryId !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.queryId = this._queryId;
+    }
     if (this._queryTag !== undefined) {
       hasAnyValues = true;
       internalValueResult.queryTag = this._queryTag;
@@ -804,6 +949,10 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
       hasAnyValues = true;
       internalValueResult.slo = this._slo;
     }
+    if (this._source !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.source = this._source;
+    }
     if (this._status !== undefined) {
       hasAnyValues = true;
       internalValueResult.status = this._status;
@@ -823,6 +972,10 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     if (this._tokenId !== undefined) {
       hasAnyValues = true;
       internalValueResult.tokenId = this._tokenId;
+    }
+    if (this._totalSpendDollars !== undefined) {
+      hasAnyValues = true;
+      internalValueResult.totalSpendDollars = this._totalSpendDollars;
     }
     if (this._trafficExclusions !== undefined) {
       hasAnyValues = true;
@@ -861,12 +1014,18 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
       this._affectedLocations = undefined;
       this._airportCode = undefined;
       this._alertTriggerPreferences = undefined;
+      this._alertTriggerPreferencesLongWindow = undefined;
+      this._alertTriggerPreferencesMinimumThreshold = undefined;
+      this._alertTriggerPreferencesOperator = undefined;
+      this._alertTriggerPreferencesShortWindow = undefined;
       this._alertTriggerPreferencesValue = undefined;
+      this._checkId = undefined;
       this._enabled = undefined;
       this._environment = undefined;
       this._event = undefined;
       this._eventSource = undefined;
       this._eventType = undefined;
+      this._executionInterval = undefined;
       this._groupBy = undefined;
       this._healthCheckId = undefined;
       this._incidentImpact = undefined;
@@ -883,16 +1042,19 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
       this._product = undefined;
       this._projectId = undefined;
       this._protocol = undefined;
+      this._queryId = undefined;
       this._queryTag = undefined;
       this._requestsPerSecond = undefined;
       this._selectors = undefined;
       this._services = undefined;
       this._slo = undefined;
+      this._source = undefined;
       this._status = undefined;
       this._targetHostname = undefined;
       this._targetIp = undefined;
       this._targetZoneName = undefined;
       this._tokenId = undefined;
+      this._totalSpendDollars = undefined;
       this._trafficExclusions = undefined;
       this._tunnelId = undefined;
       this._tunnelName = undefined;
@@ -913,12 +1075,18 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
       this._affectedLocations = value.affectedLocations;
       this._airportCode = value.airportCode;
       this._alertTriggerPreferences = value.alertTriggerPreferences;
+      this._alertTriggerPreferencesLongWindow = value.alertTriggerPreferencesLongWindow;
+      this._alertTriggerPreferencesMinimumThreshold = value.alertTriggerPreferencesMinimumThreshold;
+      this._alertTriggerPreferencesOperator = value.alertTriggerPreferencesOperator;
+      this._alertTriggerPreferencesShortWindow = value.alertTriggerPreferencesShortWindow;
       this._alertTriggerPreferencesValue = value.alertTriggerPreferencesValue;
+      this._checkId = value.checkId;
       this._enabled = value.enabled;
       this._environment = value.environment;
       this._event = value.event;
       this._eventSource = value.eventSource;
       this._eventType = value.eventType;
+      this._executionInterval = value.executionInterval;
       this._groupBy = value.groupBy;
       this._healthCheckId = value.healthCheckId;
       this._incidentImpact = value.incidentImpact;
@@ -935,16 +1103,19 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
       this._product = value.product;
       this._projectId = value.projectId;
       this._protocol = value.protocol;
+      this._queryId = value.queryId;
       this._queryTag = value.queryTag;
       this._requestsPerSecond = value.requestsPerSecond;
       this._selectors = value.selectors;
       this._services = value.services;
       this._slo = value.slo;
+      this._source = value.source;
       this._status = value.status;
       this._targetHostname = value.targetHostname;
       this._targetIp = value.targetIp;
       this._targetZoneName = value.targetZoneName;
       this._tokenId = value.tokenId;
+      this._totalSpendDollars = value.totalSpendDollars;
       this._trafficExclusions = value.trafficExclusions;
       this._tunnelId = value.tunnelId;
       this._tunnelName = value.tunnelName;
@@ -954,7 +1125,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     }
   }
 
-  // actions - computed: false, optional: true, required: false
+  // actions - computed: true, optional: true, required: false
   private _actions?: string[]; 
   public get actions() {
     return this.getListAttribute('actions');
@@ -970,7 +1141,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._actions;
   }
 
-  // affected_asns - computed: false, optional: true, required: false
+  // affected_asns - computed: true, optional: true, required: false
   private _affectedAsns?: string[]; 
   public get affectedAsns() {
     return this.getListAttribute('affected_asns');
@@ -986,7 +1157,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._affectedAsns;
   }
 
-  // affected_components - computed: false, optional: true, required: false
+  // affected_components - computed: true, optional: true, required: false
   private _affectedComponents?: string[]; 
   public get affectedComponents() {
     return this.getListAttribute('affected_components');
@@ -1002,7 +1173,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._affectedComponents;
   }
 
-  // affected_locations - computed: false, optional: true, required: false
+  // affected_locations - computed: true, optional: true, required: false
   private _affectedLocations?: string[]; 
   public get affectedLocations() {
     return this.getListAttribute('affected_locations');
@@ -1018,7 +1189,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._affectedLocations;
   }
 
-  // airport_code - computed: false, optional: true, required: false
+  // airport_code - computed: true, optional: true, required: false
   private _airportCode?: string[]; 
   public get airportCode() {
     return this.getListAttribute('airport_code');
@@ -1034,7 +1205,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._airportCode;
   }
 
-  // alert_trigger_preferences - computed: false, optional: true, required: false
+  // alert_trigger_preferences - computed: true, optional: true, required: false
   private _alertTriggerPreferences?: string[]; 
   public get alertTriggerPreferences() {
     return this.getListAttribute('alert_trigger_preferences');
@@ -1050,7 +1221,71 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._alertTriggerPreferences;
   }
 
-  // alert_trigger_preferences_value - computed: false, optional: true, required: false
+  // alert_trigger_preferences_long_window - computed: true, optional: true, required: false
+  private _alertTriggerPreferencesLongWindow?: string[]; 
+  public get alertTriggerPreferencesLongWindow() {
+    return this.getListAttribute('alert_trigger_preferences_long_window');
+  }
+  public set alertTriggerPreferencesLongWindow(value: string[]) {
+    this._alertTriggerPreferencesLongWindow = value;
+  }
+  public resetAlertTriggerPreferencesLongWindow() {
+    this._alertTriggerPreferencesLongWindow = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get alertTriggerPreferencesLongWindowInput() {
+    return this._alertTriggerPreferencesLongWindow;
+  }
+
+  // alert_trigger_preferences_minimum_threshold - computed: true, optional: true, required: false
+  private _alertTriggerPreferencesMinimumThreshold?: string[]; 
+  public get alertTriggerPreferencesMinimumThreshold() {
+    return this.getListAttribute('alert_trigger_preferences_minimum_threshold');
+  }
+  public set alertTriggerPreferencesMinimumThreshold(value: string[]) {
+    this._alertTriggerPreferencesMinimumThreshold = value;
+  }
+  public resetAlertTriggerPreferencesMinimumThreshold() {
+    this._alertTriggerPreferencesMinimumThreshold = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get alertTriggerPreferencesMinimumThresholdInput() {
+    return this._alertTriggerPreferencesMinimumThreshold;
+  }
+
+  // alert_trigger_preferences_operator - computed: true, optional: true, required: false
+  private _alertTriggerPreferencesOperator?: string[]; 
+  public get alertTriggerPreferencesOperator() {
+    return this.getListAttribute('alert_trigger_preferences_operator');
+  }
+  public set alertTriggerPreferencesOperator(value: string[]) {
+    this._alertTriggerPreferencesOperator = value;
+  }
+  public resetAlertTriggerPreferencesOperator() {
+    this._alertTriggerPreferencesOperator = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get alertTriggerPreferencesOperatorInput() {
+    return this._alertTriggerPreferencesOperator;
+  }
+
+  // alert_trigger_preferences_short_window - computed: true, optional: true, required: false
+  private _alertTriggerPreferencesShortWindow?: string[]; 
+  public get alertTriggerPreferencesShortWindow() {
+    return this.getListAttribute('alert_trigger_preferences_short_window');
+  }
+  public set alertTriggerPreferencesShortWindow(value: string[]) {
+    this._alertTriggerPreferencesShortWindow = value;
+  }
+  public resetAlertTriggerPreferencesShortWindow() {
+    this._alertTriggerPreferencesShortWindow = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get alertTriggerPreferencesShortWindowInput() {
+    return this._alertTriggerPreferencesShortWindow;
+  }
+
+  // alert_trigger_preferences_value - computed: true, optional: true, required: false
   private _alertTriggerPreferencesValue?: string[]; 
   public get alertTriggerPreferencesValue() {
     return this.getListAttribute('alert_trigger_preferences_value');
@@ -1066,7 +1301,23 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._alertTriggerPreferencesValue;
   }
 
-  // enabled - computed: false, optional: true, required: false
+  // check_id - computed: true, optional: true, required: false
+  private _checkId?: string[]; 
+  public get checkId() {
+    return this.getListAttribute('check_id');
+  }
+  public set checkId(value: string[]) {
+    this._checkId = value;
+  }
+  public resetCheckId() {
+    this._checkId = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get checkIdInput() {
+    return this._checkId;
+  }
+
+  // enabled - computed: true, optional: true, required: false
   private _enabled?: string[]; 
   public get enabled() {
     return this.getListAttribute('enabled');
@@ -1082,7 +1333,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._enabled;
   }
 
-  // environment - computed: false, optional: true, required: false
+  // environment - computed: true, optional: true, required: false
   private _environment?: string[]; 
   public get environment() {
     return this.getListAttribute('environment');
@@ -1098,7 +1349,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._environment;
   }
 
-  // event - computed: false, optional: true, required: false
+  // event - computed: true, optional: true, required: false
   private _event?: string[]; 
   public get event() {
     return this.getListAttribute('event');
@@ -1114,7 +1365,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._event;
   }
 
-  // event_source - computed: false, optional: true, required: false
+  // event_source - computed: true, optional: true, required: false
   private _eventSource?: string[]; 
   public get eventSource() {
     return this.getListAttribute('event_source');
@@ -1130,7 +1381,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._eventSource;
   }
 
-  // event_type - computed: false, optional: true, required: false
+  // event_type - computed: true, optional: true, required: false
   private _eventType?: string[]; 
   public get eventType() {
     return this.getListAttribute('event_type');
@@ -1146,7 +1397,23 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._eventType;
   }
 
-  // group_by - computed: false, optional: true, required: false
+  // execution_interval - computed: true, optional: true, required: false
+  private _executionInterval?: string[]; 
+  public get executionInterval() {
+    return this.getListAttribute('execution_interval');
+  }
+  public set executionInterval(value: string[]) {
+    this._executionInterval = value;
+  }
+  public resetExecutionInterval() {
+    this._executionInterval = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get executionIntervalInput() {
+    return this._executionInterval;
+  }
+
+  // group_by - computed: true, optional: true, required: false
   private _groupBy?: string[]; 
   public get groupBy() {
     return this.getListAttribute('group_by');
@@ -1162,7 +1429,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._groupBy;
   }
 
-  // health_check_id - computed: false, optional: true, required: false
+  // health_check_id - computed: true, optional: true, required: false
   private _healthCheckId?: string[]; 
   public get healthCheckId() {
     return this.getListAttribute('health_check_id');
@@ -1178,7 +1445,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._healthCheckId;
   }
 
-  // incident_impact - computed: false, optional: true, required: false
+  // incident_impact - computed: true, optional: true, required: false
   private _incidentImpact?: string[]; 
   public get incidentImpact() {
     return this.getListAttribute('incident_impact');
@@ -1194,7 +1461,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._incidentImpact;
   }
 
-  // input_id - computed: false, optional: true, required: false
+  // input_id - computed: true, optional: true, required: false
   private _inputId?: string[]; 
   public get inputId() {
     return this.getListAttribute('input_id');
@@ -1210,7 +1477,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._inputId;
   }
 
-  // insight_class - computed: false, optional: true, required: false
+  // insight_class - computed: true, optional: true, required: false
   private _insightClass?: string[]; 
   public get insightClass() {
     return this.getListAttribute('insight_class');
@@ -1226,7 +1493,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._insightClass;
   }
 
-  // limit - computed: false, optional: true, required: false
+  // limit - computed: true, optional: true, required: false
   private _limit?: string[]; 
   public get limit() {
     return this.getListAttribute('limit');
@@ -1242,7 +1509,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._limit;
   }
 
-  // logo_tag - computed: false, optional: true, required: false
+  // logo_tag - computed: true, optional: true, required: false
   private _logoTag?: string[]; 
   public get logoTag() {
     return this.getListAttribute('logo_tag');
@@ -1258,7 +1525,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._logoTag;
   }
 
-  // megabits_per_second - computed: false, optional: true, required: false
+  // megabits_per_second - computed: true, optional: true, required: false
   private _megabitsPerSecond?: string[]; 
   public get megabitsPerSecond() {
     return this.getListAttribute('megabits_per_second');
@@ -1274,7 +1541,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._megabitsPerSecond;
   }
 
-  // new_health - computed: false, optional: true, required: false
+  // new_health - computed: true, optional: true, required: false
   private _newHealth?: string[]; 
   public get newHealth() {
     return this.getListAttribute('new_health');
@@ -1290,7 +1557,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._newHealth;
   }
 
-  // new_status - computed: false, optional: true, required: false
+  // new_status - computed: true, optional: true, required: false
   private _newStatus?: string[]; 
   public get newStatus() {
     return this.getListAttribute('new_status');
@@ -1306,7 +1573,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._newStatus;
   }
 
-  // packets_per_second - computed: false, optional: true, required: false
+  // packets_per_second - computed: true, optional: true, required: false
   private _packetsPerSecond?: string[]; 
   public get packetsPerSecond() {
     return this.getListAttribute('packets_per_second');
@@ -1322,7 +1589,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._packetsPerSecond;
   }
 
-  // pool_id - computed: false, optional: true, required: false
+  // pool_id - computed: true, optional: true, required: false
   private _poolId?: string[]; 
   public get poolId() {
     return this.getListAttribute('pool_id');
@@ -1338,7 +1605,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._poolId;
   }
 
-  // pop_names - computed: false, optional: true, required: false
+  // pop_names - computed: true, optional: true, required: false
   private _popNames?: string[]; 
   public get popNames() {
     return this.getListAttribute('pop_names');
@@ -1354,7 +1621,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._popNames;
   }
 
-  // product - computed: false, optional: true, required: false
+  // product - computed: true, optional: true, required: false
   private _product?: string[]; 
   public get product() {
     return this.getListAttribute('product');
@@ -1370,7 +1637,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._product;
   }
 
-  // project_id - computed: false, optional: true, required: false
+  // project_id - computed: true, optional: true, required: false
   private _projectId?: string[]; 
   public get projectId() {
     return this.getListAttribute('project_id');
@@ -1386,7 +1653,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._projectId;
   }
 
-  // protocol - computed: false, optional: true, required: false
+  // protocol - computed: true, optional: true, required: false
   private _protocol?: string[]; 
   public get protocol() {
     return this.getListAttribute('protocol');
@@ -1402,7 +1669,23 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._protocol;
   }
 
-  // query_tag - computed: false, optional: true, required: false
+  // query_id - computed: true, optional: true, required: false
+  private _queryId?: string[]; 
+  public get queryId() {
+    return this.getListAttribute('query_id');
+  }
+  public set queryId(value: string[]) {
+    this._queryId = value;
+  }
+  public resetQueryId() {
+    this._queryId = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get queryIdInput() {
+    return this._queryId;
+  }
+
+  // query_tag - computed: true, optional: true, required: false
   private _queryTag?: string[]; 
   public get queryTag() {
     return this.getListAttribute('query_tag');
@@ -1418,7 +1701,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._queryTag;
   }
 
-  // requests_per_second - computed: false, optional: true, required: false
+  // requests_per_second - computed: true, optional: true, required: false
   private _requestsPerSecond?: string[]; 
   public get requestsPerSecond() {
     return this.getListAttribute('requests_per_second');
@@ -1434,7 +1717,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._requestsPerSecond;
   }
 
-  // selectors - computed: false, optional: true, required: false
+  // selectors - computed: true, optional: true, required: false
   private _selectors?: string[]; 
   public get selectors() {
     return this.getListAttribute('selectors');
@@ -1450,7 +1733,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._selectors;
   }
 
-  // services - computed: false, optional: true, required: false
+  // services - computed: true, optional: true, required: false
   private _services?: string[]; 
   public get services() {
     return this.getListAttribute('services');
@@ -1466,7 +1749,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._services;
   }
 
-  // slo - computed: false, optional: true, required: false
+  // slo - computed: true, optional: true, required: false
   private _slo?: string[]; 
   public get slo() {
     return this.getListAttribute('slo');
@@ -1482,7 +1765,23 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._slo;
   }
 
-  // status - computed: false, optional: true, required: false
+  // source - computed: true, optional: true, required: false
+  private _source?: string[]; 
+  public get source() {
+    return this.getListAttribute('source');
+  }
+  public set source(value: string[]) {
+    this._source = value;
+  }
+  public resetSource() {
+    this._source = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get sourceInput() {
+    return this._source;
+  }
+
+  // status - computed: true, optional: true, required: false
   private _status?: string[]; 
   public get status() {
     return this.getListAttribute('status');
@@ -1498,7 +1797,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._status;
   }
 
-  // target_hostname - computed: false, optional: true, required: false
+  // target_hostname - computed: true, optional: true, required: false
   private _targetHostname?: string[]; 
   public get targetHostname() {
     return this.getListAttribute('target_hostname');
@@ -1514,7 +1813,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._targetHostname;
   }
 
-  // target_ip - computed: false, optional: true, required: false
+  // target_ip - computed: true, optional: true, required: false
   private _targetIp?: string[]; 
   public get targetIp() {
     return this.getListAttribute('target_ip');
@@ -1530,7 +1829,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._targetIp;
   }
 
-  // target_zone_name - computed: false, optional: true, required: false
+  // target_zone_name - computed: true, optional: true, required: false
   private _targetZoneName?: string[]; 
   public get targetZoneName() {
     return this.getListAttribute('target_zone_name');
@@ -1546,7 +1845,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._targetZoneName;
   }
 
-  // token_id - computed: false, optional: true, required: false
+  // token_id - computed: true, optional: true, required: false
   private _tokenId?: string[]; 
   public get tokenId() {
     return this.getListAttribute('token_id');
@@ -1562,7 +1861,23 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._tokenId;
   }
 
-  // traffic_exclusions - computed: false, optional: true, required: false
+  // total_spend_dollars - computed: true, optional: true, required: false
+  private _totalSpendDollars?: string[]; 
+  public get totalSpendDollars() {
+    return this.getListAttribute('total_spend_dollars');
+  }
+  public set totalSpendDollars(value: string[]) {
+    this._totalSpendDollars = value;
+  }
+  public resetTotalSpendDollars() {
+    this._totalSpendDollars = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get totalSpendDollarsInput() {
+    return this._totalSpendDollars;
+  }
+
+  // traffic_exclusions - computed: true, optional: true, required: false
   private _trafficExclusions?: string[]; 
   public get trafficExclusions() {
     return this.getListAttribute('traffic_exclusions');
@@ -1578,7 +1893,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._trafficExclusions;
   }
 
-  // tunnel_id - computed: false, optional: true, required: false
+  // tunnel_id - computed: true, optional: true, required: false
   private _tunnelId?: string[]; 
   public get tunnelId() {
     return this.getListAttribute('tunnel_id');
@@ -1594,7 +1909,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._tunnelId;
   }
 
-  // tunnel_name - computed: false, optional: true, required: false
+  // tunnel_name - computed: true, optional: true, required: false
   private _tunnelName?: string[]; 
   public get tunnelName() {
     return this.getListAttribute('tunnel_name');
@@ -1610,7 +1925,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._tunnelName;
   }
 
-  // type - computed: false, optional: true, required: false
+  // type - computed: true, optional: true, required: false
   private _type?: string[]; 
   public get type() {
     return this.getListAttribute('type');
@@ -1626,7 +1941,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._type;
   }
 
-  // where - computed: false, optional: true, required: false
+  // where - computed: true, optional: true, required: false
   private _where?: string[]; 
   public get where() {
     return this.getListAttribute('where');
@@ -1642,7 +1957,7 @@ export class NotificationPolicyFiltersOutputReference extends cdktf.ComplexObjec
     return this._where;
   }
 
-  // zones - computed: false, optional: true, required: false
+  // zones - computed: true, optional: true, required: false
   private _zones?: string[]; 
   public get zones() {
     return this.getListAttribute('zones');
@@ -1662,7 +1977,7 @@ export interface NotificationPolicyMechanismsEmail {
   /**
   * The email address
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#id NotificationPolicy#id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#id NotificationPolicy#id}
   *
   * Please be aware that the id field is automatically added to all resources in Terraform providers using a Terraform provider SDK version below 2.
   * If you experience problems setting this value it might not be settable. Please take a look at the provider documentation to ensure it should be settable.
@@ -1783,7 +2098,7 @@ export interface NotificationPolicyMechanismsPagerduty {
   /**
   * UUID
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#id NotificationPolicy#id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#id NotificationPolicy#id}
   *
   * Please be aware that the id field is automatically added to all resources in Terraform providers using a Terraform provider SDK version below 2.
   * If you experience problems setting this value it might not be settable. Please take a look at the provider documentation to ensure it should be settable.
@@ -1904,7 +2219,7 @@ export interface NotificationPolicyMechanismsWebhooks {
   /**
   * UUID
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#id NotificationPolicy#id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#id NotificationPolicy#id}
   *
   * Please be aware that the id field is automatically added to all resources in Terraform providers using a Terraform provider SDK version below 2.
   * If you experience problems setting this value it might not be settable. Please take a look at the provider documentation to ensure it should be settable.
@@ -2023,15 +2338,15 @@ export class NotificationPolicyMechanismsWebhooksList extends cdktf.ComplexList 
 }
 export interface NotificationPolicyMechanisms {
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#email NotificationPolicy#email}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#email NotificationPolicy#email}
   */
   readonly email?: NotificationPolicyMechanismsEmail[] | cdktf.IResolvable;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#pagerduty NotificationPolicy#pagerduty}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#pagerduty NotificationPolicy#pagerduty}
   */
   readonly pagerduty?: NotificationPolicyMechanismsPagerduty[] | cdktf.IResolvable;
   /**
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#webhooks NotificationPolicy#webhooks}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#webhooks NotificationPolicy#webhooks}
   */
   readonly webhooks?: NotificationPolicyMechanismsWebhooks[] | cdktf.IResolvable;
 }
@@ -2183,7 +2498,7 @@ export class NotificationPolicyMechanismsOutputReference extends cdktf.ComplexOb
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy cloudflare_notification_policy}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy cloudflare_notification_policy}
 */
 export class NotificationPolicy extends cdktf.TerraformResource {
 
@@ -2199,7 +2514,7 @@ export class NotificationPolicy extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a NotificationPolicy resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the NotificationPolicy to import
-  * @param importFromId The id of the existing NotificationPolicy that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing NotificationPolicy that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the NotificationPolicy to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -2211,7 +2526,7 @@ export class NotificationPolicy extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/notification_policy cloudflare_notification_policy} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/notification_policy cloudflare_notification_policy} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -2222,7 +2537,7 @@ export class NotificationPolicy extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_notification_policy',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -2325,7 +2640,7 @@ export class NotificationPolicy extends cdktf.TerraformResource {
     return this._enabled;
   }
 
-  // filters - computed: false, optional: true, required: false
+  // filters - computed: true, optional: true, required: false
   private _filters = new NotificationPolicyFiltersOutputReference(this, "filters");
   public get filters() {
     return this._filters;

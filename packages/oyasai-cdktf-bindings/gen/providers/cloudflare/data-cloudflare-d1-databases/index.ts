@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_databases
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_databases
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,19 +10,25 @@ export interface DataCloudflareD1DatabasesConfig extends cdktf.TerraformMetaArgu
   /**
   * Account identifier tag.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_databases#account_id DataCloudflareD1Databases#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_databases#account_id DataCloudflareD1Databases#account_id}
   */
   readonly accountId?: string;
   /**
+  * Comma-separated list of fields to include for each database. When omitted, every field except `recommendation_count` is returned.
+  *
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_databases#fields DataCloudflareD1Databases#fields}
+  */
+  readonly fields?: string[];
+  /**
   * Max items to fetch, default: 1000
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_databases#max_items DataCloudflareD1Databases#max_items}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_databases#max_items DataCloudflareD1Databases#max_items}
   */
   readonly maxItems?: number;
   /**
   * a database name to search for.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_databases#name DataCloudflareD1Databases#name}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_databases#name DataCloudflareD1Databases#name}
   */
   readonly name?: string;
 }
@@ -82,6 +88,11 @@ export class DataCloudflareD1DatabasesResultOutputReference extends cdktf.Comple
     return this.getStringAttribute('created_at');
   }
 
+  // file_size - computed: true, optional: false, required: false
+  public get fileSize() {
+    return this.getNumberAttribute('file_size');
+  }
+
   // id - computed: true, optional: false, required: false
   public get id() {
     return this.getStringAttribute('id');
@@ -95,6 +106,16 @@ export class DataCloudflareD1DatabasesResultOutputReference extends cdktf.Comple
   // name - computed: true, optional: false, required: false
   public get name() {
     return this.getStringAttribute('name');
+  }
+
+  // num_tables - computed: true, optional: false, required: false
+  public get numTables() {
+    return this.getNumberAttribute('num_tables');
+  }
+
+  // recommendation_count - computed: true, optional: false, required: false
+  public get recommendationCount() {
+    return this.getNumberAttribute('recommendation_count');
   }
 
   // uuid - computed: true, optional: false, required: false
@@ -128,7 +149,7 @@ export class DataCloudflareD1DatabasesResultList extends cdktf.ComplexList {
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_databases cloudflare_d1_databases}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_databases cloudflare_d1_databases}
 */
 export class DataCloudflareD1Databases extends cdktf.TerraformDataSource {
 
@@ -144,7 +165,7 @@ export class DataCloudflareD1Databases extends cdktf.TerraformDataSource {
   * Generates CDKTF code for importing a DataCloudflareD1Databases resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the DataCloudflareD1Databases to import
-  * @param importFromId The id of the existing DataCloudflareD1Databases that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_databases#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing DataCloudflareD1Databases that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_databases#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the DataCloudflareD1Databases to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -156,7 +177,7 @@ export class DataCloudflareD1Databases extends cdktf.TerraformDataSource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/data-sources/d1_databases cloudflare_d1_databases} Data Source
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/data-sources/d1_databases cloudflare_d1_databases} Data Source
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -167,7 +188,7 @@ export class DataCloudflareD1Databases extends cdktf.TerraformDataSource {
       terraformResourceType: 'cloudflare_d1_databases',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -178,6 +199,7 @@ export class DataCloudflareD1Databases extends cdktf.TerraformDataSource {
       forEach: config.forEach
     });
     this._accountId = config.accountId;
+    this._fields = config.fields;
     this._maxItems = config.maxItems;
     this._name = config.name;
   }
@@ -200,6 +222,22 @@ export class DataCloudflareD1Databases extends cdktf.TerraformDataSource {
   // Temporarily expose input value. Use with caution.
   public get accountIdInput() {
     return this._accountId;
+  }
+
+  // fields - computed: false, optional: true, required: false
+  private _fields?: string[]; 
+  public get fields() {
+    return this.getListAttribute('fields');
+  }
+  public set fields(value: string[]) {
+    this._fields = value;
+  }
+  public resetFields() {
+    this._fields = undefined;
+  }
+  // Temporarily expose input value. Use with caution.
+  public get fieldsInput() {
+    return this._fields;
   }
 
   // max_items - computed: false, optional: true, required: false
@@ -247,6 +285,7 @@ export class DataCloudflareD1Databases extends cdktf.TerraformDataSource {
   protected synthesizeAttributes(): { [name: string]: any } {
     return {
       account_id: cdktf.stringToTerraform(this._accountId),
+      fields: cdktf.listMapper(cdktf.stringToTerraform, false)(this._fields),
       max_items: cdktf.numberToTerraform(this._maxItems),
       name: cdktf.stringToTerraform(this._name),
     };
@@ -259,6 +298,12 @@ export class DataCloudflareD1Databases extends cdktf.TerraformDataSource {
         isBlock: false,
         type: "simple",
         storageClassType: "string",
+      },
+      fields: {
+        value: cdktf.listMapperHcl(cdktf.stringToHclTerraform, false)(this._fields),
+        isBlock: false,
+        type: "list",
+        storageClassType: "stringList",
       },
       max_items: {
         value: cdktf.numberToHclTerraform(this._maxItems),

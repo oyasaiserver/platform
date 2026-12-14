@@ -1,4 +1,4 @@
-// https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_connectivity_settings
+// https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_connectivity_settings
 // generated from terraform resource schema
 
 import { Construct } from 'constructs';
@@ -10,25 +10,25 @@ export interface ZeroTrustConnectivitySettingsConfig extends cdktf.TerraformMeta
   /**
   * Cloudflare account ID
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_connectivity_settings#account_id ZeroTrustConnectivitySettings#account_id}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_connectivity_settings#account_id ZeroTrustConnectivitySettings#account_id}
   */
   readonly accountId: string;
   /**
   * A flag to enable the ICMP proxy for the account network.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_connectivity_settings#icmp_proxy_enabled ZeroTrustConnectivitySettings#icmp_proxy_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_connectivity_settings#icmp_proxy_enabled ZeroTrustConnectivitySettings#icmp_proxy_enabled}
   */
   readonly icmpProxyEnabled?: boolean | cdktf.IResolvable;
   /**
   * A flag to enable WARP to WARP traffic.
   *
-  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_connectivity_settings#offramp_warp_enabled ZeroTrustConnectivitySettings#offramp_warp_enabled}
+  * Docs at Terraform Registry: {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_connectivity_settings#offramp_warp_enabled ZeroTrustConnectivitySettings#offramp_warp_enabled}
   */
   readonly offrampWarpEnabled?: boolean | cdktf.IResolvable;
 }
 
 /**
-* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_connectivity_settings cloudflare_zero_trust_connectivity_settings}
+* Represents a {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_connectivity_settings cloudflare_zero_trust_connectivity_settings}
 */
 export class ZeroTrustConnectivitySettings extends cdktf.TerraformResource {
 
@@ -44,7 +44,7 @@ export class ZeroTrustConnectivitySettings extends cdktf.TerraformResource {
   * Generates CDKTF code for importing a ZeroTrustConnectivitySettings resource upon running "cdktf plan <stack-name>"
   * @param scope The scope in which to define this construct
   * @param importToId The construct id used in the generated config for the ZeroTrustConnectivitySettings to import
-  * @param importFromId The id of the existing ZeroTrustConnectivitySettings that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_connectivity_settings#import import section} in the documentation of this resource for the id to use
+  * @param importFromId The id of the existing ZeroTrustConnectivitySettings that should be imported. Refer to the {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_connectivity_settings#import import section} in the documentation of this resource for the id to use
   * @param provider? Optional instance of the provider where the ZeroTrustConnectivitySettings to import is found
   */
   public static generateConfigForImport(scope: Construct, importToId: string, importFromId: string, provider?: cdktf.TerraformProvider) {
@@ -56,7 +56,7 @@ export class ZeroTrustConnectivitySettings extends cdktf.TerraformResource {
   // ===========
 
   /**
-  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.29.0/docs/resources/zero_trust_connectivity_settings cloudflare_zero_trust_connectivity_settings} Resource
+  * Create a new {@link https://registry.terraform.io/providers/cloudflare/cloudflare/5.30.0/docs/resources/zero_trust_connectivity_settings cloudflare_zero_trust_connectivity_settings} Resource
   *
   * @param scope The scope in which to define this construct
   * @param id The scoped construct ID. Must be unique amongst siblings in the same scope
@@ -67,7 +67,7 @@ export class ZeroTrustConnectivitySettings extends cdktf.TerraformResource {
       terraformResourceType: 'cloudflare_zero_trust_connectivity_settings',
       terraformGeneratorMetadata: {
         providerName: 'cloudflare',
-        providerVersion: '5.29.0'
+        providerVersion: '5.30.0'
       },
       provider: config.provider,
       dependsOn: config.dependsOn,
@@ -99,7 +99,7 @@ export class ZeroTrustConnectivitySettings extends cdktf.TerraformResource {
     return this._accountId;
   }
 
-  // icmp_proxy_enabled - computed: false, optional: true, required: false
+  // icmp_proxy_enabled - computed: true, optional: true, required: false
   private _icmpProxyEnabled?: boolean | cdktf.IResolvable; 
   public get icmpProxyEnabled() {
     return this.getBooleanAttribute('icmp_proxy_enabled');
@@ -120,7 +120,7 @@ export class ZeroTrustConnectivitySettings extends cdktf.TerraformResource {
     return this.getStringAttribute('id');
   }
 
-  // offramp_warp_enabled - computed: false, optional: true, required: false
+  // offramp_warp_enabled - computed: true, optional: true, required: false
   private _offrampWarpEnabled?: boolean | cdktf.IResolvable; 
   public get offrampWarpEnabled() {
     return this.getBooleanAttribute('offramp_warp_enabled');
