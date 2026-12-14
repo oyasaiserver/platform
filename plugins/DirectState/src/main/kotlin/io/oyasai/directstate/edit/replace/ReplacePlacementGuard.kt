@@ -28,8 +28,8 @@ import org.bukkit.entity.Player
 import org.bukkit.util.Vector
 
 /**
- * ds replace 有効時、視線先（および視点移動の予測線）ブロックのこちら側に見えている非遮蔽な隣接座標へ
- * 最小サイズの透明な子供 ArmorStand をクライアント側だけに配置し、仮置きチラつきを抑制する。
+ * ds replace 有効時、視線先（および視点移動の予測線）ブロックのこちら側に見えている非遮蔽な隣接座標へ 最小サイズの透明な子供 ArmorStand
+ * をクライアント側だけに配置し、仮置きチラつきを抑制する。
  */
 internal class ReplacePlacementGuard(
     private val server: Server,
@@ -139,8 +139,7 @@ internal class ReplacePlacementGuard(
         val predictedYaw = yaw + deltaYaw * t
         val predictedPitch = (pitch + deltaPitch * t).coerceIn(-90f, 90f)
         val dir = directionFromAngles(predictedYaw, predictedPitch)
-        val hit =
-            world.rayTraceBlocks(eye, dir, range, FluidCollisionMode.NEVER, false) ?: continue
+        val hit = world.rayTraceBlocks(eye, dir, range, FluidCollisionMode.NEVER, false) ?: continue
         val hitBlock = hit.hitBlock ?: continue
         sourceBlocks += hitBlock
         if (config.lineThickness > 0) {
