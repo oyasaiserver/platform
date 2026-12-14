@@ -6,6 +6,7 @@ import kotlin.random.Random
 import org.bukkit.*
 import org.bukkit.block.Block
 import org.bukkit.block.DoubleChest
+import org.bukkit.entity.AbstractWindCharge
 import org.bukkit.entity.Entity
 import org.bukkit.entity.HumanEntity
 import org.bukkit.entity.Player
@@ -87,6 +88,11 @@ object GetEvent : Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun entityExplodeEvent(e: EntityExplodeEvent) {
+    if (e.entity is AbstractWindCharge) {
+      // ウィンドチャージの対象一覧には、ボタンなどを作動させるためのブロックも含まれる。
+      e.blockList().removeIf(CreativeBlockStore::isMarked)
+      return
+    }
     handleExplosion(e.blockList())
   }
 
