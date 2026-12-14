@@ -6,6 +6,7 @@ import org.bukkit.block.Orientation
 import org.bukkit.block.data.Directional
 import org.bukkit.block.data.MultipleFacing
 import org.bukkit.block.data.Orientable
+import org.bukkit.block.data.Rail
 import org.bukkit.block.data.Rotatable
 import org.bukkit.block.data.type.SculkSensor
 import org.bukkit.block.data.type.Speleothem
@@ -399,5 +400,33 @@ internal object HandGeometry {
   internal fun isRedstonePowerCenterHit(hit: Vector, face: BlockFace?): Boolean {
     if (face != BlockFace.UP) return false
     return maxOf(abs(hit.x - 0.5), abs(hit.z - 0.5)) < 3.0 / 16.0
+  }
+
+  /** レールの四隅かその側面なら、その隅を囲む曲げ形状を返す。 */
+  internal fun railCornerShape(hit: Vector): Rail.Shape? {
+    val margin = 4.0 / 16.0
+    val west = hit.x <= margin
+    val east = hit.x >= 1.0 - margin
+    val north = hit.z <= margin
+    val south = hit.z >= 1.0 - margin
+    return when {
+      north && west -> Rail.Shape.NORTH_WEST
+      north && east -> Rail.Shape.NORTH_EAST
+      south && east -> Rail.Shape.SOUTH_EAST
+      south && west -> Rail.Shape.SOUTH_WEST
+      else -> null
+    }
+  }
+
+  /** レールの四隅以外のクリック位置から、4方向のどれがそっち向きかを返す。 */
+  internal fun railDirection(hit: Vector, face: BlockFace?): BlockFace? {
+    val dx = hit.x - 0.5
+    val dz = hit.z - 0.5
+    return when {
+      abs(dx) > abs(dz) -> if (dx > 0) BlockFace.EAST else BlockFace.WEST
+      abs(dz) > abs(dx) -> if (dz > 0) BlockFace.SOUTH else BlockFace.NORTH
+      face in horizontalFaces -> face
+      else -> null
+    }
   }
 }
