@@ -7,6 +7,7 @@ import icu.oyasai.games.headhunt.HeadHuntModule;
 import icu.oyasai.games.weapons.WeaponsModule;
 import icu.oyasai.games.pvp.PvpModule;
 import icu.oyasai.games.tank.TankModule;
+import icu.oyasai.games.timer.TimerModule;
 import icu.oyasai.games.kimodameshi.KimodameshiModule;
 import icu.oyasai.games.toys.ToysModule;
 import icu.oyasai.games.roulette.command.RouletteCommand;
@@ -40,6 +41,7 @@ public class OyasaiGamesPlugin extends JavaPlugin {
     private ToysModule toysModule;
     private DiceModule diceModule;
     private TankModule tankModule;
+    private TimerModule timerModule;
 
     @Override
     public void onEnable() {
@@ -146,6 +148,18 @@ public class OyasaiGamesPlugin extends JavaPlugin {
             }
         }
 
+        // おやさいタイマーモジュールの初期化
+        if (getConfig().getBoolean("games.timer.enabled", true)) {
+            timerModule = new TimerModule(this);
+            try {
+                timerModule.enable();
+            } catch (Exception | LinkageError exception) {
+                shutdownModule("おやさいタイマー", timerModule::disable);
+                getLogger().log(java.util.logging.Level.SEVERE, "おやさいタイマーの初期化に失敗しました。", exception);
+                timerModule = null;
+            }
+        }
+
         // 2. おやさいゲームズ共通ハブコマンド & リスナーの登録
         registerGamesHub();
 
@@ -197,6 +211,9 @@ public class OyasaiGamesPlugin extends JavaPlugin {
         if (tankModule != null) {
             shutdownModule("tank", tankModule::disable);
         }
+        if (timerModule != null) {
+            shutdownModule("おやさいタイマー", timerModule::disable);
+        }
 
         getLogger().info("OyasaiGames を安全に停止しました。");
         instance = null;
@@ -239,7 +256,7 @@ public class OyasaiGamesPlugin extends JavaPlugin {
             gamesCmd.setTabCompleter(cmd);
         }
 
-        getServer().getPluginManager().registerEvents(new GamesHubListener(rouletteManager, diceModule), this);
+        getServer().getPluginManager().registerEvents(new GamesHubListener(rouletteManager, diceModule, timerModule != null), this);
     }
 
     /**
@@ -282,6 +299,10 @@ public class OyasaiGamesPlugin extends JavaPlugin {
         }
         if (rouletteConfig != null) {
             rouletteConfig.reload();
+        }
+        if (timerModule != null) {
+            try { timerModule.reload(); }
+            catch (Exception | LinkageError exception) { getLogger().log(java.util.logging.Level.SEVERE, "おやさいタイマーの再設定に失敗しました。", exception); }
         }
         if (blockClassifier != null) {
             blockClassifier.initialize();

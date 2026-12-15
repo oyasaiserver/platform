@@ -19,10 +19,12 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 public class GamesHubListener implements Listener {
     private final RouletteManager rouletteManager;
     private final DiceModule diceModule;
+    private final boolean timerEnabled;
 
-    public GamesHubListener(RouletteManager rouletteManager, DiceModule diceModule) {
+    public GamesHubListener(RouletteManager rouletteManager, DiceModule diceModule, boolean timerEnabled) {
         this.rouletteManager = rouletteManager;
         this.diceModule = diceModule;
+        this.timerEnabled = timerEnabled;
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -68,6 +70,15 @@ public class GamesHubListener implements Listener {
                     return;
                 }
                 diceModule.getDiceManager().giveDiceSafely(player, DiceMode.ONE_D6);
+            }
+            case GamesHubGui.SLOT_TIMER -> {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.2f);
+                player.closeInventory();
+                if (!timerEnabled) {
+                    player.sendMessage("おやさいタイマーは無効です。");
+                    return;
+                }
+                player.performCommand("timer");
             }
             case GamesHubGui.SLOT_BEDWARS -> {
                 player.closeInventory();

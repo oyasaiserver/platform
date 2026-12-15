@@ -35,10 +35,10 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 
 ### 構成と起動
 
-- Java はプラグイン本体、共通メニュー、ルーレットを実装します。Kotlin は BedWars、Dice、HeadHunt、肝試し、PvP、Slot、Tank、TNTRun、Toys、Weapons の機能を実装します。
-- 起動時に `config.yml` を保存・読み込み、機能を初期化します。`games.headhunt.enabled`・`games.slot.enabled`・`games.weapons.enabled`・`games.pvp.enabled`・`games.tntrun.enabled`・`games.roulette.enabled` は同梱既定で有効、`games.bedwars.enabled` と `games.tank.enabled` は無効です。Dice・肝試し・Toys には同様の有効化スイッチがありません。
+- Java はプラグイン本体、共通メニュー、ルーレットを実装します。Kotlin は BedWars、Dice、HeadHunt、肝試し、PvP、Slot、Tank、Timer、TNTRun、Toys、Weapons の機能を実装します。
+- 起動時に `config.yml` を保存・読み込み、機能を初期化します。`games.headhunt.enabled`・`games.slot.enabled`・`games.weapons.enabled`・`games.pvp.enabled`・`games.tntrun.enabled`・`games.roulette.enabled`・`games.timer.enabled` は同梱既定で有効、`games.bedwars.enabled` と `games.tank.enabled` は無効です。Dice・肝試し・Toys には同様の有効化スイッチがありません。
 - 初期化順は `OyasaiGamesPlugin.onEnable` が正本です。各機能は外部プラグインとの競合や依存を個別に確認します。肝試し・Toys の初期化には個別の try/catch がなく、SQLite 接続・対象 Skript CSV の解析などの例外が onEnable へ伝播すると起動処理が途中で失敗します。後続の Dice・ハブ登録は実行されず、初期化済み機能の最終状態はサーバー側依存で未確認です。
-- `/games reload` はルート設定を読み直します。Slot と Weapons を再設定し、PvP・BedWars・TNTRun を停止して再初期化し、ルーレット設定と候補を再読込します。HeadHunt・Dice・肝試し・Toys は再初期化しません。起動時に無効だったルーレットを再有効化する用途にも使えません。
+- `/games reload` はルート設定を読み直します。Slot と Weapons を再設定し、PvP・BedWars・TNTRun を停止して再初期化し、ルーレット設定と候補を再読込します。HeadHunt・Dice・肝試し・Toys は再初期化しません。起動時に無効だったルーレットを再有効化する用途にも使えません。Timer は動いているカウントダウンを止めずに `timer:` の設定だけ読み直します。
 
 ### 主要処理の流れ
 
@@ -58,6 +58,7 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 | 機能 | 永続データ | メモリのみ、または注意点 |
 |---|---|---|
 | ルーレット | `config.yml` | GUI 選択、抽選タスク、クールダウンは再起動で失われる |
+| Timer | `timer-data.yml`（グループのメンバー、目盛りの向き、点滅） | カウントダウン、全体表示、各自の非表示設定は再起動で失われる |
 | Dice | なし | モードはアイテムに保持。投擲・回収途中の台帳はなく、再起動をまたぐ投擲復旧はしない |
 | HeadHunt | `treasures.yml` と `.bak`、宝ブロックの `headhunt:treasure_id` | チーム、参加者、発見状況、ゲーム状態はメモリのみ |
 | Slot | `slot/config.yml`、`slot/machines/`、`slot/players/`、`slot/payments/` | 台定義・利用回数・クールダウン・支払い状態。支払いファイルは段階を持つ |
@@ -195,3 +196,10 @@ Zombies は将来このプラグインへ合流させ、同じサービスで明
 ### 検証（2026-11-25）
 
 Purpur 26.3 build 2658 の一時サーバーに自動クライアント3人を接続し、29項目を確認。参加・退出・パーティー一括参加・観戦・切断復帰・通常再起動・プロセス強制終了・意図的な保存失敗と復旧で、各43スロットの直列化データ・元モード・選択枠・他モードの保存内容を比較した。Zombies の勝利後の待機ロビーでは保護を継続し、肝試しの再開では元持ち物をゲーム中へ露出しないことも確認した。全388自動テストも成功。GUI の画面表示や本番設定全体の組み合わせは未確認。
+
+## おやさいタイマー（`timer/`）
+
+- 起動と停止は `TimerModule`。設定は `config.yml` の `timer:`、有効化は `games.timer.enabled`。コマンドは `/timer`、権限は `oyasaigames.timer.use`（全員）と `oyasaigames.timer.admin`（OP。開始などのコマンドと全体表示の切り替え）。GUI からの操作は、グループのメンバーなら権限 `use` だけでできる。
+- `TimerGroupManager` がグループごとに `TimerManager` を持つ。名簿（`GroupMembership`）と全体表示の状態（`GlobalDisplay`）は Bukkit に依存せず、単体テストで確認する。
+- 表示は ActionBar と、任意で `TextDisplay`（`isPersistent=false`。起動時にタグ付きの残りを消す）。ボスバーは使わない。ActionBar は1行のため、全体表示を見ているだけの人は、自分のグループのタイマーが動いている間はそちらが優先される。
+- テストが確認するのは、時間の解釈と表示、ゾーンの判定、ポモドーロの進行、グループ名簿、全体表示の対象。複数人での画面表示は自動テストの対象外。

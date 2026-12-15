@@ -47,6 +47,10 @@ commands:
     description: おやさいサイコロを取得・操作します
     aliases: [saikoro, odice]
     permission: oyasaigames.dice.use
+  timer:
+    description: おやさいタイマー（自分専用・グループ共有のビジュアルバータイマー）
+    aliases: [tm, otimer]
+    permission: oyasaigames.timer.use
   joingame:
     usage: "/joingame <text>"
   leavegame:
@@ -132,6 +136,12 @@ permissions:
   oyasaigames.roulette.use:
     description: ルーレットを使用する権限
     default: true
+  oyasaigames.timer.use:
+    description: おやさいタイマーを使用する権限
+    default: true
+  oyasaigames.timer.admin:
+    description: タイマーのコマンド操作と全体表示の切り替え
+    default: op
   oyasaigames.roulette.admin:
     description: ルーレットの管理権限
     default: op

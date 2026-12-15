@@ -5,6 +5,8 @@
 
 # ゲームモジュールごとの有効/無効
 games:
+  timer:
+    enabled: true
   headhunt:
     enabled: true
   slot:
@@ -51,3 +53,85 @@ weapons:
 tank:
   # 最高速のときの転輪・軸の毎分回転数。速さに比例して回る。/tank rpm <数> でも変えられる。
   wheel-rpm: 280
+
+# おやさいタイマー（4色ゾーンのビジュアルバータイマー）
+timer:
+  bar:
+    # バーの総ブロック数（4の倍数推奨: 例 16 や 20）
+    total-blocks: 20
+    # アクティブな目盛り記号
+    active-symbol: "■"
+    # 経過して消えた目盛り記号
+    inactive-symbol: "□"
+    # 目盛りの減る方向: RIGHT_TO_LEFT (右から減る) または LEFT_TO_RIGHT (左から減る)
+    direction: "RIGHT_TO_LEFT"
+
+  # 各ゾーンの設定
+  # ゾーンは残り割合によって判定されます
+  zones:
+    # ゾーン4: 100% 〜 75%
+    zone4:
+      color: "#55FF55" # 緑
+      sound:
+        enabled: true
+        name: "BLOCK_NOTE_BLOCK_CHIME"
+        volume: 1.0
+        pitch: 1.0
+
+    # ゾーン3: 75% 〜 50%
+    zone3:
+      color: "#FFFF55" # 黄
+      sound:
+        enabled: true
+        name: "BLOCK_NOTE_BLOCK_BELL"
+        volume: 1.0
+        pitch: 1.2
+
+    # ゾーン2: 50% 〜 25% (計測半分)
+    zone2:
+      color: "#FFAA00" # オレンジ/ゴールド
+      sound:
+        enabled: true
+        name: "BLOCK_NOTE_BLOCK_PLING"
+        volume: 1.0
+        pitch: 1.5
+
+    # ゾーン1: 25% 〜 0% (ラストスパート)
+    zone1:
+      color: "#FF5555" # 赤
+      sound:
+        enabled: true
+        name: "BLOCK_NOTE_BLOCK_BASS"
+        volume: 1.0
+        pitch: 0.8
+
+    # タイマー終了時
+    finish:
+      sound:
+        enabled: true
+        name: "UI_TOAST_CHALLENGE_COMPLETE"
+        volume: 1.0
+        pitch: 1.0
+
+  # ゾーン1(赤ゾーン)の点滅演出設定
+  blink:
+    # 点滅の有効/無効 (コマンド /timer blink <on|off> でも切り替え可能)
+    enabled: true
+    # 点滅の間隔（tick数。10tick = 0.5秒）
+    interval-ticks: 10
+
+  # 表示の設定
+  display:
+    # ワールド設置型（TextDisplay）の文字スケール
+    world-scale: 2.5
+
+  # ポモドーロタイマー設定
+  pomodoro:
+    # 作業時間（分）
+    work-minutes: 25
+    # 短い休憩時間（分）
+    short-break-minutes: 5
+    # 長い休憩時間（分）
+    long-break-minutes: 20
+    # 長い休憩に入るまでのサイクル数（通常4回）
+    total-cycles: 4
