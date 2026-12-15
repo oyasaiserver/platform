@@ -34,11 +34,11 @@ class TimerLogicTest {
     // サイクル 1: 作業 -> 短休憩
     assertEquals(PomodoroPhase.WORK, session.currentPhase)
     assertEquals(1, session.currentCycle)
-    assertEquals(25 * 60L, session.getCurrentDurationSeconds())
+    assertEquals(25 * 60L, session.durationSeconds)
 
     assertEquals(PomodoroPhase.SHORT_BREAK, session.advance())
     assertEquals(1, session.currentCycle)
-    assertEquals(5 * 60L, session.getCurrentDurationSeconds())
+    assertEquals(5 * 60L, session.durationSeconds)
 
     // サイクル 2: 作業 -> 短休憩
     assertEquals(PomodoroPhase.WORK, session.advance())
@@ -56,7 +56,7 @@ class TimerLogicTest {
     assertEquals(PomodoroPhase.WORK, session.advance())
     assertEquals(4, session.currentCycle)
     assertEquals(PomodoroPhase.LONG_BREAK, session.advance())
-    assertEquals(20 * 60L, session.getCurrentDurationSeconds())
+    assertEquals(20 * 60L, session.durationSeconds)
 
     // 完了
     assertNull(session.advance())

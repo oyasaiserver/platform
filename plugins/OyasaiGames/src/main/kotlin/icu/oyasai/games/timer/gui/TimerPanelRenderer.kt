@@ -54,7 +54,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
             listOf(
                 "<gray>セット時間を <yellow>0秒</yellow> にリセットします</gray>",
                 "<gray>動いている最中は、足し引きした時間を取り消します</gray>",
-                DIVIDER,
+                TimerGuiItems.DIVIDER,
                 "<yellow>クリックでクリア</yellow>",
             ),
         ),
@@ -66,12 +66,12 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
             Material.APPLE,
             "<red><bold>🍅 ポモドーロタイマー開始</bold></red>",
             listOf(
-                DIVIDER,
+                TimerGuiItems.DIVIDER,
                 "<yellow>・ 作業: 25分</yellow>",
                 "<yellow>・ 短い休憩: 5分</yellow>",
                 "<gray>上記を <gold>4セット</gold> 繰り返した後、</gray>",
                 "<aqua>・ 長い休憩: 20〜30分</aqua>",
-                DIVIDER,
+                TimerGuiItems.DIVIDER,
                 "<green><bold>クリックでポモドーロを開始！</bold></green>",
             ),
         ),
@@ -137,10 +137,10 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
             listOf(
                 "<gray>目盛りゲージの減る向き</gray>",
                 "<gray>現在: <gold><bold>${direction.displayName}</bold></gold></gray>",
-                DIVIDER,
+                TimerGuiItems.DIVIDER,
                 "<gray>・ 右から減る: 目盛りが右から左へ減る</gray>",
                 "<gray>・ 左から減る: 目盛りが左から右へ減る</gray>",
-                DIVIDER,
+                TimerGuiItems.DIVIDER,
                 "<yellow>クリックで <aqua>${direction.toggle().displayName}</aqua> に連動切り替え</yellow>",
             ),
         ),
@@ -156,7 +156,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
                 listOf(
                     "<gray>赤ゾーン（残り25%以下）突入時の点滅演出</gray>",
                     "<gray>現在: ${if (blinkOn) "<green>有効 (ON / 明るさ15)</green>" else "<red>無効 (OFF / 明るさ0)</red>"}</gray>",
-                    DIVIDER,
+                    TimerGuiItems.DIVIDER,
                     "<yellow>クリックで切り替え</yellow>",
                 ),
         ),
@@ -201,13 +201,13 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
       if (timer.setupSeconds > 0L) {
         listOf(
             "<gray>セット時間: <yellow><bold>${TimeText.japanese(timer.setupSeconds)}</bold></yellow></gray>",
-            DIVIDER,
+            TimerGuiItems.DIVIDER,
             "<green><bold>クリックでタイマーを開始！</bold></green>",
         )
       } else {
         listOf(
             "<gray>セット時間: <yellow>未設定 (0秒)</yellow></gray>",
-            DIVIDER,
+            TimerGuiItems.DIVIDER,
             "<red>上のボタン（1時間/10分/1分/1秒）で</red>",
             "<red>時間を合算セットしてください</red>",
         )
@@ -263,8 +263,4 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
             name to (online != null)
           }
           .sortedByDescending { it.second }
-
-  private companion object {
-    const val DIVIDER = "<gray>---------------------------</gray>"
-  }
 }
