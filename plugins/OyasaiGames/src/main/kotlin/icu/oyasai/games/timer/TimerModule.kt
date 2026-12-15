@@ -30,7 +30,7 @@ class TimerModule(private val plugin: OyasaiGamesPlugin) {
     WorldTimerDisplay.removeOrphans(plugin)
 
     // グループの復元と、変更のたびの保存
-    val timerStorage = TimerStorage(plugin, groups)
+    val timerStorage = TimerStorage(plugin, groups, config)
     timerStorage.load()
     groups.onChanged = { timerStorage.save() }
     storage = timerStorage

@@ -1,6 +1,7 @@
 package icu.oyasai.games.timer.command
 
 import icu.oyasai.games.timer.TimerManager
+import icu.oyasai.games.timer.TimerPermissions
 import icu.oyasai.games.timer.group.TimerGroupManager
 import icu.oyasai.games.timer.gui.TimerGui
 import icu.oyasai.games.timer.model.BarDirection
@@ -263,7 +264,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
   }
 
   private companion object {
-    const val ADMIN_PERMISSION = "oyasaigames.timer.admin"
+    const val ADMIN_PERMISSION = TimerPermissions.ADMIN
 
     /** 設置型タイマーを、目の前のどれだけ先（ブロック数）に置くか */
     const val SPAWN_DISTANCE = 2.5

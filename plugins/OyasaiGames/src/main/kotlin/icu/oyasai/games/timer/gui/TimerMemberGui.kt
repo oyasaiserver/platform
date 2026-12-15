@@ -1,6 +1,7 @@
 package icu.oyasai.games.timer.gui
 
 import icu.oyasai.games.timer.group.TimerGroupManager
+import icu.oyasai.games.timer.listener.timerHolder
 import icu.oyasai.games.timer.util.Messages
 import icu.oyasai.games.timer.util.sendMini
 import java.util.UUID
@@ -28,7 +29,7 @@ class TimerMemberGui(
   fun open(player: Player, page: Int = 0) {
     val holder = TimerMemberGuiHolder(page)
     val title = Messages.parse("<gold><bold>グループにメンバーを追加</bold></gold>")
-    val inv = Bukkit.createInventory(holder, 54, title)
+    val inv = Bukkit.createInventory(holder, TimerSlots.SIZE, title)
     holder.setInventory(inv)
 
     render(inv, holder, player)
@@ -38,7 +39,7 @@ class TimerMemberGui(
   private fun render(inv: Inventory, holder: TimerMemberGuiHolder, viewer: Player) {
     inv.clear()
     val filler = TimerGuiItems.createItem(Material.GRAY_STAINED_GLASS_PANE, "<gray> </gray>")
-    for (i in 0 until 54) {
+    for (i in 0 until TimerSlots.SIZE) {
       inv.setItem(i, filler)
     }
 
@@ -88,7 +89,7 @@ class TimerMemberGui(
   }
 
   fun handleClick(player: Player, slot: Int, inv: Inventory) {
-    val holder = inv.holder as? TimerMemberGuiHolder ?: return
+    val holder = inv.timerHolder() as? TimerMemberGuiHolder ?: return
     player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.5f, 1.0f)
 
     when {

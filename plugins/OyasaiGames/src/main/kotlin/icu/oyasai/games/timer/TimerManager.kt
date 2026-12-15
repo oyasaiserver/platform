@@ -289,8 +289,8 @@ class TimerManager(
   }
 
   private fun startPomodoroPhase(session: PomodoroSession) {
-    titlePrefix = session.getDisplayPrefix()
-    val seconds = session.getCurrentDurationSeconds()
+    titlePrefix = session.displayPrefix
+    val seconds = session.durationSeconds
 
     val phase = session.currentPhase
     val cycleInfo =

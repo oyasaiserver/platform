@@ -1,7 +1,9 @@
 package icu.oyasai.games.timer.gui
 
 import icu.oyasai.games.timer.TimerManager
+import icu.oyasai.games.timer.TimerPermissions
 import icu.oyasai.games.timer.group.TimerGroupManager
+import icu.oyasai.games.timer.listener.timerHolder
 import icu.oyasai.games.timer.util.Messages
 import icu.oyasai.games.timer.util.sendMini
 import org.bukkit.Bukkit
@@ -34,7 +36,7 @@ class TimerGui(private val groupManager: TimerGroupManager) {
   fun refreshOpenGuis() {
     for (viewer in Bukkit.getOnlinePlayers()) {
       val top: Inventory = viewer.openInventory.topInventory
-      if (top.holder is TimerGuiHolder) {
+      if (top.timerHolder() is TimerGuiHolder) {
         panel.render(top, viewer)
       }
     }
@@ -77,7 +79,7 @@ class TimerGui(private val groupManager: TimerGroupManager) {
 
   /** 自分のグループの全体表示を切り替える。OP（oyasaigames.timer.admin）だけが実行できる。 */
   fun toggleGlobal(player: Player) {
-    if (!player.hasPermission("oyasaigames.timer.admin")) {
+    if (!player.hasPermission(TimerPermissions.ADMIN)) {
       player.sendMini("<red>全体表示の切り替えは OP だけが操作できます。</red>")
       return
     }
