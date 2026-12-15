@@ -131,7 +131,9 @@ class TimerConfig(private var config: ConfigurationSection) {
     const val DEFAULT_BLINK_INTERVAL_TICKS = 10L
     const val DEFAULT_WORLD_SCALE = 2.5f
 
-    val FINISH_SOUND_DEFAULT = ZoneSoundConfig(false, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f)
+    // 同梱の config.yml（zones.finish.sound.enabled: true）と同じ値にそろえる。
+    // 古い config.yml に timer: の項目がないサーバーでも、既定どおり鳴らすため。
+    val FINISH_SOUND_DEFAULT = ZoneSoundConfig(true, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f)
 
     val ZONE_DEFAULTS =
         mapOf(
