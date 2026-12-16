@@ -109,7 +109,7 @@ object AnvilTextInputSession : Listener {
     val session = sessions[player.uniqueId] ?: return
     if (event.inventory != session.inventory) return
     val key = sessionKey ?: return
-    val view = event.view as? AnvilView ?: return
+    val view = event.view
 
     configure(view)
     event.result = createResultItem(session, view.renameText, key)

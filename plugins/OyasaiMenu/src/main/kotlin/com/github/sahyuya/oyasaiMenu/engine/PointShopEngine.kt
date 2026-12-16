@@ -55,7 +55,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
       category: PointShopCategory,
       state: PlayerPointShopState,
   ): Inventory {
-    val tokens = (TokenCurrencyManager.getTokens(player) ?: 0L)
+    val tokens = TokenCurrencyManager.getTokens(player)
     val balanceText =
         if (EconomyManager.isAvailable) EconomyManager.format(EconomyManager.getBalance(player))
         else "---"
@@ -181,7 +181,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
       49 -> {}
       50 -> changePage(player, state, category, state.page + 1)
       53 -> {
-        val newTokens = (TokenCurrencyManager.getTokens(player) ?: 0L)
+        val newTokens = TokenCurrencyManager.getTokens(player)
         val balanceText =
             if (EconomyManager.isAvailable) EconomyManager.format(EconomyManager.getBalance(player))
             else "---"
@@ -246,7 +246,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
           )
     } else {
       executePurchaseCommands(player, item)
-      val newTokens = (TokenCurrencyManager.getTokens(player) ?: 0L)
+      val newTokens = TokenCurrencyManager.getTokens(player)
       val balanceText =
           if (EconomyManager.isAvailable) EconomyManager.format(EconomyManager.getBalance(player))
           else "---"
@@ -294,7 +294,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
             .replace("%price%", item.cost.toString())
             .replace(
                 "%tokens%",
-                TokenCurrencyManager.format((TokenCurrencyManager.getTokens(player) ?: 0L)),
+                TokenCurrencyManager.format(TokenCurrencyManager.getTokens(player)),
             )
     if (msg.isNotEmpty()) player.sendMessage(c(msg))
     player.playSound(player.location, org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f)

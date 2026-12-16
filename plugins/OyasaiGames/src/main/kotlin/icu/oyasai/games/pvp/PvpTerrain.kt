@@ -21,7 +21,7 @@ internal class PvpTerrain(private val folder: File, private val arena: ArenaConf
     journal.set("$path.location", coordinate)
     journal.set("$path.data", state.blockData.asString)
     if (arena.bool("modules.blockrestore.restorecontainers") && state is Container)
-        journal.set("$path.items", (state as Container).inventory.contents.map { it?.clone() })
+        journal.set("$path.items", state.inventory.contents.map { it?.clone() })
     return true
   }
 

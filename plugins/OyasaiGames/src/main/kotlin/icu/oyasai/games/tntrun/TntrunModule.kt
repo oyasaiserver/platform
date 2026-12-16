@@ -793,7 +793,7 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
     balance.itemMeta =
         balance.itemMeta.also {
           it.setDisplayName(
-              "${(provider?.balance("yen", p.player.uniqueId) ?: 0L) ?: 0.0}${global.getString("currency.suffix"," coins")}"
+              "${provider?.balance("yen", p.player.uniqueId) ?: 0L}${global.getString("currency.suffix"," coins")}"
           )
         }
     holder.contents.setItem(size - 1, balance)

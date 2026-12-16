@@ -239,7 +239,7 @@ internal class AssistantFeature(
           try {
             val blacklist = updated?.get("blacklist")
             require(blacklist == null || (blacklist is List<*> && blacklist.all { it is String }))
-            AssistantRules((blacklist as? List<*>)?.map { it as String }.orEmpty())
+            AssistantRules(blacklist?.map { it as String }.orEmpty())
           } catch (_: IllegalArgumentException) {
             autoApprove = AssistantAutoApprove(null, warn = {})
             sender.sendMessage("追加禁止の正規表現が無効です。以前の禁止設定を維持し、設定による確認省略を停止しました。")

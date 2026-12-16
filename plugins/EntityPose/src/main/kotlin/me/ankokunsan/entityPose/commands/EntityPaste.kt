@@ -100,7 +100,7 @@ class EntityPaste : CommandExecutor {
           if (data.hanten) {
             customName = "Dinnerbone"
             isCustomNameVisible = false
-            val board = Bukkit.getScoreboardManager()!!.mainScoreboard
+            val board = Bukkit.getScoreboardManager().mainScoreboard
             val team = board.getTeam("animal_things_hide_name")
             team?.addEntry(this.uniqueId.toString())
           }

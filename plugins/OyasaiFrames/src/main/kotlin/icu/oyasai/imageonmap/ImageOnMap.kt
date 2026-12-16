@@ -1423,7 +1423,7 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
             return
           }
         }
-    val frameUuid = if (frameMap != null) frame?.uniqueId else null
+    val frameUuid = if (frameMap != null) frame.uniqueId else null
     if (frame != null && managed(frame) && frameMap != null) remember(frame, id, legacy(frame))
     database {
           Triple(
