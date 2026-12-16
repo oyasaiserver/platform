@@ -44,7 +44,7 @@ object TitleGui {
             "&eクリックで所有者リストを表示",
         )
 
-    if (title.description != null && !title.description.isEmpty()) {
+    if (title.description.isNotEmpty()) {
       itemLore.add("&7説明:")
       title.description.forEach { line -> itemLore.add(" &f$line") }
     }
@@ -140,7 +140,7 @@ object TitleGui {
             "&b優先度: ${DynamicProfile.allTitles[titleId]?.rarity ?: 0}",
             "&a所有者数: ${owners.size}人",
         )
-    if (title.description != null && !title.description.isEmpty()) {
+    if (title.description.isNotEmpty()) {
       titleLore.add("&7説明:")
       title.description.forEach { line -> titleLore.add(" &f$line") }
     }

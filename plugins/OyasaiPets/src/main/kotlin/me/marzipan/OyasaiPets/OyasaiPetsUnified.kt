@@ -10088,7 +10088,7 @@ class SkillSystem {
                   PersistentDataType.BYTE,
               ) &&
               (target as? Tameable)?.owner == null &&
-              !(target is Player && target.world?.pvp == false)
+              !(target is Player && target.world.pvp == false)
       ) {
         val healthBefore = target.health
         val absorptionBefore = target.absorptionAmount

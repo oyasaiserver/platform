@@ -99,7 +99,7 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
     game.teams[victim.uniqueId] = "spectator"
     val attacker = (event as? EntityDamageByEntityEvent)?.damager as? Player
     val caught = attacker != null && game.participant(attacker) && game.team(attacker) == "hunter"
-    if (caught && attacker != null) {
+    if (caught) {
       game.kills[attacker.uniqueId] = (game.kills[attacker.uniqueId] ?: 0.0) + 3
       attacker.sendMessage("§a探索者を捕まえました。 (+3 Kill Points)")
     }

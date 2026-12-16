@@ -39,9 +39,8 @@ object SLDataLogger {
     val now = ZonedDateTime.now(java.time.ZoneId.of("Asia/Tokyo"))
     val isPlayer = sender is Player
     val playerName = sender.name
-    val playerUuid = if (isPlayer) (sender as Player).uniqueId.toString() else "CONSOLE"
-    val ip =
-        if (isPlayer) (sender as Player).address?.address?.hostAddress ?: "unknown" else "127.0.0.1"
+    val playerUuid = if (isPlayer) sender.uniqueId.toString() else "CONSOLE"
+    val ip = if (isPlayer) sender.address?.address?.hostAddress ?: "unknown" else "127.0.0.1"
     val fullCmd =
         if (args.isEmpty()) "/$commandLabel" else "/$commandLabel ${args.joinToString(" ")}"
 

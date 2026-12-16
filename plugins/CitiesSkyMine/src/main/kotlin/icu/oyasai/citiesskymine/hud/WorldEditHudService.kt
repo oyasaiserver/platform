@@ -508,7 +508,7 @@ class WorldEditHudService(private val plugin: Main) {
     removeTabScoreboard(player.uniqueId)
     val scoreboard =
         bukkitScoreboards.getOrPut(player.uniqueId) {
-          Bukkit.getScoreboardManager()?.newScoreboard ?: error("Bukkit ScoreboardManager を取得できません")
+          Bukkit.getScoreboardManager().newScoreboard
         }
     scoreboard.entries.forEach(scoreboard::resetScores)
     val objective =
@@ -541,7 +541,7 @@ class WorldEditHudService(private val plugin: Main) {
   private fun removeBukkitScoreboard(player: Player) {
     val board = bukkitScoreboards.remove(player.uniqueId) ?: return
     if (player.scoreboard === board)
-        player.scoreboard = Bukkit.getScoreboardManager()?.mainScoreboard ?: return
+        player.scoreboard = Bukkit.getScoreboardManager().mainScoreboard
   }
 
   private fun tabId(player: Player): String = "csm-wehud-${player.uniqueId}"

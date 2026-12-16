@@ -176,7 +176,7 @@ class PacketBlockHider(private val plugin: org.bukkit.plugin.Plugin) {
                             fallingBlock.entityData.nonDefaultValues ?: emptyList(),
                         )
 
-                    val connection = (player as CraftPlayer).handle.connection
+                    val connection = craftPlayer.handle.connection
                     connection.send(addPacket)
                     connection.send(metaPacket)
 

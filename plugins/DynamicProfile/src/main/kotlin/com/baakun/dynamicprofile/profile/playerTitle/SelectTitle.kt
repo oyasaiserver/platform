@@ -102,7 +102,7 @@ object SelectTitle {
               "&aバリュー(表示優先度): &7${currentTitle.rarity}",
           )
       )
-      if (currentTitle.description != null && !currentTitle.description.isEmpty()) {
+      if (currentTitle.description.isNotEmpty()) {
         titleLore.add("")
         titleLore.add("&7称号の説明 &f:")
         currentTitle.description.forEach { line -> titleLore.add(" &f$line") }

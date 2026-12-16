@@ -179,7 +179,7 @@ class WorkstationFeature(private val plugin: Main) : TabExecutor, Listener {
       inv.setItemInMainHand(head)
       player.sendMessage("§6帽子をかぶりました。")
     } else {
-      if (head == null || head.type == Material.AIR) {
+      if (head.type == Material.AIR) {
         player.sendMessage("§cあなたは何も被っていません。")
         return
       }
