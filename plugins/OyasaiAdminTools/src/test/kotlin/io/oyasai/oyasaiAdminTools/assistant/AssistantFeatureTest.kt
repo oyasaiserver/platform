@@ -560,6 +560,7 @@ class AssistantFeatureTest {
           org.bukkit.event.player.PlayerQuitEvent(
               f.player,
               net.kyori.adventure.text.Component.empty(),
+              org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED,
           )
       )
       assertEquals(
@@ -898,6 +899,7 @@ class AssistantFeatureTest {
           org.bukkit.event.player.PlayerQuitEvent(
               f.player,
               net.kyori.adventure.text.Component.empty(),
+              org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED,
           )
       )
       assertEquals(1, f.restored)

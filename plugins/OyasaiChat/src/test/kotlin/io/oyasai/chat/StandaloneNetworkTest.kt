@@ -10,7 +10,7 @@ import org.bukkit.configuration.file.YamlConfiguration
 import org.junit.jupiter.api.Test
 
 class StandaloneNetworkTest {
-  @Suppress("DEPRECATION")
+  @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
   private fun server(velocity: Boolean): Server {
     val configuration =
         YamlConfiguration().apply {
