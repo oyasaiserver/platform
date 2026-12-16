@@ -87,7 +87,10 @@ subprojects {
     add("testRuntimeOnly", rootProject.libs.junit.platform.launcher)
   }
 
-  tasks.withType<Test>().configureEach { useJUnitPlatform() }
+  tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+  }
   afterEvaluate {
     tasks.withType<Jar>().configureEach {
       if (name == "jar") {
@@ -96,6 +99,7 @@ subprojects {
     }
 
     tasks.withType<ShadowJar>().configureEach {
+      filesMatching("**/*.kotlin_module") { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
       archiveBaseName = project.name
       archiveVersion = ""
       archiveClassifier = ""

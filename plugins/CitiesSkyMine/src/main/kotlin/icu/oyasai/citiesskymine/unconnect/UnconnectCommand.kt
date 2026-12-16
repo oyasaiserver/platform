@@ -54,7 +54,8 @@ class UnconnectCommand(private val plugin: Main) : CommandExecutor, TabCompleter
             for (pos in region) {
               val data = BukkitAdapter.adapt(editSession.getBlock(pos))
               val replacement = unconnected(data) ?: continue
-              if (editSession.setBlock(pos, BukkitAdapter.adapt(replacement))) changed++
+              if (editSession.setBlock(pos.x(), pos.y(), pos.z(), BukkitAdapter.adapt(replacement)))
+                  changed++
             }
             changed > 0
           }

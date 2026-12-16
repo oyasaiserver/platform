@@ -2,7 +2,6 @@ package icu.oyasai.citiesskymine.road
 
 import com.sk89q.worldedit.EditSession
 import com.sk89q.worldedit.bukkit.BukkitAdapter
-import com.sk89q.worldedit.math.BlockVector3
 import kotlin.math.*
 import org.bukkit.Location
 import org.bukkit.World
@@ -56,7 +55,7 @@ object IntersectionBuilder {
     for (dx in -totalHW..totalHW) {
       for (dz in -totalHW..totalHW) {
         if (sqrt((dx * dx + dz * dz).toDouble()) < totalHW) {
-          editSession.setBlock(BlockVector3.at(icx + dx, icy, icz + dz), roadBlock)
+          editSession.setBlock(icx + dx, icy, icz + dz, roadBlock)
         }
       }
     }
@@ -70,7 +69,7 @@ object IntersectionBuilder {
           if (r >= totalHW && r < maxR) {
             val angle = atan2(dz.toDouble(), dx.toDouble())
             if (isInAdjacentArmGap(angle, armAngles)) {
-              editSession.setBlock(BlockVector3.at(icx + dx, icy, icz + dz), sidewalkBlock)
+              editSession.setBlock(icx + dx, icy, icz + dz, sidewalkBlock)
             }
           }
         }

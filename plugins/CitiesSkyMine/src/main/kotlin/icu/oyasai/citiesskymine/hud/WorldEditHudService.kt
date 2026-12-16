@@ -3,6 +3,7 @@ package icu.oyasai.citiesskymine.hud
 import com.fastasyncworldedit.core.function.mask.SingleBlockStateMask
 import com.sk89q.worldedit.LocalSession
 import com.sk89q.worldedit.WorldEdit
+import com.sk89q.worldedit.blocks.BaseItem
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.bukkit.BukkitPlayer
 import com.sk89q.worldedit.command.tool.BrushTool
@@ -97,7 +98,9 @@ class WorldEditHudService(private val plugin: Main) {
     val item = event.item ?: return
     val session = localSession(player) ?: return
     val itemType = BukkitAdapter.asItemType(item.type) ?: return
-    val isBoundTool = runCatching { session.getTool(itemType) != null }.getOrDefault(false)
+    val isBoundTool =
+        runCatching { session.getTool(BaseItem(itemType), BukkitAdapter.adapt(player)) != null }
+            .getOrDefault(false)
     val isWand = runCatching { session.wandBaseItem.type.id() == itemType.id() }.getOrDefault(false)
     if (!isBoundTool && !isWand) return
     scheduleStateRead(player)

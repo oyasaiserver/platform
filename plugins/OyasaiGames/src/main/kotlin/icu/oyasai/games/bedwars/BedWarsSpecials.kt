@@ -1,5 +1,6 @@
 package icu.oyasai.games.bedwars
 
+import icu.oyasai.games.resolveSound
 import java.util.UUID
 import org.bukkit.Location
 import org.bukkit.Material
@@ -201,7 +202,7 @@ class BedWarsSpecials(
         }
         val sounds = data.mapNotNull { raw ->
           (raw as? Map<*, *>)?.get("sound")?.toString()?.let {
-            runCatching { Sound.valueOf(it) }.getOrNull()
+            resolveSound(it)
           }
         }
         traps.add(Trap(location, player.uniqueId, effects, sounds))
