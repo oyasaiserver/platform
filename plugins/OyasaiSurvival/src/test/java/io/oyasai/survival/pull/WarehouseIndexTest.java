@@ -190,7 +190,12 @@ class WarehouseIndexTest extends ItemStackTestSupport {
             var field=SurvivalPull.class.getDeclaredField(entry.getKey());field.setAccessible(true);field.set(f.plugin,entry.getValue());
         }
         doCallRealMethod().when(f.plugin).scopeName(any());
-        doCallRealMethod().when(f.plugin).requestList(any(),any(),anyString(),any(java.util.function.Function.class),any(java.util.function.Consumer.class));
+        doCallRealMethod().when(f.plugin).requestList(
+                any(),
+                any(),
+                anyString(),
+                org.mockito.ArgumentMatchers.<java.util.function.Function<SurvivalPull.ListResult, Object>>any(),
+                org.mockito.ArgumentMatchers.<java.util.function.Consumer<Object>>any());
         var workers=new ArrayList<Runnable>();when(f.scheduler.runTaskAsynchronously(eq(f.plugin.owner()),any(Runnable.class))).thenAnswer(c->{workers.add(c.getArgument(1));return mock(org.bukkit.scheduler.BukkitTask.class);});
         clearInvocations(inv,f.world); var results=new ArrayList<SurvivalPull.ListResult>();
         f.plugin.requestList(player,null,"",java.util.function.Function.identity(),results::add); workers.removeFirst().run();f.flush();

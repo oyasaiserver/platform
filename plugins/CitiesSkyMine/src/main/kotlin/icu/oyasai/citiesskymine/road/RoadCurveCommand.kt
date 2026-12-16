@@ -533,7 +533,7 @@ class RoadCurveCommand(private val plugin: Main) : CommandExecutor, TabCompleter
   }
 
   private fun handleVersion(player: Player) {
-    val version = plugin.description.version ?: "unknown"
+    val version = plugin.pluginMeta.version
     MessageUtil.success(player, "[RC] 現在の RoadCurve バージョン: $version")
   }
 

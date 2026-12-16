@@ -114,8 +114,8 @@ object BookInputHandler : Listener {
               ) {
                 player.inventory.setItemInOffHand(null)
               }
-              val slot = event.slot
-              if (slot in 0 until player.inventory.size) {
+              // Paper 26.3 の PlayerEditBookEvent.getSlot() 非推奨化に伴い、オフハンドや移動後も含め全スロットから一致する編集用本を回収する
+              for (slot in 0 until player.inventory.size) {
                 val slotItem = player.inventory.getItem(slot)
                 if (
                     slotItem

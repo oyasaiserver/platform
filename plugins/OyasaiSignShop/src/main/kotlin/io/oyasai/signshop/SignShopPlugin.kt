@@ -6,6 +6,7 @@ import io.oyasai.economy.api.OyasaiEconomyApi
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -17,6 +18,7 @@ import org.bukkit.block.data.Directional
 import org.bukkit.block.data.FaceAttachable
 import org.bukkit.block.data.Powerable
 import org.bukkit.block.sign.Side
+import org.bukkit.block.sign.SignSide
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -67,7 +69,7 @@ class SignShopPlugin : JavaPlugin(), Listener {
           it !== this &&
               (it.name.equals("SignShop", true) ||
                   it.name.equals("OyasaiSignShop", true) ||
-                  it.description.provides.any { alias -> alias.equals("SignShop", true) })
+                  it.pluginMeta.providedPlugins.any { alias -> alias.equals("SignShop", true) })
         }
     ) {
       logger.severe("別の SignShop が読み込まれています")
@@ -283,11 +285,11 @@ class SignShopPlugin : JavaPlugin(), Listener {
             }
     val front = sign.getSide(Side.FRONT)
     val back = sign.getSide(Side.BACK)
-    val old = front.getLine(0)
+    val old = front.legacyLine(0)
     val new = "§${if (available) '1' else '4'}[$kind]"
     if (old == new) return
-    front.setLine(0, new)
-    if (back.getLine(0) == old) back.setLine(0, new)
+    front.setLegacyLine(0, new)
+    if (back.legacyLine(0) == old) back.setLegacyLine(0, new)
     sign.update(false, false)
   }
 
@@ -308,9 +310,16 @@ class SignShopPlugin : JavaPlugin(), Listener {
     return lwc.findProtection(block) == null || lwc.canAccessProtection(player, block)
   }
 
-  private fun shopKind(sign: Sign): String? = kind(sign.getSide(Side.FRONT).getLine(0))
+  private fun SignSide.legacyLine(index: Int): String =
+      LegacyComponentSerializer.legacySection().serialize(line(index))
 
-  private fun price(sign: Sign): Long? = priceYen(sign.getSide(Side.FRONT).getLine(3))
+  private fun SignSide.setLegacyLine(index: Int, value: String) {
+    line(index, LegacyComponentSerializer.legacySection().deserialize(value))
+  }
+
+  private fun shopKind(sign: Sign): String? = kind(sign.getSide(Side.FRONT).legacyLine(0))
+
+  private fun price(sign: Sign): Long? = priceYen(sign.getSide(Side.FRONT).legacyLine(3))
 
   private fun canCreate(player: Player, kind: String) =
       player.isOp ||
@@ -595,7 +604,7 @@ class SignShopPlugin : JavaPlugin(), Listener {
       player.sendMessage(reason)
     }
     if (yen == null) {
-      halt(shop, "看板の値段を読めません: ${sign.getSide(Side.FRONT).getLine(3)}")
+      halt(shop, "看板の値段を読めません: ${sign.getSide(Side.FRONT).legacyLine(3)}")
       reject("値段を読めません。運営に連絡してください")
       return
     }

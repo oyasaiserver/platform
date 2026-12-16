@@ -1,7 +1,6 @@
 package io.oyasai.oyasaivotifier
 
 import kotlin.random.Random
-import org.bukkit.ChatColor
 import org.bukkit.configuration.file.FileConfiguration
 import org.bukkit.plugin.java.JavaPlugin
 
@@ -144,13 +143,16 @@ data class VoteMessages(
       votesNeeded: Int = 0,
   ): String? {
     if (player != null) require(player.matches(MINECRAFT_USERNAME)) { "Invalid Minecraft username" }
-    return ChatColor.translateAlternateColorCodes(
-            '&',
-            template
-                .replace("%player%", player ?: "")
-                .replace("%zvoteparty_votes_recorded%", votes.toString())
-                .replace("%zvoteparty_votes_required_total%", votesNeeded.toString()),
-        )
+    val rendered =
+        template
+            .replace("%player%", player ?: "")
+            .replace("%zvoteparty_votes_recorded%", votes.toString())
+            .replace("%zvoteparty_votes_required_total%", votesNeeded.toString())
+    return AMPERSAND_COLOR_CODE.replace(rendered) { "§${it.groupValues[1]}" }
         .takeIf(String::isNotBlank)
+  }
+
+  private companion object {
+    val AMPERSAND_COLOR_CODE = Regex("&([0-9a-fk-orA-FK-OR])")
   }
 }

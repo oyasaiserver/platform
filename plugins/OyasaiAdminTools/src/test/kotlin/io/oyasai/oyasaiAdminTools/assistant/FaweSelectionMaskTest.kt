@@ -15,7 +15,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import org.bukkit.entity.Player
-import org.bukkit.metadata.FixedMetadataValue
 import sun.misc.Unsafe
 
 class FaweSelectionMaskTest {
@@ -50,7 +49,8 @@ class FaweSelectionMaskTest {
     val plugin = allocate(WorldEditPlugin::class.java)
     set(plugin, "adapter", SimpleLifecycled.invalid<Any>())
     val bukkitActor = allocate(BukkitPlayer::class.java)
-    val metadata = listOf(FixedMetadataValue(plugin, bukkitActor))
+    @Suppress("DEPRECATION")
+    val metadata = listOf(org.bukkit.metadata.FixedMetadataValue(plugin, bukkitActor))
     val player =
         Proxy.newProxyInstance(Player::class.java.classLoader, arrayOf(Player::class.java)) {
             _,
