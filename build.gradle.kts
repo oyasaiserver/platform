@@ -107,8 +107,7 @@ subprojects {
     }
 
     tasks.withType<ProcessResources>().configureEach {
-      val version: String by project
-      val properties = mapOf("version" to version)
+      val properties = mapOf("version" to project.version.toString())
       inputs.properties(properties)
       filteringCharset = Charsets.UTF_8.name()
       filesMatching("plugin.yml") { expand(properties) }

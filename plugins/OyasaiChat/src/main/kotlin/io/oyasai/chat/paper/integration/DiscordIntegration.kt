@@ -88,7 +88,7 @@ class DiscordIntegration(
       val text = event.message.contentDisplay.trim()
       val attachments =
           event.message.attachments.mapNotNull { attachment ->
-            attachment.url?.takeIf(String::isNotBlank)?.let(::ExternalAttachment)
+            attachment.url.takeIf(String::isNotBlank)?.let(::ExternalAttachment)
           }
       if (text.isBlank() && attachments.isEmpty()) return
       if (text.length > MAX_PAYLOAD_LENGTH) {

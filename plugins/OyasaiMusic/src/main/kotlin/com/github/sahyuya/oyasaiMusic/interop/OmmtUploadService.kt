@@ -8,8 +8,11 @@ import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
+import kotlin.concurrent.withLock
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -50,7 +53,8 @@ class OmmtUploadService(private val plugin: OyasaiMusic) : Listener {
   private val lastRequest = ConcurrentHashMap<UUID, Long>()
   private val generations = ConcurrentHashMap<UUID, Long>()
   private val slots = Semaphore(2)
-  private val asyncMonitor = Object()
+  private val asyncLock = ReentrantLock()
+  private val asyncCondition = asyncLock.newCondition()
   private var activeImports = 0
   @Volatile private var accepting = true
   @Volatile private var sender: ((Player, ByteArray) -> Unit)? = null
@@ -331,12 +335,12 @@ class OmmtUploadService(private val plugin: OyasaiMusic) : Listener {
     accepting = false
     resetSessions()
     val deadline = System.currentTimeMillis() + 10_000L
-    synchronized(asyncMonitor) {
+    asyncLock.withLock {
       while (activeImports > 0) {
         val remaining = deadline - System.currentTimeMillis()
         if (remaining <= 0L) return false
         try {
-          asyncMonitor.wait(remaining)
+          asyncCondition.await(remaining, TimeUnit.MILLISECONDS)
         } catch (_: InterruptedException) {
           Thread.currentThread().interrupt()
           return false
@@ -385,13 +389,12 @@ class OmmtUploadService(private val plugin: OyasaiMusic) : Listener {
     )
   }
 
-  private fun registerImport() = synchronized(asyncMonitor) { activeImports++ }
+  private fun registerImport() = asyncLock.withLock { activeImports++ }
 
-  private fun completeImport() =
-      synchronized(asyncMonitor) {
-        activeImports = (activeImports - 1).coerceAtLeast(0)
-        asyncMonitor.notifyAll()
-      }
+  private fun completeImport() = asyncLock.withLock {
+    activeImports = (activeImports - 1).coerceAtLeast(0)
+    asyncCondition.signalAll()
+  }
 
   private fun errorCode(error: Throwable): String =
       when (error) {

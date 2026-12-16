@@ -141,7 +141,7 @@ object OperatorCommand : CommandExecutor {
       args: Array<out String>,
   ): Boolean {
     // Allow non-player senders; only block commands that require Player-specific APIs.
-    val player: Player? = if (sender is Player) sender as Player else null
+    val player: Player? = sender as? Player
     if (!args.isNullOrEmpty()) {
       when (args[0]) {
         "updateLB" -> {
@@ -620,159 +620,157 @@ object OperatorCommandCompleter : TabCompleter {
       args: Array<out String>,
   ): MutableList<String>? {
 
-    if (args != null) {
-      when (args.size) {
-        1 ->
-            return mutableListOf(
-                "required",
-                "chest",
-                "beh",
-                "noticeLvs",
-                "receiveStatus",
-                "reloadConfig",
-                "title",
-                "setCount",
-                "repair",
-                "recommendInterval",
-                "recommendMode",
-                "updateLB",
-                "save",
-                //            "kakonoEXP",
-                "setEmpty",
-                "setSpecialFrameInterval",
-            )
-        2 -> {
-          when (args[0]) {
-            "required" -> return mutableListOf("100000", "50000")
-            "beh" ->
-                return mutableListOf(
-                    "Move",
-                    "Vehicle",
-                    "Fly",
-                    "Jump",
-                    "Block",
-                    "Vote",
-                    "Like",
-                    "ReceiveLike",
-                    "Join",
-                    "Chat",
-                    "PlayTime",
-                )
-            "noticeLvs" -> return plugin.config.getStringList("noticeLvs")
-            "receiveStatus" -> {
-              val list = rewardReceiveStatus.getKeys(false).toMutableList()
-              list.add(0, "*")
-              return list
-            }
-            "title" ->
-                return mutableListOf(
-                    "list",
-                    "add",
-                    "remove",
-                    "give",
-                    "deprive",
-                    "reload",
-                    "edit",
-                    "owners",
-                    "player",
-                    "editDesc",
-                )
-            "repair",
-            "setCount" -> return mutableListOf("<UUID>")
-            "recommendInterval" -> return mutableListOf("<秒>")
-            "recommendMode" -> return mutableListOf("PLAYER_FIRST", "BUILDING_FIRST", "HYBRID")
-            "setSpecialFrameInterval" -> return mutableListOf("<回数>")
-          //            "kakonoEXP" -> return mutableListOf("kakutei")
+    when (args.size) {
+      1 ->
+          return mutableListOf(
+              "required",
+              "chest",
+              "beh",
+              "noticeLvs",
+              "receiveStatus",
+              "reloadConfig",
+              "title",
+              "setCount",
+              "repair",
+              "recommendInterval",
+              "recommendMode",
+              "updateLB",
+              "save",
+              //            "kakonoEXP",
+              "setEmpty",
+              "setSpecialFrameInterval",
+          )
+      2 -> {
+        when (args[0]) {
+          "required" -> return mutableListOf("100000", "50000")
+          "beh" ->
+              return mutableListOf(
+                  "Move",
+                  "Vehicle",
+                  "Fly",
+                  "Jump",
+                  "Block",
+                  "Vote",
+                  "Like",
+                  "ReceiveLike",
+                  "Join",
+                  "Chat",
+                  "PlayTime",
+              )
+          "noticeLvs" -> return plugin.config.getStringList("noticeLvs")
+          "receiveStatus" -> {
+            val list = rewardReceiveStatus.getKeys(false).toMutableList()
+            list.add(0, "*")
+            return list
           }
+          "title" ->
+              return mutableListOf(
+                  "list",
+                  "add",
+                  "remove",
+                  "give",
+                  "deprive",
+                  "reload",
+                  "edit",
+                  "owners",
+                  "player",
+                  "editDesc",
+              )
+          "repair",
+          "setCount" -> return mutableListOf("<UUID>")
+          "recommendInterval" -> return mutableListOf("<秒>")
+          "recommendMode" -> return mutableListOf("PLAYER_FIRST", "BUILDING_FIRST", "HYBRID")
+          "setSpecialFrameInterval" -> return mutableListOf("<回数>")
+        //            "kakonoEXP" -> return mutableListOf("kakutei")
         }
-        3 -> {
-          when (args[0]) {
-            "title" -> {
-              when (args[1]) {
-                "add" -> return mutableListOf("<新しい称号の名前>")
-                "edit",
-                "remove",
-                "owners" -> {
-                  val titleId =
-                      args[2].toIntOrNull()
-                          ?: return allTitles.keys
-                              .toList()
-                              .map { i: Int -> i.toString() }
-                              .toMutableList()
-                  val titleText =
-                      getTitleFromId(titleId)
-                          .title
-                          .replace(Regex("&x.{12}"), "")
-                          .replace(Regex("&."), "")
-                  return mutableListOf(titleText)
-                }
-                "give",
-                "deprive" -> return Bukkit.getOnlinePlayers().map { it.name }.toMutableList()
-                "player" -> return Bukkit.getOnlinePlayers().map { it.name }.toMutableList()
-                "editDesc" -> {
-                  val titleId =
-                      args[2].toIntOrNull()
-                          ?: return allTitles.keys
-                              .toList()
-                              .map { i: Int -> i.toString() }
-                              .toMutableList()
-                  val titleText =
-                      getTitleFromId(titleId)
-                          .title
-                          .replace(Regex("&x.{12}"), "")
-                          .replace(Regex("&."), "")
-                  return mutableListOf(titleText)
-                }
+      }
+      3 -> {
+        when (args[0]) {
+          "title" -> {
+            when (args[1]) {
+              "add" -> return mutableListOf("<新しい称号の名前>")
+              "edit",
+              "remove",
+              "owners" -> {
+                val titleId =
+                    args[2].toIntOrNull()
+                        ?: return allTitles.keys
+                            .toList()
+                            .map { i: Int -> i.toString() }
+                            .toMutableList()
+                val titleText =
+                    getTitleFromId(titleId)
+                        .title
+                        .replace(Regex("&x.{12}"), "")
+                        .replace(Regex("&."), "")
+                return mutableListOf(titleText)
+              }
+              "give",
+              "deprive" -> return Bukkit.getOnlinePlayers().map { it.name }.toMutableList()
+              "player" -> return Bukkit.getOnlinePlayers().map { it.name }.toMutableList()
+              "editDesc" -> {
+                val titleId =
+                    args[2].toIntOrNull()
+                        ?: return allTitles.keys
+                            .toList()
+                            .map { i: Int -> i.toString() }
+                            .toMutableList()
+                val titleText =
+                    getTitleFromId(titleId)
+                        .title
+                        .replace(Regex("&x.{12}"), "")
+                        .replace(Regex("&."), "")
+                return mutableListOf(titleText)
               }
             }
-            "setCount" -> return BehType.entries.map { it.name }.toMutableList()
           }
+          "setCount" -> return BehType.entries.map { it.name }.toMutableList()
         }
-        4 -> {
-          when (args[0]) {
-            "title" -> {
-              when (args[1]) {
-                "add" -> {
-                  return mutableListOf("<選択画面での表示優先順位>")
-                }
-                "give",
-                "deprive" -> {
-                  val titleId =
-                      args[2].toIntOrNull()
-                          ?: return allTitles.keys
-                              .toList()
-                              .map { i: Int -> i.toString() }
-                              .toMutableList()
-                  val titleText =
-                      getTitleFromId(titleId)
-                          .title
-                          .replace(Regex("&x.{12}"), "")
-                          .replace(Regex("&."), "")
-                  return mutableListOf(titleText)
-                }
-                "edit" -> {
-                  return mutableListOf("新しい称号名")
-                }
-                "editDesc" -> {
-                  val titleId = args[2].toIntOrNull()
-                  if (titleId != null && allTitles.containsKey(titleId)) {
-                    val title = getTitleFromId(titleId)
-                    val description = title.description
-                    if (description.isNotEmpty()) {
-                      return mutableListOf(description[0])
-                    }
+      }
+      4 -> {
+        when (args[0]) {
+          "title" -> {
+            when (args[1]) {
+              "add" -> {
+                return mutableListOf("<選択画面での表示優先順位>")
+              }
+              "give",
+              "deprive" -> {
+                val titleId =
+                    args[2].toIntOrNull()
+                        ?: return allTitles.keys
+                            .toList()
+                            .map { i: Int -> i.toString() }
+                            .toMutableList()
+                val titleText =
+                    getTitleFromId(titleId)
+                        .title
+                        .replace(Regex("&x.{12}"), "")
+                        .replace(Regex("&."), "")
+                return mutableListOf(titleText)
+              }
+              "edit" -> {
+                return mutableListOf("新しい称号名")
+              }
+              "editDesc" -> {
+                val titleId = args[2].toIntOrNull()
+                if (titleId != null && allTitles.containsKey(titleId)) {
+                  val title = getTitleFromId(titleId)
+                  val description = title.description
+                  if (description.isNotEmpty()) {
+                    return mutableListOf(description[0])
                   }
-                  return mutableListOf("<説明文の1行目>")
                 }
+                return mutableListOf("<説明文の1行目>")
               }
             }
-            "setCount" -> return mutableListOf("<Number>")
           }
+          "setCount" -> return mutableListOf("<Number>")
         }
       }
     }
 
-    if (args != null && args.size >= 5 && args[0] == "title" && args[1] == "editDesc") {
+    if (args.size >= 5 && args[0] == "title" && args[1] == "editDesc") {
       val titleId = args[2].toIntOrNull()
       if (titleId != null && allTitles.containsKey(titleId)) {
         val title = getTitleFromId(titleId)

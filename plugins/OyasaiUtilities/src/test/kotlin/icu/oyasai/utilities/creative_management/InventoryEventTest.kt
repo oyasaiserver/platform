@@ -4,6 +4,7 @@ import icu.oyasai.utilities.api.MinigameInventoryProtection
 import java.lang.reflect.Proxy
 import java.util.UUID
 import kotlin.test.*
+import net.kyori.adventure.text.Component
 import org.bukkit.GameMode
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerGameModeChangeEvent
@@ -34,10 +35,18 @@ class InventoryEventTest {
 
           override fun isProtected(playerId: UUID) = playerId == id
         }
-    InventoryEvent.joinPlayer(PlayerJoinEvent(player, null as String?))
-    val change = PlayerGameModeChangeEvent(player, GameMode.CREATIVE)
+    InventoryEvent.joinPlayer(PlayerJoinEvent(player, null as Component?))
+    val change =
+        PlayerGameModeChangeEvent(
+            player,
+            GameMode.CREATIVE,
+            PlayerGameModeChangeEvent.Cause.PLUGIN,
+            null,
+        )
     InventoryEvent.gameModeChange(change)
     InventoryEvent.onGMChangeRemoveEffects(change)
-    InventoryEvent.onQuit(PlayerQuitEvent(player, null as String?))
+    InventoryEvent.onQuit(
+        PlayerQuitEvent(player, null as Component?, PlayerQuitEvent.QuitReason.DISCONNECTED)
+    )
   }
 }

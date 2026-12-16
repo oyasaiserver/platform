@@ -29,7 +29,7 @@ object TimerCmd : CommandExecutor {
           showHelp(sender)
           return true
         }
-        if (TimerBar.startTimer(args[1]!!)) {
+        if (TimerBar.startTimer(args[1])) {
           sender.sendMessage("[TimerBar] タイマーを開始しました！")
         } else {
           sender.sendMessage("[TimerBar] タイマーを開始できませんでした。時間は「1h30m」のように指定してください。")
@@ -45,7 +45,7 @@ object TimerCmd : CommandExecutor {
           showHelp(sender)
           return true
         }
-        val sec = TimerObj.strToSec(args[1]!!)
+        val sec = TimerObj.strToSec(args[1])
         if (sec == 0) {
           sender.sendMessage("[TimerBar] 残り時間延長をできませんでした。時間は「1h30m」のように指定してください。")
           return true

@@ -267,7 +267,7 @@ class LwcPlugin : LWCPlugin(), Listener, CommandExecutor {
   private fun dependentProtections(block: Block): List<Protection> =
       runCatching {
             val result = mutableListOf<Protection>()
-            block.getRelative(0, 1, 0)?.let { up ->
+            block.getRelative(0, 1, 0).let { up ->
               val upName = up.type.name
               if (
                   upName.endsWith("_DOOR") ||
@@ -279,7 +279,7 @@ class LwcPlugin : LWCPlugin(), Listener, CommandExecutor {
                 protection(up)?.let { result += it }
               }
             }
-            block.getRelative(0, -1, 0)?.let { down ->
+            block.getRelative(0, -1, 0).let { down ->
               val downName = down.type.name
               if (downName.endsWith("_HANGING_SIGN") && !downName.endsWith("_WALL_HANGING_SIGN")) {
                 protection(down)?.let { result += it }
@@ -293,7 +293,7 @@ class LwcPlugin : LWCPlugin(), Listener, CommandExecutor {
                     org.bukkit.block.BlockFace.WEST to (-1 to 0),
                 )
             for ((face, offset) in horizontal) {
-              val side = block.getRelative(offset.first, 0, offset.second) ?: continue
+              val side = block.getRelative(offset.first, 0, offset.second)
               val sideName = side.type.name
               if (sideName.endsWith("_WALL_SIGN") || sideName.endsWith("_WALL_BANNER")) {
                 val facing = (side.blockData as? org.bukkit.block.data.Directional)?.facing

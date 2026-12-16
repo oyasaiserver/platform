@@ -263,17 +263,18 @@ class BlockDataPropertyAccess {
   )
 
   companion object {
-    private val primitiveWrappers =
-        mapOf<Class<*>, Class<*>>(
-            java.lang.Boolean.TYPE to java.lang.Boolean::class.java,
-            java.lang.Byte.TYPE to java.lang.Byte::class.java,
-            java.lang.Short.TYPE to java.lang.Short::class.java,
-            java.lang.Integer.TYPE to java.lang.Integer::class.java,
-            java.lang.Long.TYPE to java.lang.Long::class.java,
-            java.lang.Float.TYPE to java.lang.Float::class.java,
-            java.lang.Double.TYPE to java.lang.Double::class.java,
-            java.lang.Character.TYPE to java.lang.Character::class.java,
-        )
+    private val primitiveWrappers: Map<Class<*>, Class<*>> =
+        listOf(
+                Boolean::class,
+                Byte::class,
+                Short::class,
+                Int::class,
+                Long::class,
+                Float::class,
+                Double::class,
+                Char::class,
+            )
+            .associate { requireNotNull(it.javaPrimitiveType) to it.javaObjectType }
   }
 }
 

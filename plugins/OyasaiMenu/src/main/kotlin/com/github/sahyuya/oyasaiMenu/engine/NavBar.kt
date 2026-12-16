@@ -179,7 +179,7 @@ object NavBar {
                 else "---",
             tokens =
                 if (TokenCurrencyManager.isAvailable)
-                    "${TokenCurrencyManager.format((TokenCurrencyManager.getTokens(player) ?: 0L))}&fP"
+                    "${TokenCurrencyManager.format(TokenCurrencyManager.getTokens(player))}&fP"
                 else "---",
         )
     playerStatsCache[player.uniqueId] = snapshot

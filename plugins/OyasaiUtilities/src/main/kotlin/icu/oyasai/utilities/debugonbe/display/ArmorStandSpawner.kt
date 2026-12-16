@@ -66,7 +66,7 @@ object ArmorStandSpawner {
     stand.rightLegPose = placement.rightLegPose
 
     // --- 装備 ---
-    val equipment = stand.equipment ?: return stand
+    val equipment = stand.equipment
     placement.headItem?.let { equipment.setItem(EquipmentSlot.HEAD, it, true) }
     placement.chestItem?.let { equipment.setItem(EquipmentSlot.CHEST, it, true) }
     placement.legsItem?.let { equipment.setItem(EquipmentSlot.LEGS, it, true) }
