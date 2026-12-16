@@ -3,6 +3,7 @@ package io.oyasai.survival.pull;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
+import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -32,7 +33,7 @@ class PullBenchTest {
         when(plugin.getConfig()).thenReturn(new YamlConfiguration());
         var manager = mock(WarehouseManager.class);
         var bench = new PullBench(plugin, manager);
-        for (var sender : List.of(mock(ConsoleCommandSender.class), mock(Player.class))) {
+        for (CommandSender sender : List.<CommandSender>of(mock(ConsoleCommandSender.class), mock(Player.class))) {
             assertTrue(bench.command(sender, new String[] {"setup", "world", "0", "64", "0"}));
             verify(sender).sendMessage("無効です");
             verifyNoMoreInteractions(sender);

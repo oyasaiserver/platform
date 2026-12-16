@@ -6,8 +6,10 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 
@@ -53,11 +55,20 @@ record ItemVariant(Material material, String key, String base64, ItemStack icon,
                 ? PlainTextComponentSerializer.plainText().serialize(meta.customName()) : "";
         var enchantments = new ArrayList<String>();
         if (meta != null) {
-            meta.getEnchants().keySet().forEach(e -> enchantments.add(e.translationKey()));
+            meta.getEnchants().keySet().forEach(e -> enchantments.add(enchantmentKey(e)));
             if (meta instanceof EnchantmentStorageMeta book)
-                book.getStoredEnchants().keySet().forEach(e -> enchantments.add(e.translationKey()));
+                book.getStoredEnchants().keySet().forEach(e -> enchantments.add(enchantmentKey(e)));
         }
         return new ItemVariant(item.getType(), hash(bytes), Base64.getEncoder().encodeToString(bytes),
                 icon, name, List.copyOf(enchantments));
+    }
+
+    private static String enchantmentKey(Enchantment enchantment) {
+        var description = enchantment.description();
+        if (description == null) return "";
+        if (description instanceof TranslatableComponent translatable) {
+            return translatable.key();
+        }
+        return PlainTextComponentSerializer.plainText().serialize(description);
     }
 }

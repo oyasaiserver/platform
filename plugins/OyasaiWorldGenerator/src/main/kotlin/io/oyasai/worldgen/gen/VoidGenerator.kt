@@ -10,8 +10,6 @@ class VoidGenerator(private val spawnY: Int) : ChunkGenerator() {
 
   override fun shouldGenerateSurface(): Boolean = false
 
-  override fun shouldGenerateBedrock(): Boolean = false
-
   override fun shouldGenerateCaves(): Boolean = false
 
   override fun shouldGenerateDecorations(): Boolean = false
