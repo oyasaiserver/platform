@@ -3,7 +3,9 @@ import { R2Bucket } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/r2-b
 import { R2BucketLifecycle } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/r2-bucket-lifecycle";
 import { R2CustomDomain } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/r2-custom-domain";
 import { ActionsOrganizationVariable } from "@oyasaiserver/cdktf-bindings/providers/github/actions-organization-variable";
+import { ActionsSecret } from "@oyasaiserver/cdktf-bindings/providers/github/actions-secret";
 import { BranchDefault } from "@oyasaiserver/cdktf-bindings/providers/github/branch-default";
+import { DependabotSecret } from "@oyasaiserver/cdktf-bindings/providers/github/dependabot-secret";
 import { GithubProvider } from "@oyasaiserver/cdktf-bindings/providers/github/provider";
 import { Repository } from "@oyasaiserver/cdktf-bindings/providers/github/repository";
 import { RepositoryRuleset } from "@oyasaiserver/cdktf-bindings/providers/github/repository-ruleset";
@@ -210,6 +212,27 @@ export class CommonInternal extends OyasaiTerraformStack {
         visibility: "all",
       },
     );
+
+    // Pushes, PRs and merges made with GITHUB_TOKEN don't trigger workflows, so
+    // bot automation authenticates as this app instead. Dependabot-triggered
+    // runs only see Dependabot secrets.
+    for (const secretName of ["CI_BOT_APP_ID", "CI_BOT_APP_PRIVATE_KEY"]) {
+      const secret = {
+        repository: platformRepository.name,
+        secretName,
+        value: mustEnv(secretName),
+      };
+      new ActionsSecret(
+        this,
+        this.t(`platform-${secretName}-actions-secret`),
+        secret,
+      );
+      new DependabotSecret(
+        this,
+        this.t(`platform-${secretName}-dependabot-secret`),
+        secret,
+      );
+    }
 
     new WorkflowRepositoryPermissions(
       this,

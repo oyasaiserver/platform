@@ -38,6 +38,8 @@ updates:
       prefix: "build"
   - package-ecosystem: "gradle"
     directory: "/"
+    labels:
+      - codegen
     cooldown:
       default-days: 14
     schedule:
