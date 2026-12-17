@@ -62,6 +62,7 @@ internal object BlockPlacementHelper {
       guard: MutableSet<UUID>,
       itemStateApplier: (BlockData, ItemStack, Player) -> BlockData = { data, _, _ -> data },
       canIgnoreSelf: (Player, Block, BlockData) -> Boolean = { _, _, _ -> false },
+      applyItem: (Player, Block, ItemStack) -> Unit = { _, _, _ -> },
   ): BlockPos? {
     if (!material.isBlock || material.isAir) return null
     val held = player.inventory.getItem(hand)
@@ -85,6 +86,7 @@ internal object BlockPlacementHelper {
             mergeSlab(againstData),
             playSound,
             guard,
+            applyItem,
         )
       }
     }
@@ -106,6 +108,7 @@ internal object BlockPlacementHelper {
           mergeSlab(targetData),
           playSound,
           guard,
+          applyItem,
       )
     }
 
@@ -120,7 +123,18 @@ internal object BlockPlacementHelper {
       return null
     }
 
-    return commit(player, hand, held, consumeItem, target, against, newData, playSound, guard)
+    return commit(
+        player,
+        hand,
+        held,
+        consumeItem,
+        target,
+        against,
+        newData,
+        playSound,
+        guard,
+        applyItem,
+    )
   }
 
   private fun mergeSlab(slab: Slab): Slab =
@@ -139,9 +153,11 @@ internal object BlockPlacementHelper {
       newData: BlockData,
       playSound: Boolean,
       guard: MutableSet<UUID>,
+      applyItem: (Player, Block, ItemStack) -> Unit,
   ): BlockPos? {
     val replaced = target.state
     target.setBlockData(newData, false)
+    applyItem(player, target, held)
 
     val uuid = player.uniqueId
     guard.add(uuid)

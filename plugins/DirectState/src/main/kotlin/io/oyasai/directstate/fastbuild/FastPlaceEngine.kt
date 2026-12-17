@@ -27,6 +27,7 @@ internal class FastPlaceEngine(
         { _, _, _, _, _, _ ->
           false
         },
+    private val applyItem: (Player, Block, ItemStack) -> Unit = { _, _, _ -> },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
   private data class TriedHit(val pos: BlockPos, val face: BlockFace)
@@ -342,6 +343,7 @@ internal class FastPlaceEngine(
               guard = reentrancyGuard,
               itemStateApplier = itemStateApplier,
               canIgnoreSelf = canIgnoreSelf,
+              applyItem = applyItem,
           )
       if (p == null || p == anchor) break
 
@@ -398,6 +400,7 @@ internal class FastPlaceEngine(
         guard = reentrancyGuard,
         itemStateApplier = itemStateApplier,
         canIgnoreSelf = canIgnoreSelf,
+        applyItem = applyItem,
     )
   }
 
