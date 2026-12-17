@@ -4,7 +4,7 @@ import icu.oyasai.games.OyasaiGamesPlugin
 import java.util.UUID
 import kotlin.random.Random
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
-import org.bukkit.ChatColor
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -46,7 +46,8 @@ class ToysModule(private val plugin: OyasaiGamesPlugin) : Listener {
     if (resultName == firstName) return
     val meta = result.itemMeta ?: return
     val hasToyTag = meta.persistentDataContainer.has(toyKey, PersistentDataType.STRING)
-    val stripped = ChatColor.stripColor(resultName) ?: resultName
+    val stripped =
+        PlainTextComponentSerializer.plainText().serialize(legacy.deserialize(resultName))
     if (!hasToyTag && (stripped.contains("自決用ナイフ") || stripped.contains("線香花火"))) {
       event.result = null
       return
@@ -120,7 +121,9 @@ class ToysModule(private val plugin: OyasaiGamesPlugin) : Listener {
   private fun itemName(item: ItemStack): String =
       item.itemMeta?.displayName()?.let(legacy::serialize) ?: ""
 
-  private fun uncoloredName(item: ItemStack): String = ChatColor.stripColor(itemName(item)) ?: ""
+  private fun uncoloredName(item: ItemStack): String =
+      item.itemMeta?.displayName()?.let { PlainTextComponentSerializer.plainText().serialize(it) }
+          ?: ""
 
   private fun validKnife(item: ItemStack): Boolean {
     if (item.type != Material.IRON_SWORD) return false

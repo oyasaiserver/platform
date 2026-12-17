@@ -5,7 +5,8 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Locale
-import org.bukkit.ChatColor
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.configuration.ConfigurationSection
@@ -173,9 +174,10 @@ internal class WeaponCatalog(private val plugin: OyasaiGamesPlugin) {
         return definitions[marked.lowercase(Locale.ROOT)]?.takeIf {
           !it.accessory && matchesWeaponMaterial(it, item.type)
         }
-    if (!meta.hasDisplayName()) return null
+    val displayComponent = meta.displayName() ?: return null
+    val displayName = LegacyComponentSerializer.legacySection().serialize(displayComponent)
     return WeaponNames.match(
-        meta.displayName,
+        displayName,
         legacyWeaponCandidates(definitions.values).filter { matchesWeaponMaterial(it, item.type) },
     ) {
       listOf(it.s("Item_Information.Item_Name"))
@@ -201,9 +203,20 @@ internal class WeaponCatalog(private val plugin: OyasaiGamesPlugin) {
       }
       name += if (w.b("Shooting.Dual_Wield")) " «$rounds|$rounds»" else " «$rounds»"
     } else if (!w.b("Item_Information.Remove_Unused_Tag")) name += " «×»"
-    meta.setDisplayName(color(name))
+    val legacy = LegacyComponentSerializer.legacySection()
+    meta.displayName(
+        legacy
+            .deserialize(color(name))
+            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+    )
     if (w.config.contains("Item_Information.Item_Lore"))
-        meta.lore = w.s("Item_Information.Item_Lore").split('|').map(::color)
+        meta.lore(
+            w.s("Item_Information.Item_Lore").split('|').map { line ->
+              legacy
+                  .deserialize(color(line))
+                  .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+            }
+        )
     item.itemMeta = meta
     return item
   }
@@ -275,7 +288,10 @@ internal fun legacyWeaponCandidates(
   return definitions.filter { !it.accessory && it.id !in meleeAttachments }
 }
 
-internal fun color(text: String): String = ChatColor.translateAlternateColorCodes('&', text)
+private val WEAPON_AMPERSAND_REGEX = Regex("&([0-9A-FK-ORXa-fk-orx])")
+
+internal fun color(text: String): String =
+    WEAPON_AMPERSAND_REGEX.replace(text) { "§${it.groupValues[1]}" }
 
 /** Copy through a staging folder so an interrupted copy cannot become a partial installation. */
 internal fun copyLegacyWeapons(target: File): Boolean {

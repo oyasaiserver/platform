@@ -9,14 +9,21 @@ import io.oyasai.economy.api.OyasaiEconomyApi
 import java.io.File
 import java.util.UUID
 import java.util.logging.Level
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import net.kyori.adventure.title.Title
+import net.kyori.adventure.util.Ticks
 import org.bukkit.*
 import org.bukkit.attribute.Attribute
 import org.bukkit.block.Sign
+import org.bukkit.block.sign.Side
 import org.bukkit.boss.BarColor
 import org.bukkit.boss.BarStyle
 import org.bukkit.boss.BossBar
 import org.bukkit.command.*
 import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
 import org.bukkit.event.*
@@ -29,7 +36,10 @@ import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
 import org.bukkit.scheduler.BukkitTask
+import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.Scoreboard
+
+private val TNTRUN_AMPERSAND_REGEX = Regex("&([0-9A-FK-ORXa-fk-orx])")
 
 internal class RunMatch(val config: RunArena, folder: File) {
   var rules = RunRules(config.minimum, config.countdown, config.limit)
@@ -284,7 +294,8 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
   private fun recover(player: Player) {
     if (players.containsKey(player.uniqueId) || !store.pending(player)) return
     if (legacyEnabled()) {
-      if (player.isOnline) player.kickPlayer("TNTRun の復元データがあります。外製 TNTRun を停止してから管理者が復元してください。")
+      if (player.isOnline)
+          player.kick(Component.text("TNTRun の復元データがあります。外製 TNTRun を停止してから管理者が復元してください。"))
       return
     }
     guardedRecovery(restoringPlayers, player.uniqueId) {
@@ -296,7 +307,7 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
         if (store.restore(player)) player.sendMessage("TNTRun の持ち物と状態を復元しました。")
       } catch (e: Exception) {
         plugin.logger.warning("TNTRun player recovery failed; snapshot retained")
-        if (player.isOnline) player.kickPlayer("TNTRun の復元が未完了です。管理者に連絡してください。")
+        if (player.isOnline) player.kick(Component.text("TNTRun の復元が未完了です。管理者に連絡してください。"))
       }
     }
   }
@@ -510,7 +521,9 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
         global.getString("items.$key.material")?.let(Material::matchMaterial) ?: defaults[key]!!
     val item = ItemStack(material)
     item.itemMeta =
-        item.itemMeta.also { it.setDisplayName(colour(global.getString("items.$key.name", key)!!)) }
+        item.itemMeta.also {
+          it.displayName(itemText(colour(global.getString("items.$key.name", key)!!)))
+        }
     player.inventory.setItem(global.getInt("items.$key.slot", slots[key]!!).coerceIn(0, 8), item)
   }
 
@@ -565,7 +578,7 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
         player.allowFlight =
             a.config.yaml.getBoolean("allowDoublejumps", true) &&
                 data.jumps(id) > 0 &&
-                player.isOnGround
+                (player as Entity).isOnGround
       }
       a.terrain.destroy(tick) { block ->
         sound(block.location, "blockbreak")
@@ -756,7 +769,7 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
           recover(p.player)
           if (store.pending(p.player)) {
             plugin.logger.warning("TNTRun leave recovery is pending")
-            if (p.player.isOnline) p.player.kickPlayer("TNTRun の復元が未完了です。管理者に連絡してください。")
+            if (p.player.isOnline) p.player.kick(Component.text("TNTRun の復元が未完了です。管理者に連絡してください。"))
           }
         }
   }
@@ -775,15 +788,20 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
     val size = global.getInt("shop.size", 27)
     require(size in 9..54 && size % 9 == 0)
     holder.contents =
-        Bukkit.createInventory(holder, size, colour(global.getString("shop.name", "TNTRun SHOP")!!))
+        Bukkit.createInventory(
+            holder,
+            size,
+            LegacyComponentSerializer.legacySection()
+                .deserialize(colour(global.getString("shop.name", "TNTRun SHOP")!!)),
+        )
     shop.getKeys(false).forEachIndexed { slot, key ->
       if (slot < size - 1) {
         validateOffer(key)
         val item = ItemStack(Material.FEATHER)
         item.itemMeta =
             item.itemMeta.also {
-              it.setDisplayName(colour(shop.getString("$key.name", key)!!))
-              it.lore = shop.getStringList("$key.lore").map(::colour)
+              it.displayName(itemText(colour(shop.getString("$key.name", key)!!)))
+              it.lore(shop.getStringList("$key.lore").map { line -> itemText(colour(line)) })
             }
         holder.contents.setItem(slot, item)
         holder.offers[slot] = key
@@ -792,8 +810,10 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
     val balance = ItemStack(Material.GOLD_INGOT)
     balance.itemMeta =
         balance.itemMeta.also {
-          it.setDisplayName(
-              "${provider?.balance("yen", p.player.uniqueId) ?: 0L}${global.getString("currency.suffix"," coins")}"
+          it.displayName(
+              itemText(
+                  "${provider?.balance("yen", p.player.uniqueId) ?: 0L}${global.getString("currency.suffix"," coins")}"
+              )
           )
         }
     holder.contents.setItem(size - 1, balance)
@@ -920,8 +940,9 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
         val objective =
             board.registerNewObjective(
                 "tntrun",
-                "dummy",
-                colour(global.getString("scoreboard.header", "TNTRUN")!!),
+                Criteria.DUMMY,
+                LegacyComponentSerializer.legacySection()
+                    .deserialize(colour(global.getString("scoreboard.header", "TNTRUN")!!)),
             )
         objective.displaySlot = org.bukkit.scoreboard.DisplaySlot.SIDEBAR
         val lines =
@@ -931,7 +952,7 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
         lines.take(15).forEachIndexed { i, line ->
           objective
               .getScore(
-                  expand(line, vars + mapOf("COUNT" to seconds.toString())) + ChatColor.entries[i]
+                  expand(line, vars + mapOf("COUNT" to seconds.toString())) + "§${i.toString(16)}"
               )
               .score = lines.size - i
         }
@@ -941,18 +962,25 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
     }
   }
 
+  private fun itemText(value: String): Component =
+      LegacyComponentSerializer.legacySection()
+          .deserialize(value)
+          .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+
   private fun title(player: Player, key: String, vars: Map<String, String> = emptyMap()) {
     if (!global.getBoolean("special.UseTitle", true)) return
-    player.sendTitle(
-        expand(titles.getString(key, "")!!, vars),
-        expand(titles.getString("sub$key", "")!!, vars),
-        10,
-        40,
-        10,
+    val legacy = LegacyComponentSerializer.legacySection()
+    player.showTitle(
+        Title.title(
+            legacy.deserialize(expand(titles.getString(key, "")!!, vars)),
+            legacy.deserialize(expand(titles.getString("sub$key", "")!!, vars)),
+            Title.Times.times(Ticks.duration(10), Ticks.duration(40), Ticks.duration(10)),
+        )
     )
   }
 
-  private fun colour(value: String) = ChatColor.translateAlternateColorCodes('&', value)
+  private fun colour(value: String): String =
+      TNTRUN_AMPERSAND_REGEX.replace(value) { "§${it.groupValues[1]}" }
 
   private fun expand(value: String, vars: Map<String, String>): String {
     var text = value
@@ -1010,10 +1038,15 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
               "PS" to (a?.rules?.active?.size ?: 0).toString(),
               "MPS" to (a?.config?.maximum ?: 0).toString(),
           )
-      sign.setLine(0, colour(global.getString("signs.prefix", "&6TNTRun")!!))
-      sign.setLine(1, colour(global.getString("signs.arena", "&0")!!) + name)
-      sign.setLine(2, expand(global.getString("signs.status.$status", status)!!, vars))
-      sign.setLine(3, colour(global.getString("signs.join", "[Join]")!!))
+      val legacy = LegacyComponentSerializer.legacySection()
+      val front = sign.getSide(Side.FRONT)
+      front.line(0, legacy.deserialize(colour(global.getString("signs.prefix", "&6TNTRun")!!)))
+      front.line(1, legacy.deserialize(colour(global.getString("signs.arena", "&0")!!) + name))
+      front.line(
+          2,
+          legacy.deserialize(expand(global.getString("signs.status.$status", status)!!, vars)),
+      )
+      front.line(3, legacy.deserialize(colour(global.getString("signs.join", "[Join]")!!)))
       sign.update(true, false)
     }
   }

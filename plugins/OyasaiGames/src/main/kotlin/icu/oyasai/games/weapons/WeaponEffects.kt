@@ -4,6 +4,7 @@ import icu.oyasai.games.OyasaiGamesPlugin
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.random.Random
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.*
 import org.bukkit.entity.*
 import org.bukkit.event.EventHandler
@@ -242,7 +243,7 @@ internal class WeaponEffects(
       victim: LivingEntity?,
   ) {
     fun expand(value: String) =
-        ChatColor.translateAlternateColorCodes('&', value)
+        color(value)
             .replace("<shooter>", shooter?.name.orEmpty())
             .replace("<victim>", victim?.name ?: "")
     w.s("$section.Message_Shooter")
@@ -474,11 +475,7 @@ internal class WeaponEffects(
     particles(w.s("Airstrikes.Particle_Call_Airstrike"), at)
     w.s("Airstrikes.Message_Call_Airstrike")
         .takeIf { it.isNotBlank() }
-        ?.let {
-          player?.sendMessage(
-              ChatColor.translateAlternateColorCodes('&', it).replace("<shooter>", player.name)
-          )
-        }
+        ?.let { player?.sendMessage(color(it).replace("<shooter>", player.name)) }
     sounds(w.s("Airstrikes.Sounds_Airstrike"), at)
     val strikes =
         if (w.b("Airstrikes.Multiple_Strikes.Enable"))
@@ -542,7 +539,9 @@ internal class WeaponEffects(
         entities.add(mob)
         w.s("Spawn_Entity_On_Hit.Mob_Name")
             .takeIf { it.isNotBlank() }
-            ?.let { mob.customName = ChatColor.translateAlternateColorCodes('&', it) }
+            ?.let {
+              mob.customName(LegacyComponentSerializer.legacySection().deserialize(color(it)))
+            }
         if (w.b("Spawn_Entity_On_Hit.Entity_Disable_Drops")) noDrops.add(mob.uniqueId)
         if (parts[1].equals("true", true) && mob is Ageable) mob.setBaby()
         val lifetime = w.i("Spawn_Entity_On_Hit.Timed_Death")
@@ -650,10 +649,14 @@ internal class WeaponEffects(
       w.s("Custom_Death_Message.Normal")
           .takeIf { it.isNotBlank() }
           ?.let {
-            event.deathMessage =
-                ChatColor.translateAlternateColorCodes('&', it)
-                    .replace("<shooter>", shooter.name)
-                    .replace("<victim>", event.entity.name)
+            event.deathMessage(
+                LegacyComponentSerializer.legacySection()
+                    .deserialize(
+                        color(it)
+                            .replace("<shooter>", shooter.name)
+                            .replace("<victim>", event.entity.name)
+                    )
+            )
           }
     }
   }

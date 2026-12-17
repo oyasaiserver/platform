@@ -3,6 +3,8 @@ package icu.oyasai.games.kimodameshi
 import icu.oyasai.games.OyasaiGamesPlugin
 import icu.oyasai.games.inventory.InventoryProtection
 import java.util.UUID
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Location
@@ -161,7 +163,7 @@ class KimodameshiModule(val plugin: OyasaiGamesPlugin) : Listener, CommandExecut
   }
 
   private fun broadcast(message: String) {
-    Bukkit.broadcastMessage(message)
+    Bukkit.broadcast(LegacyComponentSerializer.legacySection().deserialize(message))
   }
 
   private fun players() = participants.mapNotNull { Bukkit.getPlayer(it) }
@@ -388,7 +390,7 @@ class KimodameshiModule(val plugin: OyasaiGamesPlugin) : Listener, CommandExecut
         "Kimodameshi recovery failed; journal and protection retained",
         e,
     )
-    if (p.isOnline) p.kickPlayer("肝試しの持ち物の復元が未完了です。管理者に連絡してください。")
+    if (p.isOnline) p.kick(Component.text("肝試しの持ち物の復元が未完了です。管理者に連絡してください。"))
   }
 
   @EventHandler
