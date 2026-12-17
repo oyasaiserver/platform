@@ -25,8 +25,11 @@ import org.bukkit.plugin.Plugin;
  */
 public abstract class AssistantSenderBridge implements CommandSender {
   private final String displayName;
+  // Bungee BaseComponent 経由で出力する外部プラグインとの互換維持のため Spigot 経路を保持する
+  @SuppressWarnings("deprecation")
   private final CommandSender.Spigot spigot;
 
+  @SuppressWarnings("deprecation")
   protected AssistantSenderBridge(String displayName) {
     this.displayName = displayName;
     this.spigot =
@@ -126,6 +129,7 @@ public abstract class AssistantSenderBridge implements CommandSender {
   }
 
   @Override
+  @SuppressWarnings("deprecation")
   public final CommandSender.Spigot spigot() {
     return spigot;
   }
@@ -143,11 +147,13 @@ public abstract class AssistantSenderBridge implements CommandSender {
   }
 
   @Override
+  @SuppressWarnings("deprecation")
   public final void sendMessage(UUID sender, String message) {
     accept(message);
   }
 
   @Override
+  @SuppressWarnings("deprecation")
   public final void sendMessage(UUID sender, String[] messages) {
     for (String message : messages) {
       accept(message);

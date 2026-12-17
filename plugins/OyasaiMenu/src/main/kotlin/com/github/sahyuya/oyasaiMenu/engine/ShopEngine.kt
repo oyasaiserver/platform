@@ -10,6 +10,8 @@ import com.github.sahyuya.oyasaiMenu.model.ShopQuantity
 import com.github.sahyuya.oyasaiMenu.util.GuiUtil.c
 import com.github.sahyuya.oyasaiMenu.util.GuiUtil.comp
 import com.github.sahyuya.oyasaiMenu.util.GuiUtil.makeItem
+import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.TooltipDisplay
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
@@ -22,7 +24,6 @@ import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
-import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 
 /**
@@ -189,10 +190,12 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
                 "${mark(qty,ShopQuantity.SIXTY_FOUR)} 64個",
             ),
         )
-    quantitySelector.itemMeta?.let { meta ->
-      meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
-      quantitySelector.itemMeta = meta
-    }
+    quantitySelector.setData(
+        DataComponentTypes.TOOLTIP_DISPLAY,
+        TooltipDisplay.tooltipDisplay()
+            .addHiddenComponents(DataComponentTypes.BUNDLE_CONTENTS)
+            .build(),
+    )
     inv.setItem(52, quantitySelector)
 
     val balance = if (EconomyManager.isAvailable) EconomyManager.getBalance(player) else 0L

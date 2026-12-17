@@ -42,7 +42,7 @@ class SeenFeature(plugin: OyasaiAdminTools, private val history: PlayerHistoryFe
     if (target.isBanned) {
       val ban =
           plugin.server
-              .getBanList<org.bukkit.ban.ProfileBanList>(org.bukkit.BanList.Type.PROFILE)
+              .getBanList(io.papermc.paper.ban.BanListType.PROFILE)
               .getBanEntry(target.playerProfile)
       sender.sendMessage(
           "Ban: ${if (sender.hasPermission("essentials.seen.banreason")) ban?.reason ?: "true" else "true"}"
