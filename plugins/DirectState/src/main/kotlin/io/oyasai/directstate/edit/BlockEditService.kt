@@ -64,7 +64,13 @@ internal class BlockEditService(
   }
 
   /** 要求された変更から重複と無変更を除き、更新抑制・ワールド反映・ログ記録を同じ順で行う。 すべての編集がこの関数を通ることで、機能ごとの適用漏れを防ぐ。 */
-  fun apply(player: Player, requested: List<BlockEdit>, remember: Boolean = false) {
+  @JvmOverloads
+  fun apply(
+      player: Player,
+      requested: List<BlockEdit>,
+      remember: Boolean = false,
+      playDefaultFeedback: Boolean = true,
+  ): Boolean {
     val edits =
         requested
             .distinctBy { edit -> edit.block.location }
@@ -73,7 +79,7 @@ internal class BlockEditService(
                   edit.blockEntityPresent?.let { it != BlockEntityAccess.hasBody(edit.block) } ==
                       true
             }
-    if (edits.isEmpty()) return
+    if (edits.isEmpty()) return false
     val snapshots = if (remember && history != null) edits.map { snapshot(it.block) } else null
     updateMode.beforeEdit(player, edits.map { edit -> edit.block })
     val before = edits.associate { edit -> edit.block to edit.block.state }
@@ -111,14 +117,17 @@ internal class BlockEditService(
           },
       )
     }
-    if (editSound(player))
-        player.playSound(
-            edits.first().block.location,
-            Sound.BLOCK_WOODEN_BUTTON_CLICK_ON,
-            0.3f,
-            1.5f,
-        )
-    player.sendActionBar(Component.text(describe(edits.first().data)))
+    if (playDefaultFeedback) {
+      if (editSound(player))
+          player.playSound(
+              edits.first().block.location,
+              Sound.BLOCK_WOODEN_BUTTON_CLICK_ON,
+              0.3f,
+              1.5f,
+          )
+      player.sendActionBar(Component.text(describe(edits.first().data)))
+    }
+    return true
   }
 
   private fun snapshot(block: Block): BlockSnapshot {

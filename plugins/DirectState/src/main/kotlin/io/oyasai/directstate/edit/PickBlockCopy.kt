@@ -45,11 +45,14 @@ internal class PickBlockCopy(
     if (blockData is Skull || blockData is WallSkull) return
 
     val stateString = blockData.asString
-    val facing = horizontalFacing(player.facing)
+    val storeFacing = relativeDirection(player)
+    val facing = if (storeFacing) horizontalFacing(player.facing) else null
     item.editMeta { meta ->
       meta.setEnchantmentGlintOverride(true)
       meta.persistentDataContainer.set(stateKey, PersistentDataType.STRING, stateString)
-      meta.persistentDataContainer.set(facingKey, PersistentDataType.STRING, facing.name)
+      if (facing != null) {
+        meta.persistentDataContainer.set(facingKey, PersistentDataType.STRING, facing.name)
+      }
     }
 
     event.isCancelled = true
@@ -59,11 +62,17 @@ internal class PickBlockCopy(
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun onBlockPlace(event: BlockPlaceEvent) {
     if (!event.canBuild()) return
-    val pdc = event.itemInHand.itemMeta?.persistentDataContainer ?: return
-    val stateString = pdc.get(stateKey, PersistentDataType.STRING) ?: return
-    val copied = runCatching { parseBlockData(stateString) }.getOrNull() ?: return
+    val copied = resolveCopiedData(event.itemInHand, event.player) ?: return
 
-    val player = event.player
+    applyPlacedData(event, copied)
+  }
+
+  /** アイテムに保存された Ctrl+Pick Block の BlockData（相対回転適用済み）を取り出す。 */
+  fun resolveCopiedData(item: ItemStack, player: Player): BlockData? {
+    val pdc = item.itemMeta?.persistentDataContainer ?: return null
+    val stateString = pdc.get(stateKey, PersistentDataType.STRING) ?: return null
+    val copied = runCatching { parseBlockData(stateString) }.getOrNull() ?: return null
+
     if (relativeDirection(player)) {
       val copiedFacing =
           pdc.get(facingKey, PersistentDataType.STRING)?.let {
@@ -74,8 +83,7 @@ internal class PickBlockCopy(
         if (rotation != StructureRotation.NONE) copied.rotate(rotation)
       }
     }
-
-    applyPlacedData(event, copied)
+    return copied
   }
 
   private fun giveOrSelect(player: Player, item: ItemStack, targetSlot: Int) {
@@ -93,8 +101,24 @@ internal class PickBlockCopy(
       return
     }
     if (player.gameMode == GameMode.CREATIVE) {
-      inventory.setItem(targetSlot, item)
-      inventory.heldItemSlot = targetSlot
+      val current = inventory.getItem(targetSlot)
+      if (current == null || current.type.isAir) {
+        inventory.setItem(targetSlot, item)
+        inventory.heldItemSlot = targetSlot
+        return
+      }
+      val emptyHotbar = (0..8).firstOrNull { inventory.getItem(it)?.type?.isAir != false }
+      if (emptyHotbar != null) {
+        inventory.setItem(emptyHotbar, item)
+        inventory.heldItemSlot = emptyHotbar
+        return
+      }
+      val emptyMain = (9..35).firstOrNull { inventory.getItem(it)?.type?.isAir != false }
+      if (emptyMain != null) {
+        inventory.setItem(emptyMain, current)
+        inventory.setItem(targetSlot, item)
+        inventory.heldItemSlot = targetSlot
+      }
     }
   }
 

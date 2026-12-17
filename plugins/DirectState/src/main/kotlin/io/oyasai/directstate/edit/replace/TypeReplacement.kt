@@ -3,7 +3,10 @@ package io.oyasai.directstate.edit.replace
 import io.oyasai.directstate.edit.shape.ShapeFamilies
 
 /** 既知の単一ブロック形状のみ: ブロックエンティティや複数パーツのブロックは含めない。 */
-internal class TypeReplacement(private val blockNames: Set<String>) {
+internal class TypeReplacement(
+    private val blockNames: Set<String>,
+    private val vanillaFamilies: Map<String, Pair<String, String>> = emptyMap(),
+) {
   /** familyは材質の系統、kindはstairsやslabなどの形を表す。 */
   private data class Variant(val family: String, val kind: String)
 
@@ -31,9 +34,25 @@ internal class TypeReplacement(private val blockNames: Set<String>) {
           name.endsWith("_TRAPDOOR") -> "trapdoor"
           name == "GLASS" || name.endsWith("_STAINED_GLASS") -> "full"
           families.find(name)?.full == name -> "full"
-          else -> return null
+          else -> return vanillaVariant(name)
         }
     return Variant(familyFromShape(name), kind)
+  }
+
+  /** バニラ BlockFamilies 経由でボタン・感圧板・模様入り等のバリアントを解決する。 */
+  private fun vanillaVariant(name: String): Variant? {
+    val (baseName, rawKind) = vanillaFamilies[name] ?: return null
+    val kind =
+        when (rawKind) {
+          "custom_fence" -> "fence"
+          "custom_fence_gate" -> "gate"
+          else -> rawKind
+        }
+    val family =
+        woodVariant(baseName)?.family
+            ?: colourVariant(baseName)?.family
+            ?: familyFromShape(baseName)
+    return Variant(family, kind)
   }
 
   /** 二つのブロックが同じ形なら、状態をそのまま引き継げると判定する。 */
@@ -191,6 +210,28 @@ internal class TypeReplacement(private val blockNames: Set<String>) {
         if (accepts(candidate)) retained += property
       }
       return if (retained.isEmpty()) target else "$target[${retained.joinToString(",")}]"
+    }
+
+    /**
+     * base（通常設置時などの初期状態）をベースに、source の受理可能なプロパティだけを上書きする。 source に無いプロパティ（フルブロック→階段時の facing 等）は
+     * base の値を維持する。
+     */
+    fun merge(source: String, base: String, accepts: (String) -> Boolean): String {
+      val target = base.substringBefore('[')
+      val merged = linkedMapOf<String, String>()
+      for (property in propertiesOf(base)) {
+        val parts = property.split('=', limit = 2)
+        if (parts.size == 2) merged[parts[0]] = parts[1]
+      }
+      for (property in propertiesOf(source)) {
+        val parts = property.split('=', limit = 2)
+        if (parts.size != 2) continue
+        val trial = LinkedHashMap(merged).apply { put(parts[0], parts[1]) }
+        val candidate = "$target[${trial.entries.joinToString(",") { "${it.key}=${it.value}" }}]"
+        if (accepts(candidate)) merged[parts[0]] = parts[1]
+      }
+      return if (merged.isEmpty()) target
+      else "$target[${merged.entries.joinToString(",") { "${it.key}=${it.value}" }}]"
     }
 
     /** 接続状態の表現が違う壁・フェンス・板ガラスのプロパティを変換してから引き継ぐ。 */

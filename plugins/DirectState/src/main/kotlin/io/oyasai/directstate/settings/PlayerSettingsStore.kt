@@ -43,6 +43,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         mapOf(
             "inverse_cushion_on_shift" to "INTEGER NOT NULL DEFAULT 1",
             "adjustment_divisor" to "INTEGER NOT NULL DEFAULT 8",
+            "hand_debounce_ms" to "INTEGER NOT NULL DEFAULT 0",
             "force_placement" to "INTEGER NOT NULL DEFAULT 1",
             "keep_state" to "INTEGER NOT NULL DEFAULT 1",
             "embed_cushion_in_non_full_block" to "INTEGER NOT NULL DEFAULT 0",
@@ -54,6 +55,14 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
             "phase_margin" to "REAL NOT NULL DEFAULT 0.25",
             "phase_ghost" to "INTEGER NOT NULL DEFAULT 1",
             "replace_placement_guard" to "INTEGER NOT NULL DEFAULT 1",
+            "replace_preview" to "INTEGER NOT NULL DEFAULT 1",
+            "item_state_preview" to "INTEGER NOT NULL DEFAULT 1",
+            "fast_place_enabled" to "INTEGER NOT NULL DEFAULT 0",
+            "fast_break_enabled" to "INTEGER NOT NULL DEFAULT 0",
+            "fast_place_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 3",
+            "fast_place_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 10",
+            "fast_break_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 1",
+            "fast_break_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 10",
             "player_name" to "TEXT",
         )
     connection.createStatement().use { statement ->
@@ -72,7 +81,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     connection
         .prepareStatement(
             "SELECT uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, " +
-                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, player_name " +
+                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, player_name " +
                 "FROM player_settings"
         )
         .use { statement ->
@@ -95,6 +104,9 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                       adjustmentDivisor =
                           rows.getInt("adjustment_divisor").takeIf { it in setOf(64, 32, 16, 8, 4) }
                               ?: 8,
+                      handDebounceMs =
+                          rows.getInt("hand_debounce_ms").takeIf { it in HAND_DEBOUNCE_OPTIONS }
+                              ?: 0,
                       forcePlacement = rows.getInt("force_placement") != 0,
                       keepState = rows.getInt("keep_state") != 0,
                       embedCushionInNonFullBlock =
@@ -113,6 +125,24 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                               .coerceIn(PhaseSession.MIN_MARGIN, PhaseSession.MAX_MARGIN),
                       phaseGhost = rows.getInt("phase_ghost") != 0,
                       replacePlacementGuard = rows.getInt("replace_placement_guard") != 0,
+                      replacePreview = rows.getInt("replace_preview") != 0,
+                      itemStatePreview = rows.getInt("item_state_preview") != 0,
+                      fastPlaceEnabled = rows.getInt("fast_place_enabled") != 0,
+                      fastBreakEnabled = rows.getInt("fast_break_enabled") != 0,
+                      fastPlaceCooldownTicks =
+                          rows.getInt("fast_place_cooldown_ticks").takeIf {
+                            it in FAST_BUILD_COOLDOWN_OPTIONS
+                          } ?: 3,
+                      fastPlaceRampUpTicks =
+                          rows.getInt("fast_place_ramp_up_ticks").takeIf { it in RAMP_UP_OPTIONS }
+                              ?: 10,
+                      fastBreakCooldownTicks =
+                          rows.getInt("fast_break_cooldown_ticks").takeIf {
+                            it in FAST_BUILD_COOLDOWN_OPTIONS
+                          } ?: 1,
+                      fastBreakRampUpTicks =
+                          rows.getInt("fast_break_ramp_up_ticks").takeIf { it in RAMP_UP_OPTIONS }
+                              ?: 10,
                       playerName = rows.getString("player_name"),
                   )
             }
@@ -165,8 +195,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         .prepareStatement(
             """
             INSERT INTO player_settings
-                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, player_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, player_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 hand_enabled = excluded.hand_enabled,
                 update_enabled = excluded.update_enabled,
@@ -175,6 +205,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                 itemless_modes_disabled = excluded.itemless_modes_disabled,
                 inverse_cushion_on_shift = excluded.inverse_cushion_on_shift,
                 adjustment_divisor = excluded.adjustment_divisor,
+                hand_debounce_ms = excluded.hand_debounce_ms,
                 force_placement = excluded.force_placement,
                 keep_state = excluded.keep_state,
                 embed_cushion_in_non_full_block = excluded.embed_cushion_in_non_full_block,
@@ -186,6 +217,14 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                 phase_margin = excluded.phase_margin,
                 phase_ghost = excluded.phase_ghost,
                 replace_placement_guard = excluded.replace_placement_guard,
+                replace_preview = excluded.replace_preview,
+                item_state_preview = excluded.item_state_preview,
+                fast_place_enabled = excluded.fast_place_enabled,
+                fast_break_enabled = excluded.fast_break_enabled,
+                fast_place_cooldown_ticks = excluded.fast_place_cooldown_ticks,
+                fast_place_ramp_up_ticks = excluded.fast_place_ramp_up_ticks,
+                fast_break_cooldown_ticks = excluded.fast_break_cooldown_ticks,
+                fast_break_ramp_up_ticks = excluded.fast_break_ramp_up_ticks,
                 player_name = excluded.player_name
             """
                 .trimIndent()
@@ -199,19 +238,34 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
           statement.setInt(6, if (settings.itemlessModesDisabled) 1 else 0)
           statement.setInt(7, if (settings.inverseRotateOnShift) 1 else 0)
           statement.setInt(8, settings.adjustmentDivisor)
-          statement.setInt(9, if (settings.forcePlacement) 1 else 0)
-          statement.setInt(10, if (settings.keepState) 1 else 0)
-          statement.setInt(11, if (settings.embedCushionInNonFullBlock) 1 else 0)
-          statement.setInt(12, if (settings.placeThroughSelf) 1 else 0)
-          statement.setInt(13, if (settings.editSound) 1 else 0)
-          statement.setInt(14, if (settings.pickBlockState) 1 else 0)
-          statement.setInt(15, if (settings.pickRelativeDirection) 1 else 0)
-          statement.setDouble(16, settings.phaseScale)
-          statement.setDouble(17, settings.phaseMargin)
-          statement.setInt(18, if (settings.phaseGhost) 1 else 0)
-          statement.setInt(19, if (settings.replacePlacementGuard) 1 else 0)
-          statement.setString(20, settings.playerName)
+          statement.setInt(9, settings.handDebounceMs)
+          statement.setInt(10, if (settings.forcePlacement) 1 else 0)
+          statement.setInt(11, if (settings.keepState) 1 else 0)
+          statement.setInt(12, if (settings.embedCushionInNonFullBlock) 1 else 0)
+          statement.setInt(13, if (settings.placeThroughSelf) 1 else 0)
+          statement.setInt(14, if (settings.editSound) 1 else 0)
+          statement.setInt(15, if (settings.pickBlockState) 1 else 0)
+          statement.setInt(16, if (settings.pickRelativeDirection) 1 else 0)
+          statement.setDouble(17, settings.phaseScale)
+          statement.setDouble(18, settings.phaseMargin)
+          statement.setInt(19, if (settings.phaseGhost) 1 else 0)
+          statement.setInt(20, if (settings.replacePlacementGuard) 1 else 0)
+          statement.setInt(21, if (settings.replacePreview) 1 else 0)
+          statement.setInt(22, if (settings.itemStatePreview) 1 else 0)
+          statement.setInt(23, if (settings.fastPlaceEnabled) 1 else 0)
+          statement.setInt(24, if (settings.fastBreakEnabled) 1 else 0)
+          statement.setInt(25, settings.fastPlaceCooldownTicks)
+          statement.setInt(26, settings.fastPlaceRampUpTicks)
+          statement.setInt(27, settings.fastBreakCooldownTicks)
+          statement.setInt(28, settings.fastBreakRampUpTicks)
+          statement.setString(29, settings.playerName)
           statement.executeUpdate()
         }
+  }
+
+  companion object {
+    val HAND_DEBOUNCE_OPTIONS = setOf(0, 50, 100, 150, 200)
+    val FAST_BUILD_COOLDOWN_OPTIONS = listOf(1, 2, 3, 4, 5)
+    val RAMP_UP_OPTIONS = listOf(0, 3, 5, 10, 20)
   }
 }

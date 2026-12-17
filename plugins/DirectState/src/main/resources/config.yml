@@ -11,3 +11,35 @@ replace-placement-guard:
   line-thickness: 1
   # 1プレイヤーあたりの最大ガードエンティティ数
   max-entities: 48
+
+fast-place:
+  # 機能全体の有効/無効
+  enabled: true
+  # trueの場合、クリエイティブモードのみ動作（falseの場合はサバイバルでも手持ちアイテムを消費して動作）
+  creative-only: false
+  # 1tick間の視点移動を補間するレイキャスト分割数 (8〜128)
+  interpolation-steps: 64
+  # 直前に設置したブロックへの重複設置を防ぐクールダウン (tick)
+  placed-block-cooldown-ticks: 3
+  # 移動しながら直線・柱・橋を高速建築できる移動押し出し
+  movement-extrusion: true
+  # 1tickあたりの最大設置ブロック数
+  max-blocks-per-tick: 24
+  # 設置音を再生するか
+  play-sound: true
+
+fast-break:
+  # 機能全体の有効/無効
+  enabled: true
+  # trueの場合、クリエイティブモードのみ動作
+  creative-only: true
+  # 左クリック長押し開始からフル20Hz高速破壊に移行するまでの加速時間 (tick)
+  ramp-up-ticks: 10
+  # 1tick間の視点移動を補間するレイキャスト分割数 (8〜128)
+  interpolation-steps: 64
+  # 1tickあたりの最大破壊ブロック数
+  max-blocks-per-tick: 24
+  # 破壊音を再生するか
+  play-sound: true
+  # 破壊パーティクルを表示するか
+  play-particles: true
