@@ -22,12 +22,10 @@ import com.github.srain3.sociallikes.gui.SLSignSetting
 import com.github.srain3.sociallikes.gui.UserBuild
 import java.time.LocalDateTime
 import java.util.*
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.event.ClickEvent
+import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
-import net.md_5.bungee.api.ChatMessageType
-import net.md_5.bungee.api.chat.ClickEvent
-import net.md_5.bungee.api.chat.HoverEvent
-import net.md_5.bungee.api.chat.TextComponent
-import net.md_5.bungee.api.chat.hover.content.Text
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -73,7 +71,7 @@ object Events : Listener {
     // if (e.getLine(0)?.trim()?.lowercase() != "likes") return
 
     // 1行目がlikesであれば進み、likeであればメッセージを出す
-    val line0 = e.getLine(0)?.trim()?.lowercase()
+    val line0 = e.line(0)?.let { Tools.plainText(it) }?.trim()?.lowercase()
     if (line0 != "likes") {
       if (line0 == "like") {
         e.player.sendMessage(Tools.socialLikesLOGO + " &e現在は\"likes\"と書いたらLike看板を作れます。".color())
@@ -88,7 +86,7 @@ object Events : Listener {
     }
 
     // 2行目が書かれているかチェック
-    val title = e.getLine(1) ?: return
+    val title = e.line(1)?.let { Tools.plainText(it) } ?: return
     if (title.isBlank()) {
       e.player.sendMessage(Tools.socialLikesLOGO + " &c2行目にタイトルを書いてください！".color())
       return
@@ -125,10 +123,10 @@ object Events : Listener {
     Data.save(data, e.player.uniqueId)
 
     // 看板の装飾
-    e.setLine(0, Tools.socialLikesLOGO)
-    e.setLine(1, "&a".color() + title)
-    e.setLine(2, "&f${e.player.name}".color())
-    e.setLine(3, "&7Likes&8: &60".color())
+    e.line(0, Tools.legacyComponent(Tools.socialLikesLOGO))
+    e.line(1, Tools.legacyComponent("&a".color() + title))
+    e.line(2, Tools.legacyComponent("&f${e.player.name}".color()))
+    e.line(3, Tools.legacyComponent("&7Likes&8: &60".color()))
 
     // 看板ブロックへハニカム(編集ロック)とID埋め込みして更新
     val block = e.block.state
@@ -161,28 +159,22 @@ object Events : Listener {
     UserBuild.updateSLSignData(data)
 
     // 通知
-    Bukkit.spigot().broadcast(TextComponent(" "))
-    Bukkit.spigot()
-        .broadcast(
-            TextComponent(
-                    Tools.socialLikesLOGO + "&f${e.player.name}さん&rが「&a${title}&r」を建てました！".color()
-                )
-                .apply {
-                  this.clickEvent =
-                      ClickEvent(ClickEvent.Action.RUN_COMMAND, "/sociallikes3:sltp $id")
-                  this.hoverEvent =
-                      HoverEvent(HoverEvent.Action.SHOW_TEXT, Text("&nクリックでテレポート&rします".color()))
-                }
-        )
-    Bukkit.spigot()
-        .broadcast(
-            TextComponent("&l&n/sltp ${id}&rで見に行きましょう！".color()).apply {
-              this.clickEvent = ClickEvent(ClickEvent.Action.RUN_COMMAND, "/sociallikes3:sltp $id")
-              this.hoverEvent =
-                  HoverEvent(HoverEvent.Action.SHOW_TEXT, Text("&nクリックでテレポート&rします".color()))
-            }
-        )
-    Bukkit.spigot().broadcast(TextComponent(" "))
+    val tpClick = ClickEvent.runCommand("/sociallikes3:sltp $id")
+    val tpHover = HoverEvent.showText(Tools.legacyComponent("&nクリックでテレポート&rします".color()))
+    Bukkit.broadcast(Component.text(" "))
+    Bukkit.broadcast(
+        Tools.legacyComponent(
+                Tools.socialLikesLOGO + "&f${e.player.name}さん&rが「&a${title}&r」を建てました！".color()
+            )
+            .clickEvent(tpClick)
+            .hoverEvent(tpHover)
+    )
+    Bukkit.broadcast(
+        Tools.legacyComponent("&l&n/sltp ${id}&rで見に行きましょう！".color())
+            .clickEvent(tpClick)
+            .hoverEvent(tpHover)
+    )
+    Bukkit.broadcast(Component.text(" "))
 
     // 通知音
     Bukkit.getOnlinePlayers().forEach {
@@ -370,19 +362,17 @@ object Events : Listener {
         UserBuild.updateSLSignData(data)
 
         block.location.world?.playSound(block.location, Sound.BLOCK_NOTE_BLOCK_CHIME, 2F, 1.225F)
-        val text = TextComponent("&aこの建築にいいねしました！".color())
-        e.player.spigot().sendMessage(ChatMessageType.ACTION_BAR, text)
+        e.player.sendActionBar(Tools.legacyComponent("&aこの建築にいいねしました！".color()))
       } else {
         // すでにいいねをしている
-        val text = TextComponent("既にイイねしています！")
-        e.player.spigot().sendMessage(ChatMessageType.ACTION_BAR, text)
+        e.player.sendActionBar(Component.text("既にイイねしています！"))
       }
       // 看板ブロックへlike数を反映させる
       val front = block.getSide(Side.FRONT)
-      if (checkMarkRegex.containsMatchIn(front.getLine(3)) || e.player.isOp) {
-        front.setLine(3, "&7Likes&8: &6${data.likes.count()} &e✓".color())
+      if (checkMarkRegex.containsMatchIn(Tools.plainText(front.line(3))) || e.player.isOp) {
+        front.line(3, Tools.legacyComponent("&7Likes&8: &6${data.likes.count()} &e✓".color()))
       } else {
-        front.setLine(3, "&7Likes&8: &6${data.likes.count()}".color())
+        front.line(3, Tools.legacyComponent("&7Likes&8: &6${data.likes.count()}".color()))
       }
       if (e.player.isOp && !data.check) {
         val beforeCheck = data.check
@@ -447,12 +437,14 @@ object Events : Listener {
         return
       }
       // 看板の装飾
-      block.setLine(0, Tools.socialLikesLOGO)
-      block.setLine(1, "&a".color() + data.title)
-      block.setLine(2, "&f${Bukkit.getOfflinePlayer(data.owner).name}".color())
-      block.setLine(
-          3,
-          "&7Likes&8: &6${data.likes.count()}${if(data.check){" &e✓"}else{""}}".color(),
+      Tools.writeFrontSignLines(
+          block,
+          listOf(
+              Tools.socialLikesLOGO,
+              "&a".color() + data.title,
+              "&f${Bukkit.getOfflinePlayer(data.owner).name}".color(),
+              "&7Likes&8: &6${data.likes.count()}${if(data.check){" &e✓"}else{""}}".color(),
+          ),
       )
 
       block.isWaxed = true
@@ -685,7 +677,7 @@ object Events : Listener {
   /** SL看板の場合イベントキャンセルする */
   private fun checkSLSign(block: Sign, e: Cancellable) {
     // 表面の1行目をカラーコードを外して取得、SL3の看板のみ中へ進む
-    val unColorFrontL0 = block.getSide(Side.FRONT).getLine(0).unColor()
+    val unColorFrontL0 = Tools.plainText(block.getSide(Side.FRONT).line(0))
     if (slSignRegex.containsMatchIn(unColorFrontL0)) {
       if (!Data.loading) {
         // ファイルのロードが終わっていない場合の処理
@@ -769,15 +761,15 @@ object Events : Listener {
       copySignSide(sourceSign, sign, Side.BACK)
       sign.isWaxed = sourceSign.isWaxed
     } else {
-      sign.getSide(Side.FRONT).apply {
-        setLine(0, Tools.socialLikesLOGO)
-        setLine(1, "&a".color() + slData.title)
-        setLine(2, "&f${Bukkit.getOfflinePlayer(slData.owner).name}".color())
-        setLine(
-            3,
-            "&7Likes&8: &6${slData.likes.count()}${if (slData.check){" &e✓"}else{""}}".color(),
-        )
-      }
+      Tools.writeFrontSignLines(
+          sign,
+          listOf(
+              Tools.socialLikesLOGO,
+              "&a".color() + slData.title,
+              "&f${Bukkit.getOfflinePlayer(slData.owner).name}".color(),
+              "&7Likes&8: &6${slData.likes.count()}${if (slData.check){" &e✓"}else{""}}".color(),
+          ),
+      )
       sign.isWaxed = true
     }
 

@@ -96,7 +96,7 @@ class SocialLikes : JavaPlugin() {
     server.getPluginCommand("slguide")?.setExecutor(SLGuide)
     server.getPluginCommand("slguide")?.tabCompleter = SLGuide
     // 補完が無いと Bukkit がオンラインプレイヤー名を出すため、未設定のコマンドは空にする
-    description.commands.keys.forEach { name ->
+    declaredCommandNames().forEach { name ->
       getCommand(name)?.let {
         if (it.tabCompleter == null)
             it.tabCompleter = TabCompleter { _, _, _, _ -> mutableListOf() }
@@ -117,6 +117,10 @@ class SocialLikes : JavaPlugin() {
     // Do not generate the diagnostic graph preview at startup. It runs aggregate SQLite queries
     // through submitBlocking and used to block the server thread a few seconds after enable.
   }
+
+  // Paper 26.3ではPluginMetaにcommands一覧が未提供のためPluginDescriptionFile経由を局所抑制
+  @Suppress("DEPRECATION")
+  private fun declaredCommandNames(): Set<String> = description.commands.keys
 
   override fun onDisable() {
     DirtyBuildManager.stopPeriodicReconciliation()

@@ -34,7 +34,9 @@ object SLRankUp {
     val pagePane = PaginatedPane(9, 5)
     pagePane.populateWithItemStacks(headItems(rankFilter, lastOnlineDay))
     pagePane.setOnClick {
-      val name = it.currentItem?.itemMeta?.displayName ?: return@setOnClick
+      val name =
+          it.currentItem?.itemMeta?.displayName()?.let { d -> Tools.plainText(d) }
+              ?: return@setOnClick
       it.whoClicked.closeInventory()
       Bukkit.dispatchCommand(it.whoClicked, "sociallikes3:sluser $name")
     }

@@ -1,15 +1,15 @@
 package com.github.srain3.sociallikes.gui
 
 import com.destroystokyo.paper.profile.ProfileProperty
+import com.github.srain3.sociallikes.Tools
 import com.google.gson.JsonParser
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.util.Base64
 import java.util.UUID
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.entity.Player
-import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.SkullMeta
 
@@ -58,9 +58,9 @@ object SLPlayerHeads {
       }
     }
 
-    meta.setDisplayName("§f${name} の頭")
-    meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+    meta.displayName(Tools.guiItemComponent("§f${name} の頭"))
     item.itemMeta = meta
+    Tools.hidePlayerHeadTooltip(item)
     return item
   }
 
@@ -68,35 +68,40 @@ object SLPlayerHeads {
     val item = ItemStack(Material.PLAYER_HEAD)
     val meta = item.itemMeta as SkullMeta
     meta.playerProfile = player.playerProfile
-    meta.setDisplayName("§f${player.name} の頭")
-    meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+    meta.displayName(Tools.guiItemComponent("§f${player.name} の頭"))
     item.itemMeta = meta
+    Tools.hidePlayerHeadTooltip(item)
     return item
   }
 
   fun createUnknownItem(): ItemStack {
     return ItemStack(Material.PLAYER_HEAD).apply {
       itemMeta = itemMeta?.apply {
-        setDisplayName("§cUnknown Player")
-        addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+        displayName(Tools.guiItemComponent("§cUnknown Player"))
       }
+      Tools.hidePlayerHeadTooltip(this)
     }
   }
 
   fun createBedrockFallbackItem(name: String? = null): ItemStack {
     return ItemStack(Material.PLAYER_HEAD).apply {
       itemMeta = itemMeta?.apply {
-        setDisplayName("§7${name ?: "Bedrock Player"}")
-        lore = mutableListOf("§7統合版プレイヤー", "§7スキン情報を取得できませんでした")
-        addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+        displayName(Tools.guiItemComponent("§7${name ?: "Bedrock Player"}"))
+        lore(
+            listOf(
+                Tools.guiItemComponent("§7統合版プレイヤー"),
+                Tools.guiItemComponent("§7スキン情報を取得できませんでした"),
+            )
+        )
       }
+      Tools.hidePlayerHeadTooltip(this)
     }
   }
 
   fun fetchFromPlayerDB(uuid: UUID): ProfileData? {
     return try {
       val cleanUuid = uuid.toString().replace("-", "")
-      val url = URL("https://playerdb.co/api/player/minecraft/$cleanUuid")
+      val url = URI.create("https://playerdb.co/api/player/minecraft/$cleanUuid").toURL()
       val conn = url.openConnection() as HttpURLConnection
       conn.requestMethod = "GET"
       conn.connectTimeout = 3000
