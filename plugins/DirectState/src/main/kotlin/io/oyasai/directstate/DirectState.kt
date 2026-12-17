@@ -6,6 +6,7 @@ import io.oyasai.directstate.edit.BlockEditService
 import io.oyasai.directstate.edit.EditHistory
 import io.oyasai.directstate.edit.EditInteractionListener
 import io.oyasai.directstate.edit.PickBlockCopy
+import io.oyasai.directstate.edit.PlacementPreview
 import io.oyasai.directstate.edit.ToolItems
 import io.oyasai.directstate.edit.hand.HandEditor
 import io.oyasai.directstate.edit.hold.HoldEditor
@@ -13,15 +14,20 @@ import io.oyasai.directstate.edit.replace.BlockReplacement
 import io.oyasai.directstate.edit.replace.ReplacePlacementGuard
 import io.oyasai.directstate.edit.replace.TypeReplacement
 import io.oyasai.directstate.edit.shape.ShapeEditor
+import io.oyasai.directstate.fastbuild.FastBuildConfig
+import io.oyasai.directstate.fastbuild.FastBuildManager
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.integration.CoreProtectLogging
+import io.oyasai.directstate.integration.PlacementStateAccess
 import io.oyasai.directstate.integration.PrePacketHook
+import io.oyasai.directstate.integration.VanillaBlockFamilies
 import io.oyasai.directstate.integration.WorldGuardUpdates
 import io.oyasai.directstate.phase.PhaseListener
 import io.oyasai.directstate.phase.PhaseManager
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import io.oyasai.directstate.update.PlayerUpdateRule
 import io.oyasai.directstate.update.UpdateMode
+import net.minecraft.world.phys.Vec3
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.block.Block
@@ -40,7 +46,9 @@ class DirectState : JavaPlugin(), Listener {
   private lateinit var updateMode: UpdateMode
   private lateinit var prePacketHook: PrePacketHook
   private lateinit var phaseManager: PhaseManager
+  private lateinit var fastBuildManager: FastBuildManager
   private lateinit var replacePlacementGuard: ReplacePlacementGuard
+  private lateinit var placementPreview: PlacementPreview
   private var regionUpdateRule: PlayerUpdateRule = PlayerUpdateRule { false }
 
   /** WorldGuardのフラグはonEnableより前に登録する必要があるらしい */
@@ -73,9 +81,40 @@ class DirectState : JavaPlugin(), Listener {
     val tools = ToolItems(this)
     val shapeEditor = ShapeEditor()
     val handEditor = HandEditor(shapeEditor)
+    val pickBlockCopy =
+        PickBlockCopy(
+            this,
+            copyEnabled = { playerSettings.get(it.uniqueId).pickBlockState },
+            relativeDirection = { playerSettings.get(it.uniqueId).pickRelativeDirection },
+        )
     val typeReplacement =
-        TypeReplacement(Material.entries.filter { it.isBlock }.map { it.name }.toSet())
-    val blockReplacement = BlockReplacement(typeReplacement)
+        TypeReplacement(
+            Material.entries.filter { it.isBlock }.map { it.name }.toSet(),
+            VanillaBlockFamilies.collect(),
+        )
+    val itemStateApplier: (BlockData, org.bukkit.inventory.ItemStack, Player) -> BlockData =
+        { data, item, player ->
+          val withVanilla = PlacementStateAccess.applyItemBlockState(data, item)
+          val copied = pickBlockCopy.resolveCopiedData(item, player)
+          if (copied != null && copied.material == withVanilla.material) copied else withVanilla
+        }
+    val blockReplacement =
+        BlockReplacement(
+            typeReplacement,
+            placementStateProvider = { player, block, hitFace, hitPos, target, item ->
+              PlacementStateAccess.stateForPlacement(
+                  player,
+                  block,
+                  hitFace,
+                  Vec3(hitPos.x, hitPos.y, hitPos.z),
+                  target,
+                  item,
+              )
+            },
+            itemStateApplier = itemStateApplier,
+        )
+    placementPreview =
+        PlacementPreview(server, playerSettings, tools, blockReplacement, pickBlockCopy)
     replacePlacementGuard =
         ReplacePlacementGuard(
             server,
@@ -136,28 +175,55 @@ class DirectState : JavaPlugin(), Listener {
             },
             history = history,
             afterEntityEdit = updateMode::afterEntityEdit,
-        )
-    val pickBlockCopy =
-        PickBlockCopy(
-            this,
-            copyEnabled = { playerSettings.get(it.uniqueId).pickBlockState },
-            relativeDirection = { playerSettings.get(it.uniqueId).pickRelativeDirection },
+            applyReplacedItem = BlockEntityAccess::applyItem,
         )
     phaseManager = PhaseManager { playerSettings.get(it) }
+    fastBuildManager =
+        FastBuildManager(
+            plugin = this,
+            config =
+                FastBuildConfig.fromSections(
+                    config.getConfigurationSection("fast-place"),
+                    config.getConfigurationSection("fast-break"),
+                ),
+            playerSettings = playerSettings,
+            isExcludedTool = tools::isTool,
+            rayTraceBlock = phaseManager::rayTraceBlock,
+            itemStateApplier = itemStateApplier,
+            canIgnoreSelf = { player, block, data ->
+              updateMode.isPlaceThroughSelfEnabled(player) ||
+                  phaseManager.canBuildThroughSelf(player, block, data)
+            },
+            isDirectReplacementActive = { player, item ->
+              val configured = playerSettings.get(player.uniqueId)
+              configured.replacementEnabled &&
+                  !configured.itemlessModesDisabled &&
+                  !player.isSneaking &&
+                  item != null &&
+                  !tools.isTool(item) &&
+                  item.type.isBlock &&
+                  !item.type.isAir &&
+                  Permissions.has(player, Permissions.REPLACE)
+            },
+            replaceBlock = interactions::replaceBlock,
+        )
     // 同じ優先度のUpdate Modeより先に、通常の編集イベントを処理する。
     server.pluginManager.registerEvents(interactions, this)
     server.pluginManager.registerEvents(pickBlockCopy, this)
     server.pluginManager.registerEvents(updateMode, this)
     server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
+    server.pluginManager.registerEvents(fastBuildManager, this)
     prePacketHook =
         PrePacketHook(
             this,
             updateMode::retainHiddenBody,
             updateMode::beforeEditSingle,
             phaseManager,
+            fastBuildManager,
         )
     server.pluginManager.registerEvents(prePacketHook, this)
     prePacketHook.injectAll()
+    server.onlinePlayers.forEach { fastBuildManager.syncPlayer(it) }
     DirectStateCommand(
             this,
             playerSettings,
@@ -166,6 +232,7 @@ class DirectState : JavaPlugin(), Listener {
             tools::mark,
             history,
             phaseManager,
+            fastBuildManager,
         )
         .register()
 
@@ -175,6 +242,8 @@ class DirectState : JavaPlugin(), Listener {
           edits.tick()
           holdEditor.tick()
           replacePlacementGuard.tick()
+          placementPreview.tick()
+          fastBuildManager.tick()
         },
         1L,
         1L,
@@ -189,9 +258,12 @@ class DirectState : JavaPlugin(), Listener {
   @EventHandler
   fun playerQuit(event: PlayerQuitEvent) {
     if (::replacePlacementGuard.isInitialized) replacePlacementGuard.remove(event.player)
+    if (::placementPreview.isInitialized) placementPreview.remove(event.player)
   }
 
   override fun onDisable() {
+    if (::fastBuildManager.isInitialized) fastBuildManager.clear()
+    if (::placementPreview.isInitialized) placementPreview.clear()
     if (::replacePlacementGuard.isInitialized) replacePlacementGuard.clear()
     if (::phaseManager.isInitialized) phaseManager.disableAll()
     if (::edits.isInitialized) edits.flush()
