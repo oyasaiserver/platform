@@ -24,6 +24,7 @@ import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import org.bukkit.entity.ArmorStand
+import org.bukkit.entity.Entity
 import org.bukkit.entity.Interaction
 import org.bukkit.entity.Mannequin
 import org.bukkit.entity.Player
@@ -225,7 +226,7 @@ class SitFeature(private val plugin: JavaPlugin) : Listener, CommandExecutor, Ta
 
   private fun canStart(player: Player, switching: Boolean = false): Boolean =
       player.gameMode != GameMode.SPECTATOR &&
-          (switching || player.isOnGround) &&
+          (switching || (player as Entity).isOnGround) &&
           !player.isFlying &&
           !player.isGliding &&
           !player.isInWater &&
@@ -287,7 +288,7 @@ class SitFeature(private val plugin: JavaPlugin) : Listener, CommandExecutor, Ta
               it.isPersistent = false
               it.getAttribute(Attribute.SCALE)?.baseValue = scale
               it.persistentDataContainer.set(seatKey, PersistentDataType.BYTE, 1)
-              it.customName = player.name
+              it.customName(Component.text(player.name))
               it.isCustomNameVisible = true
               it.description = null
               val source = player.equipment

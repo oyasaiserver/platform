@@ -33,7 +33,7 @@ object NotNBTEvent : Listener {
 
     // ホッパー付きトロッコかつカスタムモデル値がある場合の複製キャンセル
     if (event.cursor.type == Material.HOPPER_MINECART) {
-      if (meta.hasCustomModelData()) {
+      if (meta.hasCustomModelDataComponent()) {
         itemCloneEventCancel(event)
       }
     }

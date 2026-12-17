@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.util.Base64
 import java.util.UUID
 import java.util.logging.Level
+import net.kyori.adventure.text.Component
 import org.bukkit.GameMode
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -224,7 +225,7 @@ internal class ZombiesCompatibility(
             "Zombies recovery failed; snapshot and protection retained for $id",
             e,
         )
-        player.kickPlayer("持ち物の復元が未完了です。管理者に連絡してください。")
+        player.kick(Component.text("持ち物の復元が未完了です。管理者に連絡してください。"))
       }
     }
   }
