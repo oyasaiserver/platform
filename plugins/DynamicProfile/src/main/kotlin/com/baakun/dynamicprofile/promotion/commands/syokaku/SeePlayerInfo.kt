@@ -13,6 +13,8 @@ import java.util.*
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.command.Command
@@ -240,7 +242,14 @@ object SeePlayerInfo : CommandExecutor {
                                         lastExp) ->
                                   val item = ItemStack(Material.OAK_SIGN)
                                   val meta = item.itemMeta
-                                  meta?.setDisplayName("§a${previousRank} -> ${newRank}")
+                                  meta?.displayName(
+                                      LegacyComponentSerializer.legacySection()
+                                          .deserialize("§a${previousRank} -> ${newRank}")
+                                          .decorationIfAbsent(
+                                              TextDecoration.ITALIC,
+                                              TextDecoration.State.FALSE,
+                                          )
+                                  )
                                   val lore = mutableListOf<Component>()
                                   lore.add(Component.text("§e日付: §f${date}"))
                                   lore.add(Component.text("§e種類: §f${type}"))

@@ -2,7 +2,6 @@ package com.github.sahyuya.socialvotes.gui
 
 import com.github.sahyuya.socialvotes.SocialVotes
 import com.github.sahyuya.socialvotes.data.SVSign
-import com.github.sahyuya.socialvotes.util.SignDisplayUtil.SVLOGOSHORT
 import java.util.*
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -30,17 +29,14 @@ object VoterListGUI {
     sortMap.remove(uuid)
   }
 
-  private fun gray(): ItemStack =
-      ItemStack(Material.GRAY_STAINED_GLASS_PANE).apply {
-        itemMeta = itemMeta!!.apply { setDisplayName(" ") }
-      }
+  private fun gray(): ItemStack = createGuiItem(Material.GRAY_STAINED_GLASS_PANE, " ")
 
   private fun head(player: OfflinePlayer, count: Int): ItemStack {
     val it = ItemStack(Material.PLAYER_HEAD)
     val meta = it.itemMeta as SkullMeta
     meta.owningPlayer = player
-    meta.setDisplayName("§a${player.name ?: "Unknown"}")
-    meta.lore = listOf("§7${player.name ?: "unknown"} × §e$count")
+    meta.displayName(guiItemComponent("§a${player.name ?: "Unknown"}"))
+    meta.lore(listOf(guiItemComponent("§7${player.name ?: "unknown"} × §e$count")))
     it.itemMeta = meta
     return it
   }
@@ -51,7 +47,7 @@ object VoterListGUI {
     pageMap[p.uniqueId] = page
     sortMap.putIfAbsent(p.uniqueId, SortMode.LATEST)
 
-    val inv: Inventory = Bukkit.createInventory(p, 54, SVLOGOSHORT + "投票者一覧")
+    val inv: Inventory = Bukkit.createInventory(p, 54, TITLE_VOTER_LIST_GUI)
     val dm = SocialVotes.dataManager
 
     // ▼ 0票を除外した投票者マップ
@@ -99,12 +95,14 @@ object VoterListGUI {
           itemMeta =
               itemMeta!!.apply {
                 val sort = sortMap[p.uniqueId] ?: SortMode.LATEST
-                setDisplayName(
-                    when (sort) {
-                      SortMode.LATEST -> "§e最新投票順"
-                      SortMode.COUNT -> "§e投票数降順"
-                      SortMode.NAME -> "§eプレイヤー名順"
-                    }
+                displayName(
+                    guiItemComponent(
+                        when (sort) {
+                          SortMode.LATEST -> "§e最新投票順"
+                          SortMode.COUNT -> "§e投票数降順"
+                          SortMode.NAME -> "§eプレイヤー名順"
+                        }
+                    )
                 )
               }
         },
@@ -113,28 +111,32 @@ object VoterListGUI {
     // 前へ
     inv.setItem(
         48,
-        ItemStack(Material.ARROW).apply { itemMeta = itemMeta!!.apply { setDisplayName("§a前へ") } },
+        ItemStack(Material.ARROW).apply {
+          itemMeta = itemMeta!!.apply { displayName(guiItemComponent("§a前へ")) }
+        },
     )
 
     // ページ表示
     inv.setItem(
         49,
         ItemStack(Material.PAPER).apply {
-          itemMeta = itemMeta!!.apply { setDisplayName("§eページ ${safePage + 1}") }
+          itemMeta = itemMeta!!.apply { displayName(guiItemComponent("§eページ ${safePage + 1}")) }
         },
     )
 
     // 次へ
     inv.setItem(
         50,
-        ItemStack(Material.ARROW).apply { itemMeta = itemMeta!!.apply { setDisplayName("§a次へ") } },
+        ItemStack(Material.ARROW).apply {
+          itemMeta = itemMeta!!.apply { displayName(guiItemComponent("§a次へ")) }
+        },
     )
 
     // 戻る
     inv.setItem(
         53,
         ItemStack(Material.BARRIER).apply {
-          itemMeta = itemMeta!!.apply { setDisplayName("§c戻る") }
+          itemMeta = itemMeta!!.apply { displayName(guiItemComponent("§c戻る")) }
         },
     )
 

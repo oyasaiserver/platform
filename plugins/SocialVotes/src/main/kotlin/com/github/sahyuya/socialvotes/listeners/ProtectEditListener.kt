@@ -1,14 +1,14 @@
 package com.github.sahyuya.socialvotes.listeners
 
 import com.github.sahyuya.socialvotes.SocialVotes
+import io.papermc.paper.event.player.PlayerOpenSignEvent
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.event.player.PlayerSignOpenEvent
 
 class ProtectEditListener : Listener {
 
   @EventHandler
-  fun onSignEdit(e: PlayerSignOpenEvent) {
+  fun onSignEdit(e: PlayerOpenSignEvent) {
 
     // SV看板かどうかを判定
     val dm = SocialVotes.dataManager
