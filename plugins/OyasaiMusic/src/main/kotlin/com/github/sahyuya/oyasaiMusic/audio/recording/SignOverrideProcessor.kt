@@ -2,9 +2,11 @@ package com.github.sahyuya.oyasaiMusic.audio
 
 import com.sk89q.worldedit.math.BlockVector3
 import kotlin.math.roundToInt
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.block.Block
 import org.bukkit.block.Sign
 import org.bukkit.block.sign.Side
+import org.bukkit.block.sign.SignSide
 
 /**
  * 録音処理（グリッド型・回路型・動的録音）で共通利用する、 「音ブロックの真上(Y+1)にある看板」から Volume(1行目) / Pan(2行目) / Delay(3行目) / 音源(4行目)
@@ -50,7 +52,7 @@ object SignOverrideProcessor {
     if (state !is Sign) return null to null
     return try {
       val front = state.getSide(Side.FRONT)
-      parseLines(front.getLine(0), front.getLine(1))
+      parseLines(front.plainLine(0), front.plainLine(1))
     } catch (_: Exception) {
       null to null
     }
@@ -60,7 +62,7 @@ object SignOverrideProcessor {
   fun extractDelayFromWorld(noteBlock: Block, quarterNoteMs: Double): Int? {
     val state = noteBlock.getRelative(0, 1, 0).state as? Sign ?: return null
     return try {
-      parseDelayMillis(state.getSide(Side.FRONT).getLine(2), quarterNoteMs)
+      parseDelayMillis(state.getSide(Side.FRONT).plainLine(2), quarterNoteMs)
     } catch (_: Exception) {
       null
     }
@@ -70,7 +72,7 @@ object SignOverrideProcessor {
   fun extractCustomSoundFromWorld(noteBlock: Block): VanillaSoundCatalog.SoundSelection? {
     val state = noteBlock.getRelative(0, 1, 0).state as? Sign ?: return null
     return try {
-      VanillaSoundCatalog.resolveSignLine(state.getSide(Side.FRONT).getLine(3))
+      VanillaSoundCatalog.resolveSignLine(state.getSide(Side.FRONT).plainLine(3))
     } catch (_: Exception) {
       null
     }
@@ -118,10 +120,13 @@ object SignOverrideProcessor {
                 .getBlockAt(noteBlockPos.x(), noteBlockPos.y(), noteBlockPos.z())
                 .getRelative(0, 1, 0)
                 .state as? Sign ?: return null
-        parseDelayMillisExact(state.getSide(Side.FRONT).getLine(2), quarterNoteMs)
+        parseDelayMillisExact(state.getSide(Side.FRONT).plainLine(2), quarterNoteMs)
       } catch (_: Exception) {
         null
       }
+
+  private fun SignSide.plainLine(index: Int): String =
+      PlainTextComponentSerializer.plainText().serialize(line(index))
 
   fun extractCustomSoundFromWorldPos(
       world: org.bukkit.World,

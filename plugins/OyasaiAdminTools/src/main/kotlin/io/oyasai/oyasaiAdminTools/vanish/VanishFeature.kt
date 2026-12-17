@@ -10,7 +10,6 @@ import org.bukkit.entity.Projectile
 import org.bukkit.event.*
 import org.bukkit.event.entity.*
 import org.bukkit.event.player.*
-import org.bukkit.metadata.FixedMetadataValue
 import org.bukkit.potion.*
 
 class VanishFeature(plugin: OyasaiAdminTools) : ToggleFeature(plugin, "vanish") {
@@ -40,7 +39,9 @@ class VanishFeature(plugin: OyasaiAdminTools) : ToggleFeature(plugin, "vanish") 
   private fun refresh() {
     Bukkit.getOnlinePlayers().forEach { target ->
       val hidden = isVanished(target)
-      target.setMetadata("vanished", FixedMetadataValue(plugin, hidden))
+      // 他プラグインとの vanished メタデータ連携プロトコル互換維持のため FixedMetadataValue を保持する
+      @Suppress("DEPRECATION")
+      target.setMetadata("vanished", org.bukkit.metadata.FixedMetadataValue(plugin, hidden))
       Bukkit.getOnlinePlayers()
           .filter { it != target }
           .forEach { viewer ->

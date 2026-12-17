@@ -254,6 +254,8 @@ final class PullGui implements Listener {
         });
     }
 
+    // Paper 26.3 の InventoryView に Component 版 setTitle が存在しないため
+    @SuppressWarnings("deprecation")
     private void refresh(Player player, InventoryView view, ListScreen screen) {
         plugin.requestList(player, names, screen.query, result -> {
             if (player.getOpenInventory() != view) return;

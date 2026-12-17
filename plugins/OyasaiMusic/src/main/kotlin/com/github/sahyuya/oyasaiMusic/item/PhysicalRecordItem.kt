@@ -1,13 +1,14 @@
 package com.github.sahyuya.oyasaiMusic.item
 
 import com.github.sahyuya.oyasaiMusic.gui.formattedSongTitle
+import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.TooltipDisplay
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
-import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
@@ -108,13 +109,18 @@ object PhysicalRecordItem {
                   .decoration(TextDecoration.ITALIC, false),
           ),
       )
-      meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
       val pdc = meta.persistentDataContainer
       pdc.set(songIdKey(plugin), PersistentDataType.LONG, songId)
       pdc.set(rangeKey(plugin), PersistentDataType.INTEGER, AmbientPlaybackRange.DEFAULT.blocks!!)
       pdc.set(triggerKey(plugin), PersistentDataType.STRING, AmbientTrigger.JUKEBOX.name)
       pdc.set(loopKey(plugin), PersistentDataType.BYTE, 0)
     }
+    item.setData(
+        DataComponentTypes.TOOLTIP_DISPLAY,
+        TooltipDisplay.tooltipDisplay()
+            .addHiddenComponents(DataComponentTypes.JUKEBOX_PLAYABLE)
+            .build(),
+    )
     return withIdentity(plugin, item, identity)
   }
 

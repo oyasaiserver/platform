@@ -4,6 +4,7 @@ import io.oyasai.oyasaiAdminTools.OyasaiAdminTools
 import io.oyasai.oyasaiAdminTools.playerhistory.PlayerHistoryFeature
 import io.oyasai.oyasaiAdminTools.seen.recordedTime
 import io.oyasai.oyasaiAdminTools.staff.StaffFeature
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
@@ -36,7 +37,7 @@ class WhoisFeature(plugin: OyasaiAdminTools, private val history: PlayerHistoryF
     }
     val hidden = p.getMetadata("vanished").any { it.owningPlugin == plugin && it.asBoolean() }
     sender.sendMessage(
-        "表示名: ${if (hidden && plugin.config.getBoolean("staff.hide-displayname-in-vanish", true)) p.name else p.displayName}"
+        "表示名: ${if (hidden && plugin.config.getBoolean("staff.hide-displayname-in-vanish", true)) p.name else LegacyComponentSerializer.legacySection().serialize(p.displayName())}"
     )
     sender.sendMessage("体力: ${p.health} / 満腹: ${p.foodLevel} / 満腹度: ${p.saturation}")
     sender.sendMessage(
