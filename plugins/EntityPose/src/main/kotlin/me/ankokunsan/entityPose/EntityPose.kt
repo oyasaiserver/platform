@@ -75,7 +75,7 @@ class EntityPose : JavaPlugin() {
 
     getCommand("ep")?.setExecutor(EntityCommands())
 
-    val board = Bukkit.getScoreboardManager()!!.mainScoreboard
+    val board = Bukkit.getScoreboardManager().mainScoreboard
 
     val team =
         board.getTeam("animal_things_hide_name") ?: board.registerNewTeam("animal_things_hide_name")

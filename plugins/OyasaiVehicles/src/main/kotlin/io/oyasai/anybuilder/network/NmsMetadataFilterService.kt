@@ -8,7 +8,6 @@ import io.oyasai.anybuilder.runtime.EntityRuntime
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import net.minecraft.network.protocol.Packet
-import net.minecraft.network.protocol.game.ClientGamePacketListener
 import net.minecraft.network.protocol.game.ClientboundBundlePacket
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket
 import org.bukkit.Bukkit
@@ -46,7 +45,7 @@ object NmsMetadataFilterService : Listener {
 
   private fun inject(player: Player) {
     val uuid = player.uniqueId
-    val channel = (player as CraftPlayer).handle.connection.connection.channel ?: return
+    val channel = (player as CraftPlayer).handle.connection.connection.channel
     val handlerName = HANDLER_PREFIX + uuid
 
     channel.eventLoop().execute {
@@ -59,7 +58,7 @@ object NmsMetadataFilterService : Listener {
 
   private fun uninject(player: Player) {
     val uuid = player.uniqueId
-    val channel = (player as CraftPlayer).handle.connection.connection.channel ?: return
+    val channel = (player as CraftPlayer).handle.connection.connection.channel
     val handlerName = HANDLER_PREFIX + uuid
 
     channel.eventLoop().execute {
@@ -95,8 +94,7 @@ object NmsMetadataFilterService : Listener {
               if (kept.size == 1) {
                 ctx.write(kept[0], promise)
               } else {
-                val rebuilt =
-                    ClientboundBundlePacket(kept.map { it as Packet<in ClientGamePacketListener> })
+                val rebuilt = ClientboundBundlePacket(kept)
                 ctx.write(rebuilt, promise)
               }
               return

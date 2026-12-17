@@ -830,7 +830,7 @@ class EntityClick : Listener {
           }
 
           EntiPart.HAN -> {
-            val board = Bukkit.getScoreboardManager()!!.mainScoreboard
+            val board = Bukkit.getScoreboardManager().mainScoreboard
             val team = board.getTeam("animal_things_hide_name") ?: return
             if (entity.customName == "Dinnerbone") {
               entity.customName = null

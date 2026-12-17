@@ -130,9 +130,9 @@ class ItemVariantTest extends ItemStackTestSupport {
                     call.getMethod().getReturnType() == org.bukkit.Registry.class ? mock(org.bukkit.Registry.class) : null);
             registries.when(io.papermc.paper.registry.RegistryAccess::registryAccess).thenReturn(access);
             var applied = mock(Enchantment.class);
-            when(applied.translationKey()).thenReturn("enchantment.minecraft.sharpness");
+            when(applied.description()).thenReturn(net.kyori.adventure.text.Component.translatable("enchantment.minecraft.sharpness"));
             var stored = mock(Enchantment.class);
-            when(stored.translationKey()).thenReturn("enchantment.minecraft.mending");
+            when(stored.description()).thenReturn(net.kyori.adventure.text.Component.translatable("enchantment.minecraft.mending"));
             var meta = mock(EnchantmentStorageMeta.class);
             when(meta.hasCustomName()).thenReturn(true);
             when(meta.customName()).thenReturn(net.kyori.adventure.text.Component.text("勇者の本"));

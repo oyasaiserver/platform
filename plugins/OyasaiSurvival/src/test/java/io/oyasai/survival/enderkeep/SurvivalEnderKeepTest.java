@@ -72,7 +72,7 @@ class SurvivalEnderKeepTest {
             login();
             verify(chest, never()).setContents(any());
             assertNull(store.read(playerId));
-            plugin.quit(new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null));
+            plugin.quit(new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null, PlayerQuitEvent.QuitReason.DISCONNECTED));
             files.submit(() -> {}).get();
             assertEquals(currentWorld, store.read(playerId).world());
             assertArrayEquals(payload, store.read(playerId).items());
@@ -84,7 +84,7 @@ class SurvivalEnderKeepTest {
         Path path = directory.resolve(playerId + ".dat");
         Files.write(path, broken);
         login();
-        plugin.quit(new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null));
+        plugin.quit(new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null, PlayerQuitEvent.QuitReason.DISCONNECTED));
         files.submit(() -> {}).get();
         verify(chest, never()).setContents(any());
         verify(chest, never()).getContents();
@@ -97,7 +97,7 @@ class SurvivalEnderKeepTest {
         try (var api = mockStatic(ItemStack.class)) {
             api.when(() -> ItemStack.deserializeItemsFromBytes(payload)).thenThrow(new IllegalArgumentException("broken NBT"));
             login();
-            plugin.quit(new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null));
+            plugin.quit(new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null, PlayerQuitEvent.QuitReason.DISCONNECTED));
             files.submit(() -> {}).get();
             verify(chest, never()).getContents();
             assertArrayEquals(payload, store.read(playerId).items());

@@ -34,11 +34,9 @@ object LeaderBoardCommandCompleter : TabCompleter {
       p3: Array<out String>,
   ): List<String?>? {
 
-    if (p3 != null) {
-      when (p3.size) {
-        1 -> return mutableListOf("level", "like", "reclike", "chat", "move", "playtime")
-        2 -> return mutableListOf("1", "2", "3", "4", "5")
-      }
+    when (p3.size) {
+      1 -> return mutableListOf("level", "like", "reclike", "chat", "move", "playtime")
+      2 -> return mutableListOf("1", "2", "3", "4", "5")
     }
     return null
   }
