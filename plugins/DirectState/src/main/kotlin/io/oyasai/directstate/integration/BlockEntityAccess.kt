@@ -35,6 +35,27 @@ internal object BlockEntityAccess {
             ?: error("Placed block entity is missing at ${block.location}")
     entity.applyComponentsFromItemStack(stack)
     entity.setChanged()
+    // クライアント予測と異なるブロック種別へ切り替わった場合、BlockEntityが再生成されるため、
+    // 2tick後にBlockEntityデータを再送する。
+    val plugin = JavaPlugin.getProvidingPlugin(BlockEntityAccess::class.java)
+    if (plugin.isEnabled) {
+      val expectedState = entity.blockState
+      plugin.server.scheduler.runTaskLater(
+          plugin,
+          Runnable {
+            if (
+                !player.isOnline ||
+                    player.world != block.world ||
+                    !block.world.isChunkLoaded(block.x shr 4, block.z shr 4)
+            )
+                return@Runnable
+            val current = level.getBlockEntity(position) ?: return@Runnable
+            if (current.blockState != expectedState) return@Runnable
+            current.updatePacket?.let { player.handle.connection.send(it) }
+          },
+          2L,
+      )
+    }
   }
 
   fun hasBody(block: Block): Boolean {

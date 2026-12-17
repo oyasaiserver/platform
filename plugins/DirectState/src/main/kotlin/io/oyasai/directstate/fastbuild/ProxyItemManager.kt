@@ -1,5 +1,6 @@
 package io.oyasai.directstate.fastbuild
 
+import io.papermc.paper.datacomponent.DataComponentType
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.Consumable
 import io.papermc.paper.datacomponent.item.UseEffects
@@ -56,7 +57,16 @@ internal class ProxyItemManager(
         pdc.set(materialKey, PersistentDataType.STRING, blockMat.name)
       }
       setData(DataComponentTypes.MAX_STACK_SIZE, original.maxStackSize)
-      setData(DataComponentTypes.ITEM_MODEL, blockMat.key)
+      val itemModel =
+          if (original.hasData(DataComponentTypes.ITEM_MODEL)) {
+            original.getData(DataComponentTypes.ITEM_MODEL)
+          } else {
+            null
+          }
+      setData(DataComponentTypes.ITEM_MODEL, itemModel ?: blockMat.key)
+      for (type in VISUAL_COMPONENTS) {
+        copyComponent(this, original, type)
+      }
       val displayName =
           if (original.hasData(DataComponentTypes.CUSTOM_NAME)) {
             original.getData(DataComponentTypes.CUSTOM_NAME)
@@ -86,8 +96,33 @@ internal class ProxyItemManager(
     return if (mat != null) ItemStack(mat, maxOf(1, proxy.amount)) else proxy
   }
 
+  private fun <T : Any> copyComponent(
+      target: ItemStack,
+      source: ItemStack,
+      type: DataComponentType.Valued<T>,
+  ) {
+    if (!source.hasData(type)) return
+    val value = source.getData(type) ?: return
+    target.setData(type, value)
+  }
+
   companion object {
     private val PROXY_BASE = Material.RABBIT_HIDE
+
+    private val VISUAL_COMPONENTS: List<DataComponentType.Valued<*>> =
+        listOf(
+            DataComponentTypes.PROFILE,
+            DataComponentTypes.BANNER_PATTERNS,
+            DataComponentTypes.BASE_COLOR,
+            DataComponentTypes.POT_DECORATIONS,
+            DataComponentTypes.DYED_COLOR,
+            DataComponentTypes.CUSTOM_MODEL_DATA,
+            DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE,
+            DataComponentTypes.ENCHANTMENTS,
+            DataComponentTypes.LORE,
+            DataComponentTypes.RARITY,
+            DataComponentTypes.TOOLTIP_DISPLAY,
+        )
 
     private val SILENT_CONSUMABLE =
         Consumable.consumable()

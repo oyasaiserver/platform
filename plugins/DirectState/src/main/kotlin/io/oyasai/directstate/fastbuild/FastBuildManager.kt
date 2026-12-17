@@ -1,6 +1,7 @@
 package io.oyasai.directstate.fastbuild
 
 import io.oyasai.directstate.Permissions
+import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -86,6 +87,7 @@ internal class FastBuildManager(
           canIgnoreSelf = canIgnoreSelf,
           isDirectReplacementActive = isDirectReplacementActive,
           replaceBlock = replaceBlock,
+          applyItem = BlockEntityAccess::applyItem,
       )
   private val fastBreakEngine =
       FastBreakEngine(

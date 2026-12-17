@@ -307,12 +307,12 @@ internal class PlacementPreview(
     return when (val data = entry.data) {
       is Skull -> {
         val dir = data.rotation.direction
-        val yaw = atan2(-dir.x, -dir.z).toFloat()
+        val yaw = atan2(dir.x, dir.z).toFloat()
         HeadTransform(baseX + 0.5f, baseY + 0.25f, baseZ + 0.5f, yaw)
       }
       is WallSkull -> {
         val facing = data.facing
-        val yaw = atan2(-facing.modX.toDouble(), -facing.modZ.toDouble()).toFloat()
+        val yaw = atan2(facing.modX.toDouble(), facing.modZ.toDouble()).toFloat()
         HeadTransform(
             baseX + 0.5f - facing.modX * 0.25f,
             baseY + 0.5f,

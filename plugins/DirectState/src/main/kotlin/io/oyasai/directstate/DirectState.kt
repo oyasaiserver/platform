@@ -96,7 +96,8 @@ class DirectState : JavaPlugin(), Listener {
         { data, item, player ->
           val withVanilla = PlacementStateAccess.applyItemBlockState(data, item)
           val copied = pickBlockCopy.resolveCopiedData(item, player)
-          if (copied != null && copied.material == withVanilla.material) copied else withVanilla
+          if (copied != null && samePlacementFamily(copied.material, withVanilla.material)) copied
+          else withVanilla
         }
     val blockReplacement =
         BlockReplacement(
@@ -287,6 +288,12 @@ class DirectState : JavaPlugin(), Listener {
       it.playerName = player.name
     }
   }
+
+  /** 同じアイテムから設置される床・壁バリアント（例: PLAYER_HEAD / PLAYER_WALL_HEAD）を同一系統とみなす。 */
+  private fun samePlacementFamily(a: Material, b: Material): Boolean =
+      a == b ||
+          a.name.replace("_WALL_", "_").removePrefix("WALL_") ==
+              b.name.replace("_WALL_", "_").removePrefix("WALL_")
 
   /** 各Editorの単一ブロック編集を、共通の適用サービスへ渡す。 */
   private fun applyEdit(player: Player, block: Block, data: BlockData) {
