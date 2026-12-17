@@ -2,6 +2,7 @@ package me.ankokunsan.entityPose.commands
 
 import me.ankokunsan.entityPose.EntityCopyClick.Companion.clipboard
 import me.ankokunsan.entityPose.EntityPose
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.NamespacedKey
@@ -98,7 +99,7 @@ class EntityPaste : CommandExecutor {
           isInvisible = data.isInvisible
           this.getAttribute(Attribute.SCALE)?.baseValue = data.scale
           if (data.hanten) {
-            customName = "Dinnerbone"
+            customName(Component.text("Dinnerbone"))
             isCustomNameVisible = false
             val board = Bukkit.getScoreboardManager().mainScoreboard
             val team = board.getTeam("animal_things_hide_name")
