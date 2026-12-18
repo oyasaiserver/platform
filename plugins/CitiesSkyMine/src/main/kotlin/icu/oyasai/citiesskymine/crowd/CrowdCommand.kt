@@ -4,7 +4,6 @@ import com.destroystokyo.paper.profile.PlayerProfile
 import com.sk89q.worldedit.EmptyClipboardException
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.bukkit.BukkitAdapter
-import com.sk89q.worldedit.math.BlockVector3
 import icu.oyasai.citiesskymine.Main
 import icu.oyasai.citiesskymine.access.CsmAccessController.CommandKey
 import icu.oyasai.citiesskymine.shared.ArgSuggest
@@ -175,7 +174,9 @@ class CrowdCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
           CsmEditSession.run(player, plugin.logger) { editSession ->
                 for (placement in placements) {
                   editSession.setBlock(
-                      BlockVector3.at(placement.x, placement.y, placement.z),
+                      placement.x,
+                      placement.y,
+                      placement.z,
                       BukkitAdapter.adapt(placement.data),
                   )
                 }
@@ -197,7 +198,7 @@ class CrowdCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
                 val state = block.state as? Skull
                 if (state == null) false
                 else {
-                  state.setPlayerProfile(placement.profile)
+                  state.setProfile(ResolvableProfile.resolvableProfile(placement.profile))
                   state.update(true, false)
                 }
               }
@@ -320,11 +321,11 @@ class CrowdCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
         bounds.minZ..bounds.maxZ) {
       val block = player.world.getBlockAt(x, y, z)
       if (block.type != Material.PLAYER_HEAD && block.type != Material.PLAYER_WALL_HEAD) continue
-      val profile = (block.state as? Skull)?.playerProfile
+      val profile = (block.state as? Skull)?.profile
       val texture =
-          profile?.properties?.firstOrNull { it.name == "textures" && it.value.isNotBlank() }
+          profile?.properties()?.firstOrNull { it.name == "textures" && it.value.isNotBlank() }
       if (texture == null) skipped++
-      else entries += HeadTexture(profile.id, profile.name, texture.value, texture.signature)
+      else entries += HeadTexture(profile.uuid(), profile.name(), texture.value, texture.signature)
     }
     return skipped
   }
@@ -337,7 +338,7 @@ class CrowdCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
     val session = WorldEdit.getInstance().sessionManager.get(BukkitAdapter.adapt(player))
     val clipboard =
         try {
-          session.clipboard.clipboard
+          session.clipboard.clipboards.firstOrNull() ?: throw EmptyClipboardException()
         } catch (_: EmptyClipboardException) {
           MessageUtil.error(player, "WorldEdit のクリップボードが空です。")
           return null
@@ -351,7 +352,7 @@ class CrowdCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
       val block = clipboard.getFullBlock(pos)
       if (block.blockType.id() !in listOf("minecraft:player_head", "minecraft:player_wall_head"))
           continue
-      val head = headTextureFromNbt(block.nbtData)
+      val head = headTextureFromNbt(block.nbtReference?.value)
       if (head == null) skipped++ else entries += head
     }
     return skipped

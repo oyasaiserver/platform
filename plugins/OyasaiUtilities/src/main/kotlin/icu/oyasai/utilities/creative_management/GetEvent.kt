@@ -122,7 +122,7 @@ object GetEvent : Listener {
   /** ブロックをクリックしたときの制御(色々なブロック) */
   @EventHandler(priority = EventPriority.HIGH)
   fun blockClickEvent(e: PlayerInteractEvent) {
-    if (e.isCancelled) return
+    if (e.useInteractedBlock() == Event.Result.DENY) return
     if (e.player.hasPermission("cm.bypass")) return
     if (e.item?.itemMeta is SpawnEggMeta) {
       if (e.player.gameMode == GameMode.CREATIVE) {

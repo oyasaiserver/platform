@@ -20,6 +20,8 @@ internal sealed interface MapTile {
   }
 
   data class Colors(val pixels: ByteArray) : MapTile {
+    // 永続化済みのパレット色番号 ByteArray を直接描画するため、byte 版 setPixel を使用する（代替の非推奨外 byte 描画 API なし）
+    @Suppress("DEPRECATION")
     override fun draw(canvas: MapCanvas) {
       for (index in pixels.indices) canvas.setPixel(index % 128, index / 128, pixels[index])
     }
@@ -53,7 +55,8 @@ internal sealed interface MapTile {
       return Colors(pixels)
     }
 
-    // CraftMapCanvas.drawImage も 128×128 の画像にこの変換を使う。
+    // CraftMapCanvas.drawImage も 128×128 の画像にこの変換を使う（Zstd 圧縮するパレット色番号 ByteArray を生成するため）
+    @Suppress("DEPRECATION")
     fun colors(image: BufferedImage): ByteArray = MapPalette.imageToBytes(image)
 
     fun compress(pixels: ByteArray): ByteArray {

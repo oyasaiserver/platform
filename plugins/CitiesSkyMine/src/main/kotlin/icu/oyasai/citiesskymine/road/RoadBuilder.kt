@@ -268,7 +268,7 @@ object RoadBuilder {
     }
     val vec = BlockVector3.at(pos.x, pos.y, pos.z)
     val weBlock = BukkitAdapter.adapt(blockData)
-    editSession.setBlock(vec, weBlock)
+    editSession.setBlock(vec.x(), vec.y(), vec.z(), weBlock)
     occupancy[pos] = zone
   }
 
@@ -304,7 +304,7 @@ object RoadBuilder {
 
     val pos = BlockVector3.at(x, y, z)
     val weBlock = BukkitAdapter.adapt(blockData)
-    editSession.setBlock(pos, weBlock)
+    editSession.setBlock(pos.x(), pos.y(), pos.z(), weBlock)
     occupancy[tracedBlock.pos] = slot.zone
   }
 

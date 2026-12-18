@@ -5,6 +5,7 @@ import io.oyasai.oyasaiAdminTools.playerhistory.readUserdata
 import io.oyasai.oyasaiAdminTools.staff.*
 import java.io.File
 import java.util.UUID
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -66,7 +67,7 @@ class SocialSpyFeature(plugin: OyasaiAdminTools) : ToggleFeature(plugin, "social
     val name =
         if (hidden && plugin.config.getBoolean("staff.hide-displayname-in-vanish", true))
             e.player.name
-        else e.player.displayName
+        else LegacyComponentSerializer.legacySection().serialize(e.player.displayName())
     Bukkit.getOnlinePlayers()
         .filter {
           it != e.player && states[it.uniqueId] == true && it.hasPermission("essentials.socialspy")

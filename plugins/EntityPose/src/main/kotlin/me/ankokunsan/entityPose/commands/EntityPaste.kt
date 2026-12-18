@@ -1,11 +1,13 @@
 package me.ankokunsan.entityPose.commands
 
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import me.ankokunsan.entityPose.EntityCopyClick.Companion.clipboard
 import me.ankokunsan.entityPose.EntityPose
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.NamespacedKey
-import org.bukkit.Registry
 import org.bukkit.attribute.Attribute
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -31,13 +33,17 @@ class EntityPaste : CommandExecutor {
       is Wolf -> {
         val key = NamespacedKey.fromString(variantStr)
         if (key != null) {
-          entity.variant = Registry.WOLF_VARIANT.get(key) ?: entity.variant
+          entity.variant =
+              RegistryAccess.registryAccess().getRegistry(RegistryKey.WOLF_VARIANT).get(key)
+                  ?: entity.variant
         }
       }
       is Cat -> {
         val key = NamespacedKey.fromString(variantStr)
         if (key != null) {
-          entity.catType = Registry.CAT_VARIANT.get(key) ?: entity.catType
+          entity.catType =
+              RegistryAccess.registryAccess().getRegistry(RegistryKey.CAT_VARIANT).get(key)
+                  ?: entity.catType
         }
       }
       is Rabbit -> {
@@ -98,7 +104,7 @@ class EntityPaste : CommandExecutor {
           isInvisible = data.isInvisible
           this.getAttribute(Attribute.SCALE)?.baseValue = data.scale
           if (data.hanten) {
-            customName = "Dinnerbone"
+            customName(Component.text("Dinnerbone"))
             isCustomNameVisible = false
             val board = Bukkit.getScoreboardManager().mainScoreboard
             val team = board.getTeam("animal_things_hide_name")

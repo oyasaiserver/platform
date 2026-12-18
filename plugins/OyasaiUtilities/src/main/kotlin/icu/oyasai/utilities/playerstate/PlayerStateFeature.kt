@@ -1,8 +1,11 @@
 package icu.oyasai.utilities.playerstate
 
 import icu.oyasai.utilities.Main
+import io.papermc.paper.event.player.AsyncChatEvent
 import java.io.File
 import java.util.UUID
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Location
@@ -118,19 +121,22 @@ class PlayerStateFeature(val plugin: Main) : Listener {
       afkPosition.remove(player.uniqueId)
       activity[player.uniqueId] = System.currentTimeMillis()
     }
-    player.setMetadata(PlayerStateRules.AFK_METADATA, FixedMetadataValue(plugin, value))
+    setAfkMetadata(player, value)
     player.isSleepingIgnored =
         player.hasPermission("essentials.sleepingignored") ||
             (value && settings.bool("sleep-ignores-afk-players"))
-    val text =
-        "§7${player.displayName} は" +
-            if (value) "離席中です。${message?.let { " ($it)" } ?: ""}" else "離席から戻りました。"
+    val legacy = LegacyComponentSerializer.legacySection()
+    val component =
+        legacy.deserialize(
+            "§7${legacy.serialize(player.displayName())} は" +
+                if (value) "離席中です。${message?.let { " ($it)" } ?: ""}" else "離席から戻りました。"
+        )
     if (!player.hasMetadata("vanished") || !player.getMetadata("vanished").any { it.asBoolean() }) {
-      player.sendMessage(text)
+      player.sendMessage(component)
       if (broadcast && settings.bool("broadcast-afk-message"))
           Bukkit.getOnlinePlayers()
               .filter { it != player && it.canSee(player) }
-              .forEach { it.sendMessage(text) }
+              .forEach { it.sendMessage(component) }
     }
   }
 
@@ -155,7 +161,7 @@ class PlayerStateFeature(val plugin: Main) : Listener {
               !player.hasPermission("essentials.kick.exempt") &&
               !player.hasPermission("essentials.afk.kickexempt")
       ) {
-        player.kickPlayer("離席時間が ${kick / 60.0} 分を超えました。")
+        player.kick(Component.text("離席時間が ${kick / 60.0} 分を超えました。"))
         return@forEach
       }
       val timeout = settings.int("auto-afk")
@@ -171,13 +177,14 @@ class PlayerStateFeature(val plugin: Main) : Listener {
 
   fun applyNick(player: Player) {
     val nick = store.get(player.uniqueId).nickname
-    if (settings.bool("change-displayname"))
-        player.setDisplayName(
-            if (nick.isNullOrEmpty()) player.name
-            else
-                (if (player.hasPermission("essentials.nick.hideprefix")) ""
-                else settings.string("nickname-prefix")) + nick + "§r"
-        )
+    if (settings.bool("change-displayname")) {
+      val formatted =
+          if (nick.isNullOrEmpty()) player.name
+          else
+              (if (player.hasPermission("essentials.nick.hideprefix")) ""
+              else settings.string("nickname-prefix")) + nick + "§r"
+      player.displayName(LegacyComponentSerializer.legacySection().deserialize(formatted))
+    }
   }
 
   private fun join(player: Player) {
@@ -190,7 +197,7 @@ class PlayerStateFeature(val plugin: Main) : Listener {
     saved.lastName = player.name
     store.save(player.uniqueId)
     activity[player.uniqueId] = System.currentTimeMillis()
-    player.setMetadata(PlayerStateRules.AFK_METADATA, FixedMetadataValue(plugin, false))
+    setAfkMetadata(player, false)
     // Essentials schedules login work; reapply after all join handlers and that task finish.
     later {
       if (!player.isOnline) return@later
@@ -430,7 +437,7 @@ class PlayerStateFeature(val plugin: Main) : Listener {
   }
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-  fun onChat(event: AsyncPlayerChatEvent) {
+  fun onChat(event: AsyncChatEvent) {
     if (settings.bool("cancel-afk-on-chat"))
         plugin.server.scheduler.runTask(
             plugin,
@@ -462,6 +469,12 @@ class PlayerStateFeature(val plugin: Main) : Listener {
         event.isCancelled = true
   }
 
+  // OyasaiTab・OyasaiMusicとのプラグイン間互換のためoyasaiutilities-afkメタデータを維持
+  @Suppress("DEPRECATION")
+  private fun setAfkMetadata(player: Player, value: Boolean) {
+    player.setMetadata(PlayerStateRules.AFK_METADATA, FixedMetadataValue(plugin, value))
+  }
+
   private fun frozen(p: Player?) = p != null && isAfk(p) && settings.bool("freeze-afk-players")
 
   fun toggleJump(player: Player): Boolean =
@@ -473,9 +486,13 @@ class PlayerStateFeature(val plugin: Main) : Listener {
 
   companion object {
     // Essentials LocationUtil's HOLLOW_MATERIALS, evaluated only with a running server registry.
+    // Paper 26.3ではMaterial.isTransparentに相当するMaterial単位の非推奨でない判定がないため局所抑制
+    @Suppress("DEPRECATION")
+    private fun isTransparentMaterial(material: Material): Boolean = material.isTransparent
+
     private val hollowMaterials by lazy {
       Material.values()
-          .filter { it.isBlock && it.isTransparent }
+          .filter { it.isBlock && isTransparentMaterial(it) }
           .toMutableSet()
           .apply {
             remove(Material.BARRIER)

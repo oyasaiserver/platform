@@ -223,11 +223,7 @@ internal class Tank(
                     .rotate(rotation(turretYaw, gunPitch)),
         )
     if (x != sentX || y != sentY || z != sentZ) {
-      seat.teleport(
-          Location(world, x, y + seatY, z),
-          PlayerTeleportEvent.TeleportCause.PLUGIN,
-          TeleportFlag.EntityState.RETAIN_PASSENGERS,
-      )
+      teleportSeatRetainingPassengers(Location(world, x, y + seatY, z))
     }
     displays.forEachIndexed { index, (part, display) ->
       val next = Matrix4f(groups.getValue(part.group))
@@ -308,6 +304,16 @@ internal class Tank(
           TankHit(result.hitPosition.distance(localStart), box, face, localDir)
         }
         .minByOrNull { it.distance }
+  }
+
+  // Paper 26.3ではTeleportFlag.EntityState.RETAIN_PASSENGERSの代替APIが未提供のため局所抑制
+  @Suppress("DEPRECATION")
+  private fun teleportSeatRetainingPassengers(destination: Location) {
+    seat.teleport(
+        destination,
+        PlayerTeleportEvent.TeleportCause.PLUGIN,
+        TeleportFlag.EntityState.RETAIN_PASSENGERS,
+    )
   }
 
   fun remove() {

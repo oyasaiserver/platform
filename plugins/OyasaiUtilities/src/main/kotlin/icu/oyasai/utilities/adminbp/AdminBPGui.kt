@@ -2,6 +2,8 @@ package icu.oyasai.utilities.adminbp
 
 import icu.oyasai.utilities.OyasaiUtilities.color
 import java.util.*
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
@@ -30,7 +32,12 @@ object AdminBPGui : Listener {
 
   fun openInventoryGUI(player: Player) {
     val itemList = AdminBP.getItemList(player.uniqueId) ?: return
-    val newInv = Bukkit.createInventory(null, 54, "&6Admin Backpack #1".color())
+    val newInv =
+        Bukkit.createInventory(
+            null,
+            54,
+            LegacyComponentSerializer.legacySection().deserialize("&6Admin Backpack #1".color()),
+        )
     itemList[1]?.forEachIndexed { i, item -> newInv.setItem(i, item) }
     val view = player.openInventory(newInv) ?: return
     userInvList[player.uniqueId] = view
@@ -41,7 +48,7 @@ object AdminBPGui : Listener {
   fun clickInventory(event: InventoryClickEvent) {
     if (event.view != userInvList[event.whoClicked.uniqueId]) return
     if (event.slotType != InventoryType.SlotType.OUTSIDE) return
-    val nowPage = event.view.title.replace("&6Admin Backpack #".color(), "").toIntOrNull() ?: return
+    val nowPage = currentPage(event.view) ?: return
     val player = (event.whoClicked as Player)
     val itemList = invItemList[event.view] ?: return
     if (event.isRightClick) {
@@ -55,7 +62,7 @@ object AdminBPGui : Listener {
         itemList[nowPage]?.addAll(event.view.topInventory.contents.toList())
         invItemList[event.view] = itemList
         event.view.topInventory.contents = itemList[nowPage + 1]!!.toTypedArray()
-        event.view.title = "&6Admin Backpack #${nowPage+1}".color()
+        setViewTitle(event.view, "&6Admin Backpack #${nowPage+1}".color())
       }
     } else if (event.isLeftClick) {
       // 左クリック、前のページへ
@@ -68,7 +75,7 @@ object AdminBPGui : Listener {
         itemList[nowPage]?.addAll(event.view.topInventory.contents.toList())
         invItemList[event.view] = itemList
         event.view.topInventory.contents = itemList[nowPage - 1]!!.toTypedArray()
-        event.view.title = "&6Admin Backpack #${nowPage-1}".color()
+        setViewTitle(event.view, "&6Admin Backpack #${nowPage-1}".color())
       }
     }
     return
@@ -83,11 +90,23 @@ object AdminBPGui : Listener {
   private fun closeTask(view: InventoryView, uuid: UUID) {
     userInvList.remove(uuid)
     val itemList = invItemList.remove(view) ?: return
-    val nowPage = view.title.replace("&6Admin Backpack #".color(), "").toIntOrNull()
+    val nowPage = currentPage(view)
     if (nowPage != null) {
       itemList[nowPage]?.clear()
       itemList[nowPage]?.addAll(view.topInventory.contents.toList())
     }
     AdminBP.save(uuid, itemList)
+  }
+
+  private fun currentPage(view: InventoryView): Int? {
+    val plain = PlainTextComponentSerializer.plainText().serialize(view.title())
+    if (!plain.startsWith("Admin Backpack #")) return null
+    return plain.removePrefix("Admin Backpack #").toIntOrNull()
+  }
+
+  // Paper 26.3ではInventoryView.setTitleのComponent代替APIが未提供のため局所抑制
+  @Suppress("DEPRECATION")
+  private fun setViewTitle(view: InventoryView, title: String) {
+    view.title = title
   }
 }

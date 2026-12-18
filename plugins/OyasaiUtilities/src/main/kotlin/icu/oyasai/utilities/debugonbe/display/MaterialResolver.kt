@@ -80,9 +80,7 @@ object MaterialResolver {
     if (item == null) return null
     if (isMainMaterialPlaceholder(item.type)) {
       if (baseMaterial != item.type) {
-        val clone = item.clone()
-        clone.type = baseMaterial
-        return clone
+        return item.withType(baseMaterial)
       }
     }
     return item

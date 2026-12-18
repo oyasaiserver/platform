@@ -5,7 +5,7 @@ import io.oyasai.economy.api.OyasaiEconomyApi
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.Consumable
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation
-import java.net.URL
+import java.net.URI
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -333,9 +333,10 @@ object RedBullFeature : Listener {
     val profile = Bukkit.createProfile(redBullProfileId)
     val textures = profile.textures
     textures.skin =
-        URL(
-            "https://textures.minecraft.net/texture/766844d5e84f649451a87dacca7a73beaa04eea847d438de26c2d44d1e949de"
-        )
+        URI.create(
+                "https://textures.minecraft.net/texture/766844d5e84f649451a87dacca7a73beaa04eea847d438de26c2d44d1e949de"
+            )
+            .toURL()
     profile.setTextures(textures)
     item.editMeta(SkullMeta::class.java) { meta ->
       meta.playerProfile = profile

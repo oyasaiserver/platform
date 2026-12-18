@@ -3,9 +3,13 @@ package icu.oyasai.utilities.spawn
 import icu.oyasai.utilities.OyasaiUtilities
 import icu.oyasai.utilities.OyasaiUtilities.color
 import icu.oyasai.utilities.YamlConfig
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import java.io.File
 import java.util.UUID
 import java.util.logging.Level
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
@@ -14,7 +18,6 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -217,12 +220,16 @@ object SpawnFeature : Listener, CommandExecutor {
         .getString("welcome-format")
         ?.takeIf { it.isNotBlank() }
         ?.let { format ->
-          Bukkit.broadcastMessage(
-              format
-                  .replace("{DISPLAYNAME}", player.displayName)
-                  .replace("{USERNAME}", player.name)
-                  .replace("{PLAYER}", player.name)
-                  .color()
+          val legacy = LegacyComponentSerializer.legacySection()
+          val displayName = legacy.serialize(player.displayName())
+          Bukkit.broadcast(
+              legacy.deserialize(
+                  format
+                      .replace("{DISPLAYNAME}", displayName)
+                      .replace("{USERNAME}", player.name)
+                      .replace("{PLAYER}", player.name)
+                      .color()
+              )
           )
         }
     for (line in plugin.teleportFeature?.locations?.toolsKit.orEmpty()) {
@@ -318,14 +325,29 @@ internal fun parseToolsItem(line: String): ItemStack {
     require(meta is Damageable) { "Durability is unsupported for ${parsed.material}" }
     meta.damage = parsed.damage
   }
-  parsed.displayName?.let(meta::setDisplayName)
+  val legacy = LegacyComponentSerializer.legacySection()
+  parsed.displayName?.let {
+    meta.displayName(
+        legacy.deserialize(it).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+    )
+  }
   parsed.title?.let { (meta as? BookMeta)?.title = it }
   parsed.author?.let { (meta as? BookMeta)?.author = it }
-  parsed.lore?.let { meta.lore = it }
+  parsed.lore?.let { lore ->
+    meta.lore(
+        lore.map { line ->
+          legacy
+              .deserialize(line)
+              .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+        }
+    )
+  }
   if (parsed.unbreakable) meta.isUnbreakable = true
   for ((enchantName, level) in parsed.enchantments) {
     val enchant =
-        Enchantment.getByKey(NamespacedKey.minecraft(enchantName))
+        RegistryAccess.registryAccess()
+            .getRegistry(RegistryKey.ENCHANTMENT)
+            .get(NamespacedKey.minecraft(enchantName))
             ?: throw IllegalArgumentException("Unsupported tools kit metadata: $enchantName:$level")
     meta.addEnchant(enchant, level, true)
   }

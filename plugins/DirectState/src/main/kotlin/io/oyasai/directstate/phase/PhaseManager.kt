@@ -35,6 +35,7 @@ import net.minecraft.world.phys.shapes.BooleanOp
 import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.phys.shapes.Shapes
 import org.bukkit.Bukkit
+import org.bukkit.FluidCollisionMode
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.attribute.Attribute
@@ -44,6 +45,8 @@ import org.bukkit.craftbukkit.block.data.CraftBlockData
 import org.bukkit.craftbukkit.entity.CraftPlayer
 import org.bukkit.entity.Player
 import org.bukkit.entity.Pose as BukkitPose
+import org.bukkit.util.RayTraceResult
+import org.bukkit.util.Vector
 
 /** クリエイティブ建築向けの疑似スペクテイター(PhaseBuild)セッション管理とクライアント側透視バブル制御。 */
 internal class PhaseManager(
@@ -311,6 +314,27 @@ internal class PhaseManager(
       return false
     }
     return canPlaceIgnoringSelf(player, block, blockData)
+  }
+
+  /** PhaseBuild飛行中は目線位置のブロックを除外してレイキャストする。 */
+  fun rayTraceBlock(
+      player: Player,
+      origin: Location,
+      direction: Vector,
+      maxDistance: Double,
+  ): RayTraceResult? {
+    val world = origin.world ?: return null
+    if (!isPhaseActive(player) || !player.isFlying) {
+      return world.rayTraceBlocks(origin, direction, maxDistance, FluidCollisionMode.NEVER, true)
+    }
+    val eye = player.eyeLocation
+    val eyeX = floor(eye.x).toInt()
+    val eyeY = floor(eye.y).toInt()
+    val eyeZ = floor(eye.z).toInt()
+    return world.rayTraceBlocks(origin, direction, maxDistance, FluidCollisionMode.NEVER, true) {
+        block ->
+      block.x != eyeX || block.y != eyeY || block.z != eyeZ
+    }
   }
 
   /** クライアント側でAIR化されているphasedBlock（下半身が埋まっているブロック等）が 視線上の元ターゲットより手前にある場合、そのブロックへのクリックに差し替える。 */

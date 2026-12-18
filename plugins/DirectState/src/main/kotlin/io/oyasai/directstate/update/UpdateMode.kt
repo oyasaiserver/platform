@@ -96,7 +96,7 @@ internal class UpdateMode(
   /** 個人設定を保存し、個人設定とリージョン設定の両方を表示する。 */
   fun setPersonal(player: Player, value: Boolean) {
     writePersonalSetting(player, value)
-    player.sendMessage("更新抑制: ${if (value) "ON" else "OFF"}")
+    player.sendMessage("DS 更新抑制: ${if (value) "ON" else "OFF"}")
   }
 
   /** 権限があり、保存済みの個人設定が有効か調べる。 */
@@ -114,6 +114,8 @@ internal class UpdateMode(
 
   private fun placeThroughSelfEnabled(player: Player) =
       forcePlacementEnabled(player) && placeThroughSelfSetting(player)
+
+  fun isPlaceThroughSelfEnabled(player: Player): Boolean = placeThroughSelfEnabled(player)
 
   @EventHandler(priority = EventPriority.HIGH)
   fun canBuildThroughSelf(event: BlockCanBuildEvent) {

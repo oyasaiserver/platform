@@ -6,6 +6,7 @@ import org.bukkit.attribute.Attribute
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
+import org.bukkit.entity.EntityType
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -105,6 +106,10 @@ class Scale(private val plugin: Main) : CommandExecutor, Listener {
   }
 
   private fun reset(player: Player) {
-    player.getAttribute(Attribute.SCALE)?.let { it.baseValue = it.defaultValue }
+    player.getAttribute(Attribute.SCALE)?.let {
+      it.baseValue =
+          EntityType.PLAYER.defaultAttributes.getAttribute(Attribute.SCALE)?.baseValue
+              ?: Attribute.SCALE.defaultValue
+    }
   }
 }

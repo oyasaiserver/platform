@@ -1,6 +1,7 @@
 package com.github.srain3.painttools.events
 
 import com.github.srain3.painttools.tools.ToolBox
+import net.kyori.adventure.text.Component
 import net.wesjd.anvilgui.AnvilGUI
 import org.bukkit.Material
 import org.bukkit.event.EventHandler
@@ -8,16 +9,19 @@ import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.ItemMeta
 
 object AnvilEdit : Listener {
+  private fun ItemMeta.isPaintFeatherModel(): Boolean =
+      hasCustomModelDataComponent() && customModelDataComponent.floats.firstOrNull() == 831f
+
   @EventHandler
   fun leftClick(event: PlayerInteractEvent) {
     if (event.action == Action.LEFT_CLICK_AIR || event.action == Action.LEFT_CLICK_BLOCK) {
       if (!event.hasItem()) return
       if (event.item?.type != Material.FEATHER) return
       val meta = event.item?.itemMeta ?: return
-      if (!meta.hasCustomModelData()) return
-      if (meta.customModelData != 831) return
+      if (!meta.isPaintFeatherModel()) return
       event.isCancelled = true
 
       AnvilGUI.Builder().apply {
@@ -45,15 +49,12 @@ object AnvilEdit : Listener {
           val handItem =
               listOf(inv.itemInMainHand, inv.itemInOffHand).firstOrNull { item ->
                 val itemMeta = item.itemMeta
-                item.type == Material.FEATHER &&
-                    itemMeta != null &&
-                    itemMeta.hasCustomModelData() &&
-                    itemMeta.customModelData == 831
+                item.type == Material.FEATHER && itemMeta != null && itemMeta.isPaintFeatherModel()
               }
           if (handItem != null) {
             val handMeta = handItem.itemMeta
             if (handMeta != null) {
-              handMeta.setDisplayName(stateSnapshot.text)
+              handMeta.displayName(Component.text(stateSnapshot.text))
               handItem.itemMeta = handMeta
             }
           }
@@ -68,8 +69,10 @@ object AnvilEdit : Listener {
   private val paperItem =
       ItemStack(Material.PAPER).apply {
         val meta = itemMeta ?: return@apply
-        meta.setDisplayName("1,1,1")
-        meta.setCustomModelData(831)
+        meta.displayName(Component.text("1,1,1"))
+        val cmd = meta.customModelDataComponent
+        cmd.setFloats(listOf(831f))
+        meta.setCustomModelDataComponent(cmd)
         itemMeta = meta
       }
 }

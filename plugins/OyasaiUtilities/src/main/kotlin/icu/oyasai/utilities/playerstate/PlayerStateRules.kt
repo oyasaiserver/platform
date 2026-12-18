@@ -1,10 +1,39 @@
 package icu.oyasai.utilities.playerstate
 
-import org.bukkit.ChatColor
 import org.bukkit.GameMode
 
 /** Rules ported from EssentialsX 776f709, kept independent of a running server. */
 object PlayerStateRules {
+  private data class LegacyFormatCode(val char: Char, val name: String, val isColor: Boolean)
+
+  private val STRIP_SECTION_REGEX = Regex("§[0-9a-fk-orx]", RegexOption.IGNORE_CASE)
+
+  private val LEGACY_FORMAT_CODES =
+      listOf(
+          LegacyFormatCode('0', "black", true),
+          LegacyFormatCode('1', "dark_blue", true),
+          LegacyFormatCode('2', "dark_green", true),
+          LegacyFormatCode('3', "dark_aqua", true),
+          LegacyFormatCode('4', "dark_red", true),
+          LegacyFormatCode('5', "dark_purple", true),
+          LegacyFormatCode('6', "gold", true),
+          LegacyFormatCode('7', "gray", true),
+          LegacyFormatCode('8', "dark_gray", true),
+          LegacyFormatCode('9', "blue", true),
+          LegacyFormatCode('a', "green", true),
+          LegacyFormatCode('b', "aqua", true),
+          LegacyFormatCode('c', "red", true),
+          LegacyFormatCode('d', "light_purple", true),
+          LegacyFormatCode('e', "yellow", true),
+          LegacyFormatCode('f', "white", true),
+          LegacyFormatCode('k', "magic", false),
+          LegacyFormatCode('l', "bold", false),
+          LegacyFormatCode('m', "strikethrough", false),
+          LegacyFormatCode('n', "underline", false),
+          LegacyFormatCode('o', "italic", false),
+          LegacyFormatCode('r', "reset", false),
+      )
+
   const val AFK_METADATA = "oyasaiutilities-afk"
   val aliases =
       linkedMapOf(
@@ -145,7 +174,7 @@ object PlayerStateRules {
     return seconds * 20
   }
 
-  fun plain(input: String): String = ChatColor.stripColor(input) ?: ""
+  fun plain(input: String): String = STRIP_SECTION_REGEX.replace(input, "")
 
   fun unformat(input: String): String =
       input
@@ -154,17 +183,14 @@ object PlayerStateRules {
 
   fun formatNick(input: String, has: (String) -> Boolean, explicit: (String) -> Boolean?): String {
     val codes =
-        ChatColor.values()
-            .filter { c ->
-              val individual =
-                  "essentials.nick." +
-                      if (c == ChatColor.MAGIC) "obfuscated" else c.name.lowercase()
+        LEGACY_FORMAT_CODES.filter { c ->
+              val individual = "essentials.nick." + if (c.char == 'k') "obfuscated" else c.name
               explicit(individual)
                   ?: has(
                       "essentials.nick." +
                           when {
                             c.isColor -> "color"
-                            c == ChatColor.MAGIC -> "magic"
+                            c.char == 'k' -> "magic"
                             else -> "format"
                           }
                   )

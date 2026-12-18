@@ -3,14 +3,21 @@ package icu.oyasai.games.pvp
 import icu.oyasai.games.OyasaiGamesPlugin
 import icu.oyasai.games.wholeMoney
 import java.io.File
+import java.util.Locale
 import java.util.UUID
 import java.util.logging.Level
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Color
 import org.bukkit.GameMode
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
+import org.bukkit.Registry
 import org.bukkit.attribute.Attribute
 import org.bukkit.block.Sign
+import org.bukkit.block.sign.Side
 import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabExecutor
@@ -29,8 +36,8 @@ import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.player.*
 import org.bukkit.inventory.ItemStack
 import org.bukkit.potion.PotionEffect
-import org.bukkit.potion.PotionEffectType
 import org.bukkit.scheduler.BukkitTask
+import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.Scoreboard
 
 internal class Participant(
@@ -245,7 +252,7 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       plugin.logger.log(Level.SEVERE, "PvP inventory recovery failed; journal retained", e)
       player.sendMessage("PvP の復元が未完了です。管理者に連絡してください。")
       // Prevent play with a partial state that would be replaced on the next recovery.
-      if (player.isOnline) player.kickPlayer("PvP の復元が未完了です。管理者に連絡してください。")
+      if (player.isOnline) player.kick(Component.text("PvP の復元が未完了です。管理者に連絡してください。"))
     }
   }
 
@@ -587,9 +594,10 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     if (c.has("BetterClasses"))
         c.yaml.getConfigurationSection("modules.betterclasses.$kit.permEffects")?.let { effects ->
           for (name in effects.getKeys(false)) {
+            val normalizedName = if (name == "SLOW") "SLOWNESS" else name
             val effect =
-                PotionEffectType.getByName(if (name == "SLOW") "SLOWNESS" else name)
-                    ?: error("Unknown class effect")
+                NamespacedKey.fromString(normalizedName.lowercase(Locale.ROOT))
+                    ?.let(Registry.MOB_EFFECT::get) ?: error("Unknown class effect")
             player.addPotionEffect(
                 PotionEffect(
                     effect,
@@ -978,13 +986,13 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
 
   private fun announce(arena: ArenaMatch, event: String, message: String) {
     if (arena.config.has("Announcements") && arena.config.bool("modules.announcements.$event"))
-        Bukkit.broadcastMessage(message)
+        Bukkit.broadcast(LegacyComponentSerializer.legacySection().deserialize(message))
   }
 
   private fun scoreboard(arena: ArenaMatch) {
     if (!arena.config.has("NCModule")) return
     val board = Bukkit.getScoreboardManager().newScoreboard
-    val objective = board.registerNewObjective("pvp", "dummy", "PvP K / D")
+    val objective = board.registerNewObjective("pvp", Criteria.DUMMY, Component.text("PvP K / D"))
     objective.displaySlot = org.bukkit.scoreboard.DisplaySlot.SIDEBAR
     arena.rules.fighters.values.forEach { f ->
       val name = Bukkit.getPlayer(UUID.fromString(f.id))?.name ?: "offline"
@@ -1208,7 +1216,10 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       if (sign != null) {
         val kit =
             (0..3)
-                .map { org.bukkit.ChatColor.stripColor(sign.getLine(it)).orEmpty() }
+                .map {
+                  PlainTextComponentSerializer.plainText()
+                      .serialize(sign.getSide(Side.FRONT).line(it))
+                }
                 .firstNotNullOfOrNull {
                   resolveName(it.trim().removeSurrounding("[", "]"), p.arena.config.classes)
                 }

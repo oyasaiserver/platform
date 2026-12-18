@@ -14,9 +14,7 @@ object OreSmelterEvent : Listener {
       val stack = itemEntity.itemStack
       if (OreSmelter.convertMaterial.contains(stack.type)) {
         val newMaterial = OreSmelter.convertMaterial[stack.type] ?: return@forEach
-        val newStack = stack.clone()
-        newStack.type = newMaterial
-        itemEntity.itemStack = newStack
+        itemEntity.itemStack = stack.withType(newMaterial)
       }
     }
   }

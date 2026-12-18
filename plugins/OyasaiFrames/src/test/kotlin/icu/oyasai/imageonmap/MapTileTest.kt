@@ -75,6 +75,8 @@ class MapTileTest {
     assertFails { MapTile.allFromBook(corrupted, 2) }
   }
 
+  // 描画結果のパレット色番号比較のため MapPalette.imageToBytes を使用する
+  @Suppress("DEPRECATION")
   private fun drawnPixels(tile: MapTile): ByteArray {
     val pixels = ByteArray(128 * 128)
     val canvas =
@@ -121,6 +123,8 @@ class MapTileTest {
     println("MapTile sample: pngBytes=${png.size} storedBytes=${compressed.size}")
   }
 
+  // MapPalette.matchColor の代替が Paper 26.3 に無いためテストでも明示抑制する
+  @Suppress("DEPRECATION")
   @Test
   fun gifReusesDifferentRgbTilesWithTheSameMapColors() {
     val shades = listOf(0xfff00000.toInt(), 0xfff10000.toInt())

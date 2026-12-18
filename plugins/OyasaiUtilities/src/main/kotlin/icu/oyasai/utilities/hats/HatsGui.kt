@@ -3,6 +3,7 @@ package icu.oyasai.utilities.hats
 import icu.oyasai.utilities.OyasaiUtilities.addText
 import icu.oyasai.utilities.OyasaiUtilities.color
 import java.util.UUID
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
@@ -60,7 +61,12 @@ internal object HatsGui : Listener {
 
   private fun create(player: Player): Inventory {
     val holder = Holder(player.uniqueId)
-    val inventory = Bukkit.createInventory(holder, HatsMenu.size, HatsMenu.title.color())
+    val inventory =
+        Bukkit.createInventory(
+            holder,
+            HatsMenu.size,
+            LegacyComponentSerializer.legacySection().deserialize(HatsMenu.title.color()),
+        )
     holder.guiInventory = inventory
     open += inventory
     render(inventory, player)

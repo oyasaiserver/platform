@@ -1,7 +1,6 @@
 package me.ankokunsan.entityPose
 
 import me.ankokunsan.entityPose.EntityPose.Companion.COPY_STICK_KEY
-import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.enchantments.Enchantment
 import org.bukkit.inventory.ItemFlag
@@ -15,10 +14,15 @@ object CopyWand {
     val meta: ItemMeta = item.itemMeta!!
 
     // 名前
-    meta.setDisplayName("${ChatColor.GREEN}Entity Copy Wand")
+    meta.displayName(guiItemComponent("§aEntity Copy Wand"))
 
     // Lore
-    meta.lore = listOf("${ChatColor.GRAY}エンティティを左クリック→pos1", "${ChatColor.GRAY}エンティティを右クリック→pos2")
+    meta.lore(
+        listOf(
+            guiItemComponent("§7エンティティを左クリック→pos1"),
+            guiItemComponent("§7エンティティを右クリック→pos2"),
+        )
+    )
 
     meta.addEnchant(Enchantment.DENSITY, 1, true)
     meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)

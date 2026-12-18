@@ -7,6 +7,7 @@ import org.bukkit.attribute.Attribute
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
+import org.bukkit.entity.EntityType
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -133,7 +134,10 @@ class NonOpUtilities(private val plugin: Main) : CommandExecutor, Listener {
 
   private fun resetReach(player: Player) {
     listOf(Attribute.BLOCK_INTERACTION_RANGE, Attribute.ENTITY_INTERACTION_RANGE).forEach {
-      player.getAttribute(it)?.let { instance -> instance.baseValue = instance.defaultValue }
+      player.getAttribute(it)?.let { instance ->
+        instance.baseValue =
+            EntityType.PLAYER.defaultAttributes.getAttribute(it)?.baseValue ?: it.defaultValue
+      }
     }
   }
 }

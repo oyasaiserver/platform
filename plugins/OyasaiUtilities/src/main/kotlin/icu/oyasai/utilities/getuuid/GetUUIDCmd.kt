@@ -1,10 +1,10 @@
 package icu.oyasai.utilities.getuuid
 
 import icu.oyasai.utilities.OyasaiUtilities.color
-import net.md_5.bungee.api.chat.ClickEvent
-import net.md_5.bungee.api.chat.HoverEvent
-import net.md_5.bungee.api.chat.TextComponent
-import net.md_5.bungee.api.chat.hover.content.Text
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.event.ClickEvent
+import net.kyori.adventure.text.event.HoverEvent
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -24,18 +24,22 @@ object GetUUIDCmd : CommandExecutor {
       sender.sendMessage("${args[0]}というユーザーは鯖に一度もログインしていません。")
       return true
     }
-    val comp = TextComponent("${args[0]}: ${offPlayer.uniqueId}")
-    comp.clickEvent = ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, offPlayer.uniqueId.toString())
-    comp.hoverEvent = HoverEvent(HoverEvent.Action.SHOW_TEXT, Text("&7クリックでコピー".color()))
-    sender.spigot().sendMessage(comp)
-    val comp2 = TextComponent("${args[0]}: ${offPlayer.uniqueId.toString().replace("-","")}")
-    comp2.clickEvent =
-        ClickEvent(
-            ClickEvent.Action.COPY_TO_CLIPBOARD,
-            offPlayer.uniqueId.toString().replace("-", ""),
+    val hover =
+        HoverEvent.showText(
+            LegacyComponentSerializer.legacySection().deserialize("&7クリックでコピー".color())
         )
-    comp2.hoverEvent = HoverEvent(HoverEvent.Action.SHOW_TEXT, Text("&7クリックでコピー".color()))
-    sender.spigot().sendMessage(comp2)
+    val rawUuid = offPlayer.uniqueId.toString()
+    val plainUuid = rawUuid.replace("-", "")
+    sender.sendMessage(
+        Component.text("${args[0]}: $rawUuid")
+            .clickEvent(ClickEvent.copyToClipboard(rawUuid))
+            .hoverEvent(hover)
+    )
+    sender.sendMessage(
+        Component.text("${args[0]}: $plainUuid")
+            .clickEvent(ClickEvent.copyToClipboard(plainUuid))
+            .hoverEvent(hover)
+    )
     return true
   }
 }

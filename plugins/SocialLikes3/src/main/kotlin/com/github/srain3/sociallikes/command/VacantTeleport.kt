@@ -3,6 +3,10 @@ package com.github.srain3.sociallikes.command
 import com.github.srain3.sociallikes.Tools
 import com.github.srain3.sociallikes.Tools.color
 import com.github.srain3.sociallikes.datas.Data
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
+import java.util.Locale
+import org.bukkit.NamespacedKey
 import org.bukkit.block.Biome
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -58,13 +62,28 @@ object VacantTeleport : CommandExecutor {
         }
   }
 
-  @Suppress("UnstableApiUsage", "removal")
-  fun checkBiomeString(string: String): Boolean {
-    Biome.values().forEach { biome: Biome ->
-      if (biome.name() == string) {
-        return true
+  internal fun biomeToken(biome: Biome): String {
+    val key = biome.key
+    return if (key.namespace == NamespacedKey.MINECRAFT) {
+      key.key.uppercase(Locale.ROOT)
+    } else {
+      key.asString().uppercase(Locale.ROOT)
+    }
+  }
+
+  internal fun parseBiome(raw: String): Biome? {
+    val registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME)
+    val key = NamespacedKey.fromString(raw.lowercase(Locale.ROOT))
+    if (key != null) {
+      registry.get(key)?.let {
+        return it
       }
     }
-    return false
+    return registry.stream().filter { biomeToken(it) == raw }.findFirst().orElse(null)
   }
+
+  fun checkBiomeString(string: String): Boolean =
+      RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME).stream().anyMatch {
+        biomeToken(it) == string
+      }
 }

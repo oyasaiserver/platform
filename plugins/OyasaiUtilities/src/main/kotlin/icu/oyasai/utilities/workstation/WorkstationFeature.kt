@@ -1,10 +1,14 @@
 package icu.oyasai.utilities.workstation
 
+import com.destroystokyo.paper.profile.PlayerProfile
 import icu.oyasai.utilities.Main
 import java.net.URI
 import java.util.UUID
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
-import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
@@ -22,8 +26,8 @@ import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.MenuType
 import org.bukkit.inventory.meta.SkullMeta
-import org.bukkit.profile.PlayerProfile
 
 class WorkstationFeature(private val plugin: Main) : TabExecutor, Listener {
   private val enderViews = mutableMapOf<UUID, Inventory>()
@@ -75,15 +79,15 @@ class WorkstationFeature(private val plugin: Main) : TabExecutor, Listener {
       return true
     }
     when (command.name) {
-      "workbench" -> sender.openWorkbench(null, true)
-      "anvil" -> sender.openAnvil(null, true)
-      "loom" -> sender.openLoom(null, true)
-      "grindstone" -> sender.openGrindstone(null, true)
-      "stonecutter" -> sender.openStonecutter(null, true)
-      "smithingtable" -> sender.openSmithingTable(null, true)
+      "workbench" -> MenuType.CRAFTING.builder().checkReachable(false).build(sender).open()
+      "anvil" -> MenuType.ANVIL.builder().checkReachable(false).build(sender).open()
+      "loom" -> MenuType.LOOM.builder().checkReachable(false).build(sender).open()
+      "grindstone" -> MenuType.GRINDSTONE.builder().checkReachable(false).build(sender).open()
+      "stonecutter" -> MenuType.STONECUTTER.builder().checkReachable(false).build(sender).open()
+      "smithingtable" -> MenuType.SMITHING.builder().checkReachable(false).build(sender).open()
       "disposal" -> {
         sender.sendMessage("§6廃棄メニューを開いています...")
-        sender.openInventory(Bukkit.createInventory(sender, 36, "廃棄"))
+        sender.openInventory(Bukkit.createInventory(sender, 36, Component.text("廃棄")))
       }
       "enderchest" -> openEnderChest(sender, args)
       "hat" -> hat(sender, args)
@@ -101,7 +105,9 @@ class WorkstationFeature(private val plugin: Main) : TabExecutor, Listener {
           Bukkit.getPlayerExact(name)
               ?: Bukkit.getPlayer(name)
               ?: Bukkit.getOnlinePlayers().firstOrNull {
-                ChatColor.stripColor(it.displayName)?.contains(name, ignoreCase = true) == true
+                PlainTextComponentSerializer.plainText()
+                    .serialize(it.displayName())
+                    .contains(name, ignoreCase = true)
               }
         }
     return target?.takeIf {
@@ -265,10 +271,10 @@ class WorkstationFeature(private val plugin: Main) : TabExecutor, Listener {
                               ?: throw IllegalStateException("no stored Bedrock skin")
                       )
                   WorkstationRules.isTexture(owner) -> textureProfile(owner)
-                  else -> Bukkit.createPlayerProfile(null, owner).update().join()
+                  else -> Bukkit.createProfile(null, owner).update().join()
                 }
-            meta.setOwnerProfile(profile)
-            if (!meta.hasOwner()) meta.setOwner(owner)
+            meta.playerProfile = profile
+            if (!meta.hasOwner()) meta.playerProfile = Bukkit.createProfile(owner)
           } catch (_: Exception) {
             // A failed Bedrock lookup must not fall back to a Java player with the same name.
             if (bedrock != null) {
@@ -278,9 +284,13 @@ class WorkstationFeature(private val plugin: Main) : TabExecutor, Listener {
               )
               return@Runnable
             }
-            meta.setOwner(owner)
+            meta.playerProfile = Bukkit.createProfile(owner)
           }
-          meta.setDisplayName("§fSkull of $shortOwner")
+          meta.displayName(
+              LegacyComponentSerializer.legacySection()
+                  .deserialize("§fSkull of $shortOwner")
+                  .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+          )
           if (!plugin.isEnabled) return@Runnable
           plugin.server.scheduler.runTask(
               plugin,
@@ -312,7 +322,7 @@ class WorkstationFeature(private val plugin: Main) : TabExecutor, Listener {
   }
 
   private fun textureProfile(hash: String): PlayerProfile =
-      Bukkit.createPlayerProfile(UUID.randomUUID()).also {
+      Bukkit.createProfile(UUID.randomUUID()).also {
         it.setTextures(
             it.textures.apply {
               setSkin(URI("https://textures.minecraft.net/texture/$hash").toURL())
