@@ -7,6 +7,9 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
@@ -221,7 +224,11 @@ internal class WeaponCombat(
   private fun rounds(item: ItemStack, w: WeaponDefinition, side: Boolean = false): Int {
     val key = if (w.accessory) attachmentAmmoKey else if (side) leftAmmoKey else catalog.ammoKey
     return item.itemMeta.persistentDataContainer.get(key, PersistentDataType.INTEGER)
-        ?: (if (!w.accessory) WeaponNames.rounds(item.itemMeta.displayName, side) else null)
+        ?: (if (!w.accessory)
+            item.itemMeta.displayName()?.let {
+              WeaponNames.rounds(PlainTextComponentSerializer.plainText().serialize(it), side)
+            }
+        else null)
         ?: if (w.config.contains("Reload.Starting_Amount")) w.i("Reload.Starting_Amount")
         else w.i("Reload.Reload_Amount")
   }
@@ -245,19 +252,26 @@ internal class WeaponCombat(
     val action =
         meta.persistentDataContainer.get(catalog.actionKey, PersistentDataType.STRING)
             ?: if (main.s("Firearm_Action.Type").isNotEmpty())
-                WeaponNames.actionMarker(meta.displayName) ?: "▪"
+                meta.displayName()?.let {
+                  WeaponNames.actionMarker(PlainTextComponentSerializer.plainText().serialize(it))
+                } ?: "▪"
             else null
     if (action != null)
         meta.persistentDataContainer.set(catalog.actionKey, PersistentDataType.STRING, action)
-    meta.setDisplayName(
-        weaponAmmoName(
-            name,
-            action,
-            count,
-            if (w.b("Shooting.Dual_Wield")) (if (side) count else rounds(item, w, true)) else null,
-            if (w.b("Shooting.Dual_Wield") && side) rounds(item, w) else count,
-            reloading,
-        )
+    meta.displayName(
+        LegacyComponentSerializer.legacySection()
+            .deserialize(
+                weaponAmmoName(
+                    name,
+                    action,
+                    count,
+                    if (w.b("Shooting.Dual_Wield")) (if (side) count else rounds(item, w, true))
+                    else null,
+                    if (w.b("Shooting.Dual_Wield") && side) rounds(item, w) else count,
+                    reloading,
+                )
+            )
+            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
     )
     item.itemMeta = meta
   }
@@ -698,13 +712,7 @@ internal class WeaponCombat(
         else originalPlan
     if (plan.damage <= 0) {
       // Zero-damage utility beams still need protection plugins to approve their hit effects.
-      val check =
-          EntityDamageByEntityEvent(
-              player,
-              victim,
-              EntityDamageEvent.DamageCause.ENTITY_ATTACK,
-              0.0,
-          )
+      val check = createZeroDamageAttackCheck(player, victim)
       applyingDamage = true
       try {
         plugin.server.pluginManager.callEvent(check)
@@ -960,17 +968,39 @@ internal class WeaponCombat(
     autoStarted.removeAll { it.startsWith(prefix) }
   }
 
+  // Paper 26.3ではEntityDamageByEntityEventのDamageModifierなしコンストラクタが非推奨のため局所抑制
+  @Suppress("DEPRECATION")
+  private fun createZeroDamageAttackCheck(
+      attacker: Entity,
+      defender: Entity,
+  ): EntityDamageByEntityEvent =
+      EntityDamageByEntityEvent(
+          attacker,
+          defender,
+          EntityDamageEvent.DamageCause.ENTITY_ATTACK,
+          0.0,
+      )
+
   private fun markReloading(item: ItemStack, loading: Boolean) {
     val meta = item.itemMeta ?: return
-    if (!meta.hasDisplayName()) return
-    meta.setDisplayName(meta.displayName.removeSuffix("ᴿ") + if (loading) "ᴿ" else "")
+    val component = meta.displayName() ?: return
+    val legacy = LegacyComponentSerializer.legacySection()
+    val updated = legacy.serialize(component).removeSuffix("ᴿ") + if (loading) "ᴿ" else ""
+    meta.displayName(
+        legacy
+            .deserialize(updated)
+            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+    )
     item.itemMeta = meta
   }
 
   private fun clearReloadMarks(player: Player) {
     for (item in player.inventory.contents.filterNotNull()) {
-      if (item.itemMeta?.displayName?.endsWith("ᴿ") == true && catalog.identify(item) != null)
-          markReloading(item, false)
+      val plain =
+          item.itemMeta?.displayName()?.let {
+            PlainTextComponentSerializer.plainText().serialize(it)
+          }
+      if (plain?.endsWith("ᴿ") == true && catalog.identify(item) != null) markReloading(item, false)
     }
   }
 

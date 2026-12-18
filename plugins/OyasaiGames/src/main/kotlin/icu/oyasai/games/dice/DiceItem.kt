@@ -69,9 +69,13 @@ class DiceItem(private val plugin: Plugin) {
       if (isDice(item)) {
         if (!foundFirst) {
           foundFirst = true
-          updateDiceSettings(item)
-          if (item.amount > 1) {
-            item.amount = 1
+          val updated = updateDiceSettings(item)
+          if (updated !== item) {
+            contents[i] = updated
+            modified = true
+          }
+          if (updated.amount > 1) {
+            updated.amount = 1
             modified = true
           }
         } else {
@@ -90,11 +94,15 @@ class DiceItem(private val plugin: Plugin) {
     if (isDice(offHandItem)) {
       if (!foundFirst) {
         foundFirst = true
-        updateDiceSettings(offHandItem)
-        if (offHandItem.amount > 1) {
-          offHandItem.amount = 1
-          player.inventory.setItemInOffHand(offHandItem)
+        val updated = updateDiceSettings(offHandItem)
+        var offHandChanged = updated !== offHandItem
+        if (updated.amount > 1) {
+          updated.amount = 1
+          offHandChanged = true
           modified = true
+        }
+        if (offHandChanged) {
+          player.inventory.setItemInOffHand(updated)
         }
       } else {
         player.inventory.setItemInOffHand(null)
@@ -134,11 +142,9 @@ class DiceItem(private val plugin: Plugin) {
     val mode = newMode ?: getDiceMode(item)
     val broadcast = newBroadcast ?: isBroadcast(item)
 
-    if (item.type != mode.material) {
-      item.type = mode.material
-    }
+    val target = if (item.type != mode.material) item.withType(mode.material) else item
 
-    item.editMeta { meta ->
+    target.editMeta { meta ->
       meta.persistentDataContainer.set(modeKey, PersistentDataType.STRING, mode.id)
       meta.persistentDataContainer.set(
           broadcastKey,
@@ -147,7 +153,7 @@ class DiceItem(private val plugin: Plugin) {
       )
       applyMeta(meta, mode, broadcast)
     }
-    return item
+    return target
   }
 
   fun toggleBroadcast(item: ItemStack): Boolean {

@@ -5,6 +5,9 @@ import io.papermc.paper.registry.RegistryAccess
 import io.papermc.paper.registry.RegistryKey
 import java.io.File
 import java.util.Locale
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -206,7 +209,12 @@ class BedWarsShop(
     val view =
         View(this, catalog, page, color, canUse, upgrade, purchased, upgrades, quote, replaceSword)
             .also { it.selecting = selecting }
-    view.menu = Bukkit.createInventory(view, 54, if (upgrades) "Team upgrades" else "Item shop")
+    view.menu =
+        Bukkit.createInventory(
+            view,
+            54,
+            Component.text(if (upgrades) "Team upgrades" else "Item shop"),
+        )
     var next = 0
     val saved = if (!upgrades && selecting == null) loadQuickbuy(player) else null
     catalog.pages[page].orEmpty().take(53).forEach { original ->
@@ -222,7 +230,13 @@ class BedWarsShop(
       val item = item(entry, color)
       quote(player, entry)?.let { cost ->
         item.editMeta { meta ->
-          meta.lore = (meta.lore ?: emptyList()) + "${cost.amount} ${cost.resource}"
+          val nextLore = (meta.lore() ?: emptyList()).toMutableList()
+          nextLore.add(
+              LegacyComponentSerializer.legacySection()
+                  .deserialize("${cost.amount} ${cost.resource}")
+                  .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+          )
+          meta.lore(nextLore)
         }
       }
       view.entries[slot] = entry
@@ -232,7 +246,14 @@ class BedWarsShop(
     }
     view.menu.setItem(
         53,
-        ItemStack(Material.ARROW).also { it.editMeta { meta -> meta.setDisplayName("戻る") } },
+        ItemStack(Material.ARROW).also {
+          it.editMeta { meta ->
+            meta.displayName(
+                Component.text("戻る")
+                    .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+            )
+          }
+        },
     )
     player.openInventory(view.menu)
   }
@@ -373,9 +394,23 @@ class BedWarsShop(
     val item =
         ItemStack(material, (entry.stack["amount"] as? Number)?.toInt()?.coerceIn(1, 64) ?: 1)
     item.editMeta { meta ->
-      entry.stack["display-name"]?.let { meta.setDisplayName(it.toString()) }
+      val legacy = LegacyComponentSerializer.legacySection()
+      entry.stack["display-name"]?.let {
+        meta.displayName(
+            legacy
+                .deserialize(it.toString())
+                .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+        )
+      }
       entry.stack["lore"]?.let { lore ->
-        meta.lore = if (lore is List<*>) lore.map { it.toString() } else listOf(lore.toString())
+        val raw = if (lore is List<*>) lore.map { it.toString() } else listOf(lore.toString())
+        meta.lore(
+            raw.map { line ->
+              legacy
+                  .deserialize(line)
+                  .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+            }
+        )
       }
       (entry.stack["enchants"] as? Map<*, *>)?.forEach { (name, level) ->
         val enchant =

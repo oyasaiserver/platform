@@ -1,16 +1,19 @@
 package icu.oyasai.games.weapons
 
+import io.papermc.paper.datacomponent.item.ResolvableProfile
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.block.Sign
+import org.bukkit.block.sign.Side
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.*
 import org.bukkit.event.EventHandler
@@ -229,10 +232,7 @@ internal class WeaponDevices(
     if (owner != null) {
       effects.sounds(w.s("Explosive_Devices.Sounds_Alert_Placer"), owner.location)
       fun message(path: String): String =
-          org.bukkit.ChatColor.translateAlternateColorCodes(
-              '&',
-              w.s(path).replace("<shooter>", owner.name).replace("<victim>", victim?.name ?: ""),
-          )
+          color(w.s(path).replace("<shooter>", owner.name).replace("<victim>", victim?.name ?: ""))
       if (w.s("Explosive_Devices.Message_Trigger_Placer").isNotEmpty())
           owner.sendMessage(message("Explosive_Devices.Message_Trigger_Placer"))
       if (victim is Player && w.s("Explosive_Devices.Message_Trigger_Victim").isNotEmpty())
@@ -252,7 +252,10 @@ internal class WeaponDevices(
         return
     val sign = event.clickedBlock?.state as? Sign
     if (event.action == Action.RIGHT_CLICK_BLOCK && sign != null) {
-      val id = DeviceInfo.signId(sign.getLine(0))
+      val id =
+          DeviceInfo.signId(
+              PlainTextComponentSerializer.plainText().serialize(sign.getSide(Side.FRONT).line(0))
+          )
       val w =
           catalog.definitions.values.singleOrNull {
             it.b("SignShops.Enable") && it.i("SignShops.Sign_Gun_ID") == id
@@ -470,7 +473,11 @@ internal class WeaponDevices(
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun breakBlock(event: BlockBreakEvent) {
     val sign = event.block.state as? Sign
-    val signId = sign?.let { DeviceInfo.signId(it.getLine(0)) }
+    val signId = sign?.let {
+      DeviceInfo.signId(
+          PlainTextComponentSerializer.plainText().serialize(it.getSide(Side.FRONT).line(0))
+      )
+    }
     if (
         signId != null &&
             catalog.definitions.values.any {
@@ -495,12 +502,7 @@ internal class WeaponDevices(
         if (!event.isCancelled) {
           remotes.remove(r)
           save()
-          event.player.sendMessage(
-              org.bukkit.ChatColor.translateAlternateColorCodes(
-                  '&',
-                  w.s("Explosive_Devices.Message_Disarm"),
-              )
-          )
+          event.player.sendMessage(color(w.s("Explosive_Devices.Message_Disarm")))
         }
       }
     } else {
@@ -516,7 +518,10 @@ internal class WeaponDevices(
   private fun triggeredHead(w: WeaponDefinition, r: Remote) {
     val skull = r.location.block.state as? org.bukkit.block.Skull
     if (skull != null) {
-      skull.setOwningPlayer(Bukkit.getOfflinePlayer(info(w).after))
+      val offline = Bukkit.getOfflinePlayer(info(w).after)
+      skull.setProfile(
+          ResolvableProfile.resolvableProfile(Bukkit.createProfile(offline.uniqueId, offline.name))
+      )
       skull.persistentDataContainer.set(deviceKey, PersistentDataType.STRING, w.id)
       skull.update()
     }
@@ -755,7 +760,8 @@ internal class WeaponDevices(
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun sign(event: SignChangeEvent) {
-    val id = DeviceInfo.signId(event.getLine(0) ?: "") ?: return
+    val line0 = event.line(0)?.let { PlainTextComponentSerializer.plainText().serialize(it) } ?: ""
+    val id = DeviceInfo.signId(line0) ?: return
     if (
         catalog.definitions.values.none {
           it.b("SignShops.Enable") && it.i("SignShops.Sign_Gun_ID") == id

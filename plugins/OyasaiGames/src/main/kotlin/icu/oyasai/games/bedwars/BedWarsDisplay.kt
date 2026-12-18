@@ -1,6 +1,9 @@
 package icu.oyasai.games.bedwars
 
 import java.util.UUID
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.entity.Player
@@ -14,6 +17,7 @@ import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.SkullMeta
 import org.bukkit.plugin.java.JavaPlugin
+import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Scoreboard
 
@@ -65,18 +69,23 @@ internal class BedWarsDisplay(
     override fun getInventory() = contents
   }
 
+  private fun itemText(value: String): Component =
+      LegacyComponentSerializer.legacySection()
+          .deserialize(value)
+          .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+
   private fun item(material: Material, title: String, lines: List<String> = emptyList()) =
       ItemStack(material).also {
         val meta = it.itemMeta
-        meta.setDisplayName(title)
-        meta.lore = lines
+        meta.displayName(itemText(title))
+        meta.lore(lines.map(::itemText))
         it.itemMeta = meta
       }
 
   fun openModes(player: Player, arenas: List<ArenaView>) {
     val actions = mutableMapOf<Int, (Player) -> Unit>()
     val holder = Menu(this, actions)
-    val inventory = Bukkit.createInventory(holder, 27, "BedWars モード")
+    val inventory = Bukkit.createInventory(holder, 27, Component.text("BedWars モード"))
     holder.contents = inventory
     listOf("solo", "double", "triples", "squads").forEachIndexed { index, mode ->
       val slot = 10 + index * 2
@@ -92,7 +101,7 @@ internal class BedWarsDisplay(
     val actualPage = layout.page
     val actions = mutableMapOf<Int, (Player) -> Unit>()
     val holder = Menu(this, actions)
-    val inventory = Bukkit.createInventory(holder, 54, "BedWars $mode")
+    val inventory = Bukkit.createInventory(holder, 54, Component.text("BedWars $mode"))
     holder.contents = inventory
     candidates.drop(layout.start).take(45).forEachIndexed { slot, arena ->
       inventory.setItem(
@@ -144,7 +153,7 @@ internal class BedWarsDisplay(
     val layout = bedWarsMenuPage(active.size, page)
     val actions = mutableMapOf<Int, (Player) -> Unit>()
     val holder = Menu(this, actions)
-    val inventory = Bukkit.createInventory(holder, 54, "BedWars 観戦先")
+    val inventory = Bukkit.createInventory(holder, 54, Component.text("BedWars 観戦先"))
     holder.contents = inventory
     active.drop(layout.start).take(45).forEachIndexed { slot, target ->
       val head = item(Material.PLAYER_HEAD, target.name, listOf("クリックでテレポート"))
@@ -210,22 +219,27 @@ internal class BedWarsDisplay(
           previous.putIfAbsent(player.uniqueId, player.scoreboard)
           Bukkit.getScoreboardManager().newScoreboard.also {
             if (tabHealth)
-                it.registerNewObjective("bw_tab_health", "health", "♥").displaySlot =
-                    DisplaySlot.PLAYER_LIST
+                it.registerNewObjective("bw_tab_health", Criteria.HEALTH, Component.text("♥"))
+                    .displaySlot = DisplaySlot.PLAYER_LIST
             if (nameHealth)
-                it.registerNewObjective("bw_name_health", "health", "♥").displaySlot =
-                    DisplaySlot.BELOW_NAME
+                it.registerNewObjective("bw_name_health", Criteria.HEALTH, Component.text("♥"))
+                    .displaySlot = DisplaySlot.BELOW_NAME
           }
         }
     board.getObjective("bedwars")?.unregister()
     board.teams.toList().forEach { it.unregister() }
-    val objective = board.registerNewObjective("bedwars", "dummy", title)
+    val objective =
+        board.registerNewObjective(
+            "bedwars",
+            Criteria.DUMMY,
+            LegacyComponentSerializer.legacySection().deserialize(title),
+        )
     objective.displaySlot = DisplaySlot.SIDEBAR
     lines.take(15).forEachIndexed { index, line ->
       val entry = "§${index.toString(16)}"
       val team = board.registerNewTeam("bw_line_$index")
       team.addEntry(entry)
-      team.prefix = line
+      team.prefix(LegacyComponentSerializer.legacySection().deserialize(line))
       objective.getScore(entry).score = lines.take(15).size - index
     }
     player.scoreboard = board

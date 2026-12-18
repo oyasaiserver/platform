@@ -85,7 +85,7 @@ internal class BedWarsExplosion(
                   forget(id)
                   return@Runnable
                 }
-                if (player.isOnGround) state.groundChecks++
+                if ((player as Entity).isOnGround) state.groundChecks++
                 if (state.groundChecks > 3) forget(id)
               },
               20L,

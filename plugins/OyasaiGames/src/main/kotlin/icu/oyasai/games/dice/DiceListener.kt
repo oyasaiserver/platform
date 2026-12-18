@@ -1,5 +1,6 @@
 package icu.oyasai.games.dice
 
+import io.papermc.paper.event.player.PlayerArmSwingEvent
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Sound
@@ -16,7 +17,6 @@ import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.PrepareItemCraftEvent
-import org.bukkit.event.player.PlayerAnimationEvent
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerInteractAtEntityEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
@@ -176,7 +176,7 @@ class DiceListener(
   }
 
   @EventHandler
-  fun onPlayerAnimation(event: PlayerAnimationEvent) {
+  fun onPlayerAnimation(event: PlayerArmSwingEvent) {
     val player = event.player
     // 統合版（Bedrock）プレイヤーの場合、画面タッチ操作でアームスイングが発生するためチャージをキャンセルしない
     if (BedrockSupport.isBedrockPlayer(player)) return
@@ -301,14 +301,17 @@ class DiceListener(
       item: ItemStack,
       mode: DiceMode,
   ) {
-    diceItem.updateDiceSettings(item, newMode = mode)
+    val updated = diceItem.updateDiceSettings(item, newMode = mode)
+    if (updated !== item) {
+      player.inventory.setItemInMainHand(updated)
+    }
     player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.8f, 1.3f)
     player.sendMessage(
         Component.text("[おやさいサイコロ] モードを ", NamedTextColor.GOLD)
             .append(Component.text(mode.displayName, NamedTextColor.GREEN))
             .append(Component.text(" に切り替えました！", NamedTextColor.GOLD))
     )
-    val isBroadcast = diceItem.isBroadcast(item)
+    val isBroadcast = diceItem.isBroadcast(updated)
     DiceMenuGui.open(player, mode, isBroadcast, diceItem, diceManager)
   }
 
@@ -320,7 +323,10 @@ class DiceListener(
   ) {
     if (currentMode.diceCount == targetCount) return
     val newMode = currentMode.withCount(targetCount)
-    diceItem.updateDiceSettings(item, newMode = newMode)
+    val updated = diceItem.updateDiceSettings(item, newMode = newMode)
+    if (updated !== item) {
+      player.inventory.setItemInMainHand(updated)
+    }
     player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.8f, 1.4f)
     player.sendMessage(
         Component.text("[おやさいサイコロ] 投げる個数を ", NamedTextColor.GOLD)
@@ -332,7 +338,7 @@ class DiceListener(
             )
             .append(Component.text(" に切り替えました！", NamedTextColor.GOLD))
     )
-    val isBroadcast = diceItem.isBroadcast(item)
+    val isBroadcast = diceItem.isBroadcast(updated)
     DiceMenuGui.open(player, newMode, isBroadcast, diceItem, diceManager)
   }
 
