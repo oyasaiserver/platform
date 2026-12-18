@@ -1,5 +1,7 @@
 package me.ankokunsan.entityPose
 
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import kotlin.collections.filter
 import kotlin.collections.set
 import kotlin.math.round
@@ -17,7 +19,6 @@ import me.ankokunsan.entityPose.EntityPose.Companion.WOLF_KEY
 import me.ankokunsan.entityPose.EntityPose.Companion.ZAHYO_KEY
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
-import org.bukkit.Registry
 import org.bukkit.Sound
 import org.bukkit.attribute.Attribute
 import org.bukkit.entity.ArmorStand
@@ -316,7 +317,9 @@ class GUIClick : Listener {
     // 3. 共通のスポーン・追従処理を実行
     FollowEntity.start<Wolf>(player, EntityType.WOLF) { wolf ->
       val variantKey = NamespacedKey.minecraft(variantName)
-      Registry.WOLF_VARIANT.get(variantKey)?.let { wolf.variant = it }
+      RegistryAccess.registryAccess().getRegistry(RegistryKey.WOLF_VARIANT).get(variantKey)?.let {
+        wolf.variant = it
+      }
       if (isMini) {
         wolf.setBaby()
         wolf.ageLock = true // 大人にならないように固定
@@ -356,7 +359,9 @@ class GUIClick : Listener {
     // 3. 共通のスポーン・追従処理
     FollowEntity.start<Cat>(player, EntityType.CAT) { cat ->
       val variantKey = NamespacedKey.minecraft(variantName)
-      Registry.CAT_VARIANT.get(variantKey)?.let { cat.catType = it }
+      RegistryAccess.registryAccess().getRegistry(RegistryKey.CAT_VARIANT).get(variantKey)?.let {
+        cat.catType = it
+      }
       if (isMini) {
         cat.setBaby()
         cat.ageLock = true // 大人にならないように固定

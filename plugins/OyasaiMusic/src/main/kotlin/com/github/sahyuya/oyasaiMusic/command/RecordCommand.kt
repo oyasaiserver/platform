@@ -11,6 +11,7 @@ import com.github.sahyuya.oyasaiMusic.db.SongRepository
 import com.github.sahyuya.oyasaiMusic.gui.MenuManager
 import com.github.sahyuya.oyasaiMusic.gui.SongSettingsScreen
 import com.github.sahyuya.oyasaiMusic.model.NoteEvent
+import com.sk89q.worldedit.EmptyClipboardException
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.extent.clipboard.Clipboard
@@ -193,7 +194,7 @@ class RecordCommand(
     return try {
       val actor = BukkitAdapter.adapt(player)
       val session = WorldEdit.getInstance().sessionManager.get(actor)
-      session.clipboard.clipboard
+      session.clipboard.clipboards.firstOrNull() ?: throw EmptyClipboardException()
     } catch (e: Exception) {
       player.sendMessage("§cFAWE/WorldEditのクリップボードが見つかりません。先に //copy 等で範囲をコピーしてください。")
       null

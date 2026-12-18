@@ -25,7 +25,7 @@ private class FacadeCtx(
     val wy = origin.y() + y
     val wz = origin.z() + right.z() * x + back.z() * depth
     try {
-      es.setBlock(BlockVector3.at(wx, wy, wz), BukkitAdapter.adapt(mat.createBlockData()))
+      es.setBlock(wx, wy, wz, BukkitAdapter.adapt(mat.createBlockData()))
     } catch (e: Exception) {
       /* ignore out-of-bounds / limit */
     }

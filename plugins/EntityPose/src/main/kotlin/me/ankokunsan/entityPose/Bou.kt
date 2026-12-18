@@ -1,7 +1,6 @@
 package me.ankokunsan.entityPose
 
 import me.ankokunsan.entityPose.EntityPose.Companion.ENTITY_STICK_KEY
-import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.enchantments.Enchantment
 import org.bukkit.inventory.ItemFlag
@@ -16,15 +15,16 @@ object Bou {
     val meta: ItemMeta = item.itemMeta!!
 
     // 名前
-    meta.setDisplayName("${ChatColor.GREEN}エンティティ棒")
+    meta.displayName(guiItemComponent("§aエンティティ棒"))
 
     // Lore
-    meta.lore =
+    meta.lore(
         listOf(
-            "${ChatColor.GRAY}ブロックを左クリック→置くエンティティを選択するGUI",
-            "${ChatColor.GRAY}エンティティを左クリック→部位選択(しゃがみで戻る)",
-            "${ChatColor.GRAY}エンティティを右クリック→回転(しゃがみで逆回転)",
+            guiItemComponent("§7ブロックを左クリック→置くエンティティを選択するGUI"),
+            guiItemComponent("§7エンティティを左クリック→部位選択(しゃがみで戻る)"),
+            guiItemComponent("§7エンティティを右クリック→回転(しゃがみで逆回転)"),
         )
+    )
 
     meta.addEnchant(Enchantment.DENSITY, 1, true)
     meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)

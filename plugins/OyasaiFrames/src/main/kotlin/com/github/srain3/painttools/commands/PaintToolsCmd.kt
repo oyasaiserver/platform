@@ -7,6 +7,9 @@ import com.github.srain3.painttools.tools.configs.MapIdList
 import com.github.srain3.painttools.tools.configs.MapIdList.checkID
 import com.github.srain3.painttools.tools.configs.MapIdList.saveID
 import com.github.srain3.painttools.tools.frameLookVector
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.block.ShulkerBox
@@ -238,12 +241,17 @@ object PaintToolsCmd : CommandExecutor {
     val mapMeta = mapItem.itemMeta as MapMeta
 
     mapMeta.mapView = mapView
-    mapMeta.setDisplayName("Canvas: $id")
-    mapMeta.lore =
-        mutableListOf(
-            ToolBox.colorMessage("&a額縁に飾ってから"),
-            ToolBox.colorMessage("&a各種染料で右クリックすると描けます"),
+    mapMeta.displayName(Component.text("Canvas: $id"))
+    mapMeta.lore(
+        listOf(
+            LegacyComponentSerializer.legacySection()
+                .deserialize(ToolBox.colorMessage("&a額縁に飾ってから"))
+                .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE),
+            LegacyComponentSerializer.legacySection()
+                .deserialize(ToolBox.colorMessage("&a各種染料で右クリックすると描けます"))
+                .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE),
         )
+    )
     mapMeta.persistentDataContainer.set(
         ToolBox.pl.paintIdKey,
         PersistentDataType.INTEGER,
@@ -269,39 +277,45 @@ object PaintToolsCmd : CommandExecutor {
   fun createDyeSet() {
     val meta = boxItem.itemMeta
     val sBox = (meta as BlockStateMeta).blockState as ShulkerBox
-    val inv = Bukkit.createInventory(null, InventoryType.SHULKER_BOX, "Dye Box")
+    val inv = Bukkit.createInventory(null, InventoryType.SHULKER_BOX, Component.text("Dye Box"))
     ToolBox.dyeList.forEach { inv.addItem(ItemStack(it, 1)) }
     val paper = ItemStack(Material.PAPER, 1)
     val pMeta = paper.itemMeta
-    pMeta?.lore = mutableListOf("canvas用の消しゴムアイテム")
+    pMeta?.lore(listOf(Component.text("canvas用の消しゴムアイテム")))
     paper.itemMeta = pMeta
     inv.addItem(paper)
 
     val feather = ItemStack(Material.FEATHER, 1)
     val fMeta = feather.itemMeta
-    fMeta?.setDisplayName("255,255,255")
-    fMeta?.lore =
-        mutableListOf(
-            "canvas用 色が自由なペン(非推奨)",
-            "左クリックで名前決定用AnvilGUIを開く",
-            "[255,255,255]か[#FFFFFF]で指定して下さい",
-            "1,1,1の色だと透過します",
-            "マイクラのマップカラーにない色は描けませんが",
-            "データは正確に残ります",
-        )
-    fMeta?.setCustomModelData(831)
+    fMeta?.displayName(Component.text("255,255,255"))
+    fMeta?.lore(
+        listOf(
+                "canvas用 色が自由なペン(非推奨)",
+                "左クリックで名前決定用AnvilGUIを開く",
+                "[255,255,255]か[#FFFFFF]で指定して下さい",
+                "1,1,1の色だと透過します",
+                "マイクラのマップカラーにない色は描けませんが",
+                "データは正確に残ります",
+            )
+            .map(Component::text)
+    )
+    fMeta?.let {
+      val cmd = it.customModelDataComponent
+      cmd.setFloats(listOf(831f))
+      it.setCustomModelDataComponent(cmd)
+    }
     feather.itemMeta = fMeta
     inv.addItem(feather)
 
     val inkSac = ItemStack(Material.INK_SAC, 1)
     val inkMeta = inkSac.itemMeta
-    inkMeta?.lore = mutableListOf("canvas用 色を暗くさせるアイテム")
+    inkMeta?.lore(listOf(Component.text("canvas用 色を暗くさせるアイテム")))
     inkSac.itemMeta = inkMeta
     inv.addItem(inkSac)
 
     val sugar = ItemStack(Material.SUGAR, 1)
     val sugarMeta = sugar.itemMeta
-    sugarMeta?.lore = mutableListOf("canvas用 色を明るくさせるアイテム")
+    sugarMeta?.lore(listOf(Component.text("canvas用 色を明るくさせるアイテム")))
     sugar.itemMeta = sugarMeta
     inv.addItem(sugar)
 

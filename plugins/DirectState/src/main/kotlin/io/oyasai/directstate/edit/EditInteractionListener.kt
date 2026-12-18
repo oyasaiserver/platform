@@ -11,6 +11,7 @@ import io.oyasai.directstate.edit.shape.ShapeEditor
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import io.papermc.paper.event.player.PlayerStopUsingItemEvent
+import java.util.UUID
 import kotlin.math.floor
 import kotlin.math.roundToLong
 import net.kyori.adventure.text.Component
@@ -19,8 +20,10 @@ import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
+import org.bukkit.Particle
 import org.bukkit.attribute.Attribute
 import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
 import org.bukkit.block.TileState
 import org.bukkit.block.data.type.Door
 import org.bukkit.entity.Cushion
@@ -31,6 +34,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
+import org.bukkit.event.player.PlayerGameModeChangeEvent
 import org.bukkit.event.player.PlayerInteractAtEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
@@ -38,6 +42,7 @@ import org.bukkit.event.player.PlayerItemHeldEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.player.PlayerSwapHandItemsEvent
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.util.Vector
 
 /**
  * Bukkitの操作イベントを、Hand編集・シンプル棒・ホールド棒・素材置換の各処理へ振り分ける。 この層を挟むことで、各EditorはBukkitイベントのキャンセル規則を知らずに済む。
@@ -54,12 +59,19 @@ internal class EditInteractionListener(
     private val canEditEntity: (Player, Location) -> Boolean = { _, _ -> true },
     private val history: EditHistory? = null,
     private val afterEntityEdit: (Player, org.bukkit.entity.Entity) -> Unit = { _, _ -> },
+    private val applyReplacedItem: (Player, Block, org.bukkit.inventory.ItemStack) -> Unit =
+        { _, _, _ ->
+        },
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : Listener {
+  private val lastHandEditAt = mutableMapOf<UUID, Long>()
+
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun hanging(event: PlayerInteractAtEntityEvent) {
     val entity = event.rightClicked
     val before = HangingEditor.snapshot(entity) ?: return
     val player = event.player
+    if (!isAllowedGameMode(player)) return
     val handTool = tools.isHandTool(player.inventory.itemInMainHand)
     val configured = playerSettings.get(player.uniqueId)
     if (!handTool && !wantsHandEditing(player, configured.inverseRotateOnShift)) return
@@ -100,6 +112,7 @@ internal class EditInteractionListener(
           return
     }
     if (!canEditEntity(player, location)) return
+    if (isHandDebounced(player)) return
     val edited =
         HangingEditor.edit(
             entity,
@@ -107,6 +120,7 @@ internal class EditInteractionListener(
             face,
             configured.inverseRotateOnShift && player.isSneaking,
         ) ?: return
+    recordHandEdit(player)
     holdEditor.stop(player.uniqueId)
     afterEntityEdit(player, edited)
     history?.recordHanging(player, edited, before)
@@ -117,6 +131,7 @@ internal class EditInteractionListener(
   fun cushion(event: PlayerInteractAtEntityEvent) {
     val cushion = event.rightClicked as? Cushion ?: return
     val player = event.player
+    if (!isAllowedGameMode(player)) return
     val handTool = tools.isHandTool(player.inventory.itemInMainHand)
     val configured = playerSettings.get(player.uniqueId)
     if (!handTool && !wantsHandEditing(player, configured.inverseRotateOnShift)) return
@@ -181,8 +196,10 @@ internal class EditInteractionListener(
           return
     }
     if (!canEditEntity(player, from) || !canEditEntity(player, to)) return
+    if (isHandDebounced(player)) return
     holdEditor.stop(player.uniqueId)
     if (cushion.teleport(to)) {
+      recordHandEdit(player)
       history?.recordCushion(player, cushion, from)
       player.swingHand(EquipmentSlot.HAND)
     }
@@ -192,6 +209,8 @@ internal class EditInteractionListener(
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun interact(event: PlayerInteractEvent) {
     if (event.hand != EquipmentSlot.HAND) return
+    val player = event.player
+    if (!isAllowedGameMode(player)) return
     val item = event.item
     val handTool = tools.isHandTool(item)
     val emptyHandEditing = wantsHandEditing(event)
@@ -212,7 +231,6 @@ internal class EditInteractionListener(
             event.action != Action.RIGHT_CLICK_AIR
     )
         return
-    val player = event.player
     val permission =
         when {
           holdTool -> Permissions.HOLD_STICK
@@ -238,6 +256,7 @@ internal class EditInteractionListener(
     event.setUseItemInHand(if (holdTool && !leftClick) Event.Result.ALLOW else Event.Result.DENY)
     if ((holdTool || handTool) && leftClick) return
     if (holdTool && holdEditor.isEditing(player.uniqueId)) return
+    if (handEditing && isHandDebounced(player)) return
     editTarget(event, handEditing, directReplacement, holdTool, leftClick)
   }
 
@@ -286,8 +305,8 @@ internal class EditInteractionListener(
     if (event.clickedBlock != block) return
 
     if (directReplacement) {
-      val replacement = event.item?.type ?: return
-      replace(player, block, replacement, playerSettings.get(player.uniqueId).typeReplacementMode)
+      val item = event.item ?: return
+      replaceBlock(player, block, ray.hitBlockFace ?: BlockFace.UP, ray.hitPosition, item)
       return
     }
 
@@ -322,6 +341,7 @@ internal class EditInteractionListener(
       val result =
           handEditor.edit(data, hitInsideBlock, ray.hitBlockFace, blockEntityPresent, reverse)
       if (result != null) {
+        recordHandEdit(player)
         applyHandEdit(player, block, result)
         player.swingHand(EquipmentSlot.HAND)
       }
@@ -331,22 +351,96 @@ internal class EditInteractionListener(
     }
   }
 
-  /** ロック確認後に置換計画を適用し、最終材質をプレイヤーへ表示する。 */
+  /** 外部（FastPlace等）からDSRの単一ブロック置換を実行する。置換が行われた場合trueを返す。 */
+  fun replaceBlock(
+      player: Player,
+      block: Block,
+      hitFace: BlockFace,
+      hitPosition: Vector,
+      item: org.bukkit.inventory.ItemStack,
+      playSound: Boolean = true,
+  ): Boolean {
+    if (!isAllowedGameMode(player)) return false
+    val placement = BlockReplacement.PlacementContext(player, hitFace, hitPosition, item)
+    return replace(
+        player,
+        block,
+        item.type,
+        playerSettings.get(player.uniqueId).typeReplacementMode,
+        placement,
+        playSound,
+    )
+  }
+
+  /** ロック確認後に置換計画を適用し、設置音・破壊パーティクル・最終材質を表示する。 */
   private fun replace(
       player: Player,
       block: Block,
       sampled: Material,
       typeReplace: TypeReplaceMode,
-  ) {
+      placement: BlockReplacement.PlacementContext,
+      playSound: Boolean = true,
+  ): Boolean {
     if (holdEditor.isLocked(block, player.uniqueId)) {
       player.sendActionBar(Component.text("他のプレイヤーが編集中です"))
-      return
+      return false
     }
 
-    val plan = blockReplacement.plan(block, sampled, typeReplace) ?: return
+    val plan = blockReplacement.plan(block, sampled, typeReplace, placement)
+    if (plan == null) {
+      if (block.state is TileState && block.type == sampled && placement.item.hasItemMeta()) {
+        val oldData = block.blockData.clone()
+        holdEditor.stop(player.uniqueId)
+        applyReplacedItem(player, block, placement.item)
+        if (playSound && playerSettings.get(player.uniqueId).editSound) {
+          val group = oldData.soundGroup
+          player.playSound(
+              block.location.toCenterLocation(),
+              group.placeSound,
+              group.volume,
+              group.pitch,
+          )
+        }
+        block.world.spawnParticle(
+            Particle.BLOCK,
+            block.location.toCenterLocation(),
+            20,
+            0.25,
+            0.25,
+            0.25,
+            0.0,
+            oldData,
+        )
+        player.sendActionBar(Component.text("素材置換: ${sampled.key.key}"))
+        return true
+      }
+      return false
+    }
+    val oldData = block.blockData.clone()
     holdEditor.stop(player.uniqueId)
-    edits.apply(player, plan.changes)
+    if (!edits.apply(player, plan.changes, playDefaultFeedback = false)) return false
+    applyReplacedItem(player, block, placement.item)
+    if (playSound && playerSettings.get(player.uniqueId).editSound) {
+      val group = plan.changes.first().data.soundGroup
+      player.playSound(
+          block.location.toCenterLocation(),
+          group.placeSound,
+          group.volume,
+          group.pitch,
+      )
+    }
+    block.world.spawnParticle(
+        Particle.BLOCK,
+        block.location.toCenterLocation(),
+        20,
+        0.25,
+        0.25,
+        0.25,
+        0.0,
+        oldData,
+    )
     player.sendActionBar(Component.text("素材置換: ${plan.target.key.key}"))
+    return true
   }
 
   /** Handの材質変更と複数ブロック変更を整えてから、共通の編集サービスへ渡す。 */
@@ -380,13 +474,24 @@ internal class EditInteractionListener(
   @EventHandler fun stop(event: PlayerStopUsingItemEvent) = finishEditing(event.player)
 
   /** 切断したプレイヤーのドラッグ状態を残さない。 */
-  @EventHandler fun quit(event: PlayerQuitEvent) = finishEditing(event.player)
+  @EventHandler
+  fun quit(event: PlayerQuitEvent) {
+    lastHandEditAt.remove(event.player.uniqueId)
+    finishEditing(event.player)
+  }
 
   /** 選択スロットを変えたら、別の道具で編集が続かないよう終了する。 */
   @EventHandler fun held(event: PlayerItemHeldEvent) = finishEditing(event.player)
 
   /** 手を入れ替えたら、編集開始時と道具が変わるため終了する。 */
   @EventHandler fun swap(event: PlayerSwapHandItemsEvent) = finishEditing(event.player)
+
+  /** ゲームモード変更時に進行中のドラッグ編集を終了する。 */
+  @EventHandler(ignoreCancelled = true)
+  fun gameModeChange(event: PlayerGameModeChangeEvent) = finishEditing(event.player)
+
+  private fun isAllowedGameMode(player: Player): Boolean =
+      player.gameMode == GameMode.SURVIVAL || player.gameMode == GameMode.CREATIVE
 
   /** 編集道具を食べ物として消費できないようにする。 */
   @EventHandler
@@ -398,6 +503,21 @@ internal class EditInteractionListener(
   @EventHandler
   fun breakBlock(event: BlockBreakEvent) {
     if (tools.isTool(event.player.inventory.itemInMainHand)) event.isCancelled = true
+  }
+
+  private fun isHandDebounced(player: Player): Boolean {
+    val debounceMs = playerSettings.get(player.uniqueId).handDebounceMs
+    if (debounceMs <= 0) return false
+    val last = lastHandEditAt[player.uniqueId] ?: return false
+    return (clock() - last) in 0 until debounceMs
+  }
+
+  private fun recordHandEdit(player: Player) {
+    if (playerSettings.get(player.uniqueId).handDebounceMs > 0) {
+      lastHandEditAt[player.uniqueId] = clock()
+    } else {
+      lastHandEditAt.remove(player.uniqueId)
+    }
   }
 
   private fun blockReach(player: Player): Double =

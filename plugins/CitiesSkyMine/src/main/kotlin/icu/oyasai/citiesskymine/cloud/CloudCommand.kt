@@ -1,7 +1,6 @@
 package icu.oyasai.citiesskymine.cloud
 
 import com.sk89q.worldedit.bukkit.BukkitAdapter
-import com.sk89q.worldedit.math.BlockVector3
 import icu.oyasai.citiesskymine.Main
 import icu.oyasai.citiesskymine.access.CsmAccessController.CommandKey
 import icu.oyasai.citiesskymine.shared.ArgSuggest
@@ -126,7 +125,9 @@ class CloudCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
                             CsmEditSession.run(world, player, plugin.logger) { editSession ->
                               for (placement in plan.placements) {
                                 editSession.setBlock(
-                                    BlockVector3.at(placement.x, placement.y, placement.z),
+                                    placement.x,
+                                    placement.y,
+                                    placement.z,
                                     BukkitAdapter.adapt(placement.material.createBlockData()),
                                 )
                               }

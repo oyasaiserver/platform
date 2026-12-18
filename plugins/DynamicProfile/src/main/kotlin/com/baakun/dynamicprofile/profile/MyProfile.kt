@@ -15,6 +15,7 @@ import com.baakun.dynamicprofile.util.Tools.allFlag
 import com.baakun.dynamicprofile.util.Tools.getStats
 import com.baakun.dynamicprofile.util.Tools.toFormat
 import com.github.srain3.sociallikes.datas.Data
+import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
@@ -174,9 +175,11 @@ object MyProfile {
       player.closeInventory()
       val book = ItemStack(Material.WRITABLE_BOOK)
       val meta = book.itemMeta as org.bukkit.inventory.meta.BookMeta
-      meta.setCustomModelData(114514)
+      val customModelData = meta.customModelDataComponent
+      customModelData.setFloats(listOf(114514f))
+      meta.setCustomModelDataComponent(customModelData)
       if (statsData.introduction.isNotEmpty()) {
-        meta.addPage(statsData.introduction)
+        meta.addPages(Component.text(statsData.introduction))
       }
       book.itemMeta = meta
       if (player.inventory.firstEmpty() != -1) {

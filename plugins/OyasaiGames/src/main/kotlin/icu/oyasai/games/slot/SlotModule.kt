@@ -4,8 +4,10 @@ import icu.oyasai.games.OyasaiGamesPlugin
 import io.oyasai.economy.api.OyasaiEconomyApi
 import java.io.File
 import java.util.UUID
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
-import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.command.Command
@@ -30,6 +32,8 @@ import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
 import org.bukkit.potion.PotionEffectType
 import org.bukkit.scheduler.BukkitTask
+
+private val AMPERSAND_COLOR_REGEX = Regex("&([0-9A-FK-ORXa-fk-orx])")
 
 class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecutor, TabCompleter {
   private val folder = File(plugin.dataFolder, "slot")
@@ -349,8 +353,16 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
           "newline" to "\n",
       )
 
+  private fun ampersandToSection(value: String): String =
+      AMPERSAND_COLOR_REGEX.replace(value) { "§${it.groupValues[1]}" }
+
+  private fun itemComponent(value: String): Component =
+      LegacyComponentSerializer.legacySection()
+          .deserialize(value)
+          .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+
   private fun text(message: String, player: Player, machine: SlotMachine): String =
-      ChatColor.translateAlternateColorCodes('&', slotText(message, values(player, machine)))
+      ampersandToSection(slotText(message, values(player, machine)))
 
   private fun sound(player: Player, machine: SlotMachine, key: String) {
     runCatching {
@@ -387,7 +399,7 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         Bukkit.createInventory(
             view,
             slotSize(machine.visual),
-            ChatColor.translateAlternateColorCodes('&', machine.name),
+            LegacyComponentSerializer.legacySection().deserialize(ampersandToSection(machine.name)),
         )
     view.contents = inventory
     for (slot in 0..<inventory.size) inventory.setItem(slot, machine.item("backgroundItem"))
@@ -409,16 +421,20 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   private fun lever(player: Player, machine: SlotMachine, activated: Boolean): ItemStack {
     val item = machine.item(if (activated) "leverItemActivated" else "leverItem")
     val meta = item.itemMeta
-    meta.setDisplayName(
-        text(machine.yaml.getString("leverTitle", "&6Play for \$price")!!, player, machine)
+    meta.displayName(
+        itemComponent(
+            text(machine.yaml.getString("leverTitle", "&6Play for \$price")!!, player, machine)
+        )
     )
-    meta.lore =
+    meta.lore(
         text(
                 machine.yaml.getString("leverDescription", "\$machineName\$newline\$balance")!!,
                 player,
                 machine,
             )
             .split('\n')
+            .map(::itemComponent)
+    )
     item.itemMeta = meta
     return item
   }
@@ -427,21 +443,25 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val last = (machine.prizes.size - 1) / 45
     val safePage = page.coerceIn(0, last)
     val view = View(machine.id, player.uniqueId, true, safePage)
-    val inventory = Bukkit.createInventory(view, 54, "景品一覧 ${safePage + 1}/${last + 1}")
+    val inventory =
+        Bukkit.createInventory(view, 54, Component.text("景品一覧 ${safePage + 1}/${last + 1}"))
     view.contents = inventory
     val total = machine.prizes.sumOf { it.weight }
     for ((slot, prize) in machine.prizes.drop(safePage * 45).take(45).withIndex()) {
       val item = prize.display.clone()
       val meta = item.itemMeta
-      val lore = (meta.lore ?: emptyList()).toMutableList()
-      if (machine.yaml.getBoolean("itemWeightOnPreview")) lore.add("重み: ${prize.weight}")
+      val lore = (meta.lore() ?: emptyList()).toMutableList()
+      if (machine.yaml.getBoolean("itemWeightOnPreview"))
+          lore.add(itemComponent("重み: ${prize.weight}"))
       if (machine.yaml.getBoolean("itemChanceOnPreview"))
           lore.add(
-              "当選率: ${"%.4f".format(java.util.Locale.ROOT, machine.yaml.getDouble("chanceToWin") * prize.weight / total * 100)}% (運補正前)"
+              itemComponent(
+                  "当選率: ${"%.4f".format(java.util.Locale.ROOT, machine.yaml.getDouble("chanceToWin") * prize.weight / total * 100)}% (運補正前)"
+              )
           )
       if (!machine.yaml.getBoolean("items.${prize.key}.showAttributeModifiers", true))
           meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES)
-      meta.lore = lore
+      meta.lore(lore)
       item.itemMeta = meta
       inventory.setItem(slot, item)
     }
@@ -698,15 +718,20 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
                 )
                 ?.let { player.sendMessage(text(it, player, machine)) }
             val itemName =
-                spin.prize.display.itemMeta.displayName.takeIf { it.isNotBlank() }
-                    ?: spin.prize.display.type.name
+                spin.prize.display.itemMeta
+                    .displayName()
+                    ?.let { LegacyComponentSerializer.legacySection().serialize(it) }
+                    ?.takeIf { it.isNotBlank() } ?: spin.prize.display.type.name
             if (
                 machine.yaml.getBoolean("displayItemNameInChat") &&
                     config.getBoolean("showItemName", true)
             )
-                player.sendMessage(itemName)
+                player.sendMessage(LegacyComponentSerializer.legacySection().deserialize(itemName))
             if (machine.yaml.getBoolean("broadcastWonItem"))
-                Bukkit.broadcastMessage("${player.name}: $itemName (${machine.name})")
+                Bukkit.broadcast(
+                    LegacyComponentSerializer.legacySection()
+                        .deserialize("${player.name}: $itemName (${machine.name})")
+                )
             for (slot in winningSlots(machine.visual)) spin.inventory.setItem(
                 slot,
                 spin.prize.display.clone(),

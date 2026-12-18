@@ -2,7 +2,6 @@ package icu.oyasai.utilities.creative_management
 
 import icu.oyasai.utilities.OyasaiUtilities.plugin
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import org.bukkit.GameMode
@@ -11,8 +10,6 @@ import org.bukkit.entity.Player
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.PlayerInventory
-import org.bukkit.util.io.BukkitObjectInputStream
-import org.bukkit.util.io.BukkitObjectOutputStream
 import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder
 
 /** Inventory manager class. */
@@ -109,24 +106,7 @@ class InventoryManager(private val p: Player) {
    */
   @Throws(IllegalStateException::class)
   private fun toBase64(inventory: Inventory): String {
-    try {
-      val outputStream = ByteArrayOutputStream()
-      val dataOutput = BukkitObjectOutputStream(outputStream)
-
-      // Write the size of the inventory
-      dataOutput.writeInt(inventory.size)
-
-      // Save every element in the list
-      for (i in 0..<inventory.size) {
-        dataOutput.writeObject(inventory.getItem(i))
-      }
-
-      // Serialize that array
-      dataOutput.close()
-      return Base64Coder.encodeLines(outputStream.toByteArray())
-    } catch (e: Exception) {
-      throw IllegalStateException("Unable to save item stacks.", e)
-    }
+    return itemStackArrayToBase64(Array(inventory.size) { inventory.getItem(it) })
   }
 
   /**
@@ -138,24 +118,43 @@ class InventoryManager(private val p: Player) {
    */
   @Throws(IOException::class)
   private fun itemStackArrayFromBase64(data: String): Array<ItemStack?> {
+    val bytes =
+        try {
+          Base64Coder.decodeLines(data)
+        } catch (e: IllegalArgumentException) {
+          throw IOException("Unable to decode base64 inventory data.", e)
+        }
+    if (isLegacyJavaSerialization(bytes)) {
+      return legacyItemStackArrayFromBytes(bytes)
+    }
+    return try {
+      val decoded = ItemStack.deserializeItemsFromBytes(bytes)
+      Array(decoded.size) { index -> decoded[index].takeUnless(ItemStack::isEmpty) }
+    } catch (e: Exception) {
+      throw IOException("Unable to decode item stacks.", e)
+    }
+  }
+
+  @Suppress("DEPRECATION")
+  @Throws(IOException::class)
+  private fun legacyItemStackArrayFromBytes(bytes: ByteArray): Array<ItemStack?> {
     try {
-      val inputStream = ByteArrayInputStream(Base64Coder.decodeLines(data))
-      val dataInput = BukkitObjectInputStream(inputStream)
-      val items = arrayOfNulls<ItemStack>(dataInput.readInt())
-
-      // Read the serialized inventory.
-      for (i in items.indices) {
-        items[i] = dataInput.readObject() as ItemStack?
+      org.bukkit.util.io.BukkitObjectInputStream(ByteArrayInputStream(bytes)).use { dataInput ->
+        val items = arrayOfNulls<ItemStack>(dataInput.readInt())
+        for (i in items.indices) {
+          items[i] = dataInput.readObject() as ItemStack?
+        }
+        return items
       }
-
-      dataInput.close()
-      return items
     } catch (e: ClassNotFoundException) {
       throw IOException("Unable to decode class type.", e)
     }
   }
 
   companion object {
+    internal fun isLegacyJavaSerialization(bytes: ByteArray): Boolean =
+        bytes.size >= 2 && bytes[0] == 0xAC.toByte() && bytes[1] == 0xED.toByte()
+
     /**
      * Item stack array to base 64 string.
      *
@@ -166,20 +165,7 @@ class InventoryManager(private val p: Player) {
     @Throws(IllegalStateException::class)
     fun itemStackArrayToBase64(items: Array<ItemStack?>): String {
       try {
-        val outputStream = ByteArrayOutputStream()
-        val dataOutput = BukkitObjectOutputStream(outputStream)
-
-        // Write the size of the inventory
-        dataOutput.writeInt(items.size)
-
-        // Save every element in the list
-        for (item in items) {
-          dataOutput.writeObject(item)
-        }
-
-        // Serialize that array
-        dataOutput.close()
-        return Base64Coder.encodeLines(outputStream.toByteArray())
+        return Base64Coder.encodeLines(ItemStack.serializeItemsAsBytes(items))
       } catch (e: Exception) {
         throw IllegalStateException("Unable to save item stacks.", e)
       }

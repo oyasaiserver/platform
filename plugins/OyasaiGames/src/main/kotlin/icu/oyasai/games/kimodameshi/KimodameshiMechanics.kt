@@ -1,9 +1,13 @@
 package icu.oyasai.games.kimodameshi
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent
+import java.time.Duration
 import java.util.UUID
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
-import org.bukkit.ChatColor
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import net.kyori.adventure.title.Title
+import net.kyori.adventure.util.Ticks
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.attribute.Attribute
@@ -109,7 +113,9 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
     game.later(1) {
       if (victim.isOnline) game.clearItems(victim)
       victim.sendMessage(if (caught) "§c鬼に捕まりました！観戦者になります。" else "§c致命的なダメージを受けたため脱落し、観戦者になります。")
-      game.plugin.server.broadcastMessage("§c探索者が一人脱落しました。")
+      game.plugin.server.broadcast(
+          LegacyComponentSerializer.legacySection().deserialize("§c探索者が一人脱落しました。")
+      )
       game.checkRunnerCount()
     }
   }
@@ -195,8 +201,11 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
   fun loadMissions(mode: String) {
     game.missions.clear()
     val small = mode == "small"
-    game.plugin.server.broadcastMessage(
-        if (small) "§e[少人数モード] でミッションを読み込みます..." else "§e[大人数モード] でミッションを読み込みます..."
+    game.plugin.server.broadcast(
+        LegacyComponentSerializer.legacySection()
+            .deserialize(
+                if (small) "§e[少人数モード] でミッションを読み込みます..." else "§e[大人数モード] でミッションを読み込みます..."
+            )
     )
     for (x in 1237..if (small) 1251 else 1263) {
       val chest = game.location(x.toDouble(), 4.0, -3025.0).block.state as? Chest ?: continue
@@ -205,8 +214,15 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
         game.missions.add(item.clone())
       }
     }
-    game.plugin.server.broadcastMessage("§a${game.missions.size} 個のミッション用地図を読み込みました！")
+    game.plugin.server.broadcast(
+        LegacyComponentSerializer.legacySection()
+            .deserialize("§a${game.missions.size} 個のミッション用地図を読み込みました！")
+    )
   }
+
+  private fun stripColor(value: String): String =
+      PlainTextComponentSerializer.plainText()
+          .serialize(LegacyComponentSerializer.legacySection().deserialize(value))
 
   fun giveMission(p: Player, last: String) {
     if (!game.active() || !game.participant(p) || game.team(p) != "runner") return
@@ -217,7 +233,7 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
     var map = game.missions.random()
     if (game.missions.size > 1) {
       var attempts = 0
-      while (plainName(map).equals(ChatColor.stripColor(last), true)) {
+      while (plainName(map).equals(stripColor(last), true)) {
         map = game.missions.random()
         attempts++
         if (attempts >= 10) break
@@ -234,7 +250,9 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
 
   private fun plainName(item: ItemStack): String? =
       if (item.hasItemMeta() && item.itemMeta.hasDisplayName())
-          ChatColor.stripColor(item.itemMeta.displayName)
+          item.itemMeta.displayName()?.let {
+            PlainTextComponentSerializer.plainText().serialize(it)
+          }
       else null
 
   fun checkMission(x: Double, y: Double, z: Double, name: String) {
@@ -253,7 +271,7 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
             .minByOrNull { it.location.distanceSquared(location) } ?: return
     val map =
         p.inventory.contents.filterNotNull().firstOrNull {
-          it.type == Material.FILLED_MAP && plainName(it).equals(ChatColor.stripColor(name), true)
+          it.type == Material.FILLED_MAP && plainName(it).equals(stripColor(name), true)
         }
     if (map != null) {
       val uuid = p.uniqueId
@@ -266,7 +284,7 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
           if (points == points.toLong().toDouble()) points.toLong().toString()
           else points.toString()
       p.sendMessage("§aミッションクリア。発見ポイントを獲得しました。（現在: ${display}p）")
-      missionSequence(p, ChatColor.stripColor(name) ?: name)
+      missionSequence(p, stripColor(name))
     } else {
       sound(p, "entity.generic.explode", 20f, 1f)
       p.damage(2.0)
@@ -276,7 +294,13 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
 
   private fun missionSequence(p: Player, last: String) {
     radioNoise.add(p.uniqueId)
-    p.sendTitle("", "", 0, 0, 0)
+    p.showTitle(
+        Title.title(
+            Component.empty(),
+            Component.empty(),
+            Title.Times.times(Duration.ZERO, Duration.ZERO, Duration.ZERO),
+        )
+    )
     game.later(60) { typeMessage(p, last, 0, 1) }
   }
 
@@ -301,7 +325,13 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
       return
     }
     sound(p, "ui.button.click", 0.9f, 1f)
-    p.sendTitle("§f${text.take(character)}", "", 0, 10, 0)
+    p.showTitle(
+        Title.title(
+            LegacyComponentSerializer.legacySection().deserialize("§f${text.take(character)}"),
+            Component.empty(),
+            Title.Times.times(Duration.ZERO, Ticks.duration(10), Duration.ZERO),
+        )
+    )
     game.later(2) { typeMessage(p, last, message, character + 1) }
   }
 
@@ -309,7 +339,13 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
     radioNoise.remove(p.uniqueId)
     sequences.remove(p.uniqueId)
     if (p.isOnline) {
-      p.sendTitle("", "", 0, 0, 0)
+      p.showTitle(
+          Title.title(
+              Component.empty(),
+              Component.empty(),
+              Title.Times.times(Duration.ZERO, Duration.ZERO, Duration.ZERO),
+          )
+      )
       sound(p, "ui.loom.select_pattern", 1f, 0.5f)
     }
   }

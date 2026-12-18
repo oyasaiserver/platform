@@ -5,7 +5,9 @@ internal object SolidGeometry {
   /** MinecraftのSlab・Stairs・Full Blockとして実際に作れる形だけを列挙する。 */
   val masks =
       (listOf(0x0f, 0xf0, 0xff) +
-              StairGeometry.states.flatMap { listOf(0x0f or (it.mask shl 4), 0xf0 or it.mask) })
+              StairGeometry.states.flatMap {
+                listOf(0x0f or (it.mask shl 4), 0xf0 or it.mask)
+              })
           .distinct()
 
   /** シンプル棒の左クリック（削除）・右クリック（追加）で使う。 変化が最少かつ打点に近い形を選び、ShapeEditorがSlab・Stairs・Full Blockへ変換する。 */

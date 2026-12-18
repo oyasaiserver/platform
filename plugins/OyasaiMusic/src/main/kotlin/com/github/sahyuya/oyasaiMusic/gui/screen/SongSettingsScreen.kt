@@ -9,6 +9,7 @@ import com.github.sahyuya.oyasaiMusic.audio.SongAudioFile
 import com.github.sahyuya.oyasaiMusic.audio.replaceRecordingAudio
 import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.model.SongStatus
+import com.sk89q.worldedit.EmptyClipboardException
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.extent.clipboard.Clipboard
@@ -642,7 +643,12 @@ class SongSettingsScreen(
 
   private fun currentClipboard(): Clipboard? =
       try {
-        WorldEdit.getInstance().sessionManager.get(BukkitAdapter.adapt(viewer)).clipboard.clipboard
+        WorldEdit.getInstance()
+            .sessionManager
+            .get(BukkitAdapter.adapt(viewer))
+            .clipboard
+            .clipboards
+            .firstOrNull() ?: throw EmptyClipboardException()
       } catch (_: Exception) {
         viewer.sendMessage("§cFAWE/WorldEditのクリップボードが見つかりません。先に //copy を実行してください。")
         null

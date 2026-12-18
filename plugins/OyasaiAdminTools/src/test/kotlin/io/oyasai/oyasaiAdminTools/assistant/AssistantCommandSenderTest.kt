@@ -204,8 +204,11 @@ class AssistantCommandSenderTest {
     sut.sendMessage("first")
     sut.sendMessage(arrayOf("second", "third"))
     sut.sendMessage(net.kyori.adventure.text.Component.text("fourth"))
-    @Suppress("DEPRECATION") val bungee = net.md_5.bungee.api.chat.TextComponent("fifth")
-    sut.spigot().sendMessage(bungee)
+    @Suppress("DEPRECATION")
+    run {
+      val bungee = net.md_5.bungee.api.chat.TextComponent("fifth")
+      sut.spigot().sendMessage(bungee)
+    }
     // Bungee serializes plain text with a leading "\u00a7f"; the AI text keeps the plain words.
     stop()
     sut.sendMessage("sixth")

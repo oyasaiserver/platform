@@ -256,7 +256,7 @@ class StackCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
                     val dstId = editSession.getBlock(dst).blockType.id().lowercase()
                     if (dstId in skipIds) continue
                   }
-                  editSession.setBlock(dst, editSession.getFullBlock(src))
+                  editSession.setBlock(dst.x(), dst.y(), dst.z(), editSession.getFullBlock(src))
                   copied++
                 }
               }

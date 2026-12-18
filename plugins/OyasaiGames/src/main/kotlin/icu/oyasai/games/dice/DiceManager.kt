@@ -98,10 +98,13 @@ class DiceManager(val plugin: Plugin, val diceItem: DiceItem) {
     // 2. すでにインベントリに持っている場合: モードを更新
     if (diceItem.hasDice(player)) {
       diceItem.sanitizePlayerDice(player)
-      for (item in player.inventory.contents) {
-        val dice = item ?: continue
+      for (slot in 0 until player.inventory.size) {
+        val dice = player.inventory.getItem(slot) ?: continue
         if (diceItem.isDice(dice)) {
-          diceItem.updateDiceSettings(dice, newMode = mode)
+          val updated = diceItem.updateDiceSettings(dice, newMode = mode)
+          if (updated !== dice) {
+            player.inventory.setItem(slot, updated)
+          }
           player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.8f, 1.2f)
           player.sendMessage(
               Component.text("[おやさいサイコロ] 🎲 手持ちのサイコロのモードを ", NamedTextColor.GOLD)
@@ -113,7 +116,10 @@ class DiceManager(val plugin: Plugin, val diceItem: DiceItem) {
       }
       val offHand = player.inventory.itemInOffHand
       if (diceItem.isDice(offHand)) {
-        diceItem.updateDiceSettings(offHand, newMode = mode)
+        val updated = diceItem.updateDiceSettings(offHand, newMode = mode)
+        if (updated !== offHand) {
+          player.inventory.setItemInOffHand(updated)
+        }
         player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.8f, 1.2f)
         player.sendMessage(
             Component.text("[おやさいサイコロ] 🎲 手持ちのサイコロのモードを ", NamedTextColor.GOLD)
@@ -246,10 +252,14 @@ class DiceManager(val plugin: Plugin, val diceItem: DiceItem) {
     // すでにインベントリにサイコロを持っている場合は重複付与せず設定のみ更新
     if (diceItem.hasDice(player)) {
       diceItem.sanitizePlayerDice(player)
-      for (item in player.inventory.contents) {
-        val dice = item ?: continue
+      for (slot in 0 until player.inventory.size) {
+        val dice = player.inventory.getItem(slot) ?: continue
         if (diceItem.isDice(dice)) {
-          diceItem.updateDiceSettings(dice, newMode = mode, newBroadcast = isBroadcast)
+          val updated =
+              diceItem.updateDiceSettings(dice, newMode = mode, newBroadcast = isBroadcast)
+          if (updated !== dice) {
+            player.inventory.setItem(slot, updated)
+          }
           break
         }
       }

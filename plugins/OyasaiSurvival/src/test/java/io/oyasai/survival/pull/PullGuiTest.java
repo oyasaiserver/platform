@@ -132,7 +132,7 @@ class PullGuiTest {
 
         InventoryView other = mock(InventoryView.class);
         when(other.getTopInventory()).thenReturn(mock(Inventory.class));
-        when(other.getTitle()).thenReturn("周囲の容器");
+        when(other.title()).thenReturn(Component.text("周囲の容器"));
         var event = click(other, 0, ClickType.LEFT);
         gui.onClick(event);
         verify(event, never()).setCancelled(anyBoolean());

@@ -1,6 +1,8 @@
 package icu.oyasai.games.bedwars
 
+import icu.oyasai.games.resolveSound
 import java.util.UUID
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -164,7 +166,10 @@ class BedWarsSpecials(
         golem.isPlayerCreated = true
         val color = team(player.uniqueId) ?: "WHITE"
         val label = config?.getString("golem.name-format", "%team% Golem") ?: "%team% Golem"
-        golem.customName = label.replace("%teamcolor%", "").replace("%team%", color)
+        golem.customName(
+            LegacyComponentSerializer.legacySection()
+                .deserialize(label.replace("%teamcolor%", "").replace("%team%", color))
+        )
         golem.isCustomNameVisible = config?.getBoolean("golem.show-name", true) ?: true
         golem.isCollidable = config?.getBoolean("golem.collidable", false) ?: false
         golem.getAttribute(Attribute.MAX_HEALTH)?.baseValue =
@@ -201,7 +206,7 @@ class BedWarsSpecials(
         }
         val sounds = data.mapNotNull { raw ->
           (raw as? Map<*, *>)?.get("sound")?.toString()?.let {
-            runCatching { Sound.valueOf(it) }.getOrNull()
+            resolveSound(it)
           }
         }
         traps.add(Trap(location, player.uniqueId, effects, sounds))

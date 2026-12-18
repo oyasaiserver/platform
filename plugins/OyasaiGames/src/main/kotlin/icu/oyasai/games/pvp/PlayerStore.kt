@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Base64
 import java.util.UUID
+import net.kyori.adventure.text.Component
 import org.bukkit.GameMode
 import org.bukkit.attribute.Attribute
 import org.bukkit.configuration.file.YamlConfiguration
@@ -153,7 +154,9 @@ internal class PlayerStore(private val directory: File) {
       return true
     } catch (failure: Exception) {
       // A pending snapshot must not be replayed after the player trades restored items.
-      runCatching { if (player.isOnline) player.kickPlayer("ミニゲームの持ち物の復元が未完了です。管理者に連絡してください。") }
+      runCatching {
+            if (player.isOnline) player.kick(Component.text("ミニゲームの持ち物の復元が未完了です。管理者に連絡してください。"))
+          }
           .onFailure { failure.addSuppressed(it) }
       throw failure
     } finally {

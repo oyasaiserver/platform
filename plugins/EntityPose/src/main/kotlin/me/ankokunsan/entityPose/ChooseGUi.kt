@@ -8,7 +8,6 @@ import me.ankokunsan.entityPose.EntityPose.Companion.KAKUDO_KEY
 import me.ankokunsan.entityPose.EntityPose.Companion.SIZE_KEY
 import me.ankokunsan.entityPose.EntityPose.Companion.ZAHYO_KEY
 import org.bukkit.Bukkit
-import org.bukkit.ChatColor
 import org.bukkit.Color
 import org.bukkit.Material
 import org.bukkit.Sound
@@ -60,81 +59,81 @@ object ChooseGUi {
             Bukkit.createInventory(
                 holder,
                 18,
-                "§3エンティティスポーン",
+                legacyComponent("§3エンティティスポーン"),
             )
         )
     val sarmorStandItem = ItemStack(Material.ARMOR_STAND)
     sarmorStandItem.itemMeta =
         sarmorStandItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}アーマースタンド(腕あり)")
+          displayName(guiItemComponent("§aアーマースタンド(腕あり)"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "SARMOR_STAND")
         }
     val armorStandItem = ItemStack(Material.ARMOR_STAND)
     armorStandItem.itemMeta =
         armorStandItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}アーマースタンド(腕なし)")
+          displayName(guiItemComponent("§aアーマースタンド(腕なし)"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "ARMOR_STAND")
         }
     val sminiStandItem = ItemStack(Material.ARMOR_STAND)
     sminiStandItem.itemMeta =
         sminiStandItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}ミニアーマースタンド(腕あり)")
+          displayName(guiItemComponent("§aミニアーマースタンド(腕あり)"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "MINI_SARMOR_STAND")
         }
     val miniStandItem = ItemStack(Material.ARMOR_STAND)
     miniStandItem.itemMeta =
         miniStandItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}ミニアーマースタンド(腕なし)")
+          displayName(guiItemComponent("§aミニアーマースタンド(腕なし)"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "MINI_ARMOR_STAND")
         }
     val woItem = ItemStack(Material.WOLF_SPAWN_EGG)
     woItem.itemMeta =
         woItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}オオカミ")
+          displayName(guiItemComponent("§aオオカミ"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "WOLF")
         }
     val miniwoItem = ItemStack(Material.WOLF_SPAWN_EGG)
     miniwoItem.itemMeta =
         miniwoItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}子オオカミ")
+          displayName(guiItemComponent("§a子オオカミ"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "WOLF")
           persistentDataContainer.set(SIZE_KEY, PersistentDataType.STRING, "MINI")
         }
     val caItem = ItemStack(Material.CAT_SPAWN_EGG)
     caItem.itemMeta =
         caItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}ネコ")
+          displayName(guiItemComponent("§aネコ"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "CAT")
         }
     val minicaItem = ItemStack(Material.CAT_SPAWN_EGG)
     minicaItem.itemMeta =
         minicaItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}子ネコ")
+          displayName(guiItemComponent("§a子ネコ"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "CAT")
           persistentDataContainer.set(SIZE_KEY, PersistentDataType.STRING, "MINI")
         }
     val rabItem = ItemStack(Material.RABBIT_SPAWN_EGG)
     rabItem.itemMeta =
         rabItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}ウサギ")
+          displayName(guiItemComponent("§aウサギ"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "RABBIT")
         }
     val parItem = ItemStack(Material.PARROT_SPAWN_EGG)
     parItem.itemMeta =
         parItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}オウム")
+          displayName(guiItemComponent("§aオウム"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "PARROT")
         }
     val horItem = ItemStack(Material.HORSE_SPAWN_EGG)
     horItem.itemMeta =
         horItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}馬")
+          displayName(guiItemComponent("§a馬"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "HORSE")
         }
     val allItem = ItemStack(Material.ALLAY_SPAWN_EGG)
     allItem.itemMeta =
         allItem.itemMeta!!.apply {
-          setDisplayName("${ChatColor.GREEN}アレイ")
+          displayName(guiItemComponent("§aアレイ"))
           persistentDataContainer.set(GUI_KEY, PersistentDataType.STRING, "ALLAY")
         }
     inv.setItem(0, sarmorStandItem)
@@ -157,7 +156,7 @@ object ChooseGUi {
 
   fun openKakudoGUI(player: Player) {
     val holder = EntityPoseGuiHolder(EntityPoseGuiType.KAKUDO)
-    val inv = holder.bind(Bukkit.createInventory(holder, 9, "§3角度の刻みを選択"))
+    val inv = holder.bind(Bukkit.createInventory(holder, 9, legacyComponent("§3角度の刻みを選択")))
     val kakudos =
         listOf(
             "§b1度ずつ" to 1.0,
@@ -173,7 +172,7 @@ object ChooseGUi {
       val item =
           ItemStack(Material.COMPASS).apply {
             val meta = itemMeta ?: return@apply
-            meta.setDisplayName(name)
+            meta.displayName(guiItemComponent(name))
             meta.persistentDataContainer.set(KAKUDO_KEY, PersistentDataType.DOUBLE, value)
             itemMeta = meta
           }
@@ -188,7 +187,7 @@ object ChooseGUi {
 
   fun openZahyoGUI(player: Player) {
     val holder = EntityPoseGuiHolder(EntityPoseGuiType.ZAHYO)
-    val inv = holder.bind(Bukkit.createInventory(holder, 9, "§3一回あたりに動く座標の大きさを選択"))
+    val inv = holder.bind(Bukkit.createInventory(holder, 9, legacyComponent("§3一回あたりに動く座標の大きさを選択")))
     val zahyos =
         listOf(
             "§b0.1マスずつ" to 0.1, // Double型にする
@@ -201,7 +200,7 @@ object ChooseGUi {
       val item =
           ItemStack(Material.SPECTRAL_ARROW).apply {
             val meta = itemMeta ?: return@apply
-            meta.setDisplayName(name)
+            meta.displayName(guiItemComponent(name))
             // INTEGER を DOUBLE に変更（小数を保存できるようにする）
             meta.persistentDataContainer.set(ZAHYO_KEY, PersistentDataType.DOUBLE, value)
             itemMeta = meta
@@ -217,7 +216,7 @@ object ChooseGUi {
 
   fun openSettingGUI(player: Player, target: Entity) {
     val holder = EntityPoseGuiHolder(EntityPoseGuiType.SETTING, target.uniqueId)
-    val invs = holder.bind(Bukkit.createInventory(holder, 9, "§3エンティティの設定変更"))
+    val invs = holder.bind(Bukkit.createInventory(holder, 9, legacyComponent("§3エンティティの設定変更")))
     val living = target as? LivingEntity
 
     val damageItem =
@@ -226,7 +225,7 @@ object ChooseGUi {
           val hasKey =
               target.persistentDataContainer.has(EntityPose.INVINCIBLE, PersistentDataType.BYTE)
           val status = if (hasKey) "§aON" else "§cOFF"
-          meta.setDisplayName("§fダメージ無効: $status")
+          meta.displayName(guiItemComponent("§fダメージ無効: $status"))
           itemMeta = meta
         }
     val scaleItem1 =
@@ -234,7 +233,7 @@ object ChooseGUi {
           val meta = itemMeta as? PotionMeta ?: return@apply
           meta.color = Color.YELLOW
           val scale = living?.getAttribute(Attribute.SCALE)?.baseValue ?: 1.0
-          meta.setDisplayName("§fスケール設定(大きくするほう): $scale")
+          meta.displayName(guiItemComponent("§fスケール設定(大きくするほう): $scale"))
           itemMeta = meta
         }
     val scaleItem2 =
@@ -242,7 +241,7 @@ object ChooseGUi {
           val meta = itemMeta as? PotionMeta ?: return@apply
           meta.color = Color.YELLOW
           val scale = living?.getAttribute(Attribute.SCALE)?.baseValue ?: 1.0
-          meta.setDisplayName("§fスケール設定(小さくするほう): $scale")
+          meta.displayName(guiItemComponent("§fスケール設定(小さくするほう): $scale"))
           itemMeta = meta
         }
     val invisibleItem =
@@ -250,7 +249,7 @@ object ChooseGUi {
           val meta = itemMeta as? PotionMeta ?: return@apply
           meta.color = Color.fromRGB(127, 131, 146)
           val status = living?.let { if (it.isInvisible) "§aON" else "§cOFF" }
-          meta.setDisplayName("§f透明: $status")
+          meta.displayName(guiItemComponent("§f透明: $status"))
           itemMeta = meta
         }
     val lockitem =
@@ -259,7 +258,7 @@ object ChooseGUi {
           val hasKey =
               target.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
           val lockarrange = if (hasKey) "§aON" else "§cOFF"
-          meta.setDisplayName("§fアレンジのロック: $lockarrange")
+          meta.displayName(guiItemComponent("§fアレンジのロック: $lockarrange"))
           itemMeta = meta
         }
     if (target is Tameable) {
@@ -267,7 +266,7 @@ object ChooseGUi {
           ItemStack(Material.BONE).apply {
             val meta = itemMeta ?: return@apply
             val status = if (target.isTamed) "§aON" else "§cOFF"
-            meta.setDisplayName("§f懐き状態: $status")
+            meta.displayName(guiItemComponent("§f懐き状態: $status"))
             itemMeta = meta
           }
       invs.setItem(1, tameItem)
@@ -276,14 +275,14 @@ object ChooseGUi {
           ItemStack(Material.SMOOTH_STONE_SLAB).apply {
             val meta = itemMeta ?: return@apply
             val status = if (target.hasBasePlate()) "§aON" else "§cOFF"
-            meta.setDisplayName("§f底のプレート表示: $status")
+            meta.displayName(guiItemComponent("§f底のプレート表示: $status"))
             itemMeta = meta
           }
       val gravityItem =
           ItemStack(Material.ANVIL).apply {
             val meta = itemMeta ?: return@apply
             val status = if (target.hasGravity()) "§aON" else "§cOFF"
-            meta.setDisplayName("§f重力: $status")
+            meta.displayName(guiItemComponent("§f重力: $status"))
             itemMeta = meta
           }
       val itemlockItem =
@@ -292,7 +291,7 @@ object ChooseGUi {
             val hasKey =
                 target.persistentDataContainer.has(EntityPose.ITEMLOCK, PersistentDataType.BYTE)
             val status = if (hasKey) "§aON" else "§cOFF"
-            meta.setDisplayName("§fアイテムのロック: $status")
+            meta.displayName(guiItemComponent("§fアイテムのロック: $status"))
             itemMeta = meta
           }
       invs.setItem(1, gravityItem)
@@ -314,7 +313,8 @@ object ChooseGUi {
 
   fun openAllSettingGUI(player: Player, targets: List<Entity>, targetEntityId: UUID? = null) {
     val holder = EntityPoseGuiHolder(EntityPoseGuiType.ALL_SETTING, targetEntityId)
-    val invs = holder.bind(Bukkit.createInventory(holder, 9, "§3範囲選択済みエンティティの設定変更"))
+    val invs =
+        holder.bind(Bukkit.createInventory(holder, 9, legacyComponent("§3範囲選択済みエンティティの設定変更")))
 
     val damageItem =
         ItemStack(Material.DIAMOND_SWORD).apply {
@@ -322,14 +322,14 @@ object ChooseGUi {
           val count = targets.count {
             it.persistentDataContainer.has(EntityPose.INVINCIBLE, PersistentDataType.BYTE)
           }
-          meta.setDisplayName("§fダメージ無効 ${count}/${targets.size}体ON")
+          meta.displayName(guiItemComponent("§fダメージ無効 ${count}/${targets.size}体ON"))
           itemMeta = meta
         }
     val scaleItem1 =
         ItemStack(Material.POTION).apply { // LEGACYを消す
           val meta = itemMeta as? PotionMeta ?: return@apply
           meta.color = Color.YELLOW
-          meta.setDisplayName("§fスケール設定(大きくするほう)")
+          meta.displayName(guiItemComponent("§fスケール設定(大きくするほう)"))
           val lorelist = mutableListOf<String>()
           lorelist.add("§7----- 現在のスケール一覧 -----")
           targets.take(10).forEach { target ->
@@ -340,14 +340,14 @@ object ChooseGUi {
           if (targets.size > 10) {
             lorelist.add("§8...ほか ${targets.size - 10}体")
           }
-          meta.lore = lorelist
+          meta.lore(lorelist.map(::guiItemComponent))
           itemMeta = meta
         }
     val scaleItem2 =
         ItemStack(Material.POTION).apply {
           val meta = itemMeta as? PotionMeta ?: return@apply
           meta.color = Color.YELLOW
-          meta.setDisplayName("§fスケール設定(小さくするほう)")
+          meta.displayName(guiItemComponent("§fスケール設定(小さくするほう)"))
           val lorelist = mutableListOf<String>()
           lorelist.add("§7----- 現在のスケール一覧 -----")
           targets.take(10).forEach { target ->
@@ -358,7 +358,7 @@ object ChooseGUi {
           if (targets.size > 10) {
             lorelist.add("§8...ほか ${targets.size - 10}体")
           }
-          meta.lore = lorelist
+          meta.lore(lorelist.map(::guiItemComponent))
           itemMeta = meta
         }
     val invisibleItem =
@@ -366,7 +366,7 @@ object ChooseGUi {
           val meta = itemMeta as? PotionMeta ?: return@apply
           meta.color = Color.fromRGB(127, 131, 146)
           val count = targets.filterIsInstance<LivingEntity>().count { it.isInvisible }
-          meta.setDisplayName("§f透明: ${count}/${targets.size}体ON")
+          meta.displayName(guiItemComponent("§f透明: ${count}/${targets.size}体ON"))
           itemMeta = meta
         }
     val lockitem =
@@ -375,7 +375,7 @@ object ChooseGUi {
           val count = targets.count {
             it.persistentDataContainer.has(EntityPose.ARRANGELOCK, PersistentDataType.BYTE)
           }
-          meta.setDisplayName("§fアレンジのロック ${count}/${targets.size}体ON")
+          meta.displayName(guiItemComponent("§fアレンジのロック ${count}/${targets.size}体ON"))
           itemMeta = meta
         }
 
@@ -384,14 +384,14 @@ object ChooseGUi {
           ItemStack(Material.SMOOTH_STONE_SLAB).apply {
             val meta = itemMeta ?: return@apply
             val count = targets.filterIsInstance<ArmorStand>().count { it.hasBasePlate() }
-            meta.setDisplayName("§f底のプレート表示: ${count}/${targets.size}体ON")
+            meta.displayName(guiItemComponent("§f底のプレート表示: ${count}/${targets.size}体ON"))
             itemMeta = meta
           }
       val gravityItem =
           ItemStack(Material.ANVIL).apply {
             val meta = itemMeta ?: return@apply
             val count = targets.count { it.hasGravity() }
-            meta.setDisplayName("§f重力: ${count}/${targets.size}体ON")
+            meta.displayName(guiItemComponent("§f重力: ${count}/${targets.size}体ON"))
             itemMeta = meta
           }
       val itemlockItem =
@@ -400,7 +400,7 @@ object ChooseGUi {
             val count = targets.count {
               it.persistentDataContainer.has(EntityPose.ITEMLOCK, PersistentDataType.BYTE)
             }
-            meta.setDisplayName("§fアイテムのロック: ${count}/${targets.size}体ON")
+            meta.displayName(guiItemComponent("§fアイテムのロック: ${count}/${targets.size}体ON"))
             itemMeta = meta
           }
       invs.setItem(1, gravityItem)
@@ -421,7 +421,7 @@ object ChooseGUi {
 
   fun openHorseStyleGUI(player: Player, selectedColor: String) {
     val holder = EntityPoseGuiHolder(EntityPoseGuiType.HORSE_STYLE)
-    val invs = holder.bind(Bukkit.createInventory(holder, 9, "§3馬模様選択"))
+    val invs = holder.bind(Bukkit.createInventory(holder, 9, legacyComponent("§3馬模様選択")))
 
     val styles =
         listOf(
@@ -436,7 +436,7 @@ object ChooseGUi {
       val item =
           ItemStack(Material.HORSE_SPAWN_EGG).apply {
             itemMeta = itemMeta?.apply {
-              setDisplayName("${ChatColor.GREEN}$displayName")
+              displayName(guiItemComponent("§a$displayName"))
               // 1段階目で選んだ「色」と、この枠の「模様」を両方埋め込む
               persistentDataContainer.set(
                   HORSE_COLOR_KEY,

@@ -1,6 +1,7 @@
 package com.github.sahyuya.oyasaiMusic.gui
 
 import java.util.UUID
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -130,7 +131,11 @@ object BookQuillUrlInput {
             if (session.completing) return
             session.completing = true
             val text =
-                if (event.newBookMeta.pageCount > 0) event.newBookMeta.getPage(1).trim() else ""
+                if (event.newBookMeta.pageCount > 0)
+                    PlainTextComponentSerializer.plainText()
+                        .serialize(event.newBookMeta.page(1))
+                        .trim()
+                else ""
             Bukkit.getScheduler()
                 .runTask(
                     plugin,

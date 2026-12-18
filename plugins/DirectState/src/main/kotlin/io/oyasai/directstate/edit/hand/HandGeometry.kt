@@ -402,7 +402,7 @@ internal object HandGeometry {
     return maxOf(abs(hit.x - 0.5), abs(hit.z - 0.5)) < 3.0 / 16.0
   }
 
-  /** レールの四隅かその側面なら、その隅を囲む曲げ形状を返す。 */
+  /** レールの四隅 (端から4px以内) およびその側面なら、その隅を囲む曲げ形状を返す。 */
   internal fun railCornerShape(hit: Vector): Rail.Shape? {
     val margin = 4.0 / 16.0
     val west = hit.x <= margin
@@ -418,7 +418,7 @@ internal object HandGeometry {
     }
   }
 
-  /** レールの四隅以外のクリック位置から、4方向のどれがそっち向きかを返す。 */
+  /** レールの四隅以外のクリック位置から、4方向 (N/E/S/W) を返す。 */
   internal fun railDirection(hit: Vector, face: BlockFace?): BlockFace? {
     val dx = hit.x - 0.5
     val dz = hit.z - 0.5

@@ -6,6 +6,9 @@ import icu.oyasai.games.wholeMoney
 import java.io.File
 import java.util.UUID
 import java.util.logging.Level
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.*
 import org.bukkit.attribute.Attribute
 import org.bukkit.block.Container
@@ -307,7 +310,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           }
     }
     members.values.toList().forEach { p ->
-      if (p.player.isOnline) p.player.kickPlayer("BedWars の持ち物復元が未完了です。再接続してください。")
+      if (p.player.isOnline) p.player.kick(Component.text("BedWars の持ち物復元が未完了です。再接続してください。"))
     }
     explosion?.close()
     explosion = null
@@ -347,7 +350,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       plugin.logger.severe(
           "BedWars player recovery failed; journal retained (${e.javaClass.simpleName})"
       )
-      if (player.isOnline) player.kickPlayer("持ち物の復元が未完了です。管理者に連絡してください。")
+      if (player.isOnline) player.kick(Component.text("持ち物の復元が未完了です。管理者に連絡してください。"))
     }
   }
 
@@ -1127,8 +1130,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         if (spawn > 0) drop(match, location, ItemStack(material, spawn), true)
         match.generatorNext[index] = match.elapsed + resourceInterval(match, index)
       }
-      match.displays[index]?.text =
-          "${generator.type} ${tier}: ${kotlin.math.ceil((match.generatorNext[index] - match.elapsed).coerceAtLeast(0.0)).toInt()}s"
+      match.displays[index]?.text(
+          LegacyComponentSerializer.legacySection()
+              .deserialize(
+                  "${generator.type} ${tier}: ${kotlin.math.ceil((match.generatorNext[index] - match.elapsed).coerceAtLeast(0.0)).toInt()}s"
+              )
+      )
     }
   }
 
@@ -1151,7 +1158,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       own(match, floating)
       val text = point.world!!.spawn(point.clone().subtract(0.0, .5, 0.0), TextDisplay::class.java)
       text.billboard = Display.Billboard.CENTER
-      text.text = generator.type
+      text.text(LegacyComponentSerializer.legacySection().deserialize(generator.type))
       own(match, text)
       match.displays[index] = text
     }
@@ -1201,12 +1208,13 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           files.sba.getBoolean("npc.enabled", true) &&
               files.sba.getBoolean("replace-stores-with-npc", true)
       val label = if (store.shop == "upgradeShop.yml") "upgrade-shop" else "normal-shop"
-      villager.customName =
+      val storeName =
           if (npc)
               files.sba.getStringList("shop.$label.entity-name").joinToString(" ").ifBlank {
                 if (store.shop == "upgradeShop.yml") "TEAM UPGRADES" else "ITEM SHOP"
               }
           else store.name
+      villager.customName(LegacyComponentSerializer.legacySection().deserialize(storeName))
       villager.isCustomNameVisible = true
       villager.persistentDataContainer.set(
           NamespacedKey(plugin, "bedwars_shop"),
@@ -1271,7 +1279,11 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           ) ?: error("Invalid spectator material")
       val item = ItemStack(material)
       item.editMeta { meta ->
-        meta.setDisplayName(files.sba.getString("spectator.$name.name", "Players"))
+        meta.displayName(
+            LegacyComponentSerializer.legacySection()
+                .deserialize(files.sba.getString("spectator.$name.name", "Players")!!)
+                .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+        )
         meta.persistentDataContainer.set(
             NamespacedKey(plugin, "bedwars_viewer"),
             PersistentDataType.STRING,
@@ -1991,7 +2003,11 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       if (!p.match.config.contains(block.location)) return
       val chest =
           p.match.chests.getOrPut(p.team) {
-            Bukkit.createInventory(null, 27, "${p.team} Team chest")
+            Bukkit.createInventory(
+                null,
+                27,
+                LegacyComponentSerializer.legacySection().deserialize("${p.team} Team chest"),
+            )
           }
       event.player.openInventory(chest)
     } else if (block?.state is Container) {
