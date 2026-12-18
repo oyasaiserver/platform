@@ -57,7 +57,7 @@ object WhiteLineSmoother {
               isWaterlogged = false
             }
 
-        editSession.setBlock(target, BukkitAdapter.adapt(data))
+        editSession.setBlock(target.x(), target.y(), target.z(), BukkitAdapter.adapt(data))
         affected++
       }
     }

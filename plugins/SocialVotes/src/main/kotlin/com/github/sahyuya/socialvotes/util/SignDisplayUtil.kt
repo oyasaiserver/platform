@@ -7,6 +7,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
 import org.bukkit.block.Sign
+import org.bukkit.block.sign.Side
 
 object SignDisplayUtil {
 
@@ -45,8 +46,9 @@ object SignDisplayUtil {
    * ============================== */
   fun applyFormat(sign: Sign, sv: SVSign) {
     val lines = buildLines(sv)
+    val front = sign.getSide(Side.FRONT)
     for (i in 0..3) {
-      sign.line(i, lines[i])
+      front.line(i, lines[i])
     }
   }
 

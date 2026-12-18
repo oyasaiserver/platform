@@ -927,7 +927,7 @@ internal object BlockStateEditor {
     return Result(data)
   }
 
-  /** 四隅とその側面では曲げ、それ以外の4方向では向き変更・おなじ向きなら立ち上がりを切り替える。 */
+  /** 四隅とその側面では曲げ、それ以外の4方向では向き変更・同軸なら立ち上がりを切り替える。 */
   private fun editRail(data: Rail, click: BlockClick): Result {
     val cornerShape = railCornerShape(click.position)
     val targetShape =

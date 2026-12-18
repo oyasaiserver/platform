@@ -5,7 +5,6 @@ import com.github.sahyuya.socialvotes.SocialVotes
 import com.github.sahyuya.socialvotes.data.SVSign
 import com.github.sahyuya.socialvotes.util.NotifyUtil
 import com.github.sahyuya.socialvotes.util.SignDisplayUtil
-import com.github.sahyuya.socialvotes.util.SignDisplayUtil.SVLOGOSHORT
 import com.github.sahyuya.socialvotes.util.TimeUtil
 import java.text.SimpleDateFormat
 import java.util.*
@@ -28,7 +27,7 @@ object SimpleGUI {
 
     // ここで見ている signID を保存する
     signViewMap[p.uniqueId] = sign.id
-    val inv: Inventory = Bukkit.createInventory(null, 27, SVLOGOSHORT + "簡易GUI")
+    val inv: Inventory = Bukkit.createInventory(null, 27, TITLE_SIMPLE_GUI)
 
     val dm = SocialVotes.dataManager
     val df =

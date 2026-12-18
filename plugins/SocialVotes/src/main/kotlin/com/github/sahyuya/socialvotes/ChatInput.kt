@@ -3,13 +3,14 @@ package com.github.sahyuya.socialvotes
 import com.github.sahyuya.socialvotes.util.NotifyUtil
 import com.github.sahyuya.socialvotes.util.SignDisplayUtil
 import com.github.sahyuya.socialvotes.util.TimeParser
+import io.papermc.paper.event.player.AsyncChatEvent
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.event.player.AsyncPlayerChatEvent
 
 object ChatInput : Listener {
 
@@ -45,11 +46,11 @@ object ChatInput : Listener {
   チャット入力処理
   ===================== */
   @EventHandler
-  fun onChat(e: AsyncPlayerChatEvent) {
+  fun onChat(e: AsyncChatEvent) {
     val p = e.player
     val state = states.remove(p.uniqueId) ?: return
     e.isCancelled = true
-    val msg = e.message.trim()
+    val msg = PlainTextComponentSerializer.plainText().serialize(e.message()).trim()
     Bukkit.getScheduler().runTask(SocialVotes.instance, Runnable { handleInput(p, state, msg) })
   }
 

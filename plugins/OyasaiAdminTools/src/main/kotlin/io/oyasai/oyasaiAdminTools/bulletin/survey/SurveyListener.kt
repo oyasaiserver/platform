@@ -58,8 +58,8 @@ object SurveyListener : Listener {
                 if (isSurveyBook(player.inventory.itemInOffHand)) {
                   player.inventory.setItemInOffHand(null)
                 }
-                val slot = event.slot
-                if (slot in 0 until player.inventory.size) {
+                // Paper 26.3 の PlayerEditBookEvent.getSlot() 非推奨化に伴い、全スロットから調査本を回収する
+                for (slot in 0 until player.inventory.size) {
                   if (isSurveyBook(player.inventory.getItem(slot))) {
                     player.inventory.setItem(slot, null)
                   }

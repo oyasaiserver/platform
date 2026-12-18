@@ -4,6 +4,7 @@ import icu.oyasai.games.OyasaiGamesPlugin
 import icu.oyasai.games.pvp.PlayerStore
 import icu.oyasai.games.pvp.PvpEconomy
 import icu.oyasai.games.pvp.saveYaml
+import icu.oyasai.games.resolveSound
 import icu.oyasai.games.wholeMoney
 import io.oyasai.economy.api.OyasaiEconomyApi
 import java.io.File
@@ -968,7 +969,9 @@ class TntrunModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecuto
           "itemselect" -> "UI_BUTTON_CLICK"
           else -> "ENTITY_PLAYER_LEVELUP"
         }
-    val sound = Sound.valueOf(global.getString("sounds.$key.sound", default)!!)
+    val soundName = global.getString("sounds.$key.sound", default)!!
+    val sound =
+        resolveSound(soundName) ?: throw IllegalArgumentException("Unknown sound: $soundName")
     location.world.playSound(
         location,
         sound,

@@ -2,6 +2,7 @@ package com.github.sahyuya.socialvotes.listeners
 
 import com.github.sahyuya.socialvotes.SocialVotes
 import com.github.sahyuya.socialvotes.util.SignDisplayUtil
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.block.Sign
 import org.bukkit.event.EventHandler
@@ -12,10 +13,11 @@ class SignCreateListener : Listener {
 
   @EventHandler
   fun onSignCreate(e: SignChangeEvent) {
-    val line0 = e.getLine(0) ?: return
+    val line0 = e.line(0)?.let { PlainTextComponentSerializer.plainText().serialize(it) } ?: return
     if (!line0.equals("vote", ignoreCase = true)) return
 
-    val signName = e.getLine(1) ?: "SVSign"
+    val signName =
+        e.line(1)?.let { PlainTextComponentSerializer.plainText().serialize(it) } ?: "SVSign"
     val creatorUuid = e.player.uniqueId
     val loc = e.block.location
     val dm = SocialVotes.dataManager

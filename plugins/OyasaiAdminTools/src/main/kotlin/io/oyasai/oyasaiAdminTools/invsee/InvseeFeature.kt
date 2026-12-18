@@ -3,6 +3,7 @@ package io.oyasai.oyasaiAdminTools.invsee
 import io.oyasai.oyasaiAdminTools.OyasaiAdminTools
 import io.oyasai.oyasaiAdminTools.staff.StaffFeature
 import java.util.UUID
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -33,7 +34,7 @@ class InvseeFeature(plugin: OyasaiAdminTools) : StaffFeature(plugin, "invsee") {
     val equipment = args.size > 1 && sender.hasPermission("essentials.invsee.equip")
     val inventory =
         if (equipment)
-            Bukkit.createInventory(target, 9, "装備").apply {
+            Bukkit.createInventory(target, 9, Component.text("装備")).apply {
               target.inventory.armorContents.forEachIndexed { i, item -> setItem(i, item?.clone()) }
               setItem(4, target.inventory.itemInOffHand.clone())
             }

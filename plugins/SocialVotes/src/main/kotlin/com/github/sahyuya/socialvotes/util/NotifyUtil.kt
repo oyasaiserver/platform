@@ -1,5 +1,6 @@
 package com.github.sahyuya.socialvotes.util
 
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Sound
 import org.bukkit.entity.Player
 
@@ -26,7 +27,7 @@ object NotifyUtil {
   }
 
   fun invalid(p: Player, message: String? = null) {
-    message?.let { p.sendActionBar(it) }
+    message?.let { p.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(it)) }
     sound(p, Sound.BLOCK_NOTE_BLOCK_BANJO, 1.0f, 0.5f)
   }
 

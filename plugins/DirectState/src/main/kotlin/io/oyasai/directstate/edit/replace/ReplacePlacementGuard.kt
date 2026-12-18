@@ -161,9 +161,7 @@ internal class ReplacePlacementGuard(
           existing
         } else {
           if (existing != null) sendRemove(player, existing.entities.values)
-          PlayerGuardState(world.uid, HashMap(), yaw, pitch).also {
-            guards[player.uniqueId] = it
-          }
+          PlayerGuardState(world.uid, HashMap(), yaw, pitch).also { guards[player.uniqueId] = it }
         }
 
     val toRemove = ArrayList<Int>()
@@ -243,7 +241,9 @@ internal class ReplacePlacementGuard(
     }
 
     if (eyeX < bx) tryAdd(BlockFace.WEST) else if (eyeX > bx + 1.0) tryAdd(BlockFace.EAST)
+
     if (eyeY < by) tryAdd(BlockFace.DOWN) else if (eyeY > by + 1.0) tryAdd(BlockFace.UP)
+
     if (eyeZ < bz) tryAdd(BlockFace.NORTH) else if (eyeZ > bz + 1.0) tryAdd(BlockFace.SOUTH)
   }
 
