@@ -21,6 +21,13 @@ internal class SettingsMenu(
     private val onPhaseScaleChanged: (Player, Double) -> Unit = { _, _ -> },
     private val onPhaseGhostChanged: (Player, Boolean) -> Unit = { _, _ -> },
     private val onReset: (Player) -> Unit = {},
+    private val canUsePhase: (Player) -> Boolean = { true },
+    private val onTogglePhase: (Player) -> Unit = {},
+    private val canUseFastPlace: (Player) -> Boolean = { true },
+    private val onToggleFastPlace: (Player) -> Unit = {},
+    private val canUseFastBreak: (Player) -> Boolean = { true },
+    private val onToggleFastBreak: (Player) -> Unit = {},
+    private val onCycleTypeReplace: ((Player) -> Unit)? = null,
 ) : Listener {
   /** このプラグインが開いた設定画面だけを、クリックイベントで識別する印。 */
   private class SettingsHolder(val page: Page = Page.MAIN) : InventoryHolder {
@@ -33,11 +40,19 @@ internal class SettingsMenu(
   private enum class Page {
     MAIN,
     SETTINGS,
+    OTHER_FEATURES,
     HAND,
     UPDATE,
     REPLACE,
     GENERAL,
+    OTHER_SETTINGS,
+    FAST_BUILD,
     UNIT,
+    HAND_DEBOUNCE,
+    FAST_PLACE_COOLDOWN,
+    FAST_PLACE_RAMP_UP,
+    FAST_BREAK_COOLDOWN,
+    FAST_BREAK_RAMP_UP,
     PHASE,
     PHASE_SCALE,
     PHASE_MARGIN,
@@ -84,33 +99,7 @@ internal class SettingsMenu(
                 "/dsr",
             ),
         )
-    val type = configured.typeReplacementMode
-    if (canUse(player, 16))
-        menu.setItem(
-            16,
-            settingItem(
-                Material.COMPARATOR,
-                "タイプ置換",
-                type.name,
-                when {
-                  itemlessDisabled -> "一括停止中"
-                  configured.replacementEnabled -> "素材のみを置換します。"
-                  else -> "置換モードがOFFです。"
-                },
-                "/dsr type",
-            ),
-        )
-    if (canUse(player, 20))
-        menu.setItem(
-            20,
-            settingItem(
-                Material.ENDER_EYE,
-                "PhaseBuild",
-                if (isPhaseActive(player)) "ON" else "OFF",
-                "ブロックをすり抜けて建築します。",
-                "/dsp",
-            ),
-        )
+    menu.setItem(16, link(Material.NETHER_STAR, "その他の機能"))
     if (canUse(player, 22))
         menu.setItem(
             22,
@@ -147,11 +136,19 @@ internal class SettingsMenu(
             Component.text(
                 when (page) {
                   Page.SETTINGS -> "DirectState Settings"
+                  Page.OTHER_FEATURES -> "Other Features"
                   Page.HAND -> "Hand Settings"
                   Page.UPDATE -> "Update Settings"
                   Page.REPLACE -> "Replace Settings"
                   Page.GENERAL -> "General Settings"
+                  Page.OTHER_SETTINGS -> "Other Settings"
+                  Page.FAST_BUILD -> "FastBuild Settings"
                   Page.UNIT -> "Adjustment Unit"
+                  Page.HAND_DEBOUNCE -> "Hand Chattering Guard"
+                  Page.FAST_PLACE_COOLDOWN -> "FastPlace Speed"
+                  Page.FAST_PLACE_RAMP_UP -> "FastPlace Ramp-Up"
+                  Page.FAST_BREAK_COOLDOWN -> "FastBreak Speed"
+                  Page.FAST_BREAK_RAMP_UP -> "FastBreak Ramp-Up"
                   Page.PHASE -> "Phase Settings"
                   Page.PHASE_SCALE -> "Phase Scale"
                   Page.PHASE_MARGIN -> "Phase Margin"
@@ -175,9 +172,54 @@ internal class SettingsMenu(
         menu.setItem(10, link(Material.PLAYER_HEAD, "Hand設定"))
         menu.setItem(12, link(Material.REDSTONE_TORCH, "Update設定"))
         menu.setItem(14, link(Material.GRASS_BLOCK, "Replace設定"))
-        menu.setItem(16, link(Material.COMPARATOR, "General設定"))
-        menu.setItem(20, link(Material.ENDER_EYE, "Phase設定"))
+        menu.setItem(16, link(Material.NETHER_STAR, "その他の機能設定"))
+        menu.setItem(22, link(Material.COMPARATOR, "General設定"))
         menu.setItem(26, link(Material.BARRIER, "設定をリセット", "すべての設定を初期値に戻します。", "クリックで確認画面を開く"))
+      }
+      Page.OTHER_FEATURES -> {
+        if (canUseFastPlace(player)) {
+          menu.setItem(
+              10,
+              settingItem(
+                  Material.SCAFFOLDING,
+                  "FastPlace",
+                  if (configured.fastPlaceEnabled) "ON" else "OFF",
+                  "右クリック長押しで高速設置します。",
+                  "/dsfp",
+              ),
+          )
+        }
+        if (canUseFastBreak(player)) {
+          menu.setItem(
+              11,
+              settingItem(
+                  Material.GOLDEN_PICKAXE,
+                  "FastBreak",
+                  if (configured.fastBreakEnabled) "ON" else "OFF",
+                  "左クリック長押しで高速破壊します。",
+                  "/dsfb",
+              ),
+          )
+        }
+        if (canUsePhase(player)) {
+          menu.setItem(
+              14,
+              settingItem(
+                  Material.ENDER_EYE,
+                  "PhaseBuild",
+                  if (isPhaseActive(player)) "ON" else "OFF",
+                  "ブロックをすり抜けて建築します。",
+                  "/dsp",
+              ),
+          )
+        }
+        boolean(
+            16,
+            Material.BRUSH,
+            "Ctrl+ピックで状態コピー",
+            configured.pickBlockState,
+            "形状や状態込みでブロックをコピー",
+        )
       }
       Page.HAND -> {
         boolean(
@@ -188,6 +230,9 @@ internal class SettingsMenu(
             "クッション移動・回転・増減を反転",
         )
         menu.setItem(12, link(Material.STICK, "調整単位: 1/${configured.adjustmentDivisor} block"))
+        val debounceLabel =
+            if (configured.handDebounceMs == 0) "OFF" else "${configured.handDebounceMs}ms"
+        menu.setItem(14, link(Material.CLOCK, "チャタリング対策: $debounceLabel", "短時間の連続クリックを無視"))
       }
       Page.UPDATE -> {
         boolean(10, Material.PISTON, "強制設置", configured.forcePlacement, "更新抑制中のみ有効")
@@ -214,25 +259,109 @@ internal class SettingsMenu(
             "自分の体と重なる位置にも設置",
         )
       }
-      Page.REPLACE ->
-          boolean(
-              13,
-              Material.BARRIER,
-              "仮置きガード",
-              configured.replacePlacementGuard,
-              "視線先に不可視エンティティを置き",
-              "置換時の一瞬の仮置きを抑制",
-          )
-      Page.GENERAL -> {
-        boolean(10, Material.NOTE_BLOCK, "編集音", configured.editSound)
-        boolean(12, Material.BRUSH, "Ctrl+ピックで状態コピー", configured.pickBlockState, "形状や状態込みでブロックをコピー")
+      Page.REPLACE -> {
         boolean(
-            14,
+            11,
+            Material.BARRIER,
+            "仮置きガード",
+            configured.replacePlacementGuard,
+            "視線先に不可視エンティティを置き",
+            "置換時の一瞬の仮置きを抑制",
+        )
+        val type = configured.typeReplacementMode
+        val itemlessDisabled = configured.itemlessModesDisabled
+        menu.setItem(
+            13,
+            settingItem(
+                Material.COMPARATOR,
+                "タイプ置換",
+                type.name,
+                when {
+                  itemlessDisabled -> "一括停止中"
+                  configured.replacementEnabled -> "素材のみを置換します。"
+                  else -> "置換モードがOFFです。"
+                },
+                "/dsr type",
+            ),
+        )
+        boolean(
+            15,
+            Material.GLASS,
+            "置換プレビュー",
+            configured.replacePreview,
+            "DSR有効時、置換後の状態を",
+            "BlockDisplayでプレビュー表示",
+        )
+      }
+      Page.GENERAL -> {
+        boolean(13, Material.NOTE_BLOCK, "編集音", configured.editSound)
+      }
+      Page.OTHER_SETTINGS -> {
+        boolean(
+            10,
             Material.COMPASS,
             "コピーの相対方向",
             configured.pickRelativeDirection,
             "ON: プレイヤーの向きに合わせて回転",
             "OFF: コピー元の絶対方向を維持",
+        )
+        boolean(
+            12,
+            Material.SPYGLASS,
+            "状態付きアイテムプレビュー",
+            configured.itemStatePreview,
+            "状態付きブロックアイテムの設置先を",
+            "BlockDisplayでプレビュー表示",
+        )
+        menu.setItem(14, link(Material.ENDER_EYE, "Phase設定", "PhaseBuildの詳細設定"))
+        menu.setItem(16, link(Material.SCAFFOLDING, "FastBuild設定", "FastPlace / FastBreak の詳細設定"))
+      }
+      Page.FAST_BUILD -> {
+        val placeSpeedLabel =
+            if (configured.fastPlaceCooldownTicks == 1) "最速 (1 tick)"
+            else "${configured.fastPlaceCooldownTicks} tick"
+        menu.setItem(
+            10,
+            link(
+                Material.SCAFFOLDING,
+                "FastPlace設置速度: $placeSpeedLabel",
+                "連続設置のテンポを調整します",
+                "数値が小さいほど速く積み上がります",
+            ),
+        )
+        val placeRampLabel =
+            if (configured.fastPlaceRampUpTicks == 0) "即時 (0 tick)"
+            else "${configured.fastPlaceRampUpTicks} tick"
+        menu.setItem(
+            12,
+            link(
+                Material.FEATHER,
+                "FastPlace立ち上がり: $placeRampLabel",
+                "長押しから最高速設置までの加速時間",
+            ),
+        )
+        val breakSpeedLabel =
+            if (configured.fastBreakCooldownTicks == 1) "最速 (1 tick)"
+            else "${configured.fastBreakCooldownTicks} tick"
+        menu.setItem(
+            14,
+            link(
+                Material.CLOCK,
+                "FastBreak破壊速度: $breakSpeedLabel",
+                "連続破壊のテンポを調整します",
+                "数値が小さいほど速く削れます",
+            ),
+        )
+        val rampLabel =
+            if (configured.fastBreakRampUpTicks == 0) "即時 (0 tick)"
+            else "${configured.fastBreakRampUpTicks} tick"
+        menu.setItem(
+            16,
+            link(
+                Material.GOLDEN_PICKAXE,
+                "FastBreak立ち上がり: $rampLabel",
+                "長押しから最高速破壊までの加速時間",
+            ),
         )
       }
       Page.UNIT ->
@@ -246,8 +375,72 @@ internal class SettingsMenu(
                 },
             )
           }
+      Page.HAND_DEBOUNCE ->
+          HAND_DEBOUNCE_OPTIONS.forEachIndexed { index, ms ->
+            val label = if (ms == 0) "OFF (0ms)" else "${ms}ms"
+            menu.setItem(
+                9 + index * 2,
+                link(Material.PAPER, label).apply {
+                  editMeta { it.setEnchantmentGlintOverride(configured.handDebounceMs == ms) }
+                },
+            )
+          }
+      Page.FAST_PLACE_COOLDOWN ->
+          PlayerSettingsStore.FAST_BUILD_COOLDOWN_OPTIONS.forEachIndexed { index, ticks ->
+            val label = if (ticks == 1) "最速 (1 tick)" else "$ticks tick"
+            menu.setItem(
+                9 + index * 2,
+                link(Material.PAPER, label).apply {
+                  editMeta {
+                    it.setEnchantmentGlintOverride(configured.fastPlaceCooldownTicks == ticks)
+                  }
+                },
+            )
+          }
+      Page.FAST_PLACE_RAMP_UP ->
+          PlayerSettingsStore.RAMP_UP_OPTIONS.forEachIndexed { index, ticks ->
+            val label = if (ticks == 0) "即時 (0 tick)" else "$ticks tick"
+            menu.setItem(
+                9 + index * 2,
+                link(Material.PAPER, label).apply {
+                  editMeta {
+                    it.setEnchantmentGlintOverride(configured.fastPlaceRampUpTicks == ticks)
+                  }
+                },
+            )
+          }
+      Page.FAST_BREAK_COOLDOWN ->
+          PlayerSettingsStore.FAST_BUILD_COOLDOWN_OPTIONS.forEachIndexed { index, ticks ->
+            val label = if (ticks == 1) "最速 (1 tick)" else "$ticks tick"
+            menu.setItem(
+                9 + index * 2,
+                link(Material.PAPER, label).apply {
+                  editMeta {
+                    it.setEnchantmentGlintOverride(configured.fastBreakCooldownTicks == ticks)
+                  }
+                },
+            )
+          }
+      Page.FAST_BREAK_RAMP_UP ->
+          PlayerSettingsStore.RAMP_UP_OPTIONS.forEachIndexed { index, ticks ->
+            val label = if (ticks == 0) "即時 (0 tick)" else "$ticks tick"
+            menu.setItem(
+                9 + index * 2,
+                link(Material.PAPER, label).apply {
+                  editMeta {
+                    it.setEnchantmentGlintOverride(configured.fastBreakRampUpTicks == ticks)
+                  }
+                },
+            )
+          }
       Page.PHASE -> {
-        boolean(10, Material.GLASS, "Ghost BlockDisplay", configured.phaseGhost, "すり抜け中のブロックを透視表示")
+        boolean(
+            10,
+            Material.GLASS,
+            "Ghost BlockDisplay",
+            configured.phaseGhost,
+            "すり抜け中のブロックを透視表示",
+        )
         menu.setItem(
             12,
             link(Material.SLIME_BALL, "Scale: ${"%.2f".format(configured.phaseScale)}"),
@@ -302,7 +495,7 @@ internal class SettingsMenu(
       ItemStack(material).apply {
         editMeta {
           it.displayName(Component.text("$name: $value"))
-          it.lore(description.map(Component::text) + Component.text("クリックで変更"))
+          if (description.isNotEmpty()) it.lore(description.map(Component::text))
         }
       }
 
@@ -319,8 +512,16 @@ internal class SettingsMenu(
           player,
           when (holder.page) {
             Page.MAIN -> Page.SETTINGS
-            Page.SETTINGS -> Page.MAIN
-            Page.UNIT -> Page.HAND
+            Page.SETTINGS,
+            Page.OTHER_FEATURES -> Page.MAIN
+            Page.UNIT,
+            Page.HAND_DEBOUNCE -> Page.HAND
+            Page.FAST_BUILD,
+            Page.PHASE -> Page.OTHER_SETTINGS
+            Page.FAST_PLACE_COOLDOWN,
+            Page.FAST_PLACE_RAMP_UP,
+            Page.FAST_BREAK_COOLDOWN,
+            Page.FAST_BREAK_RAMP_UP -> Page.FAST_BUILD
             Page.PHASE_SCALE,
             Page.PHASE_MARGIN -> Page.PHASE
             else -> Page.SETTINGS
@@ -330,7 +531,11 @@ internal class SettingsMenu(
     }
     when (holder.page) {
       Page.MAIN -> {
-        if (slot !in setOf(10, 12, 14, 16, 20, 22) || !canUse(player, slot)) return
+        if (slot == 16) {
+          openPage(player, Page.OTHER_FEATURES)
+          return
+        }
+        if (slot !in setOf(10, 12, 14, 22) || !canUse(player, slot)) return
         toggle(player, slot)
         open(player)
         return
@@ -341,18 +546,39 @@ internal class SettingsMenu(
                 10 to Page.HAND,
                 12 to Page.UPDATE,
                 14 to Page.REPLACE,
-                16 to Page.GENERAL,
-                20 to Page.PHASE,
+                16 to Page.OTHER_SETTINGS,
+                22 to Page.GENERAL,
                 26 to Page.RESET_CONFIRM,
             )[slot] ?: return
         openPage(player, target)
         return
       }
+      Page.OTHER_FEATURES ->
+          when (slot) {
+            10 -> {
+              if (!canUseFastPlace(player)) return
+              onToggleFastPlace(player)
+            }
+            11 -> {
+              if (!canUseFastBreak(player)) return
+              onToggleFastBreak(player)
+            }
+            14 -> {
+              if (!canUsePhase(player)) return
+              onTogglePhase(player)
+            }
+            16 -> save(player) { it.pickBlockState = !it.pickBlockState }
+            else -> return
+          }
       Page.HAND ->
           when (slot) {
             10 -> save(player) { it.inverseRotateOnShift = !it.inverseRotateOnShift }
             12 -> {
               openPage(player, Page.UNIT)
+              return
+            }
+            14 -> {
+              openPage(player, Page.HAND_DEBOUNCE)
               return
             }
             else -> return
@@ -367,14 +593,72 @@ internal class SettingsMenu(
           }
       Page.GENERAL ->
           when (slot) {
-            10 -> save(player) { it.editSound = !it.editSound }
-            12 -> save(player) { it.pickBlockState = !it.pickBlockState }
-            14 -> save(player) { it.pickRelativeDirection = !it.pickRelativeDirection }
+            13 -> save(player) { it.editSound = !it.editSound }
             else -> return
           }
+      Page.OTHER_SETTINGS ->
+          when (slot) {
+            10 -> save(player) { it.pickRelativeDirection = !it.pickRelativeDirection }
+            12 -> save(player) { it.itemStatePreview = !it.itemStatePreview }
+            14 -> {
+              openPage(player, Page.PHASE)
+              return
+            }
+            16 -> {
+              openPage(player, Page.FAST_BUILD)
+              return
+            }
+            else -> return
+          }
+      Page.FAST_BUILD ->
+          when (slot) {
+            10 -> {
+              openPage(player, Page.FAST_PLACE_COOLDOWN)
+              return
+            }
+            12 -> {
+              openPage(player, Page.FAST_PLACE_RAMP_UP)
+              return
+            }
+            14 -> {
+              openPage(player, Page.FAST_BREAK_COOLDOWN)
+              return
+            }
+            16 -> {
+              openPage(player, Page.FAST_BREAK_RAMP_UP)
+              return
+            }
+            else -> return
+          }
+      Page.FAST_PLACE_COOLDOWN -> {
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val ticks = PlayerSettingsStore.FAST_BUILD_COOLDOWN_OPTIONS[(slot - 9) / 2]
+        save(player) { it.fastPlaceCooldownTicks = ticks }
+      }
+      Page.FAST_PLACE_RAMP_UP -> {
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val ticks = PlayerSettingsStore.RAMP_UP_OPTIONS[(slot - 9) / 2]
+        save(player) { it.fastPlaceRampUpTicks = ticks }
+      }
+      Page.FAST_BREAK_COOLDOWN -> {
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val ticks = PlayerSettingsStore.FAST_BUILD_COOLDOWN_OPTIONS[(slot - 9) / 2]
+        save(player) { it.fastBreakCooldownTicks = ticks }
+      }
+      Page.FAST_BREAK_RAMP_UP -> {
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val ticks = PlayerSettingsStore.RAMP_UP_OPTIONS[(slot - 9) / 2]
+        save(player) { it.fastBreakRampUpTicks = ticks }
+      }
       Page.UNIT -> {
         val divisor = mapOf(9 to 64, 11 to 32, 13 to 16, 15 to 8, 17 to 4)[slot] ?: return
         save(player) { it.adjustmentDivisor = divisor }
+      }
+      Page.HAND_DEBOUNCE -> {
+        val index = (slot - 9) / 2
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val ms = HAND_DEBOUNCE_OPTIONS[index]
+        save(player) { it.handDebounceMs = ms }
       }
       Page.PHASE ->
           when (slot) {
@@ -421,7 +705,13 @@ internal class SettingsMenu(
           }
       Page.REPLACE ->
           when (slot) {
-            13 -> save(player) { it.replacePlacementGuard = !it.replacePlacementGuard }
+            11 -> save(player) { it.replacePlacementGuard = !it.replacePlacementGuard }
+            13 -> {
+              val custom = onCycleTypeReplace
+              if (custom != null) custom(player)
+              else save(player) { it.typeReplacementMode = it.typeReplacementMode.next() }
+            }
+            15 -> save(player) { it.replacePreview = !it.replacePreview }
             else -> return
           }
     }
@@ -435,6 +725,7 @@ internal class SettingsMenu(
   }
 
   companion object {
+    private val HAND_DEBOUNCE_OPTIONS = listOf(0, 50, 100, 150, 200)
     private val PHASE_SCALES = listOf(0.25, 0.4, 0.5, 0.75, 1.0)
     private val PHASE_MARGINS = listOf(0.0, 0.15, 0.25, 0.5, 1.0)
   }

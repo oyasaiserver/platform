@@ -6,6 +6,7 @@ import java.io.File
 import java.util.UUID
 import java.util.logging.Logger
 import kotlin.random.Random
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.configuration.file.YamlConfiguration
@@ -25,7 +26,9 @@ internal class VoteRewards(
         Bukkit::getOfflinePlayerIfCached,
     private val resolveOfflinePlayerByUuid: (UUID) -> OfflinePlayer = Bukkit::getOfflinePlayer,
     private val onlinePlayers: () -> Collection<Player> = Bukkit::getOnlinePlayers,
-    private val broadcast: (String) -> Unit = { Bukkit.broadcastMessage(it) },
+    private val broadcast: (String) -> Unit = {
+      Bukkit.broadcast(LegacyComponentSerializer.legacySection().deserialize(it))
+    },
     private val dispatchConsoleCommand: (String) -> Unit = {
       Bukkit.dispatchCommand(Bukkit.getConsoleSender(), it)
     },
@@ -56,7 +59,10 @@ internal class VoteRewards(
         ?.let(broadcast)
     config.messages
         .voteBroadcastActionBar(vote.username, partyVote.recordedProgress, party.votesNeeded)
-        ?.let { message -> onlinePlayers().forEach { it.sendActionBar(message) } }
+        ?.let { message ->
+          val component = LegacyComponentSerializer.legacySection().deserialize(message)
+          onlinePlayers().forEach { it.sendActionBar(component) }
+        }
     resolveOnlinePlayer(vote.username)?.let { online ->
       config.messages.voteThankYou()?.let(online::sendMessage)
     }

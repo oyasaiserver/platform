@@ -32,7 +32,9 @@ internal object CommandHelp {
         sender.sendMessage(helpLine("/dsu", "更新抑制モード"))
         sender.sendMessage(helpLine("/dsr", "ブロック置換モード"))
         sender.sendMessage(helpLine("/dsr type", "素材置換モード"))
-        sender.sendMessage(helpLine("/dsp", "フェーズ建築モード (PhaseBuild)"))
+        sender.sendMessage(helpLine("/dsp", "ブロック貫通モード"))
+        sender.sendMessage(helpLine("/dsfp", "高速設置モード"))
+        sender.sendMessage(helpLine("/dsfb", "高速破壊モード"))
       }
       3 -> {
         sender.sendMessage(helpLine("/ds stick", "Hand編集棒"))

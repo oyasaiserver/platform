@@ -10,6 +10,7 @@ import com.baakun.dynamicprofile.util.Tools.plugin
 import com.baakun.dynamicprofile.util.Tools.recordPromotion
 import com.github.srain3.sociallikes.datas.Data
 import net.luckperms.api.LuckPermsProvider
+import net.luckperms.api.actionlog.filter.ActionFilter
 import org.bukkit.Bukkit
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -31,9 +32,10 @@ object LoadPast : CommandExecutor {
     //            println("${it.timestamp.atZone(ZoneId.systemDefault())}: ${it.description}")
     //        }
     try {
-      api.actionLogger.log.thenAcceptAsync { logs ->
+      api.actionLogger.queryActions(ActionFilter.any()).thenAcceptAsync { actions ->
         allUser.forEach { uuid ->
-          val log = logs.getUserHistory(uuid).toList().sortedBy { it.timestamp }
+          val userFilter = ActionFilter.user(uuid)
+          val log = actions.filter(userFilter::test).sortedBy { it.timestamp }
           Bukkit.getScheduler()
               .runTask(
                   plugin,

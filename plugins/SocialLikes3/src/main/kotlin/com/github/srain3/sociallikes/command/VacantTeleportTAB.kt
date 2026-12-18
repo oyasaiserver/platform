@@ -1,17 +1,19 @@
 package com.github.srain3.sociallikes.command
 
-import org.bukkit.block.Biome
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import org.bukkit.entity.Player
 
-@Suppress("UnstableApiUsage", "removal")
 object VacantTeleportTAB : TabCompleter {
   private val biomeList = mutableListOf<String>()
 
   init {
-    Biome.values().forEach { biomeList.add(it.name()) }
+    RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME).stream().forEach {
+      biomeList.add(VacantTeleport.biomeToken(it))
+    }
   }
 
   override fun onTabComplete(

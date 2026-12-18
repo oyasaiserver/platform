@@ -4,6 +4,7 @@ import io.oyasai.directstate.Permissions
 import io.oyasai.directstate.edit.EditHistory
 import io.oyasai.directstate.edit.ToolItems
 import io.oyasai.directstate.edit.replace.TypeReplaceMode
+import io.oyasai.directstate.fastbuild.FastBuildManager
 import io.oyasai.directstate.phase.PhaseManager
 import io.oyasai.directstate.phase.PhaseSession
 import io.oyasai.directstate.settings.PlayerSettingsStore
@@ -28,6 +29,7 @@ internal class DirectStateCommand(
     private val markTool: (ItemStack, ToolItems.Kind) -> Unit,
     private val history: EditHistory? = null,
     private val phaseManager: PhaseManager? = null,
+    private val fastBuildManager: FastBuildManager? = null,
 ) : TabExecutor {
   private val menu =
       SettingsMenu(
@@ -42,9 +44,7 @@ internal class DirectStateCommand(
             when (slot) {
               10 -> Permissions.has(player, Permissions.HAND)
               12 -> Permissions.has(player, Permissions.UPDATE)
-              14,
-              16 -> Permissions.has(player, Permissions.REPLACE)
-              20 -> phaseManager != null && Permissions.has(player, Permissions.PHASE)
+              14 -> Permissions.has(player, Permissions.REPLACE)
               22 ->
                   Permissions.has(player, Permissions.HAND) ||
                       Permissions.has(player, Permissions.UPDATE) ||
@@ -62,12 +62,6 @@ internal class DirectStateCommand(
                       player,
                       !playerSettings.get(player.uniqueId).replacementEnabled,
                   )
-              16 ->
-                  writeTypeReplacementMode(
-                      player,
-                      playerSettings.get(player.uniqueId).typeReplacementMode.next(),
-                  )
-              20 -> phaseManager?.toggle(player)
               22 -> toggleItemlessModes(player)
             }
           },
@@ -77,6 +71,30 @@ internal class DirectStateCommand(
             phaseManager?.onGhostSettingChanged(player, ghost)
           },
           onReset = ::resetSettings,
+          canUsePhase = { phaseManager != null && Permissions.has(it, Permissions.PHASE) },
+          onTogglePhase = { phaseManager?.toggle(it) },
+          canUseFastPlace = { Permissions.has(it, Permissions.FAST_PLACE) },
+          onToggleFastPlace = { player ->
+            writeFastBuildMode(
+                player,
+                !playerSettings.get(player.uniqueId).fastPlaceEnabled,
+                isBreak = false,
+            )
+          },
+          canUseFastBreak = { Permissions.has(it, Permissions.FAST_BREAK) },
+          onToggleFastBreak = { player ->
+            writeFastBuildMode(
+                player,
+                !playerSettings.get(player.uniqueId).fastBreakEnabled,
+                isBreak = true,
+            )
+          },
+          onCycleTypeReplace = { player ->
+            writeTypeReplacementMode(
+                player,
+                playerSettings.get(player.uniqueId).typeReplacementMode.next(),
+            )
+          },
       )
 
   /** 設定画面のイベントと、コマンド実行・入力候補をBukkitへ登録する。 */
@@ -100,13 +118,16 @@ internal class DirectStateCommand(
     val alias = label.lowercase()
     // 短縮コマンドでは先頭引数が操作名ではないため、引数の読み始めが異なる。
     val commandArgs =
-        if (alias in setOf("dsh", "dsr", "dsu", "dsp")) args.toList() else args.drop(1)
+        if (alias in setOf("dsh", "dsr", "dsu", "dsp", "dsfp", "dsfb")) args.toList()
+        else args.drop(1)
     val operation =
         when (alias) {
           "dsh" -> "hand"
           "dsr" -> "replace"
           "dsu" -> "update"
           "dsp" -> "phase"
+          "dsfp" -> "fplace"
+          "dsfb" -> "fbreak"
           else -> args.firstOrNull()?.lowercase()?.let { if (it == "tgl") "toggle" else it }
         }
     if (sender !is Player) {
@@ -126,6 +147,8 @@ internal class DirectStateCommand(
                   "replace" -> Permissions.REPLACE
                   "update" -> Permissions.UPDATE
                   "phase" -> Permissions.PHASE
+                  "fplace" -> Permissions.FAST_PLACE
+                  "fbreak" -> Permissions.FAST_BREAK
                   "stick",
                   "sstick",
                   "hstick" -> Permissions.GET_TOOL
@@ -172,6 +195,9 @@ internal class DirectStateCommand(
       "sstick" -> handleTool(sender, commandArgs, ToolItems.Kind.SIMPLE)
       "hstick" -> handleTool(sender, commandArgs, ToolItems.Kind.HOLD)
       "phase" -> handlePhase(sender, commandArgs)
+      "fplace" ->
+          setFastBuildMode(sender, commandArgs.firstOrNull(), argumentCount, isBreak = false)
+      "fbreak" -> setFastBuildMode(sender, commandArgs.firstOrNull(), argumentCount, isBreak = true)
       "undo",
       "redo" -> replayHistory(sender, commandArgs, operation == "redo")
       else -> sender.sendMessage("/ds help でコマンド一覧を表示します。")
@@ -259,6 +285,8 @@ internal class DirectStateCommand(
       alias == "dsp" && args.size == 1 ->
           matches(args[0], "on", "off", "toggle", "scale", "margin", "ghost", "status")
       alias == "dsp" && args.size == 2 -> completePhaseArgument(args[0], args[1])
+      alias == "dsfp" && args.size == 1 -> matches(args[0], "on", "off", "toggle")
+      alias == "dsfb" && args.size == 1 -> matches(args[0], "on", "off", "toggle")
       args.size == 1 ->
           matches(
               args[0],
@@ -274,6 +302,8 @@ internal class DirectStateCommand(
               "update",
               "replace",
               "phase",
+              "fplace",
+              "fbreak",
               "undo",
               "redo",
           )
@@ -286,7 +316,7 @@ internal class DirectStateCommand(
       args.size == 2 && args[0].equals("help", true) -> matches(args[1], "1", "2", "3")
       args.size == 2 && args[0].equals("replace", true) ->
           matches(args[1], "on", "off", "toggle", "type")
-      args.size == 2 && args[0].lowercase() in setOf("hand", "update") ->
+      args.size == 2 && args[0].lowercase() in setOf("hand", "update", "fplace", "fbreak") ->
           matches(args[1], "on", "off", "toggle")
       args.size == 2 && args[0].equals("phase", true) ->
           matches(args[1], "on", "off", "toggle", "scale", "margin", "ghost", "status")
@@ -312,7 +342,7 @@ internal class DirectStateCommand(
       it.handEnabled = enabled
       it.playerName = player.name
     }
-    player.sendMessage("Hand: ${if (enabled) "ON" else "OFF"}")
+    player.sendMessage("DS Hand: ${if (enabled) "ON" else "OFF"}")
   }
 
   /** handの引数をON/OFFへ解釈し、不正なら使用法を表示する。 */
@@ -340,7 +370,39 @@ internal class DirectStateCommand(
   private fun resetSettings(player: Player) {
     playerSettings.reset(player.uniqueId)
     phaseManager?.disable(player, notify = false)
+    fastBuildManager?.syncPlayer(player)
     player.sendMessage("設定をリセットしました。")
+  }
+
+  /** FastPlace / FastBreak設定を保存し、ランタイム状態と通知を更新する。 */
+  private fun writeFastBuildMode(player: Player, enabled: Boolean, isBreak: Boolean) {
+    playerSettings.update(player.uniqueId) {
+      if (isBreak) it.fastBreakEnabled = enabled else it.fastPlaceEnabled = enabled
+      it.playerName = player.name
+    }
+    fastBuildManager?.syncPlayer(player)
+    val label = if (isBreak) "DS FastBreak" else "DS FastPlace"
+    player.sendMessage("$label: ${if (enabled) "ON" else "OFF"}")
+  }
+
+  /** fplace / fbreakの引数をON/OFFへ解釈し、不正なら使用法を表示する。 */
+  private fun setFastBuildMode(
+      player: Player,
+      argument: String?,
+      argumentCount: Int,
+      isBreak: Boolean,
+  ) {
+    val current =
+        playerSettings.get(player.uniqueId).let {
+          if (isBreak) it.fastBreakEnabled else it.fastPlaceEnabled
+        }
+    val enabled =
+        booleanSetting(current, argument, argumentCount)
+            ?: run {
+              player.sendMessage("/ds ${if (isBreak) "fbreak" else "fplace"} [on|off|toggle]")
+              return
+            }
+    writeFastBuildMode(player, enabled, isBreak)
   }
 
   /** Replace設定を保存し、Type設定を含む現在状態を表示する。 */
@@ -418,7 +480,7 @@ internal class DirectStateCommand(
     val type = configured.typeReplacementMode
     // Type ReplaceはReplaceがOFFか一括停止中なら、設定値があっても動作しない。
     val inactive = if (configured.itemlessModesDisabled || !replace) " (inactive)" else ""
-    player.sendMessage("Replace: ${if (replace) "ON" else "OFF"} | Type : ${type.name}$inactive")
+    player.sendMessage("DS Replace: ${if (replace) "ON" else "OFF"} | Type : ${type.name}$inactive")
   }
 
   /** PhaseBuildコマンド /ds phase , /dsp */
@@ -453,7 +515,10 @@ internal class DirectStateCommand(
         }
         phase.applyScale(player, value)
         player.sendMessage(
-            Component.text("[PhaseBuild] Scale を %.2f に設定しました。".format(value), NamedTextColor.GREEN)
+            Component.text(
+                "[DS PhaseBuild] Scale を %.2f に設定しました。".format(value),
+                NamedTextColor.GREEN,
+            )
         )
       }
       "margin" -> {
@@ -477,7 +542,7 @@ internal class DirectStateCommand(
         }
         player.sendMessage(
             Component.text(
-                "[PhaseBuild] Margin を %.2f に設定しました。".format(value),
+                "[DS PhaseBuild] Margin を %.2f に設定しました。".format(value),
                 NamedTextColor.GREEN,
             )
         )
@@ -501,7 +566,7 @@ internal class DirectStateCommand(
         phase.onGhostSettingChanged(player, next)
         player.sendMessage(
             Component.text(
-                "[PhaseBuild] Ghost BlockDisplay: ${if (next) "ON" else "OFF"}",
+                "[DS PhaseBuild] Ghost BlockDisplay: ${if (next) "ON" else "OFF"}",
                 NamedTextColor.GREEN,
             )
         )
@@ -510,7 +575,7 @@ internal class DirectStateCommand(
         val configured = playerSettings.get(player.uniqueId)
         player.sendMessage(
             Component.text(
-                "[PhaseBuild] 状態: %s | Scale: %.2f | Margin: %.2f | Ghost: %s | 透視中: %d blocks"
+                "[DS PhaseBuild] 状態: %s | Scale: %.2f | Margin: %.2f | Ghost: %s | 透視中: %d blocks"
                     .format(
                         if (phase.isPhaseActive(player)) "ON" else "OFF",
                         configured.phaseScale,
@@ -525,7 +590,7 @@ internal class DirectStateCommand(
       else ->
           player.sendMessage(
               Component.text(
-                  "/dsp [on | off | toggle | scale <0.1-1.0> | margin <0.0-1.5> | ghost <on|off> | status]",
+                  "[DS PhaseBuild] /dsp [on | off | toggle | scale <0.1-1.0> | margin <0.0-1.5> | ghost <on|off> | status]",
                   NamedTextColor.YELLOW,
               )
           )

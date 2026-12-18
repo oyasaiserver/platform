@@ -3,6 +3,8 @@ package io.oyasai.directstate.integration
 import io.netty.channel.Channel
 import io.netty.channel.ChannelDuplexHandler
 import io.netty.channel.ChannelHandlerContext
+import io.netty.channel.ChannelPromise
+import io.oyasai.directstate.fastbuild.FastBuildManager
 import io.oyasai.directstate.phase.PhaseManager
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.Packet
@@ -30,6 +32,7 @@ internal class PrePacketHook(
     private val onPreUseItem: (Player, Block) -> Unit,
     private val onPreAction: (Player, Block) -> Unit,
     private val phaseManager: PhaseManager? = null,
+    private val fastBuild: FastBuildManager? = null,
 ) : Listener {
   private val handlerName = "directstate_pre_packet"
 
@@ -73,44 +76,51 @@ internal class PrePacketHook(
       private val craft: CraftPlayer,
   ) : ChannelDuplexHandler() {
     override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
+      val forwardMsg =
+          when (val result = fastBuild?.handleInboundPacket(player, msg)) {
+            FastBuildManager.InboundResult.Drop -> return
+            is FastBuildManager.InboundResult.Forward -> result.packet
+            FastBuildManager.InboundResult.Pass,
+            null -> msg
+          }
       val phase = phaseManager
-      when (msg) {
+      when (forwardMsg) {
         is ServerboundUseItemOnPacket -> {
           if (phase != null && phase.isPhaseActiveAsync(player.uniqueId)) {
             if (
-                scheduleRaw(msg.type()) {
-                  val retargeted = phase.retargetUseItemOn(player, msg)
+                scheduleRaw(forwardMsg.type()) {
+                  val retargeted = phase.retargetUseItemOn(player, forwardMsg)
                   val listener = craft.handle.connection
                   if (retargeted != null) {
                     onPreUseItem(player, retargeted.targetBlock)
                     listener.handleUseItemOn(retargeted.packet)
                     retargeted.syncOriginalGhost()
                   } else {
-                    val pos = msg.hitResult.blockPos
+                    val pos = forwardMsg.hitResult.blockPos
                     val world = player.world
                     if (world.isChunkLoaded(pos.x shr 4, pos.z shr 4)) {
                       onPreUseItem(player, world.getBlockAt(pos.x, pos.y, pos.z))
                     }
-                    listener.handleUseItemOn(msg)
+                    listener.handleUseItemOn(forwardMsg)
                   }
                 }
             ) {
               return
             }
           }
-          schedule(msg.type(), msg.hitResult.blockPos, onPreUseItem)
+          schedule(forwardMsg.type(), forwardMsg.hitResult.blockPos, onPreUseItem)
         }
         is ServerboundUseItemPacket -> {
           if (phase != null && phase.isPhaseActiveAsync(player.uniqueId)) {
             if (
-                scheduleRaw(msg.type()) {
-                  val retargeted = phase.retargetUseItem(player, msg)
+                scheduleRaw(forwardMsg.type()) {
+                  val retargeted = phase.retargetUseItem(player, forwardMsg)
                   val listener = craft.handle.connection
                   if (retargeted != null) {
                     onPreUseItem(player, retargeted.targetBlock)
                     listener.handleUseItemOn(retargeted.packet)
                   } else {
-                    listener.handleUseItem(msg)
+                    listener.handleUseItem(forwardMsg)
                   }
                 }
             ) {
@@ -120,14 +130,27 @@ internal class PrePacketHook(
         }
         is ServerboundPlayerActionPacket -> {
           if (
-              msg.action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK ||
-                  msg.action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK
+              forwardMsg.action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK ||
+                  forwardMsg.action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK
           ) {
-            schedule(msg.type(), msg.pos, onPreAction)
+            schedule(forwardMsg.type(), forwardMsg.pos, onPreAction)
           }
         }
       }
-      super.channelRead(ctx, msg)
+      super.channelRead(ctx, forwardMsg)
+    }
+
+    override fun write(ctx: ChannelHandlerContext, msg: Any, promise: ChannelPromise) {
+      val outbound =
+          when (val result = fastBuild?.handleOutboundPacket(player, msg)) {
+            FastBuildManager.OutboundResult.Drop -> {
+              promise.setSuccess()
+              return
+            }
+            is FastBuildManager.OutboundResult.Forward -> result.packet
+            null -> msg
+          }
+      super.write(ctx, outbound, promise)
     }
 
     private fun <T : Packet<ServerGamePacketListener>> scheduleRaw(

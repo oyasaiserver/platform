@@ -1,10 +1,14 @@
 package io.oyasai.directstate.edit
 
+import com.destroystokyo.paper.profile.PlayerProfile
+import io.oyasai.directstate.integration.BlockEntityAccess
 import io.papermc.paper.event.player.PlayerPickBlockEvent
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.NamespacedKey
+import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
+import org.bukkit.block.Skull as TileSkull
 import org.bukkit.block.data.Ageable
 import org.bukkit.block.data.Bisected
 import org.bukkit.block.data.BlockData
@@ -21,6 +25,7 @@ import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockMultiPlaceEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.SkullMeta
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.java.JavaPlugin
 
@@ -30,26 +35,43 @@ internal class PickBlockCopy(
     private val copyEnabled: (Player) -> Boolean,
     private val relativeDirection: (Player) -> Boolean,
     private val parseBlockData: (String) -> BlockData = Bukkit::createBlockData,
+    private val applyPlacedItem: (Player, Block, ItemStack) -> Unit = ::defaultApplyPlacedItem,
 ) : Listener {
   private val stateKey = NamespacedKey(plugin, "copied_block_state")
   private val facingKey = NamespacedKey(plugin, "copied_player_facing")
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun onPickBlock(event: PlayerPickBlockEvent) {
-    if (!event.isIncludeData) return
     val player = event.player
     if (!copyEnabled(player)) return
     val item = event.item
     if (item.type.isAir) return
     val blockData = event.block.blockData
-    if (blockData is Skull || blockData is WallSkull) return
+    val isSkullBlock = blockData is Skull || blockData is WallSkull
+
+    if (!event.isIncludeData) {
+      if (!isSkullBlock) return
+      val profile = (event.block.state as? TileSkull)?.playerProfile ?: return
+      applySkullProfile(item, profile)
+      event.isCancelled = true
+      giveOrSelect(player, item, event.targetSlot)
+      return
+    }
+
+    if (isSkullBlock) {
+      val profile = (event.block.state as? TileSkull)?.playerProfile
+      if (profile != null) applySkullProfile(item, profile)
+    }
 
     val stateString = blockData.asString
-    val facing = horizontalFacing(player.facing)
+    val storeFacing = relativeDirection(player)
+    val facing = if (storeFacing) horizontalFacing(player.facing) else null
     item.editMeta { meta ->
       meta.setEnchantmentGlintOverride(true)
       meta.persistentDataContainer.set(stateKey, PersistentDataType.STRING, stateString)
-      meta.persistentDataContainer.set(facingKey, PersistentDataType.STRING, facing.name)
+      if (facing != null) {
+        meta.persistentDataContainer.set(facingKey, PersistentDataType.STRING, facing.name)
+      }
     }
 
     event.isCancelled = true
@@ -59,11 +81,17 @@ internal class PickBlockCopy(
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun onBlockPlace(event: BlockPlaceEvent) {
     if (!event.canBuild()) return
-    val pdc = event.itemInHand.itemMeta?.persistentDataContainer ?: return
-    val stateString = pdc.get(stateKey, PersistentDataType.STRING) ?: return
-    val copied = runCatching { parseBlockData(stateString) }.getOrNull() ?: return
+    val copied = resolveCopiedData(event.itemInHand, event.player) ?: return
 
-    val player = event.player
+    applyPlacedData(event, copied)
+  }
+
+  /** アイテムに保存された Ctrl+Pick Block の BlockData（相対回転適用済み）を取り出す。 */
+  fun resolveCopiedData(item: ItemStack, player: Player): BlockData? {
+    val pdc = item.itemMeta?.persistentDataContainer ?: return null
+    val stateString = pdc.get(stateKey, PersistentDataType.STRING) ?: return null
+    val copied = runCatching { parseBlockData(stateString) }.getOrNull() ?: return null
+
     if (relativeDirection(player)) {
       val copiedFacing =
           pdc.get(facingKey, PersistentDataType.STRING)?.let {
@@ -74,8 +102,7 @@ internal class PickBlockCopy(
         if (rotation != StructureRotation.NONE) copied.rotate(rotation)
       }
     }
-
-    applyPlacedData(event, copied)
+    return copied
   }
 
   private fun giveOrSelect(player: Player, item: ItemStack, targetSlot: Int) {
@@ -93,8 +120,24 @@ internal class PickBlockCopy(
       return
     }
     if (player.gameMode == GameMode.CREATIVE) {
-      inventory.setItem(targetSlot, item)
-      inventory.heldItemSlot = targetSlot
+      val current = inventory.getItem(targetSlot)
+      if (current == null || current.type.isAir) {
+        inventory.setItem(targetSlot, item)
+        inventory.heldItemSlot = targetSlot
+        return
+      }
+      val emptyHotbar = (0..8).firstOrNull { inventory.getItem(it)?.type?.isAir != false }
+      if (emptyHotbar != null) {
+        inventory.setItem(emptyHotbar, item)
+        inventory.heldItemSlot = emptyHotbar
+        return
+      }
+      val emptyMain = (9..35).firstOrNull { inventory.getItem(it)?.type?.isAir != false }
+      if (emptyMain != null) {
+        inventory.setItem(emptyMain, current)
+        inventory.setItem(targetSlot, item)
+        inventory.heldItemSlot = targetSlot
+      }
     }
   }
 
@@ -131,11 +174,30 @@ internal class PickBlockCopy(
         }
       }
     }
+    val itemSnapshot = event.itemInHand.clone()
     placed.setBlockData(copied, false)
+    applyPlacedItem(event.player, placed, itemSnapshot)
+  }
+
+  private fun applySkullProfile(item: ItemStack, profile: PlayerProfile) {
+    item.editMeta(SkullMeta::class.java) { meta ->
+      meta.playerProfile = profile
+    }
   }
 
   internal companion object {
     private val clockwise = listOf(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)
+
+    private fun defaultApplyPlacedItem(player: Player, block: Block, item: ItemStack) {
+      if (block.world.javaClass.name.contains("CraftWorld")) {
+        BlockEntityAccess.applyItem(player, block, item)
+        return
+      }
+      val handProfile = (item.itemMeta as? SkullMeta)?.playerProfile ?: return
+      val skullState = block.state as? TileSkull ?: return
+      skullState.setPlayerProfile(handProfile)
+      skullState.update(true, false)
+    }
 
     fun horizontalFacing(face: BlockFace): BlockFace =
         if (face in clockwise) face else BlockFace.NORTH

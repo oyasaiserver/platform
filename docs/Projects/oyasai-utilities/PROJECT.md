@@ -190,6 +190,10 @@ PlayerState と Teleport の旧 Essentials userdata、Teleport の Warps / Jail 
 
 ## 判断の記録
 
+### 2026-12-17 CreativeManagement の持ち物直列化を Paper バイト形式へ移行
+
+`creative_management/InventoryManager.kt` の YAML Base64 保存（`content`・`armor`）は、非推奨の `BukkitObjectOutputStream` を廃止して `ItemStack.serializeItemsAsBytes` で書き出す。既存の保存データとの互換性を保つため、読込時は Base64 復号後の先頭 2 バイトが Java 直列化ヘッダ（`0xAC 0xED`）であれば旧 `BukkitObjectInputStream` で復号し、それ以外は `ItemStack.deserializeItemsFromBytes` で復号する。
+
 ### 2026-12-14 ウィンドチャージによるブロックの作動を止める
 
 `creative_management/GetEvent.kt` は、プレイヤーとブリーズ両方のウィンドチャージで爆風のブロック対象を空にする。設置モードや地域の保護設定を問わず、爆風によるボタンやトラップドアなどの作動を防ぐ。この処理はブロックへの作用だけを制限するため、押し出しにはサーバーの既存設定が適用される。TNT など他の爆発では既存のドロップ抑止を維持する。

@@ -265,7 +265,7 @@ class BezierCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
     val result =
         CsmEditSession.run(player, plugin.logger) { editSession ->
           for (block in blocks) {
-            editSession.setBlock(block, blockData)
+            editSession.setBlock(block.x(), block.y(), block.z(), blockData)
           }
           true
         }

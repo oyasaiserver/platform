@@ -122,7 +122,9 @@ class WindowCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
           CsmEditSession.run(sender, plugin.logger) { editSession ->
             for (placement in placements) {
               editSession.setBlock(
-                  BlockVector3.at(placement.block.x, placement.block.y, placement.block.z),
+                  placement.block.x,
+                  placement.block.y,
+                  placement.block.z,
                   BukkitAdapter.adapt(placement.data),
               )
             }

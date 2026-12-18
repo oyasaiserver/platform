@@ -510,6 +510,8 @@ class ImageOnMapTest {
     return output.toByteArray()
   }
 
+  // MapPalette.matchColor の代替が Paper 26.3 に無いためテストでも明示抑制する
+  @Suppress("DEPRECATION")
   @Test
   fun gifCompositionAndDelays() {
     for (disposal in listOf("restoreToBackgroundColor", "restoreToPrevious")) {

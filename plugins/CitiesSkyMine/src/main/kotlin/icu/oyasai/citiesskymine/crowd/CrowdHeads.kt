@@ -2,10 +2,6 @@ package icu.oyasai.citiesskymine.crowd
 
 import com.destroystokyo.paper.profile.PlayerProfile
 import com.destroystokyo.paper.profile.ProfileProperty
-import com.sk89q.jnbt.CompoundTag
-import com.sk89q.jnbt.IntArrayTag
-import com.sk89q.jnbt.ListTag
-import com.sk89q.jnbt.StringTag
 import icu.oyasai.citiesskymine.Main
 import icu.oyasai.citiesskymine.util.MessageUtil
 import java.io.File
@@ -18,6 +14,10 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
+import org.enginehub.linbus.tree.LinCompoundTag
+import org.enginehub.linbus.tree.LinIntArrayTag
+import org.enginehub.linbus.tree.LinStringTag
+import org.enginehub.linbus.tree.LinTagType
 
 internal class CrowdHeads(private val plugin: Main) : Listener {
   private val file = File(plugin.dataFolder, "crowd-heads.yml")
@@ -158,19 +158,20 @@ internal data class HeadTexture(
     val signature: String?,
 )
 
-internal fun headTextureFromNbt(nbt: CompoundTag?): HeadTexture? {
-  val profile = nbt?.value?.get("profile") as? CompoundTag ?: return null
-  val properties = profile.value["properties"] as? ListTag<*, *> ?: return null
+internal fun headTextureFromNbt(nbt: LinCompoundTag?): HeadTexture? {
+  val profile = nbt?.findTag("profile", LinTagType.compoundTag()) ?: return null
+  val properties = profile.findListTag("properties", LinTagType.compoundTag()) ?: return null
   val texture =
-      properties.value.filterIsInstance<CompoundTag>().firstOrNull {
-        (it.value["name"] as? StringTag)?.value == "textures" &&
-            !(it.value["value"] as? StringTag)?.value.isNullOrBlank()
+      properties.value().firstOrNull {
+        it.findTag("name", LinTagType.stringTag())?.value() == "textures" &&
+            !it.findTag("value", LinTagType.stringTag())?.value().isNullOrBlank()
       } ?: return null
-  val rawId = profile.value["id"]
+  val rawId = profile.value()["id"]
   val id =
       when (rawId) {
-        is IntArrayTag ->
-            rawId.value
+        is LinIntArrayTag ->
+            rawId
+                .value()
                 .takeIf { it.size == 4 }
                 ?.let { parts ->
                   UUID(
@@ -178,13 +179,13 @@ internal fun headTextureFromNbt(nbt: CompoundTag?): HeadTexture? {
                       (parts[2].toLong() shl 32) or (parts[3].toLong() and 0xffffffffL),
                   )
                 }
-        is StringTag -> runCatching { UUID.fromString(rawId.value) }.getOrNull()
+        is LinStringTag -> runCatching { UUID.fromString(rawId.value()) }.getOrNull()
         else -> null
       }
   return HeadTexture(
       id,
-      (profile.value["name"] as? StringTag)?.value,
-      (texture.value["value"] as StringTag).value,
-      (texture.value["signature"] as? StringTag)?.value,
+      profile.findTag("name", LinTagType.stringTag())?.value(),
+      requireNotNull(texture.findTag("value", LinTagType.stringTag())).value(),
+      texture.findTag("signature", LinTagType.stringTag())?.value(),
   )
 }

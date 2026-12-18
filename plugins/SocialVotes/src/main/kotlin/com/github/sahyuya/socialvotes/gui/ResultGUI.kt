@@ -2,7 +2,6 @@ package com.github.sahyuya.socialvotes.gui
 
 import com.github.sahyuya.socialvotes.SocialVotes
 import com.github.sahyuya.socialvotes.data.SVSign
-import com.github.sahyuya.socialvotes.util.SignDisplayUtil.SVLOGOSHORT
 import java.util.*
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -31,7 +30,7 @@ object ResultGUI {
     viewMap[p.uniqueId] = sign.id
     sortModeMap.putIfAbsent(p.uniqueId, SortMode.REGISTER)
 
-    val inv: Inventory = Bukkit.createInventory(p, 54, SVLOGOSHORT + "投票結果")
+    val inv: Inventory = Bukkit.createInventory(p, 54, TITLE_RESULT_GUI)
 
     val dm = SocialVotes.dataManager
     val groupName = sign.group
@@ -77,13 +76,15 @@ object ResultGUI {
           itemMeta =
               itemMeta!!.apply {
                 val sort = sortModeMap[p.uniqueId] ?: SortMode.REGISTER
-                setDisplayName(
-                    when (sort) {
-                      SortMode.REGISTER -> "§e登録順"
-                      SortMode.VOTES_DESC -> "§e投票数降順"
-                      SortMode.NAME -> "§eSV看板名順"
-                      SortMode.ID -> "§eID名順"
-                    }
+                displayName(
+                    guiItemComponent(
+                        when (sort) {
+                          SortMode.REGISTER -> "§e登録順"
+                          SortMode.VOTES_DESC -> "§e投票数降順"
+                          SortMode.NAME -> "§eSV看板名順"
+                          SortMode.ID -> "§eID名順"
+                        }
+                    )
                 )
               }
         },

@@ -1,7 +1,6 @@
 package com.github.srain3.painttools.tools
 
 import icu.oyasai.frames.OyasaiFrames
-import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.entity.ItemFrame
 import org.bukkit.entity.Player
@@ -23,8 +22,10 @@ object ToolBox {
    * @param message 変換したい文字列
    * @return &を§に変換した文字列
    */
+  private val AMPERSAND_COLOR_CODE = Regex("&([0-9A-FK-ORXa-fk-orx])")
+
   fun colorMessage(message: String): String {
-    return ChatColor.translateAlternateColorCodes('&', message)
+    return AMPERSAND_COLOR_CODE.replace(message, "§$1")
   }
 
   val dyeList =

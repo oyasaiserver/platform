@@ -1,6 +1,7 @@
 package icu.oyasai.games.weapons
 
 import icu.oyasai.games.OyasaiGamesPlugin
+import icu.oyasai.games.resolveSound
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.random.Random
@@ -161,7 +162,7 @@ internal class WeaponEffects(
         continue
       }
       val name = WeaponEffectValues.soundAliases[parsed.name] ?: parsed.name
-      val sound = runCatching { Sound.valueOf(name) }.getOrNull()
+      val sound = resolveSound(name)
       if (sound == null) {
         warn(entry)
         continue

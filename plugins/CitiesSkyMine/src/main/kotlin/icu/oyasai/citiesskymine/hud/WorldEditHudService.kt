@@ -3,6 +3,7 @@ package icu.oyasai.citiesskymine.hud
 import com.fastasyncworldedit.core.function.mask.SingleBlockStateMask
 import com.sk89q.worldedit.LocalSession
 import com.sk89q.worldedit.WorldEdit
+import com.sk89q.worldedit.blocks.BaseItem
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.bukkit.BukkitPlayer
 import com.sk89q.worldedit.command.tool.BrushTool
@@ -18,6 +19,7 @@ import icu.oyasai.citiesskymine.Main
 import java.util.UUID
 import me.neznamy.tab.api.TabAPI
 import me.neznamy.tab.api.scoreboard.Scoreboard as TabScoreboard
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler as BukkitEventHandler
@@ -27,6 +29,7 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemHeldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Scoreboard as BukkitScoreboard
 
@@ -97,7 +100,9 @@ class WorldEditHudService(private val plugin: Main) {
     val item = event.item ?: return
     val session = localSession(player) ?: return
     val itemType = BukkitAdapter.asItemType(item.type) ?: return
-    val isBoundTool = runCatching { session.getTool(itemType) != null }.getOrDefault(false)
+    val isBoundTool =
+        runCatching { session.getTool(BaseItem(itemType), BukkitAdapter.adapt(player)) != null }
+            .getOrDefault(false)
     val isWand = runCatching { session.wandBaseItem.type.id() == itemType.id() }.getOrDefault(false)
     if (!isBoundTool && !isWand) return
     scheduleStateRead(player)
@@ -513,7 +518,7 @@ class WorldEditHudService(private val plugin: Main) {
     scoreboard.entries.forEach(scoreboard::resetScores)
     val objective =
         scoreboard.getObjective(OBJECTIVE_ID)
-            ?: scoreboard.registerNewObjective(OBJECTIVE_ID, "dummy", TITLE)
+            ?: scoreboard.registerNewObjective(OBJECTIVE_ID, Criteria.DUMMY, Component.text(TITLE))
     objective.displaySlot = DisplaySlot.SIDEBAR
     lines.forEachIndexed { index, line ->
       objective.getScore("$line§r§${index.toString(16)}").score = lines.size - index

@@ -1,6 +1,8 @@
 package icu.oyasai.games.bedwars
 
 import icu.oyasai.games.pvp.saveYaml
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import java.io.File
 import java.util.Locale
 import net.kyori.adventure.text.Component
@@ -412,9 +414,9 @@ class BedWarsShop(
       }
       (entry.stack["enchants"] as? Map<*, *>)?.forEach { (name, level) ->
         val enchant =
-            Registry.ENCHANTMENT.get(
-                NamespacedKey.minecraft(name.toString().lowercase(Locale.ROOT))
-            )
+            RegistryAccess.registryAccess()
+                .getRegistry(RegistryKey.ENCHANTMENT)
+                .get(NamespacedKey.minecraft(name.toString().lowercase(Locale.ROOT)))
         if (enchant != null) meta.addEnchant(enchant, (level as Number).toInt(), true)
       }
       if (meta is PotionMeta) {

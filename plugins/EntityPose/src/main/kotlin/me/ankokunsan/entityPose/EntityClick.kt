@@ -15,10 +15,9 @@ import me.ankokunsan.entityPose.EntityPose.Companion.RABBIT_KEY
 import me.ankokunsan.entityPose.EntityPose.Companion.SIZE_KEY
 import me.ankokunsan.entityPose.EntityPose.Companion.WOLF_KEY
 import me.ankokunsan.entityPose.FollowEntity.activePreviews
-import net.md_5.bungee.api.ChatMessageType
-import net.md_5.bungee.api.chat.TextComponent
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
-import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.entity.Allay
@@ -58,7 +57,7 @@ class EntityClick : Listener {
   }
 
   private fun actionBar(player: Player, text: String) {
-    player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent(text))
+    player.sendActionBar(legacyComponent(text))
   }
 
   @EventHandler
@@ -283,7 +282,7 @@ class EntityClick : Listener {
                 Bukkit.createInventory(
                     wolfHolder,
                     9,
-                    title,
+                    legacyComponent(title),
                 )
             )
 
@@ -355,7 +354,7 @@ class EntityClick : Listener {
                 Bukkit.createInventory(
                     catHolder,
                     18,
-                    title1,
+                    legacyComponent(title1),
                 )
             )
 
@@ -433,7 +432,7 @@ class EntityClick : Listener {
                 Bukkit.createInventory(
                     rabbitHolder,
                     9,
-                    "§3ウサギ選択",
+                    legacyComponent("§3ウサギ選択"),
                 )
             )
         fillVariantItems(
@@ -481,7 +480,7 @@ class EntityClick : Listener {
                 Bukkit.createInventory(
                     parrotHolder,
                     9,
-                    "§3オウム選択",
+                    legacyComponent("§3オウム選択"),
                 )
             )
         fillVariantItems(
@@ -527,7 +526,7 @@ class EntityClick : Listener {
                 Bukkit.createInventory(
                     horseHolder,
                     9,
-                    "§3馬選択",
+                    legacyComponent("§3馬選択"),
                 )
             )
         fillVariantItems(
@@ -832,11 +831,13 @@ class EntityClick : Listener {
           EntiPart.HAN -> {
             val board = Bukkit.getScoreboardManager().mainScoreboard
             val team = board.getTeam("animal_things_hide_name") ?: return
-            if (entity.customName == "Dinnerbone") {
-              entity.customName = null
+            val currentName =
+                entity.customName()?.let { PlainTextComponentSerializer.plainText().serialize(it) }
+            if (currentName == "Dinnerbone") {
+              entity.customName(null)
               team.removeEntry(entity.uniqueId.toString())
             } else {
-              entity.customName = "Dinnerbone"
+              entity.customName(Component.text("Dinnerbone"))
               team.addEntry(entity.uniqueId.toString())
             }
 
@@ -865,9 +866,8 @@ class EntityClick : Listener {
 
   @EventHandler
   fun onScaffoldBreak(event: BlockBreakEvent) {
-    if (event.block.hasMetadata("EntityHojo")) {
+    if (AirBlock.unmarkScaffoldBlock(event.block)) {
       event.isDropItems = false
-      event.block.removeMetadata("EntityHojo", EntityPose.INSTANCE)
     }
   }
 
@@ -914,7 +914,7 @@ class EntityClick : Listener {
           CustomHead.get(texture).apply {
             itemMeta =
                 itemMeta!!.apply {
-                  setDisplayName("${ChatColor.GREEN}$name")
+                  displayName(guiItemComponent("§a$name"))
                   persistentDataContainer.set(key, PersistentDataType.STRING, value)
                   if (isMini)
                       persistentDataContainer.set(SIZE_KEY, PersistentDataType.STRING, "MINI")

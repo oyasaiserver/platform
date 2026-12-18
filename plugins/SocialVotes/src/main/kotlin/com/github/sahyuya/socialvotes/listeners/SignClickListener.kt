@@ -7,7 +7,7 @@ import com.github.sahyuya.socialvotes.commands.UpdateModeManager
 import com.github.sahyuya.socialvotes.gui.*
 import com.github.sahyuya.socialvotes.util.NotifyUtil
 import com.github.sahyuya.socialvotes.util.SignDisplayUtil
-import com.github.sahyuya.socialvotes.util.SignDisplayUtil.SVLOGOSHORT
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.block.Sign
@@ -214,7 +214,10 @@ class SignClickListener : Listener {
 
     dm.save()
     p.playSound(p.location, Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 2.0f)
-    p.sendActionBar("§a「${sign.name}」(ID:${sign.id})に投票しました！")
+    p.sendActionBar(
+        LegacyComponentSerializer.legacySection()
+            .deserialize("§a「${sign.name}」(ID:${sign.id})に投票しました！")
+    )
     SignDisplayUtil.applyFormat(state, sign)
     state.update(true)
   }
@@ -224,33 +227,34 @@ class SignClickListener : Listener {
   // ==================================================
   private val guiTitles =
       setOf(
-          SVLOGOSHORT + "簡易GUI",
-          SVLOGOSHORT + "詳細設定GUI",
-          SVLOGOSHORT + "投票結果",
-          SVLOGOSHORT + "投票者一覧",
+          TITLE_SIMPLE_GUI,
+          TITLE_DETAIL_GUI,
+          TITLE_RESULT_GUI,
+          TITLE_VOTER_LIST_GUI,
       )
 
   @EventHandler
   fun onInventoryClick(e: InventoryClickEvent) {
     val p = e.whoClicked as? Player ?: return
     val top = e.view.topInventory
-    val title = e.view.title
+    val title = e.view.title()
     if (title !in guiTitles) return
 
     e.isCancelled = true
     if (e.rawSlot !in 0 until top.size) return
 
     when (title) {
-      SVLOGOSHORT + "簡易GUI" -> SimpleGUI.onClick(p, e.rawSlot)
-      SVLOGOSHORT + "詳細設定GUI" -> DetailGUI.onClick(p, e.rawSlot)
-      SVLOGOSHORT + "投票結果" -> ResultGUI.onClick(p, e.rawSlot)
-      SVLOGOSHORT + "投票者一覧" -> VoterListGUI.onClick(p, e.rawSlot)
+      TITLE_SIMPLE_GUI -> SimpleGUI.onClick(p, e.rawSlot)
+      TITLE_DETAIL_GUI -> DetailGUI.onClick(p, e.rawSlot)
+      TITLE_RESULT_GUI -> ResultGUI.onClick(p, e.rawSlot)
+      TITLE_VOTER_LIST_GUI -> VoterListGUI.onClick(p, e.rawSlot)
+      else -> Unit
     }
   }
 
   @EventHandler
   fun onInventoryDrag(e: InventoryDragEvent) {
-    if (e.view.title in guiTitles) {
+    if (e.view.title() in guiTitles) {
       e.isCancelled = true
     }
   }
