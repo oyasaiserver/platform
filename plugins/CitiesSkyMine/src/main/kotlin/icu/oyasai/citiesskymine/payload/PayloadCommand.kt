@@ -2,7 +2,7 @@ package icu.oyasai.citiesskymine.payload
 
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.bukkit.BukkitAdapter
-import com.sk89q.worldedit.function.pattern.BlockPattern
+import com.sk89q.worldedit.function.pattern.Pattern
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldedit.regions.CuboidRegion
 import com.sk89q.worldedit.regions.Region
@@ -144,13 +144,12 @@ class PayloadCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
       val result =
           CsmEditSession.run(context.world, context.actor, plugin.logger) { editSession ->
             val weWorld = BukkitAdapter.adapt(context.world)
-            val patterns = HashMap<PayloadBlock, BlockPattern>()
+            val patterns = HashMap<PayloadBlock, Pattern>()
             for (column in placementColumns) {
               val (px, pz) = placedColumnPosition(column, placement)
               val from = context.origin.add(px, column.yMin, pz)
               val to = context.origin.add(px, column.yMin + column.height, pz)
-              val pattern =
-                  patterns.getOrPut(column.block) { BlockPattern(blockState(column.block)) }
+              val pattern = patterns.getOrPut(column.block) { blockState(column.block) }
               editSession.setBlocks(CuboidRegion(weWorld, from, to) as Region, pattern)
             }
             true

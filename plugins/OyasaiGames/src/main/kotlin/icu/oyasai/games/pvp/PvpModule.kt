@@ -3,12 +3,15 @@ package icu.oyasai.games.pvp
 import icu.oyasai.games.OyasaiGamesPlugin
 import icu.oyasai.games.wholeMoney
 import java.io.File
+import java.util.Locale
 import java.util.UUID
 import java.util.logging.Level
 import org.bukkit.Bukkit
 import org.bukkit.Color
 import org.bukkit.GameMode
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
+import org.bukkit.Registry
 import org.bukkit.attribute.Attribute
 import org.bukkit.block.Sign
 import org.bukkit.command.Command
@@ -29,7 +32,6 @@ import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.player.*
 import org.bukkit.inventory.ItemStack
 import org.bukkit.potion.PotionEffect
-import org.bukkit.potion.PotionEffectType
 import org.bukkit.scheduler.BukkitTask
 import org.bukkit.scoreboard.Scoreboard
 
@@ -587,9 +589,10 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     if (c.has("BetterClasses"))
         c.yaml.getConfigurationSection("modules.betterclasses.$kit.permEffects")?.let { effects ->
           for (name in effects.getKeys(false)) {
+            val normalizedName = if (name == "SLOW") "SLOWNESS" else name
             val effect =
-                PotionEffectType.getByName(if (name == "SLOW") "SLOWNESS" else name)
-                    ?: error("Unknown class effect")
+                NamespacedKey.fromString(normalizedName.lowercase(Locale.ROOT))
+                    ?.let(Registry.MOB_EFFECT::get) ?: error("Unknown class effect")
             player.addPotionEffect(
                 PotionEffect(
                     effect,

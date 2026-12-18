@@ -3,6 +3,8 @@ package icu.oyasai.utilities.spawn
 import icu.oyasai.utilities.OyasaiUtilities
 import icu.oyasai.utilities.OyasaiUtilities.color
 import icu.oyasai.utilities.YamlConfig
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import java.io.File
 import java.util.UUID
 import java.util.logging.Level
@@ -14,7 +16,6 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -325,7 +326,9 @@ internal fun parseToolsItem(line: String): ItemStack {
   if (parsed.unbreakable) meta.isUnbreakable = true
   for ((enchantName, level) in parsed.enchantments) {
     val enchant =
-        Enchantment.getByKey(NamespacedKey.minecraft(enchantName))
+        RegistryAccess.registryAccess()
+            .getRegistry(RegistryKey.ENCHANTMENT)
+            .get(NamespacedKey.minecraft(enchantName))
             ?: throw IllegalArgumentException("Unsupported tools kit metadata: $enchantName:$level")
     meta.addEnchant(enchant, level, true)
   }
