@@ -1,10 +1,13 @@
 package icu.oyasai.utilities.playerstate
 
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.OfflinePlayer
 import org.bukkit.World
+import org.bukkit.attribute.Attribute
 import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabExecutor
@@ -52,10 +55,17 @@ class PlayerStateCommands(private val feature: PlayerStateFeature) : TabExecutor
           online(sender).forEach(feature::applyNick)
           val found =
               online(sender).filter {
-                PlayerStateRules.plain(it.displayName).contains(args[0], true)
+                PlainTextComponentSerializer.plainText()
+                    .serialize(it.displayName())
+                    .contains(args[0], true)
               }
           require(found.isNotEmpty()) { "プレイヤーが見つかりません。" }
-          found.forEach { sender.sendMessage("§6${it.displayName}§6 の本名は ${it.name} です。") }
+          val legacy = LegacyComponentSerializer.legacySection()
+          found.forEach {
+            sender.sendMessage(
+                legacy.deserialize("§6${legacy.serialize(it.displayName())}§6 の本名は ${it.name} です。")
+            )
+          }
         }
       }
     } catch (e: IllegalArgumentException) {
@@ -70,6 +80,10 @@ class PlayerStateCommands(private val feature: PlayerStateFeature) : TabExecutor
     }
     return true
   }
+
+  // Paper 26.3ではMaterial.isTransparentに相当するMaterial単位の非推奨でない判定がないため局所抑制
+  @Suppress("DEPRECATION")
+  private fun isTransparentMaterial(material: Material): Boolean = material.isTransparent
 
   private fun permission(sender: CommandSender, node: String) {
     require(sender !is Player || sender.hasPermission(node)) { "この操作を行う権限がありません ($node)。" }
@@ -100,7 +114,11 @@ class PlayerStateCommands(private val feature: PlayerStateFeature) : TabExecutor
                 players
                     .filter { it.name.startsWith(name, true) }
                     .ifEmpty {
-                      players.filter { PlayerStateRules.plain(it.displayName).contains(name, true) }
+                      players.filter {
+                        PlainTextComponentSerializer.plainText()
+                            .serialize(it.displayName())
+                            .contains(name, true)
+                      }
                     }
           }
         }
@@ -231,7 +249,7 @@ class PlayerStateCommands(private val feature: PlayerStateFeature) : TabExecutor
     try {
       val transparent =
           Material.values()
-              .filter { it.isBlock && (it.isTransparent || it == Material.WATER) }
+              .filter { it.isBlock && (isTransparentMaterial(it) || it == Material.WATER) }
               .toSet()
       val block = player.getTargetBlock(transparent, 300)
       val destination =
@@ -381,15 +399,16 @@ class PlayerStateCommands(private val feature: PlayerStateFeature) : TabExecutor
         } else listOf(sender)
     targets.forEach { player ->
       require(player.health > 0) { "死亡中のプレイヤーは回復できません。" }
+      val maxHealth = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
       val event =
           EntityRegainHealthEvent(
               player,
-              player.maxHealth - player.health,
+              maxHealth - player.health,
               EntityRegainHealthEvent.RegainReason.CUSTOM,
           )
       Bukkit.getPluginManager().callEvent(event)
       if (!event.isCancelled) {
-        player.health = (player.health + event.amount).coerceAtMost(player.maxHealth)
+        player.health = (player.health + event.amount).coerceAtMost(maxHealth)
         player.foodLevel = 20
         player.fireTicks = 0
         player.remainingAir = player.maximumAir

@@ -8,6 +8,8 @@ import io.papermc.paper.registry.RegistryKey
 import java.io.File
 import java.util.UUID
 import java.util.logging.Level
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
@@ -218,12 +220,16 @@ object SpawnFeature : Listener, CommandExecutor {
         .getString("welcome-format")
         ?.takeIf { it.isNotBlank() }
         ?.let { format ->
-          Bukkit.broadcastMessage(
-              format
-                  .replace("{DISPLAYNAME}", player.displayName)
-                  .replace("{USERNAME}", player.name)
-                  .replace("{PLAYER}", player.name)
-                  .color()
+          val legacy = LegacyComponentSerializer.legacySection()
+          val displayName = legacy.serialize(player.displayName())
+          Bukkit.broadcast(
+              legacy.deserialize(
+                  format
+                      .replace("{DISPLAYNAME}", displayName)
+                      .replace("{USERNAME}", player.name)
+                      .replace("{PLAYER}", player.name)
+                      .color()
+              )
           )
         }
     for (line in plugin.teleportFeature?.locations?.toolsKit.orEmpty()) {
@@ -319,10 +325,23 @@ internal fun parseToolsItem(line: String): ItemStack {
     require(meta is Damageable) { "Durability is unsupported for ${parsed.material}" }
     meta.damage = parsed.damage
   }
-  parsed.displayName?.let(meta::setDisplayName)
+  val legacy = LegacyComponentSerializer.legacySection()
+  parsed.displayName?.let {
+    meta.displayName(
+        legacy.deserialize(it).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+    )
+  }
   parsed.title?.let { (meta as? BookMeta)?.title = it }
   parsed.author?.let { (meta as? BookMeta)?.author = it }
-  parsed.lore?.let { meta.lore = it }
+  parsed.lore?.let { lore ->
+    meta.lore(
+        lore.map { line ->
+          legacy
+              .deserialize(line)
+              .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+        }
+    )
+  }
   if (parsed.unbreakable) meta.isUnbreakable = true
   for ((enchantName, level) in parsed.enchantments) {
     val enchant =

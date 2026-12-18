@@ -8,6 +8,7 @@ import icu.oyasai.utilities.debugonbe.model.BlockShape
 import icu.oyasai.utilities.debugonbe.model.TogoSettings
 import icu.oyasai.utilities.debugonbe.model.TogoSettingsLimits
 import java.util.UUID
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.enchantments.Enchantment
@@ -129,7 +130,12 @@ class TogoGui(
   }
 
   private fun createInventory(holder: TogoGuiHolder, size: Int, title: String): Inventory {
-    val inventory = Bukkit.createInventory(holder, size, title)
+    val inventory =
+        Bukkit.createInventory(
+            holder,
+            size,
+            LegacyComponentSerializer.legacySection().deserialize(title),
+        )
     holder.guiInventory = inventory
     openInventories += inventory
     return inventory
