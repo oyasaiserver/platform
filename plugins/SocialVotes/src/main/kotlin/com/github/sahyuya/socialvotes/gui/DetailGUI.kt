@@ -6,7 +6,6 @@ import com.github.sahyuya.socialvotes.data.SVSign
 import com.github.sahyuya.socialvotes.util.NotifyUtil
 import com.github.sahyuya.socialvotes.util.SignDisplayUtil
 import com.github.sahyuya.socialvotes.util.SignDisplayUtil.SVLOGO
-import com.github.sahyuya.socialvotes.util.SignDisplayUtil.SVLOGOSHORT
 import com.github.sahyuya.socialvotes.util.TimeUtil
 import java.util.*
 import org.bukkit.Bukkit
@@ -22,19 +21,13 @@ object DetailGUI {
     signViewMap.remove(uuid)
   }
 
-  private fun item(mat: Material, name: String, lore: List<String> = listOf()): ItemStack {
-    val it = ItemStack(mat)
-    val meta = it.itemMeta!!
-    meta.setDisplayName(name)
-    if (lore.isNotEmpty()) meta.lore = lore
-    it.itemMeta = meta
-    return it
-  }
+  private fun item(mat: Material, name: String, lore: List<String> = listOf()): ItemStack =
+      createGuiItem(mat, name, lore)
 
   fun open(p: Player, sign: SVSign) {
     signViewMap[p.uniqueId] = sign.id
 
-    val inv: Inventory = Bukkit.createInventory(p, 27, SVLOGOSHORT + "詳細設定GUI")
+    val inv: Inventory = Bukkit.createInventory(p, 27, TITLE_DETAIL_GUI)
 
     // 戻る・遷移
     inv.setItem(0, item(Material.BARRIER, "§c戻る"))

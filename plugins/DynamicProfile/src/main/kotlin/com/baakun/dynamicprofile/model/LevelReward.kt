@@ -11,6 +11,7 @@ import com.baakun.dynamicprofile.util.Tools.getStats
 import com.baakun.dynamicprofile.util.Tools.plugin
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.*
 import org.bukkit.block.Chest
 import org.bukkit.block.ShulkerBox
@@ -39,9 +40,13 @@ object LevelReward {
         if (rawItem == null) continue
 
         val item = rawItem.clone()
+        val rawDisplayName =
+            item.itemMeta?.displayName()?.let {
+              PlainTextComponentSerializer.plainText().serialize(it)
+            } ?: ""
+        val fields = rawDisplayName.split(",")
         val lv =
             try {
-              val fields = item.itemMeta.displayName.split(",")
               val level = fields[0].toInt()
               when (item.type) {
                 Material.IRON_INGOT -> require(fields[1].toLong() >= 0)
@@ -60,41 +65,37 @@ object LevelReward {
           when (item.type) {
             Material.IRON_INGOT -> {
               val text = reward.lores
-              text.add(
-                  econ
-                      ?.format("yen", item.itemMeta.displayName.split(",").get(1).toLong())
-                      .toString()
-              )
+              text.add(econ?.format("yen", fields[1].toLong()).toString())
 
               reward.runnables.add {
                 econ?.deposit(
                     "yen",
                     (Bukkit.getOfflinePlayer(player.uniqueId)).uniqueId,
-                    item.itemMeta.displayName.split(",").get(1).toLong(),
+                    fields[1].toLong(),
                 )
               }
             }
             Material.GOLD_INGOT -> {
               val text = reward.lores
-              text.add("Pt." + item.itemMeta.displayName.split(",").get(1).toInt().toString())
+              text.add("Pt." + fields[1].toInt().toString())
 
               reward.runnables.add {
                 econ?.deposit(
                     "token",
                     player.uniqueId,
-                    item.itemMeta.displayName.split(",").get(1).toLong(),
+                    fields[1].toLong(),
                 )
               }
             }
             Material.COAL -> {
               val text = reward.lores
-              text.add("Mile." + item.itemMeta.displayName.split(",").get(1).toInt().toString())
+              text.add("Mile." + fields[1].toInt().toString())
 
               reward.runnables.add {
                 Bukkit.getServer()
                     .dispatchCommand(
                         Bukkit.getConsoleSender(),
-                        "milepoint add ${item.itemMeta.displayName.split(",").get(1)} ${player.name}",
+                        "milepoint add ${fields[1]} ${player.name}",
                     )
               }
             }

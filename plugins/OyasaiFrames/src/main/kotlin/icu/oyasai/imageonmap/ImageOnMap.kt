@@ -6,6 +6,8 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.bukkit.WorldGuardPlugin
 import icu.oyasai.frames.OyasaiFrames
+import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.MapId
 import java.net.URI
 import java.time.Instant
 import java.time.ZoneId
@@ -753,9 +755,7 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
 
   private fun item(id: Int): ItemStack =
       ItemStack(Material.FILLED_MAP).also {
-        val meta = it.itemMeta as MapMeta
-        meta.mapId = id
-        it.itemMeta = meta
+        it.setData(DataComponentTypes.MAP_ID, MapId.mapId(id))
         attachItem(it)
       }
 
@@ -1265,7 +1265,9 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
                 server.createInventory(
                     null,
                     54,
-                    "${if (all) "全員" else if (admin) "指定プレイヤー" else "自分"}の画像 ${page+1}",
+                    Component.text(
+                        "${if (all) "全員" else if (admin) "指定プレイヤー" else "自分"}の画像 ${page+1}"
+                    ),
                 )
             entries.forEachIndexed { i, entry ->
               val icon = entry.firstMap?.let(::item) ?: icon(Material.PAPER, "地図なし")
@@ -1290,7 +1292,7 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
   }
 
   private fun openConfirm(player: Player, state: Gui, id: Long) {
-    val inv = server.createInventory(null, 54, "画像を一覧から隠す")
+    val inv = server.createInventory(null, 54, Component.text("画像を一覧から隠す"))
     inv.setItem(22, icon(Material.LIME_WOOL, "非表示にする"))
     inv.setItem(31, icon(Material.RED_WOOL, "戻る"))
     show(player, state.copy(inventory = inv, confirm = id))
@@ -1320,7 +1322,7 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
               message(player, "画像が見つかりません")
               return@main
             }
-            val inv = server.createInventory(null, 54, "画像 #$id を削除")
+            val inv = server.createInventory(null, 54, Component.text("画像 #$id を削除"))
             val preview = details.mapIds.firstOrNull()?.let(::item) ?: icon(Material.PAPER, "地図なし")
             val meta = preview.itemMeta
             meta.displayName(Component.text("画像 #$id"))
@@ -1347,7 +1349,7 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
   }
 
   private fun openDeleteStage2(player: Player, state: Gui) {
-    val inv = server.createInventory(null, 54, "削除の最終確認")
+    val inv = server.createInventory(null, 54, Component.text("削除の最終確認"))
     inv.setItem(40, icon(Material.RED_WOOL, "本当に削除（取り消せません。額縁に飾った絵も消えます）"))
     inv.setItem(31, icon(Material.LIME_WOOL, "やめる"))
     show(player, state.copy(inventory = inv, deleteStage = 2))
@@ -1464,6 +1466,9 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
         }
   }
 
+  // Material.isInteractable / BlockType.isInteractable ともに Paper 26.3 で非推奨・代替 API なし
+  @Suppress("DEPRECATION") private fun Material.isInteractableBlock(): Boolean = isInteractable
+
   private companion object {
     val DATE: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.of("Asia/Tokyo"))
@@ -1480,7 +1485,7 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
     val id = mapId(player.inventory.itemInMainHand) ?: return
     if (!mapIds[id]) return
     // チェストやドアはスニークしていなければ普通に開けさせる（vanilla と同じ）
-    if (e.clickedBlock?.type?.isInteractable == true && !player.isSneaking) return
+    if (e.clickedBlock?.type?.isInteractableBlock() == true && !player.isSneaking) return
     e.isCancelled = true
     if (!player.hasPermission("imageonmap.placesplattermap")) {
       message(player, "権限がありません")
