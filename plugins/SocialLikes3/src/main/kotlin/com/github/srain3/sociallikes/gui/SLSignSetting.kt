@@ -322,8 +322,8 @@ object SLSignSetting {
 
   private fun changeSignType(sign: Sign, newMaterial: Material, slData: SLData, player: Player) {
     if (!newMaterial.isBlock) return
-    val fL = sign.getSide(Side.FRONT).lines.toList()
-    val bL = sign.getSide(Side.BACK).lines.toList()
+    val fL = sign.getSide(Side.FRONT).lines().toList()
+    val bL = sign.getSide(Side.BACK).lines().toList()
 
     val signData = sign.blockData
     val rotation =
@@ -353,8 +353,8 @@ object SLSignSetting {
     sign.blockData = data
     sign.update(true)
 
-    fL.forEachIndexed { i, str -> sign.getSide(Side.FRONT).setLine(i, str) }
-    bL.forEachIndexed { i, str -> sign.getSide(Side.BACK).setLine(i, str) }
+    fL.forEachIndexed { i, line -> sign.getSide(Side.FRONT).line(i, line) }
+    bL.forEachIndexed { i, line -> sign.getSide(Side.BACK).line(i, line) }
     sign.update(true)
 
     sign.isWaxed = true
@@ -389,7 +389,7 @@ object SLSignSetting {
         item,
     ) { p, text ->
       val beforeTitle = slData.title
-      sign.getSide(Side.FRONT).setLine(1, "&a${text}".color())
+      sign.getSide(Side.FRONT).line(1, Tools.legacyComponent("&a${text}".color()))
       sign.update()
       slData.title = text
       Data.save(slData, p.uniqueId)

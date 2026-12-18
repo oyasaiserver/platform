@@ -3,10 +3,8 @@ package com.github.srain3.sociallikes.command
 import com.github.srain3.sociallikes.Tools
 import com.github.srain3.sociallikes.Tools.color
 import com.github.srain3.sociallikes.datas.Data
-import net.md_5.bungee.api.chat.ClickEvent
-import net.md_5.bungee.api.chat.HoverEvent
-import net.md_5.bungee.api.chat.TextComponent
-import net.md_5.bungee.api.chat.hover.content.Text
+import net.kyori.adventure.text.event.ClickEvent
+import net.kyori.adventure.text.event.HoverEvent
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -60,23 +58,16 @@ object SLNear : CommandExecutor, TabCompleter {
       if (i > maxIndex) break
       val data = list[i].second
       val distance = ((list[i].first * 100).toInt()) / 100.0
-      sender
-          .spigot()
-          .sendMessage(
-              TextComponent(
-                      Tools.socialLikesLOGO +
-                          "&r${distance}m先: &a${data.title}&7(ID:${data.id})".color()
-                  )
-                  .apply {
-                    this.clickEvent =
-                        ClickEvent(ClickEvent.Action.RUN_COMMAND, "/sociallikes3:sltp ${data.id}")
-                    this.hoverEvent =
-                        HoverEvent(
-                            HoverEvent.Action.SHOW_TEXT,
-                            Text("&nクリックでその建築へテレポート&rします".color()),
-                        )
-                  }
-          )
+      sender.sendMessage(
+          Tools.legacyComponent(
+                  Tools.socialLikesLOGO +
+                      "&r${distance}m先: &a${data.title}&7(ID:${data.id})".color()
+              )
+              .clickEvent(ClickEvent.runCommand("/sociallikes3:sltp ${data.id}"))
+              .hoverEvent(
+                  HoverEvent.showText(Tools.legacyComponent("&nクリックでその建築へテレポート&rします".color()))
+              )
+      )
     }
 
     return true

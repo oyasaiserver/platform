@@ -159,7 +159,12 @@ object GuidebookListener : Listener {
   private fun opensBook(event: PlayerInteractEvent): Boolean =
       event.action == Action.RIGHT_CLICK_AIR ||
           (event.action == Action.RIGHT_CLICK_BLOCK &&
-              event.clickedBlock?.type?.isInteractable != true)
+              !isInteractableBlock(event.clickedBlock?.type))
+
+  // Paper 26.3ではMaterial.isInteractable/BlockType.isInteractableがともに非推奨で代替APIが未提供のため局所抑制
+  @Suppress("DEPRECATION")
+  private fun isInteractableBlock(material: org.bukkit.Material?): Boolean =
+      material?.isInteractable == true
 
   @EventHandler
   fun onJoin(event: PlayerJoinEvent) {

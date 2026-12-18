@@ -15,17 +15,15 @@ import com.github.stefvanschie.inventoryframework.pane.util.Slot
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import net.md_5.bungee.api.chat.ClickEvent
-import net.md_5.bungee.api.chat.HoverEvent
-import net.md_5.bungee.api.chat.TextComponent
-import net.md_5.bungee.api.chat.hover.content.Text
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.event.ClickEvent
+import net.kyori.adventure.text.event.HoverEvent
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.block.Sign
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.InventoryClickEvent
-import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 import org.bukkit.scheduler.BukkitTask
 
@@ -38,10 +36,10 @@ object SLSignLikes {
   private fun createLoadingItem(): ItemStack {
     return ItemStack(Material.PLAYER_HEAD).apply {
       itemMeta = itemMeta?.apply {
-        setDisplayName("§7読み込み中...")
-        lore = mutableListOf("§7プレイヤーデータを取得中...")
-        addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+        displayName(Tools.guiItemComponent("§7読み込み中..."))
+        lore(listOf(Tools.guiItemComponent("§7プレイヤーデータを取得中...")))
       }
+      Tools.hidePlayerHeadTooltip(this)
     }
   }
 
@@ -335,36 +333,23 @@ object SLSignLikes {
           }
 
           // 通知
-          Bukkit.spigot().broadcast(TextComponent("&d[${event.whoClicked.name}さんからの宣伝]".color()))
-          Bukkit.spigot()
-              .broadcast(
-                  TextComponent(
-                          Tools.socialLikesLOGO +
-                              "&f${ownerName}さん&rの「&a${slData.title}&r」を見に行きましょう！".color()
-                      )
-                      .apply {
-                        this.clickEvent =
-                            ClickEvent(
-                                ClickEvent.Action.RUN_COMMAND,
-                                "/sociallikes3:sltp ${slData.id}",
-                            )
-                        this.hoverEvent =
-                            HoverEvent(
-                                HoverEvent.Action.SHOW_TEXT,
-                                Text("&nクリックでテレポート&rします".color()),
-                            )
-                      }
-              )
-          Bukkit.spigot()
-              .broadcast(
-                  TextComponent("&l&n/sltp ${slData.id}&r".color()).apply {
-                    this.clickEvent =
-                        ClickEvent(ClickEvent.Action.RUN_COMMAND, "/sociallikes3:sltp ${slData.id}")
-                    this.hoverEvent =
-                        HoverEvent(HoverEvent.Action.SHOW_TEXT, Text("&nクリックでテレポート&rします".color()))
-                  }
-              )
-          Bukkit.spigot().broadcast(TextComponent(" "))
+          val tpClick = ClickEvent.runCommand("/sociallikes3:sltp ${slData.id}")
+          val tpHover = HoverEvent.showText(Tools.legacyComponent("&nクリックでテレポート&rします".color()))
+          Bukkit.broadcast(Tools.legacyComponent("&d[${event.whoClicked.name}さんからの宣伝]".color()))
+          Bukkit.broadcast(
+              Tools.legacyComponent(
+                      Tools.socialLikesLOGO +
+                          "&f${ownerName}さん&rの「&a${slData.title}&r」を見に行きましょう！".color()
+                  )
+                  .clickEvent(tpClick)
+                  .hoverEvent(tpHover)
+          )
+          Bukkit.broadcast(
+              Tools.legacyComponent("&l&n/sltp ${slData.id}&r".color())
+                  .clickEvent(tpClick)
+                  .hoverEvent(tpHover)
+          )
+          Bukkit.broadcast(Component.text(" "))
 
           PublicityHistory.addData(event.whoClicked.uniqueId, slData.id)
 

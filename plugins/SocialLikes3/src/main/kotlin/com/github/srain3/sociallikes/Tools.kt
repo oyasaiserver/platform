@@ -5,13 +5,18 @@ import com.github.srain3.sociallikes.datas.SLData
 import com.github.srain3.sociallikes.datas.SLDatabase
 import com.github.srain3.sociallikes.discord.SLDiscord
 import io.oyasai.economy.api.OyasaiEconomyApi
+import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.TooltipDisplay
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import kotlin.collections.set
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.luckperms.api.LuckPermsProvider
 import org.bukkit.Bukkit
-import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.block.BlockState
 import org.bukkit.block.Sign
@@ -57,14 +62,40 @@ object Tools {
     return nodes.any { node -> player.hasPermission(node) }
   }
 
+  private val ampersandColorRegex = Regex("&([0-9A-FK-ORXa-fk-orx])")
+  private val stripSectionColorRegex = Regex("§[0-9A-FK-ORXa-fk-orx]")
+
+  internal fun legacyComponent(text: String): Component =
+      LegacyComponentSerializer.legacySection().deserialize(text)
+
+  internal fun guiItemComponent(text: String): Component =
+      legacyComponent(text).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+
+  internal fun plainText(component: Component): String =
+      PlainTextComponentSerializer.plainText().serialize(component)
+
+  internal fun hidePlayerHeadTooltip(item: ItemStack) {
+    item.setData(
+        DataComponentTypes.TOOLTIP_DISPLAY,
+        TooltipDisplay.tooltipDisplay()
+            .addHiddenComponents(DataComponentTypes.PROFILE, DataComponentTypes.NOTE_BLOCK_SOUND)
+            .build(),
+    )
+  }
+
+  internal fun writeFrontSignLines(sign: Sign, lines: List<String>) {
+    val front = sign.getSide(Side.FRONT)
+    lines.forEachIndexed { index, line -> front.line(index, legacyComponent(line)) }
+  }
+
   /** &を§へ変換 */
   fun String.color(): String {
-    return ChatColor.translateAlternateColorCodes('&', this)
+    return ampersandColorRegex.replace(this) { "§${it.groupValues[1]}" }
   }
 
   /** §(カラーコード)を除去 */
   fun String.unColor(): String {
-    return ChatColor.stripColor(this) ?: this
+    return stripSectionColorRegex.replace(this, "")
   }
 
   /** SocialLikeロゴ？ */
@@ -79,8 +110,8 @@ object Tools {
   /** ItemStackに表示名と説明を追加する(自動カラー化付き) */
   fun ItemStack.addText(title: String?, lore: MutableList<String>): ItemStack {
     val meta = this.itemMeta ?: return this
-    meta.setDisplayName(title?.color())
-    meta.lore = lore.map { it.color() }
+    meta.displayName(title?.let { guiItemComponent(it.color()) })
+    meta.lore(lore.map { guiItemComponent(it.color()) })
     this.itemMeta = meta
     return this
   }
@@ -114,13 +145,13 @@ object Tools {
 
   fun isSLSign(block: BlockState): Boolean {
     if (block !is Sign) return false
-    val unColorFrontL0 = block.getSide(Side.FRONT).getLine(0).unColor()
+    val unColorFrontL0 = plainText(block.getSide(Side.FRONT).line(0))
     return slSignRegex.containsMatchIn(unColorFrontL0)
   }
 
   fun isLegacySLSign(block: BlockState): Boolean {
     if (block !is Sign) return false
-    val unColorFrontL0 = block.getSide(Side.FRONT).getLine(0).unColor()
+    val unColorFrontL0 = plainText(block.getSide(Side.FRONT).line(0))
     return oldSlSignRegex.containsMatchIn(unColorFrontL0)
   }
 
@@ -219,13 +250,15 @@ object Tools {
     moveAndSaveSign(currentSLData, block, actorUuid)
 
     // 看板の装飾
-    block.setLine(0, Tools.socialLikesLOGO)
-    block.setLine(1, "&a".color() + currentSLData.title)
-    block.setLine(2, "&f${Bukkit.getOfflinePlayer(currentSLData.owner).name}".color())
-    block.setLine(
-        3,
-        "&7Likes&8: &6${currentSLData.likes.count()}${if(currentSLData.check){" &e✓"}else{""}}"
-            .color(),
+    writeFrontSignLines(
+        block,
+        listOf(
+            Tools.socialLikesLOGO,
+            "&a".color() + currentSLData.title,
+            "&f${Bukkit.getOfflinePlayer(currentSLData.owner).name}".color(),
+            "&7Likes&8: &6${currentSLData.likes.count()}${if(currentSLData.check){" &e✓"}else{""}}"
+                .color(),
+        ),
     )
 
     block.isWaxed = true
@@ -249,7 +282,7 @@ object Tools {
   }
 
   private fun String.withoutLegacyColorCodes(): String {
-    return (ChatColor.stripColor(this) ?: this).replace(legacyAmpersandColorRegex, "")
+    return unColor().replace(legacyAmpersandColorRegex, "")
   }
 
   private fun handleAdvancementToastFailure(
@@ -263,7 +296,7 @@ object Tools {
   }
 
   private fun sendSocialLikeActionBar(player: Player, text: String) {
-    player.sendActionBar(text.lines().filter { it.isNotBlank() }.joinToString(" "))
+    player.sendActionBar(Component.text(text.lines().filter { it.isNotBlank() }.joinToString(" ")))
   }
 
   private fun disableAdvancementToast(throwable: Throwable) {

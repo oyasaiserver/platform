@@ -9,7 +9,6 @@ import com.github.srain3.sociallikes.resolveWorld
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.block.Sign
-import org.bukkit.block.sign.Side
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -86,8 +85,8 @@ object SLSignGet : CommandExecutor, TabCompleter {
         PersistentDataType.INTEGER,
         Events.CURRENT_ID_GENERATION,
     )
-    meta.setDisplayName("&a${slData.title}".color())
-    meta.lore = listOf("&7設置後に&e/slupdate".color())
+    meta.displayName(Tools.guiItemComponent("&a${slData.title}".color()))
+    meta.lore(listOf(Tools.guiItemComponent("&7設置後に&e/slupdate".color())))
     item.itemMeta = meta
 
     player.inventory.addItem(item).values.forEach {
@@ -126,11 +125,14 @@ object SLSignGet : CommandExecutor, TabCompleter {
   private fun Material.isHangingSignMaterial(): Boolean = name.contains("HANGING_SIGN")
 
   private fun writeSLSignLines(sign: Sign, slData: SLData) {
-    sign.getSide(Side.FRONT).apply {
-      setLine(0, Tools.socialLikesLOGO)
-      setLine(1, "&a".color() + slData.title)
-      setLine(2, "&f${Bukkit.getOfflinePlayer(slData.owner).name}".color())
-      setLine(3, "&7Likes&8: &6${slData.likes.count()}${if (slData.check){" &e✓"}else{""}}".color())
-    }
+    Tools.writeFrontSignLines(
+        sign,
+        listOf(
+            Tools.socialLikesLOGO,
+            "&a".color() + slData.title,
+            "&f${Bukkit.getOfflinePlayer(slData.owner).name}".color(),
+            "&7Likes&8: &6${slData.likes.count()}${if (slData.check){" &e✓"}else{""}}".color(),
+        ),
+    )
   }
 }
