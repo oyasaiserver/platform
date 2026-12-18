@@ -2,8 +2,6 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 version = "6.0.0"
 
-repositories { maven("https://mvn.wesjd.net/") { content { includeGroup("net.wesjd") } } }
-
 dependencies {
   compileOnly(libs.purpur.api)
   compileOnly(libs.worldguard.bukkit) { isTransitive = false }
@@ -12,9 +10,11 @@ dependencies {
   implementation(libs.sqlite.jdbc)
   implementation(libs.zstd.jni)
   implementation(libs.imageio.webp)
-  implementation(libs.anvilgui)
   testImplementation(libs.purpur.api)
+  testImplementation(libs.mockito.core)
 }
+
+tasks.test { jvmArgs("-XX:+EnableDynamicAgentLoading") }
 
 tasks.named<ShadowJar>("shadowJar") {
   // Keep the production Linux targets and the macOS development target.

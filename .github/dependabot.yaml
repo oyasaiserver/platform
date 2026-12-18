@@ -38,14 +38,18 @@ updates:
       prefix: "build"
   - package-ecosystem: "gradle"
     directory: "/"
+    open-pull-requests-limit: 10
     cooldown:
       default-days: 14
     schedule:
       interval: "weekly"
     groups:
-      all:
+      build-tools:
         patterns:
-          - "*"
+          - "com.gradleup.shadow:shadow-gradle-plugin"
+          - "org.junit.*:*"
+          - "org.mockito:mockito-core"
+    # Kotlin's Gradle plugin and bundled stdlib share a version, so they update outside this group.
     ignore:
       - dependency-name: "*paperweight*"
       - dependency-name: "*purpur-api*"
