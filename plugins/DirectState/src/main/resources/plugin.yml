@@ -13,9 +13,9 @@ contributors: [u6if]
 
 commands:
   directstate:
-    aliases: ["ds", "dsh", "dsr", "dsu", "dsp"]
+    aliases: ["ds", "dsh", "dsr", "dsu", "dsp", "dsfp", "dsfb"]
     description: ブロック形状編集と周辺更新抑止
-    usage: /ds [help|toggle|tgl|stick|sstick|hstick|hand|update|replace|phase|undo|redo]
+    usage: /ds [help|toggle|tgl|stick|sstick|hstick|hand|update|replace|phase|fplace|fbreak|undo|redo]
 permissions:
   directstate.ds:
     description: DirectStateの全機能
@@ -25,6 +25,8 @@ permissions:
       directstate.dsr: true
       directstate.dsu: true
       directstate.dsp: true
+      directstate.dsfp: true
+      directstate.dsfb: true
       directstate.gettool: true
       directstate.stick: true
       directstate.sstick: true
@@ -41,6 +43,12 @@ permissions:
     default: false
   directstate.dsp:
     description: PhaseBuildの設定と使用
+    default: false
+  directstate.dsfp:
+    description: FastPlaceの設定と使用
+    default: false
+  directstate.dsfb:
+    description: FastBreakの設定と使用
     default: false
   directstate.gettool:
     description: DS棒の取得

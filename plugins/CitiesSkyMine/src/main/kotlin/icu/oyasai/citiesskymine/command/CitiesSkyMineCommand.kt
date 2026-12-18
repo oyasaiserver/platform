@@ -83,7 +83,7 @@ class CitiesSkyMineCommand(
       "ver" -> {
         MessageUtil.info(
             sender,
-            "CitiesSkyMine version: <white>${plugin.description.version}</white>",
+            "CitiesSkyMine version: <white>${plugin.pluginMeta.version}</white>",
         )
         true
       }
@@ -353,7 +353,7 @@ class CitiesSkyMineCommand(
 
   private fun showInfo(sender: CommandSender) {
     val faweVersion =
-        plugin.server.pluginManager.getPlugin("FastAsyncWorldEdit")?.description?.version ?: "未検出"
+        plugin.server.pluginManager.getPlugin("FastAsyncWorldEdit")?.pluginMeta?.version ?: "未検出"
     MessageUtil.header(sender, "統合状況")
     MessageUtil.info(sender, "FAWE: <white>$faweVersion</white>")
   }

@@ -77,10 +77,10 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
             if (item.fallbackLore.isNotEmpty()) {
               fbMeta.lore(item.fallbackLore.map { comp(it) })
             }
-            fbMeta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+            fbMeta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
             applySpecToMeta(fbMeta, item.fallbackItemSpec)
             fbStack.itemMeta = fbMeta
-            applyDataComponents(fbStack, item.fallbackItemSpec)
+            applyTooltipDisplay(fbStack, item.fallbackItemSpec.blockState.isNotEmpty())
             inv.setItem(item.slot, fbStack)
           }
           fb == null -> {
@@ -103,8 +103,9 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
             if (item.fallbackLore.isNotEmpty()) {
               fbMeta.lore(item.fallbackLore.map { comp(it) })
             }
-            fbMeta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+            fbMeta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
             fbStack.itemMeta = fbMeta
+            applyTooltipDisplay(fbStack, hideBlockData = false)
             inv.setItem(item.slot, fbStack)
           }
         }
@@ -139,7 +140,7 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
     val meta = stack.itemMeta ?: return stack
     if (item.name.isNotEmpty()) meta.displayName(comp(item.name))
     if (item.lore.isNotEmpty()) meta.lore(item.lore.map { comp(it) })
-    meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP)
+    meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
     if (item.enchanted) {
       @Suppress("DEPRECATION")
       val unbreaking =
@@ -152,7 +153,7 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
     }
     if (spec != null) applySpecToMeta(meta, spec)
     stack.itemMeta = meta
-    if (spec != null) applyDataComponents(stack, spec)
+    applyTooltipDisplay(stack, spec != null && spec.blockState.isNotEmpty())
     return stack
   }
 
@@ -201,15 +202,32 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
   }
 
   /**
-   * setItemMeta() の後に呼ぶ DataComponent 設定。 block_state が存在する場合、TOOLTIP_DISPLAY で BLOCK_DATA を非表示にする。
-   * これにより copper_golem_pose: star などのブロック状態がツールチップに出なくなる。
+   * setItemMeta() の後に呼ぶ DataComponent 設定。 旧 ItemFlag.HIDE_ADDITIONAL_TOOLTIP
+   * 相当の追加ツールチップ群と、block_state 存在時の BLOCK_DATA を TOOLTIP_DISPLAY で非表示にする。
    */
-  private fun applyDataComponents(stack: ItemStack, spec: PopupItemSpec) {
-    if (spec.blockState.isEmpty()) return
-    stack.setData(
-        DataComponentTypes.TOOLTIP_DISPLAY,
-        TooltipDisplay.tooltipDisplay().addHiddenComponents(DataComponentTypes.BLOCK_DATA).build(),
-    )
+  private fun applyTooltipDisplay(stack: ItemStack, hideBlockData: Boolean) {
+    val builder = TooltipDisplay.tooltipDisplay()
+    HIDDEN_ADDITIONAL_COMPONENTS.forEach(builder::addHiddenComponents)
+    if (hideBlockData) builder.addHiddenComponents(DataComponentTypes.BLOCK_DATA)
+    stack.setData(DataComponentTypes.TOOLTIP_DISPLAY, builder.build())
+  }
+
+  private companion object {
+    val HIDDEN_ADDITIONAL_COMPONENTS =
+        listOf(
+            DataComponentTypes.POTION_CONTENTS,
+            DataComponentTypes.STORED_ENCHANTMENTS,
+            DataComponentTypes.BANNER_PATTERNS,
+            DataComponentTypes.FIREWORK_EXPLOSION,
+            DataComponentTypes.FIREWORKS,
+            DataComponentTypes.JUKEBOX_PLAYABLE,
+            DataComponentTypes.BUNDLE_CONTENTS,
+            DataComponentTypes.INSTRUMENT,
+            DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER,
+            DataComponentTypes.WRITTEN_BOOK_CONTENT,
+            DataComponentTypes.PAINTING_VARIANT,
+            DataComponentTypes.MAP_ID,
+        )
   }
 
   @Suppress("UNCHECKED_CAST")

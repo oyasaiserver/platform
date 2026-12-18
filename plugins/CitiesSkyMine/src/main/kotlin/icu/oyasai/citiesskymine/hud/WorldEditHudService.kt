@@ -19,6 +19,7 @@ import icu.oyasai.citiesskymine.Main
 import java.util.UUID
 import me.neznamy.tab.api.TabAPI
 import me.neznamy.tab.api.scoreboard.Scoreboard as TabScoreboard
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler as BukkitEventHandler
@@ -28,6 +29,7 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemHeldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Scoreboard as BukkitScoreboard
 
@@ -516,7 +518,7 @@ class WorldEditHudService(private val plugin: Main) {
     scoreboard.entries.forEach(scoreboard::resetScores)
     val objective =
         scoreboard.getObjective(OBJECTIVE_ID)
-            ?: scoreboard.registerNewObjective(OBJECTIVE_ID, "dummy", TITLE)
+            ?: scoreboard.registerNewObjective(OBJECTIVE_ID, Criteria.DUMMY, Component.text(TITLE))
     objective.displaySlot = DisplaySlot.SIDEBAR
     lines.forEachIndexed { index, line ->
       objective.getScore("$line§r§${index.toString(16)}").score = lines.size - index

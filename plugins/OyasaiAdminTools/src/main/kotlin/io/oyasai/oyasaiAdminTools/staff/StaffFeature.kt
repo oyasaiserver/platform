@@ -2,6 +2,7 @@ package io.oyasai.oyasaiAdminTools.staff
 
 import io.oyasai.oyasaiAdminTools.OyasaiAdminTools
 import java.util.UUID
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.command.*
 import org.bukkit.entity.Player
@@ -96,7 +97,9 @@ abstract class StaffFeature(protected val plugin: OyasaiAdminTools, val name: St
             ?: Bukkit.getPlayerExact(text)
             ?: Bukkit.getPlayer(text)
             ?: Bukkit.getOnlinePlayers().firstOrNull {
-              org.bukkit.ChatColor.stripColor(it.displayName)?.contains(text, true) == true
+              PlainTextComponentSerializer.plainText()
+                  .serialize(it.displayName())
+                  .contains(text, true)
             }
     return p?.takeIf { visible(sender, it) }
   }

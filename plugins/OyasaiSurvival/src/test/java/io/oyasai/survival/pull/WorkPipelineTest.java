@@ -151,7 +151,12 @@ class WorkPipelineTest extends ItemStackTestSupport {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID()); when(player.isOnline()).thenReturn(true);
         when(player.getWorld()).thenReturn(world); when(player.getLocation()).thenReturn(location);
         when(plugin.scopeName(player)).thenReturn("test"); when(plugin.snapshotBudget()).thenReturn(64);
-        doCallRealMethod().when(plugin).requestList(any(), any(), anyString(), any(java.util.function.Function.class), any(java.util.function.Consumer.class));
+        doCallRealMethod().when(plugin).requestList(
+                any(),
+                any(),
+                anyString(),
+                org.mockito.ArgumentMatchers.<java.util.function.Function<SurvivalPull.ListResult, Object>>any(),
+                org.mockito.ArgumentMatchers.<java.util.function.Consumer<Object>>any());
         var warehouse = PullTestSupport.nearbyWarehouse(plugin, player);
         var index = mock(WarehouseIndex.class); when(index.ready(warehouse)).thenReturn(true);
         var indexField = SurvivalPull.class.getDeclaredField("index"); indexField.setAccessible(true); indexField.set(plugin, index);
