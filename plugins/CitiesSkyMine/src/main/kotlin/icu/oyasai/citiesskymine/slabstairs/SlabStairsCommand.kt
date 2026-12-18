@@ -92,7 +92,9 @@ class SlabStairsCommand(private val plugin: Main) : CommandExecutor, TabComplete
           CsmEditSession.run(player, plugin.logger) { editSession ->
                 for (placement in plan.placements) {
                   editSession.setBlock(
-                      BlockVector3.at(placement.x, placement.y, placement.z),
+                      placement.x,
+                      placement.y,
+                      placement.z,
                       BukkitAdapter.adapt(placement.data),
                   )
                 }

@@ -5,6 +5,7 @@ import com.github.srain3.sociallikes.CustomYamlFile
 import com.github.srain3.sociallikes.Tools
 import com.github.srain3.sociallikes.Tools.color
 import com.github.srain3.sociallikes.WorldLocationListener
+import com.github.srain3.sociallikes.command.VacantTeleport
 import com.github.srain3.sociallikes.gui.AllBuild
 import com.github.srain3.sociallikes.gui.SLRankUp
 import com.github.srain3.sociallikes.gui.UserBuild
@@ -22,7 +23,6 @@ import kotlin.math.max
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
-import org.bukkit.block.Biome
 import org.bukkit.block.BlockFace
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.YamlConfiguration
@@ -726,11 +726,10 @@ object Data {
   private const val MAX_VACANT_TP_RADIUS = 64
   private val activeVacantTpPlayers = ConcurrentHashMap.newKeySet<UUID>()
 
-  @Suppress("UnstableApiUsage", "removal")
   fun vacantTPTask(player: Player, radius: Int, maxCount: Int, biomeStr: String?) {
     val loc = player.location.clone()
     val data = slNearData[loc.world.name]?.toMap() ?: return
-    val biome = biomeStr?.let { runCatching { Biome.valueOf(it) }.getOrNull() }
+    val biome = biomeStr?.let(VacantTeleport::parseBiome)
 
     val chunkRange =
         getBorderChunkRange(loc)
@@ -774,7 +773,7 @@ object Data {
                     Bukkit.getScheduler()
                         .callSyncMethod(Tools.plugin) { loc.world.getBiome(x, 200, z) }
                         .get()
-                if (biome.name() != hitBiome.name()) {
+                if (biome.key != hitBiome.key) {
                   if (biomeCount >= 33) {
                     object : BukkitRunnable() {
                           override fun run() {

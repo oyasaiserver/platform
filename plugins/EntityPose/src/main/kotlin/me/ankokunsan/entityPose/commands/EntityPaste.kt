@@ -1,11 +1,12 @@
 package me.ankokunsan.entityPose.commands
 
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import me.ankokunsan.entityPose.EntityCopyClick.Companion.clipboard
 import me.ankokunsan.entityPose.EntityPose
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.NamespacedKey
-import org.bukkit.Registry
 import org.bukkit.attribute.Attribute
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -31,13 +32,17 @@ class EntityPaste : CommandExecutor {
       is Wolf -> {
         val key = NamespacedKey.fromString(variantStr)
         if (key != null) {
-          entity.variant = Registry.WOLF_VARIANT.get(key) ?: entity.variant
+          entity.variant =
+              RegistryAccess.registryAccess().getRegistry(RegistryKey.WOLF_VARIANT).get(key)
+                  ?: entity.variant
         }
       }
       is Cat -> {
         val key = NamespacedKey.fromString(variantStr)
         if (key != null) {
-          entity.catType = Registry.CAT_VARIANT.get(key) ?: entity.catType
+          entity.catType =
+              RegistryAccess.registryAccess().getRegistry(RegistryKey.CAT_VARIANT).get(key)
+                  ?: entity.catType
         }
       }
       is Rabbit -> {

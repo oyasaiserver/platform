@@ -172,7 +172,7 @@ object SchematicFacadeGenerator {
           val wy = origin.y() + srcY
           val wz = origin.z() + right.z() * bx + back.z() * dz
 
-          es.setBlock(BlockVector3.at(wx, wy, wz), state)
+          es.setBlock(wx, wy, wz, state)
         }
       }
     }

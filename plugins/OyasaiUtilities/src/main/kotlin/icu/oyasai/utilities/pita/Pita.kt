@@ -1,20 +1,21 @@
 package icu.oyasai.utilities.pita
 
 import icu.oyasai.utilities.YamlConfig
-import icu.oyasai.utilities.tpath.TeleportManager
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import org.bukkit.Bukkit
-import org.bukkit.Location
+import org.bukkit.Input
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.event.player.PlayerMoveEvent
+import org.bukkit.event.player.PlayerGameModeChangeEvent
+import org.bukkit.event.player.PlayerInputEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.player.PlayerTeleportEvent
+import org.bukkit.event.player.PlayerToggleFlightEvent
 import org.bukkit.util.Vector
 
 object Pita : Listener, CommandExecutor {
@@ -24,7 +25,7 @@ object Pita : Listener, CommandExecutor {
   private val config by lazy { YamlConfig("Pita/config.yml", true) }
   private val dataFile by lazy { YamlConfig("Pita/data.yml") }
 
-  private val stopLocations = ConcurrentHashMap<UUID, Location>()
+  private val wasMoving = ConcurrentHashMap<UUID, Boolean>()
 
   fun onEnable() {
     // load config
@@ -36,7 +37,21 @@ object Pita : Listener, CommandExecutor {
   }
 
   fun onDisable() {
+    wasMoving.clear()
     saveData()
+  }
+
+  private fun isEnabled(player: Player): Boolean {
+    return defaultEnabled || enabledPlayers.contains(player.uniqueId)
+  }
+
+  private fun isAnyMovementKeyPressed(input: Input): Boolean {
+    return input.isForward ||
+        input.isBackward ||
+        input.isLeft ||
+        input.isRight ||
+        input.isJump ||
+        input.isSneak
   }
 
   private fun loadData() {
@@ -68,6 +83,7 @@ object Pita : Listener, CommandExecutor {
     val uuid = sender.uniqueId
     if (enabledPlayers.contains(uuid)) {
       enabledPlayers.remove(uuid)
+      wasMoving.remove(uuid)
       sender.sendMessage("§aPita Mode: §cOFF")
       Bukkit.getLogger().info("${sender.name} has disabled Pita Mode.")
     } else {
@@ -80,57 +96,43 @@ object Pita : Listener, CommandExecutor {
   }
 
   @EventHandler
-  fun onPlayerMove(event: PlayerMoveEvent) {
+  fun onPlayerInput(event: PlayerInputEvent) {
     val player = event.player
 
-    if (!enabledPlayers.contains(player.uniqueId) && !defaultEnabled) return
+    if (!isEnabled(player)) return
 
     if (!player.isFlying) {
-      stopLocations.remove(player.uniqueId)
+      wasMoving.remove(player.uniqueId)
       return
     }
 
-    val input = player.currentInput
-    val isMoving =
-        input.isForward ||
-            input.isBackward ||
-            input.isLeft ||
-            input.isRight ||
-            input.isJump ||
-            input.isSneak
+    val isMoving = isAnyMovementKeyPressed(event.input)
+    val prevMoving = wasMoving.put(player.uniqueId, isMoving) ?: false
 
-    if (!isMoving) {
-      val from = event.from
-      val to = event.to
-
-      // 慣性で動いている場合
-      if (from.x != to.x || from.y != to.y || from.z != to.z) {
-        val uuid = player.uniqueId
-        val stopLoc = stopLocations[uuid]
-
-        if (stopLoc == null) {
-          stopLocations[uuid] = to.clone()
-          player.velocity = Vector(0.0, 0.0, 0.0)
-        } else {
-          TeleportManager.pushIgnore(player)
-
-          val newTo = stopLoc.clone()
-          event.to = newTo
-          player.velocity = Vector(0.0, 0.0, 0.0)
-        }
-      }
-    } else {
-      stopLocations.remove(player.uniqueId)
+    if (prevMoving && !isMoving) {
+      player.velocity = Vector(0.0, 0.0, 0.0)
     }
+  }
+
+  @EventHandler
+  fun onToggleFlight(event: PlayerToggleFlightEvent) {
+    if (!event.isFlying) {
+      wasMoving.remove(event.player.uniqueId)
+    }
+  }
+
+  @EventHandler
+  fun onGameModeChange(event: PlayerGameModeChangeEvent) {
+    wasMoving.remove(event.player.uniqueId)
   }
 
   @EventHandler
   fun onPlayerQuit(event: PlayerQuitEvent) {
-    stopLocations.remove(event.player.uniqueId)
+    wasMoving.remove(event.player.uniqueId)
   }
 
   @EventHandler
   fun onPlayerTeleport(event: PlayerTeleportEvent) {
-    stopLocations.remove(event.player.uniqueId)
+    wasMoving.remove(event.player.uniqueId)
   }
 }
