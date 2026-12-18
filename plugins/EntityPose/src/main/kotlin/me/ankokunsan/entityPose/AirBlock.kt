@@ -12,15 +12,25 @@ import org.bukkit.event.block.BlockCanBuildEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
-import org.bukkit.metadata.FixedMetadataValue
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
 
 object AirBlock {
+  private data class ScaffoldKey(val worldId: UUID, val x: Int, val y: Int, val z: Int)
+
   private val glowingTarget = mutableMapOf<UUID, Entity>()
   private val glowingTasks = mutableMapOf<UUID, BukkitTask>()
   private val enabledPlayers = mutableSetOf<UUID>()
   private val activeScaffolds = mutableMapOf<UUID, MutableList<Pair<Block, BukkitTask>>>()
+  private val activeScaffoldBlocks = mutableSetOf<ScaffoldKey>()
+
+  private fun Block.toScaffoldKey(): ScaffoldKey = ScaffoldKey(world.uid, x, y, z)
+
+  internal fun isScaffoldBlock(block: Block): Boolean =
+      activeScaffoldBlocks.contains(block.toScaffoldKey())
+
+  internal fun unmarkScaffoldBlock(block: Block): Boolean =
+      activeScaffoldBlocks.remove(block.toScaffoldKey())
 
   fun setStatus(player: Player, status: Boolean) {
     if (status) {
@@ -47,11 +57,10 @@ object AirBlock {
   }
 
   private fun removeScaffoldBlock(block: Block, player: Player?) {
-    if (block.hasMetadata("EntityHojo")) {
+    if (unmarkScaffoldBlock(block)) {
       if (block.type == Material.GLASS) {
         block.type = Material.AIR
       }
-      block.removeMetadata("EntityHojo", EntityPose.INSTANCE)
       if (player != null && player.isOnline && player.world == block.world) {
         player.sendBlockChange(block.location, Material.AIR.createBlockData())
       }
@@ -101,7 +110,7 @@ object AirBlock {
       return
     }
 
-    block.setMetadata("EntityHojo", FixedMetadataValue(EntityPose.INSTANCE, true))
+    activeScaffoldBlocks.add(block.toScaffoldKey())
     val centerLoc = block.location.add(0.5, 0.0, 0.5)
     centerLoc.world?.playSound(centerLoc, Sound.ENTITY_CHICKEN_EGG, 1.0f, 2.0f)
 
@@ -117,7 +126,7 @@ object AirBlock {
                 val pLoc = player.location
                 val dx = pLoc.x - centerLoc.x
                 val dz = pLoc.z - centerLoc.z
-                if (dx * dx + dz * dz >= 1.1 * 1.1 || !block.hasMetadata("EntityHojo")) {
+                if (dx * dx + dz * dz >= 1.1 * 1.1 || !isScaffoldBlock(block)) {
                   cleanupEntry()
                   centerLoc.world?.playSound(centerLoc, Sound.BLOCK_GLASS_BREAK, 2.0f, 1.0f)
                   return
