@@ -9,6 +9,7 @@ import { LocalBackend } from "cdktf";
 import { Construct } from "constructs";
 import { ok } from "node:assert";
 import { join } from "node:path";
+import { coreProtectBackupHooks } from "../coreprotect-backup.ts";
 import { envs, mapRecord, mustEnv, ports } from "../helpers.ts";
 import { secret } from "../secrets.ts";
 import type { CommonInfra } from "./common-infra.ts";
@@ -342,6 +343,7 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
       for (const [backupId, minecraftContainer] of Object.entries(
         backedupMinecraftContainers,
       )) {
+        const withCoreProtect = backupId === "minecraft-main";
         new Container(this, this.t(`${backupId}-backup-container`), {
           name: `${backupId}-backup`,
           dependsOn: [minecraftContainer],
@@ -368,6 +370,13 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
               "logs",
               "versions",
               // keep-sorted end
+              ...(withCoreProtect
+                ? [
+                    "plugins/CoreProtect/database.duckdb",
+                    "plugins/CoreProtect/database.duckdb.wal*",
+                    "plugins/CoreProtect/database.duckdb.tmp",
+                  ]
+                : []),
             ].join(","),
             // Group by tag (the container name): restic groups by hostname by
             // default, which is the container ID and changes on every
@@ -380,6 +389,7 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
             RESTIC_PASSWORD: secret("RESTIC_PASSWORD"),
             RESTIC_REPOSITORY: `s3:${cloudflareBaseUrl}/${r2Bucket.name}/${backupId}-backup`,
             // keep-sorted end
+            ...(withCoreProtect && coreProtectBackupHooks),
           }),
           volumes: minecraftContainer.volumesInput,
         });

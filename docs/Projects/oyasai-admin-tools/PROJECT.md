@@ -5,6 +5,7 @@ source: "plugins/OyasaiAdminTools/（コードから作成。コードと照合�
 source_of_truth: "plugins/OyasaiAdminTools/"
 related_paths:
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/OyasaiAdminTools.kt
+  - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/backup/
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/storage/
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/bulletin/
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/staff/
@@ -56,6 +57,12 @@ last_validated: "2026-10-20"
 - **ワールド境界:** ワールド名ごとに中心・X/Z 半径・任意の形状上書きを保持する。独自の矩形／楕円判定を定期実行し、範囲外のプレイヤーを戻す。テレポート、エンダーパール、ポータルにもリスナーを持つ。
 - **スタッフ機能:** `StaffFeature` が権限確認、オンライン対象の検索、コマンド・イベント登録を共通化し、各機能が処理を実装する。Essentials が所有する同名コマンドと指定別名は置き換え、他プラグイン所有の名前は奪わない。Essentials が後から有効化された場合も再確認する。
 - **履歴:** join/quit 時に UUID、名前、epoch ミリ秒の時刻、IP、最終位置を記録する。位置はワールド UUID と名前、座標・yaw・pitch を保存する。停止時もオンラインプレイヤーを quit として記録する。
+
+### CoreProtect の DuckDB バックアップ
+
+コンソールと RCON 専用の `cpbackup start` は非同期で 1 件ずつ実行し、`CPBACKUP ACCEPTED <jobId>` を返す。purge・reload・移行中は開始しない。`cpbackup status` の応答は `CPBACKUP` に続けて `IDLE`、`RUNNING <jobId>`、`READY <jobId>`、`FAILED <理由>`、`UNSUPPORTED` のいずれか。完成済みの写しは `cpbackup release <jobId>` で ID を照合して非同期に削除する。
+
+CoreProtect のクラスローダーから内部 API を参照し、`Database.getConnection(false)` で複製した接続を借りる。JDBC ドライバーは同梱しない。CoreProtect 更新時は接続とメンテナンス判定を再確認する。外部アクセス制限下でも使える `temp_directory` 内で ATTACH し、**1 文の `COPY FROM DATABASE`** で表と連番を同じトランザクションに収める。SCHEMA と DATA を別々に確定すると復元後に rowid が重複しうる。CHECKPOINT と DETACH 後、DB と manifest をディレクトリごと同一ファイルシステム内で移動する。[バックアップ側の処理](../oyasai-infra/PROJECT.md#coreprotect-の写し)も参照。
 
 ### 運営アシスタント
 
@@ -131,7 +138,7 @@ last_validated: "2026-10-20"
 
 ### 外部 API・依存と連携
 
-- Gradle 依存は Purpur API、LuckPerms API、OyasaiEconomy API（compileOnly）、Kotlin stdlib、Gson、Discord Webhooks、InventoryFramework、SQLite JDBC。`plugin.yml` の softdepend は OyasaiEconomy、Essentials、DynamicProfile、SocialLikes3、LuckPerms。
+- Gradle 依存は Purpur API、LuckPerms API、OyasaiEconomy API（compileOnly）、Kotlin stdlib、Gson、Discord Webhooks、InventoryFramework、SQLite JDBC。`plugin.yml` の softdepend は CoreProtect、FastAsyncWorldEdit、OyasaiEconomy、Essentials、DynamicProfile、SocialLikes3、LuckPerms。
 - 実コードで API を使う連携は、OyasaiEconomy の残高確認・消費、LuckPerms のロード済みグループ一覧、Essentials の権限・userdata と SocialSpy 実行時状態。Essentials の SocialSpy 互換処理は reflection で holder の状態を一時抑止し、YAML を保存する setter は呼ばない。Essentials 内部構造の変更時は再確認が必要。
 - `/applylifeworldsettings` は Multiverse の `mv`、WorldGuard の `rg`、`mv gamerule` をコンソールコマンドとして多数実行する。これらの API 依存や実行結果の検証はなく、最後に成功メッセージを送る。コマンドの導入・対象ワールドの状態は運営側で確認する。
 - `DynamicProfile` と `SocialLikes3` は `softdepend` に記載されているが、プラグインコードからの API 呼び出しはない。SocialSpy は設定されたコマンド入力ラベルを監視する。

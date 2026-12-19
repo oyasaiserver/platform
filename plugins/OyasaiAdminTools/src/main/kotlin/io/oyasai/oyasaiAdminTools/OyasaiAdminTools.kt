@@ -1,5 +1,6 @@
 package io.oyasai.oyasaiAdminTools
 
+import io.oyasai.oyasaiAdminTools.backup.CoreProtectBackupCommand
 import io.oyasai.oyasaiAdminTools.bulletin.announcement.AnnouncementManager
 import io.oyasai.oyasaiAdminTools.bulletin.survey.SurveyListener
 import io.oyasai.oyasaiAdminTools.bulletin.survey.SurveyManager
@@ -66,6 +67,7 @@ class OyasaiAdminTools : JavaPlugin() {
     }
     if (worldborderAvailable) WorldBorderManager.enable()
 
+    getCommand("cpbackup")?.setExecutor(CoreProtectBackupCommand(this))
     this.getCommand("playermanager")?.setExecutor(PlayerManagerCommandExecutor)
     this.getCommand("playermanager")?.tabCompleter = PlayerManagerCommandExecutor
     this.getCommand("kakutyo")?.setExecutor(KakutyoCommandExecutor)
