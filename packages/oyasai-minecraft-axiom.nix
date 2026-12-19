@@ -35,6 +35,7 @@ oyasaiPurpur rec {
     luckperms
     oyasaichat
     oyasaitab
+    oyasaiutilities
     oyasaiworldgenerator
     plugmanx
     viaversion
