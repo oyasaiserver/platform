@@ -1,7 +1,16 @@
 package io.oyasai.directstate.fastbuild
 
 import java.util.UUID
+import net.minecraft.core.Direction
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.item.context.UseOnContext
+import net.minecraft.world.level.block.GameMasterBlock
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.Vec3
 import org.bukkit.Axis
+import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.SoundCategory
 import org.bukkit.World
@@ -17,8 +26,12 @@ import org.bukkit.block.data.Rotatable
 import org.bukkit.block.data.Waterlogged
 import org.bukkit.block.data.type.Slab
 import org.bukkit.block.data.type.Stairs
+import org.bukkit.craftbukkit.CraftWorld
+import org.bukkit.craftbukkit.block.CraftBlock
+import org.bukkit.craftbukkit.entity.CraftPlayer
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
+import org.bukkit.entity.Vehicle
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
@@ -26,7 +39,8 @@ import org.bukkit.util.BoundingBox
 import org.bukkit.util.Vector
 
 /**
- * FastPlace用のブロック設置ヘルパー。 DirectStateの Ctrl+Pick状態コピー / アイテム状態適用 / 自分と被っても設置 / PhaseBuild とも併用できる。
+ * FastPlace用のブロック設置ヘルパー。 実サーバー(Purpur)ではNMSの ItemStack.useOn へ委譲し、壁松明・ドア・ベッド・支え判定・
+ * OP限定ブロック・BlockMultiPlaceEvent・PickBlockCopy・保護イベントをバニラと完全に一致させる。
  */
 internal object BlockPlacementHelper {
 
@@ -69,13 +83,31 @@ internal object BlockPlacementHelper {
     if (held.isEmpty) return null
     if (!player.isSneaking && against.type.isInteractable) return null
 
-    // Double-slab merge on clicked block
+    if (
+        player.javaClass.name.contains("CraftPlayer") &&
+            against.world.javaClass.name.contains("CraftWorld")
+    ) {
+      return CraftPlacementBridge.tryPlaceVanilla(player, against, hand, hitFace, hitPos, guard)
+    }
+
+    // MockBukkit等の非NMSテスト環境向けフォールバック
     val againstData = against.blockData
     if (againstData is Slab && against.type == material && againstData.type != Slab.Type.DOUBLE) {
       if (
           (againstData.type == Slab.Type.BOTTOM && hitFace == BlockFace.UP) ||
               (againstData.type == Slab.Type.TOP && hitFace == BlockFace.DOWN)
       ) {
+        val merged = mergeSlab(againstData)
+        if (
+            isBlockedByEntity(
+                against.world,
+                against,
+                player,
+                canIgnoreSelf(player, against, merged),
+            )
+        ) {
+          return null
+        }
         return commit(
             player,
             hand,
@@ -83,7 +115,7 @@ internal object BlockPlacementHelper {
             consumeItem,
             against,
             against,
-            mergeSlab(againstData),
+            merged,
             playSound,
             guard,
             applyItem,
@@ -94,10 +126,14 @@ internal object BlockPlacementHelper {
     val target = if (against.isReplaceable) against else against.getRelative(hitFace)
     val world = target.world
     if (target.y < world.minHeight || target.y >= world.maxHeight) return null
+    if (!world.isChunkLoaded(target.x shr 4, target.z shr 4)) return null
 
-    // Double-slab merge on target block
     val targetData = target.blockData
     if (targetData is Slab && target.type == material && targetData.type != Slab.Type.DOUBLE) {
+      val merged = mergeSlab(targetData)
+      if (isBlockedByEntity(world, target, player, canIgnoreSelf(player, target, merged))) {
+        return null
+      }
       return commit(
           player,
           hand,
@@ -105,7 +141,7 @@ internal object BlockPlacementHelper {
           consumeItem,
           target,
           against,
-          mergeSlab(targetData),
+          merged,
           playSound,
           guard,
           applyItem,
@@ -137,6 +173,77 @@ internal object BlockPlacementHelper {
     )
   }
 
+  private object CraftPlacementBridge {
+    fun tryPlaceVanilla(
+        player: Player,
+        against: Block,
+        hand: EquipmentSlot,
+        hitFace: BlockFace,
+        hitPos: Vector?,
+        guard: MutableSet<UUID>,
+    ): BlockPos? {
+      val craftPlayer = player as CraftPlayer
+      val craftWorld = against.world as CraftWorld
+      val sp = craftPlayer.handle
+      val level = craftWorld.handle
+      val nmsHand =
+          if (hand == EquipmentSlot.OFF_HAND) InteractionHand.OFF_HAND
+          else InteractionHand.MAIN_HAND
+      val nmsStack = sp.getItemInHand(nmsHand)
+      if (nmsStack.isEmpty) return null
+      val nmsItem = nmsStack.item
+      if (
+          nmsItem is BlockItem && nmsItem.block is GameMasterBlock && !sp.canUseGameMasterBlocks()
+      ) {
+        return null
+      }
+
+      val direction = CraftBlock.blockFaceToNotch(hitFace) ?: Direction.UP
+      val hitVec =
+          if (hitPos != null) {
+            Vec3(hitPos.x, hitPos.y, hitPos.z)
+          } else {
+            Vec3(
+                against.x + 0.5 + hitFace.modX * 0.5,
+                against.y + 0.5 + hitFace.modY * 0.5,
+                against.z + 0.5 + hitFace.modZ * 0.5,
+            )
+          }
+      val hitResult =
+          BlockHitResult(
+              hitVec,
+              direction,
+              net.minecraft.core.BlockPos(against.x, against.y, against.z),
+              false,
+          )
+      val placeContext = BlockPlaceContext(sp, nmsHand, nmsStack, hitResult)
+      val placedPos = placeContext.clickedPos
+      if (!level.isInWorldBounds(placedPos) || !level.isLoaded(placedPos)) return null
+      if (!level.worldBorder.isWithinBounds(placedPos) || !level.mayInteract(sp, placedPos))
+          return null
+      if (isInsideSpawnProtection(craftPlayer, placedPos.x, placedPos.z, craftWorld)) return null
+
+      val uuid = craftPlayer.uniqueId
+      guard.add(uuid)
+      val result =
+          try {
+            nmsStack.useOn(UseOnContext(sp, nmsHand, hitResult))
+          } finally {
+            guard.remove(uuid)
+          }
+      return if (result.consumesAction()) BlockPos(placedPos.x, placedPos.y, placedPos.z) else null
+    }
+  }
+
+  fun isInsideSpawnProtection(player: Player, x: Int, z: Int, world: World): Boolean {
+    if (player.isOp || player.server.operators.isEmpty()) return false
+    if (world != player.server.worlds.firstOrNull()) return false
+    val radius = player.server.spawnRadius
+    if (radius <= 0) return false
+    val spawn = world.spawnLocation
+    return maxOf(kotlin.math.abs(x - spawn.blockX), kotlin.math.abs(z - spawn.blockZ)) <= radius
+  }
+
   private fun mergeSlab(slab: Slab): Slab =
       (slab.clone() as Slab).apply {
         type = Slab.Type.DOUBLE
@@ -155,15 +262,15 @@ internal object BlockPlacementHelper {
       guard: MutableSet<UUID>,
       applyItem: (Player, Block, ItemStack) -> Unit,
   ): BlockPos? {
+    val originalItem = held.clone()
     val replaced = target.state
     target.setBlockData(newData, false)
-    applyItem(player, target, held)
 
     val uuid = player.uniqueId
     guard.add(uuid)
     val event: BlockPlaceEvent
     try {
-      event = BlockPlaceEvent(target, replaced, against, held.clone(), player, true, hand)
+      event = BlockPlaceEvent(target, replaced, against, originalItem.clone(), player, true, hand)
       player.server.pluginManager.callEvent(event)
     } finally {
       guard.remove(uuid)
@@ -176,10 +283,14 @@ internal object BlockPlacementHelper {
 
     val finalData = target.blockData
     target.setBlockData(finalData, true)
+    applyItem(player, target, originalItem)
 
     if (consumeItem) {
-      val rem = held.amount - 1
-      if (rem <= 0) player.inventory.setItem(hand, null) else held.amount = rem
+      val current = player.inventory.getItem(hand)
+      if (current.isSimilar(originalItem) && current.amount > 0) {
+        val rem = current.amount - 1
+        if (rem <= 0) player.inventory.setItem(hand, null) else current.amount = rem
+      }
     }
 
     if (playSound) {
@@ -204,7 +315,9 @@ internal object BlockPlacementHelper {
     val box = BoundingBox.of(target)
     for (entity in world.getNearbyEntities(box)) {
       if (ignoreSelf && entity == player) continue
-      if (entity is LivingEntity && entity.boundingBox.overlaps(box)) return true
+      if (entity is Player && entity.gameMode == GameMode.SPECTATOR) continue
+      if ((entity is LivingEntity || entity is Vehicle) && entity.boundingBox.overlaps(box))
+          return true
     }
     return false
   }

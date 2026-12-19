@@ -376,12 +376,16 @@ internal class DirectStateCommand(
 
   /** FastPlace / FastBreak設定を保存し、ランタイム状態と通知を更新する。 */
   private fun writeFastBuildMode(player: Player, enabled: Boolean, isBreak: Boolean) {
+    val label = if (isBreak) "DS FastBreak" else "DS FastPlace"
+    if (enabled && fastBuildManager?.isGloballyEnabled(isBreak) == false) {
+      player.sendMessage("$label はサーバー設定で無効化されています。")
+      return
+    }
     playerSettings.update(player.uniqueId) {
       if (isBreak) it.fastBreakEnabled = enabled else it.fastPlaceEnabled = enabled
       it.playerName = player.name
     }
     fastBuildManager?.syncPlayer(player)
-    val label = if (isBreak) "DS FastBreak" else "DS FastPlace"
     player.sendMessage("$label: ${if (enabled) "ON" else "OFF"}")
   }
 

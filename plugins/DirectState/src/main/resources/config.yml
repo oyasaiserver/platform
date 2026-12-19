@@ -15,12 +15,14 @@ replace-placement-guard:
 fast-place:
   # 機能全体の有効/無効
   enabled: true
-  # trueの場合、クリエイティブモードのみ動作（falseの場合はサバイバルでも手持ちアイテムを消費して動作）
-  creative-only: false
+  # trueの場合、クリエイティブモードのみ動作（推奨: true）
+  creative-only: true
   # 1tick間の視点移動を補間するレイキャスト分割数 (8〜128)
   interpolation-steps: 64
-  # 直前に設置したブロックへの重複設置を防ぐクールダウン (tick)
+  # 初期値・フォールバック用の重複設置クールダウン (tick)
   placed-block-cooldown-ticks: 3
+  # 初期値・フォールバック用の立ち上がり加速時間 (tick)
+  ramp-up-ticks: 3
   # 移動しながら直線・柱・橋を高速建築できる移動押し出し
   movement-extrusion: true
   # 1tickあたりの最大設置ブロック数
@@ -33,8 +35,8 @@ fast-break:
   enabled: true
   # trueの場合、クリエイティブモードのみ動作
   creative-only: true
-  # 左クリック長押し開始からフル20Hz高速破壊に移行するまでの加速時間 (tick)
-  ramp-up-ticks: 10
+  # 初期値・フォールバック用の加速時間 (tick)
+  ramp-up-ticks: 3
   # 1tick間の視点移動を補間するレイキャスト分割数 (8〜128)
   interpolation-steps: 64
   # 1tickあたりの最大破壊ブロック数

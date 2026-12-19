@@ -84,6 +84,48 @@ internal class ForcePlacement(
   /** バニラが支持不足で拒否する配置だけを再現する。 trueはこの層がイベントを処理済み、falseはバニラ配置へ譲ることを表す。 */
   fun tryPlace(event: PlayerInteractEvent): Boolean = tryPlace(event, onCushion = false)
 
+  /** FastPlace側でイベントを先取りせず、ForcePlacementへ譲るべき右クリックか判定する。 */
+  fun wouldHandle(event: PlayerInteractEvent): Boolean {
+    val player = event.player
+    val clicked = event.clickedBlock ?: return false
+    val item = event.item ?: return false
+    if (!allowed(player) || item.amount <= 0) return false
+    if (Tag.ITEMS_CUSHIONS.isTagged(item.type)) {
+      return placeCushion != null && !VanillaInteraction.consumesClick(event)
+    }
+    val material = placementMaterial(item) ?: return false
+    if (VanillaInteraction.consumesClick(event)) return false
+    val face = event.blockFace
+    val protectClicked = clicked.isReplaceable && !clicked.isLiquid && !clicked.type.isAir
+    val forcedHangingSign =
+        material.name.endsWith("_HANGING_SIGN") &&
+            !material.name.endsWith("_WALL_HANGING_SIGN") &&
+            faceIsFloorOrCeiling(face)
+    if (
+        material == Material.KELP ||
+            material == Material.SEAGRASS ||
+            forcedHangingSign ||
+            protectClicked
+    ) {
+      return true
+    }
+    val target = placementTarget(clicked, material, face)
+    if (!withinBounds(player, target) || !target.isReplaceable) return false
+    val point =
+        event.interactionPoint?.toVector()?.subtract(target.location.toVector()) ?: return false
+    val state =
+        placementState(
+            material,
+            item,
+            face,
+            player.facing,
+            player.eyeLocation.direction,
+            point,
+            target,
+        ) ?: return false
+    return !state.isSupported(target)
+  }
+
   private fun tryPlace(event: PlayerInteractEvent, onCushion: Boolean): Boolean {
     val player = event.player
     val hand = event.hand ?: return false

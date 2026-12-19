@@ -14,6 +14,7 @@ import org.bukkit.block.data.Bisected
 import org.bukkit.block.data.BlockData
 import org.bukkit.block.data.type.Bed
 import org.bukkit.block.data.type.Skull
+import org.bukkit.block.data.type.Slab
 import org.bukkit.block.data.type.Stairs
 import org.bukkit.block.data.type.TrapDoor
 import org.bukkit.block.data.type.WallSkull
@@ -143,6 +144,13 @@ internal class PickBlockCopy(
 
   private fun applyPlacedData(event: BlockPlaceEvent, copied: BlockData) {
     val placed = event.blockPlaced
+    if (
+        copied is Slab &&
+            (placed.blockData as? Slab)?.type == Slab.Type.DOUBLE &&
+            copied.type != Slab.Type.DOUBLE
+    ) {
+      return
+    }
     if (event is BlockMultiPlaceEvent) {
       if (copied is Bed) {
         val otherState = event.replacedBlockStates.firstOrNull { it.block != placed }

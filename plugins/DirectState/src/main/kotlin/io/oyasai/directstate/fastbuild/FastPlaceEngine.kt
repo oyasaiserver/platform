@@ -23,6 +23,7 @@ internal class FastPlaceEngine(
     private val itemStateApplier: (BlockData, ItemStack, Player) -> BlockData,
     private val canIgnoreSelf: (Player, Block, BlockData) -> Boolean,
     private val isDirectReplacementActive: (Player, ItemStack?) -> Boolean,
+    private val canReplaceBlock: (Player, Block) -> Boolean = { _, _ -> true },
     private val replaceBlock: (Player, Block, BlockFace, Vector, ItemStack, Boolean) -> Boolean =
         { _, _, _, _, _, _ ->
           false
@@ -41,22 +42,26 @@ internal class FastPlaceEngine(
       mat: Material,
       cooldownTicks: Int = cfg.fastPlacePlacedCooldownTicks,
       rampUpTicks: Int = cfg.fastPlaceRampUpTicks,
+      forcePlaceMode: Boolean = false,
   ) {
     if (!cfg.fastPlaceEnabled || !state.fastPlaceEnabled) return
     if (!isAllowedGameMode(player, cfg)) return
     if (state.lastRightPressTick == tick) return
-    if (clock() - state.rightReleaseAtMs < CHATTER_GUARD_MS) return
+    val recentBreak =
+        state.lastBrokenPos != null && tick - state.lastBrokenTick <= SIMULTANEOUS_SWAP_TICKS
+    if (!recentBreak && clock() - state.rightReleaseAtMs < CHATTER_GUARD_MS) return
 
     val eyeLoc = player.eyeLocation
     val eye = eyeLoc.toVector()
     val look = eyeLoc.direction.normalize()
     val world = player.world
+    val minWait = maxOf(0, cooldownTicks - 1)
 
     state.lastRightPressTick = tick
     state.holdingMaterial = mat
     state.activeHand = hand
     state.fastPlaceCountdown = rampUpTicks
-    state.fastPlaceDelayCounter = if (rampUpTicks > 0) 3 else 0
+    state.fastPlaceDelayCounter = if (rampUpTicks > 0) maxOf(minWait, 3) else 0
     state.updateView(world.uid, eye, look)
 
     val hit = rayTraceBlock(player, eyeLoc, look, getBlockReach(player))
@@ -65,7 +70,7 @@ internal class FastPlaceEngine(
     val hitPos = BlockPos.of(hitBlock)
     if (hitPos in state.placedPositions) return
     val held = player.inventory.getItem(hand)
-    val replaceMode = isDirectReplacementActive(player, held)
+    val replaceMode = !forcePlaceMode && isDirectReplacementActive(player, held)
     val consume = player.gameMode != GameMode.CREATIVE
     val placedPos =
         placeOrReplace(
@@ -93,20 +98,62 @@ internal class FastPlaceEngine(
       tick: Long,
       mat: Material,
       rampUpTicks: Int = cfg.fastPlaceRampUpTicks,
+      cooldownTicks: Int = cfg.fastPlacePlacedCooldownTicks,
+      placeImmediately: Boolean = false,
   ) {
     if (!cfg.fastPlaceEnabled || !state.fastPlaceEnabled || !isAllowedGameMode(player, cfg)) {
       state.resetFastPlace()
       return
     }
     if (!state.rightClickHolding) return
+    val recentBreak =
+        state.lastBrokenPos != null && tick - state.lastBrokenTick <= SIMULTANEOUS_SWAP_TICKS
+    if (
+        !placeImmediately &&
+            !recentBreak &&
+            state.lastRightPressTick != tick &&
+            clock() - state.rightReleaseAtMs < CHATTER_GUARD_MS
+    ) {
+      state.resetFastPlace()
+      return
+    }
     state.activeHand = EquipmentSlot.HAND
     state.holdingMaterial = mat
     if (state.lastRightPressTick != tick) {
       val eye = player.eyeLocation
+      val minWait = maxOf(0, cooldownTicks - 1)
       state.lastRightPressTick = tick
       state.fastPlaceCountdown = rampUpTicks
-      state.fastPlaceDelayCounter = if (rampUpTicks > 0) 3 else 0
+      state.fastPlaceDelayCounter = if (rampUpTicks > 0) maxOf(minWait, 3) else 0
       state.updateView(player.world.uid, eye.toVector(), eye.direction.normalize())
+      if (placeImmediately) {
+        val hit =
+            rayTraceBlock(player, eye, eye.direction.normalize(), getBlockReach(player)) ?: return
+        val hitBlock = hit.hitBlock ?: return
+        val hitFace = hit.hitBlockFace ?: return
+        val hitPos = BlockPos.of(hitBlock)
+        if (hitPos in state.placedPositions) return
+        val held = player.inventory.getItem(EquipmentSlot.HAND)
+        val replaceMode = isDirectReplacementActive(player, held)
+        val consume = player.gameMode != GameMode.CREATIVE
+        val placedPos =
+            placeOrReplace(
+                player,
+                hitBlock,
+                hitFace,
+                hit.hitPosition,
+                EquipmentSlot.HAND,
+                held,
+                mat,
+                consume,
+                replaceMode,
+                cfg.fastPlacePlaySound,
+            )
+        if (placedPos != null) {
+          state.addPlacedPosition(placedPos, eye.toVector(), cooldownTicks)
+          player.swingMainHand()
+        }
+      }
     }
   }
 
@@ -143,8 +190,12 @@ internal class FastPlaceEngine(
       state.resetFastPlace()
       return
     }
-    val replaceMode = isDirectReplacementActive(player, held)
     val mat = held.type
+    if (state.holdingMaterial != null && state.holdingMaterial != mat) {
+      state.resetFastPlace()
+      return
+    }
+    val replaceMode = isDirectReplacementActive(player, held)
 
     val lastEye = state.lastEyePos ?: return
     val lastLook = state.lastLookDir ?: return
@@ -156,8 +207,9 @@ internal class FastPlaceEngine(
     val world = player.world
     val reach = getBlockReach(player)
     val consume = player.gameMode != GameMode.CREATIVE
+    val minWait = maxOf(0, cooldownTicks - 1)
 
-    // Phase 0: Progressive ramp-up (gradually speeds up to full 20Hz)
+    // Phase 0: Progressive ramp-up (never faster than configured cooldownTicks)
     if (rampUpTicks > 0 && state.fastPlaceCountdown > 0) {
       state.fastPlaceCountdown--
       if (state.fastPlaceDelayCounter > 0) {
@@ -165,7 +217,7 @@ internal class FastPlaceEngine(
         return
       }
       state.fastPlaceDelayCounter =
-          kotlin.math.round(3.0 * state.fastPlaceCountdown / rampUpTicks).toInt()
+          maxOf(minWait, kotlin.math.round(3.0 * state.fastPlaceCountdown / rampUpTicks).toInt())
       val hit = rayTraceBlock(player, curEye.toLocation(world), curLook, reach) ?: return
       val hitBlock = hit.hitBlock ?: return
       val hitFace = hit.hitBlockFace ?: return
@@ -202,6 +254,11 @@ internal class FastPlaceEngine(
     // Phase 1: Sub-tick interpolated raycast sweep
     for (i in 0..steps) {
       if (placed >= maxBlocks) break
+      val currentHeld = player.inventory.getItem(hand)
+      if (currentHeld.isEmpty || currentHeld.type != mat) {
+        state.resetFastPlace()
+        break
+      }
       val t = i.toDouble() / steps
       val eye = lerp(lastEye, curEye, t)
       val dir = lerp(lastLook, curLook, t)
@@ -221,7 +278,7 @@ internal class FastPlaceEngine(
               hitFace,
               hit.hitPosition,
               hand,
-              held,
+              currentHeld,
               mat,
               consume,
               replaceMode,
@@ -232,7 +289,7 @@ internal class FastPlaceEngine(
         placed++
         if (!replaceMode) {
           val after = player.inventory.getItem(hand)
-          if (after.isEmpty) {
+          if (after.isEmpty || after.type != mat) {
             state.resetFastPlace()
             break
           }
@@ -253,6 +310,7 @@ internal class FastPlaceEngine(
               consume,
               curEye,
               curLook,
+              reach,
               maxBlocks,
               cooldownTicks,
           )
@@ -270,15 +328,17 @@ internal class FastPlaceEngine(
       consume: Boolean,
       curEye: Vector,
       curLook: Vector,
+      reach: Double,
       maxBlocks: Int,
       cooldownTicks: Int,
   ): Int {
-    val initialLastPos = state.lastPlacedPos ?: return 0
+    state.lastPlacedPos ?: return 0
     val initialLastEye = state.lastPlacedEyePos ?: return 0
     val delta = curEye.clone().subtract(initialLastEye)
     val distSq = delta.lengthSquared()
     if (distSq <= 0.25 || distSq >= 64.0) return 0
 
+    val reachSq = reach * reach
     var bestDistSq = distSq
     val backDir = delta.clone().multiply(-1.0 / kotlin.math.sqrt(distSq))
     val planeNormal =
@@ -301,6 +361,7 @@ internal class FastPlaceEngine(
       if (hitPos != anchor || !tried.add(TriedHit(hitPos, hitFace))) break
 
       val nextPos = hitPos.relative(hitFace)
+      if (nextPos.center().distanceSquared(curEye) > reachSq) break
       val inView =
           if (planeNormal != null) {
             kotlin.math.abs(planeNormal.dot(nextPos.center()) - planeOffset) <=
@@ -359,7 +420,7 @@ internal class FastPlaceEngine(
       placed++
 
       val after = player.inventory.getItem(hand)
-      if (after.isEmpty) {
+      if (after.isEmpty || after.type != mat) {
         state.resetFastPlace()
         break
       }
@@ -384,6 +445,8 @@ internal class FastPlaceEngine(
       playSound: Boolean,
   ): BlockPos? {
     if (replaceMode) {
+      if (!canReplaceBlock(player, hitBlock)) return null
+      if (hitBlock.type == mat && !held.hasItemMeta()) return null
       return if (replaceBlock(player, hitBlock, hitFace, hitPos, held, playSound))
           BlockPos.of(hitBlock)
       else null
@@ -406,6 +469,7 @@ internal class FastPlaceEngine(
 
   companion object {
     private const val CHATTER_GUARD_MS = 80L
+    private const val SIMULTANEOUS_SWAP_TICKS = 2L
 
     private fun intersectRayAab(
         o: Vector,

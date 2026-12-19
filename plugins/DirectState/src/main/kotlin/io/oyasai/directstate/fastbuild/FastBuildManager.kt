@@ -29,6 +29,7 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.ai.attributes.AttributeInstance
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.Abilities
+import net.minecraft.world.entity.player.Inventory
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Location
@@ -39,19 +40,25 @@ import org.bukkit.block.data.BlockData
 import org.bukkit.craftbukkit.entity.CraftPlayer
 import org.bukkit.craftbukkit.inventory.CraftItemStack
 import org.bukkit.entity.Player
+import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
+import org.bukkit.event.entity.EntityDamageByEntityEvent
+import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.player.PlayerGameModeChangeEvent
+import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemHeldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.event.player.PlayerRespawnEvent
 import org.bukkit.event.player.PlayerSwapHandItemsEvent
 import org.bukkit.event.player.PlayerTeleportEvent
 import org.bukkit.inventory.EquipmentSlot
@@ -66,14 +73,19 @@ internal class FastBuildManager(
     private val config: FastBuildConfig,
     private val playerSettings: PlayerSettingsStore,
     isExcludedTool: (ItemStack?) -> Boolean,
-    rayTraceBlock: (Player, Location, Vector, Double) -> RayTraceResult?,
-    itemStateApplier: (BlockData, ItemStack, Player) -> BlockData,
-    canIgnoreSelf: (Player, Block, BlockData) -> Boolean,
+    private val rayTraceBlock: (Player, Location, Vector, Double) -> RayTraceResult?,
+    private val itemStateApplier: (BlockData, ItemStack, Player) -> BlockData,
+    private val canIgnoreSelf: (Player, Block, BlockData) -> Boolean,
     private val isDirectReplacementActive: (Player, ItemStack?) -> Boolean,
+    private val canReplaceBlock: (Player, Block) -> Boolean = { _, _ -> true },
     replaceBlock: (Player, Block, BlockFace, Vector, ItemStack, Boolean) -> Boolean =
         { _, _, _, _, _, _ ->
           false
         },
+    private val shouldDeferToForcePlacement: (PlayerInteractEvent) -> Boolean = { false },
+    private val fakeGameModeSender: ((Player, Boolean) -> Unit)? = null,
+    private val fakeBreakSpeedSender: ((Player, Double) -> Unit)? = null,
+    private val heldSlotsSyncer: ((Player) -> Unit)? = null,
 ) : Listener {
   private val states = ConcurrentHashMap<UUID, PlayerFastBuildState>()
   private val reentrancyGuard: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
@@ -86,6 +98,7 @@ internal class FastBuildManager(
           itemStateApplier = itemStateApplier,
           canIgnoreSelf = canIgnoreSelf,
           isDirectReplacementActive = isDirectReplacementActive,
+          canReplaceBlock = canReplaceBlock,
           replaceBlock = replaceBlock,
           applyItem = BlockEntityAccess::applyItem,
       )
@@ -97,6 +110,8 @@ internal class FastBuildManager(
           getRealBreakSpeed = ::getRealBreakSpeed,
           isExcludedTool = isExcludedTool,
           rayTraceBlock = rayTraceBlock,
+          restoreBreakSpeed = ::restoreRealBreakSpeed,
+          onSessionExited = ::syncHeldSlots,
       )
 
   @Volatile private var currentTick: Long = 1L
@@ -115,6 +130,9 @@ internal class FastBuildManager(
     data class Forward(val packet: Any) : OutboundResult
   }
 
+  fun isGloballyEnabled(isBreak: Boolean): Boolean =
+      if (isBreak) config.fastBreakEnabled else config.fastPlaceEnabled
+
   fun syncPlayer(player: Player) {
     val configured = playerSettings.get(player.uniqueId)
     val wantPlace =
@@ -132,9 +150,15 @@ internal class FastBuildManager(
         val wasPlace = existing.fastPlaceEnabled
         existing.setFastPlace(false)
         existing.setFastBreak(false, configured.fastBreakRampUpTicks)
-        fastBreakEngine.exitMiningSession(player, existing, config, configured.fastBreakRampUpTicks)
+        fastBreakEngine.exitMiningSession(
+            player,
+            existing,
+            config,
+            configured.fastBreakRampUpTicks,
+            syncHeld = true,
+        )
         if (wasPlace && player.isOnline) {
-          refreshHotbarSlot(player, player.inventory.heldItemSlot)
+          refreshHotbarSlotRaw(player, player.inventory.heldItemSlot)
         }
         states.remove(player.uniqueId)
       }
@@ -150,28 +174,41 @@ internal class FastBuildManager(
     state.setFastPlace(wantPlace)
     state.setFastBreak(wantBreak, configured.fastBreakRampUpTicks)
     state.updateTrackedHeldSlot(player.inventory.heldItemSlot)
+    refreshStateSnapshots(player, state)
 
     if (prevBreak && !wantBreak) {
-      fastBreakEngine.exitMiningSession(player, state, config, configured.fastBreakRampUpTicks)
+      fastBreakEngine.exitMiningSession(
+          player,
+          state,
+          config,
+          configured.fastBreakRampUpTicks,
+          syncHeld = true,
+      )
     }
     if (prevPlace != wantPlace && player.isOnline) {
-      refreshHotbarSlot(player, player.inventory.heldItemSlot)
+      if (wantPlace) refreshHotbarSlot(player, player.inventory.heldItemSlot)
+      else refreshHotbarSlotRaw(player, player.inventory.heldItemSlot)
     }
   }
 
   fun cleanupPlayer(player: Player) {
-    val state = states.remove(player.uniqueId) ?: return
-    state.setFastPlace(false)
-    fastBreakEngine.exitMiningSession(player, state, config)
-    if (player.isOnline) {
-      refreshHotbarSlot(player, player.inventory.heldItemSlot)
+    val state = states.remove(player.uniqueId)
+    if (state != null) {
+      val rampUp = playerSettings.get(player.uniqueId).fastBreakRampUpTicks
+      state.setFastPlace(false)
+      fastBreakEngine.exitMiningSession(player, state, config, rampUp, syncHeld = true)
+      if (player.isOnline) {
+        refreshHotbarSlotRaw(player, player.inventory.heldItemSlot)
+      }
     }
+    proxyItemManager.clearOwner(player.uniqueId)
   }
 
   fun clear() {
     plugin.server.onlinePlayers.forEach(::cleanupPlayer)
     states.clear()
     reentrancyGuard.clear()
+    proxyItemManager.clearAll()
   }
 
   fun tick() {
@@ -182,16 +219,36 @@ internal class FastBuildManager(
       if (!state.fastPlaceEnabled && !state.fastBreakEnabled && !state.bulldozerMiningSessionActive)
           continue
 
-      if (
-          state.fastPlaceEnabled &&
-              !state.rightClickHolding &&
-              !state.clientHeldSlotSpoofed &&
-              canUseFastPlace(player)
-      ) {
+      // 権限剥奪を毎tick反映する
+      val wantPlace =
+          config.fastPlaceEnabled &&
+              playerSettings.get(uuid).fastPlaceEnabled &&
+              Permissions.has(player, Permissions.FAST_PLACE)
+      val wantBreak =
+          config.fastBreakEnabled &&
+              playerSettings.get(uuid).fastBreakEnabled &&
+              Permissions.has(player, Permissions.FAST_BREAK)
+      if (wantPlace != state.fastPlaceEnabled || wantBreak != state.fastBreakEnabled) {
+        syncPlayer(player)
+        if (!states.containsKey(uuid)) continue
+      }
+
+      refreshStateSnapshots(player, state)
+
+      if (state.fastPlaceEnabled && !state.inventoryOpen && canUseFastPlace(player)) {
         val slot = player.inventory.heldItemSlot
-        state.updateTrackedHeldSlot(slot)
-        val held = player.inventory.getItem(slot)
-        if (held != null && proxyItemManager.isPlaceableBlock(held)) {
+        if (slot != state.trackedHeldSlot) {
+          // Pick Block等のサーバー側スロット変更に追従し、旧スロットの偽装も剥がす
+          val prev = state.trackedHeldSlot
+          state.updateTrackedHeldSlot(slot)
+          state.resetFastPlace()
+          refreshHotbarSlot(player, prev)
+          refreshHotbarSlot(player, slot)
+        } else if (
+            !state.rightClickHolding &&
+                !state.clientHeldSlotSpoofed &&
+                state.hotbarPlaceableMaterial.get(slot) != null
+        ) {
           refreshHotbarSlot(player, slot)
         }
       }
@@ -204,7 +261,13 @@ internal class FastBuildManager(
       val configured = playerSettings.get(uuid)
       if (state.lastWorldUid != null && state.lastWorldUid != worldUid) {
         state.resetFastPlace()
-        fastBreakEngine.exitMiningSession(player, state, config, configured.fastBreakRampUpTicks)
+        fastBreakEngine.exitMiningSession(
+            player,
+            state,
+            config,
+            configured.fastBreakRampUpTicks,
+            syncHeld = true,
+        )
         state.updateView(worldUid, curEye, curLook)
         continue
       }
@@ -237,18 +300,21 @@ internal class FastBuildManager(
     currentTick++
   }
 
-  /** Netty IOスレッドから呼ばれる受信パケット処理。 */
+  /** Netty IOスレッドから呼ばれる受信パケット処理。非スレッドセーフなBukkit APIやMapには直接触らない。 */
   fun handleInboundPacket(player: Player, msg: Any): InboundResult {
     val state = states[player.uniqueId]
     var forwardMsg = msg
 
     if (msg is ServerboundSetCreativeModeSlotPacket) {
+      val mayHaveProxy = state?.isCreative == true || proxyItemManager.hasTokens(player.uniqueId)
+      if (!mayHaveProxy) return InboundResult.Pass
+
       val bukkit = CraftItemStack.asBukkitCopy(msg.itemStack())
       if (proxyItemManager.isProxyItem(bukkit)) {
         forwardMsg =
             ServerboundSetCreativeModeSlotPacket(
                 msg.slotNum(),
-                CraftItemStack.asNMSCopy(proxyItemManager.unwrap(bukkit)),
+                CraftItemStack.asNMSCopy(proxyItemManager.unwrap(bukkit, player.uniqueId)),
             )
       }
       if (
@@ -257,13 +323,16 @@ internal class FastBuildManager(
               msg.slotNum().toInt() == 36 + state.trackedHeldSlot
       ) {
         state.clientHeldSlotSpoofed = false
-        state.resetFastPlace()
+        state.cancelFastPlaceHoldAsync()
         val slot = state.trackedHeldSlot
         Bukkit.getScheduler()
             .runTask(
                 plugin,
                 Runnable {
-                  if (player.isOnline && state.fastPlaceEnabled) refreshHotbarSlot(player, slot)
+                  if (!player.isOnline) return@Runnable
+                  state.resetFastPlace()
+                  if (state.fastPlaceEnabled && !state.inventoryOpen)
+                      refreshHotbarSlot(player, slot)
                 },
             )
       }
@@ -280,70 +349,86 @@ internal class FastBuildManager(
 
     if (
         state.fastPlaceEnabled &&
+            state.allowedFastPlace &&
+            !state.inventoryOpen &&
             msg is ServerboundUseItemPacket &&
             msg.hand == InteractionHand.MAIN_HAND
     ) {
-      if (canUseFastPlace(player)) {
-        val heldSlot = state.trackedHeldSlot
-        val held = player.inventory.getItem(heldSlot)
-        if (held != null && proxyItemManager.isPlaceableBlock(held)) {
-          val seq = msg.sequence
-          if (!state.clientHeldSlotSpoofed) {
-            Bukkit.getScheduler()
-                .runTask(
-                    plugin,
-                    Runnable {
-                      if (player.isOnline && state.fastPlaceEnabled) {
-                        sendBlockChangedAck(player, seq)
-                        refreshHotbarSlot(player, heldSlot)
-                      }
-                    },
-                )
-            return InboundResult.Drop
-          }
-          val mat = held.type
-          state.holdingMaterial = mat
-          state.rightClickHolding = true
-          val gen = state.rightHoldGeneration
+      val heldSlot = state.trackedHeldSlot
+      val mat = if (heldSlot in 0..8) state.hotbarPlaceableMaterial.get(heldSlot) else null
+      if (mat != null) {
+        if (!state.clientHeldSlotSpoofed) {
           Bukkit.getScheduler()
               .runTask(
                   plugin,
                   Runnable {
-                    if (player.isOnline && state.rightHoldGeneration == gen) {
-                      sendBlockChangedAck(player, seq)
-                      val rampUp = playerSettings.get(player.uniqueId).fastPlaceRampUpTicks
-                      fastPlaceEngine.onUseItemConfirmed(
-                          player,
-                          state,
-                          config,
-                          currentTick,
-                          mat,
-                          rampUp,
-                      )
+                    if (player.isOnline && state.fastPlaceEnabled && !state.inventoryOpen) {
+                      refreshHotbarSlot(player, heldSlot)
                     }
                   },
               )
-          return InboundResult.Drop
+          return InboundResult.Pass
         }
+        if (
+            state.lastInteractableClickTick >= 0L &&
+                currentTick - state.lastInteractableClickTick <= 1L
+        ) {
+          return InboundResult.Pass
+        }
+        val seq = msg.sequence
+        state.holdingMaterial = mat
+        state.rightClickHolding = true
+        val gen = state.rightHoldGeneration
+        Bukkit.getScheduler()
+            .runTask(
+                plugin,
+                Runnable {
+                  if (!player.isOnline) return@Runnable
+                  sendBlockChangedAck(player, seq)
+                  if (!hasFastPlaceAccess(player)) {
+                    syncPlayer(player)
+                    return@Runnable
+                  }
+                  exitMiningSessionOnRightClick(player, state)
+                  if (state.rightHoldGeneration == gen) {
+                    val configured = playerSettings.get(player.uniqueId)
+                    fastPlaceEngine.onUseItemConfirmed(
+                        player,
+                        state,
+                        config,
+                        currentTick,
+                        mat,
+                        configured.fastPlaceRampUpTicks,
+                        configured.fastPlaceCooldownTicks,
+                        placeImmediately = true,
+                    )
+                  }
+                },
+            )
+        return InboundResult.Drop
       }
     }
 
     if (msg is ServerboundPlayerActionPacket) {
       when (msg.action) {
         ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM -> {
-          if (state.rightClickHolding || state.fastPlaceEnabled) {
-            state.rightClickHolding = false
-            state.rightHoldGeneration++
+          // 実際にFastPlaceが保持しているときだけDropする（弓・盾・食料・ホールド棒などを壊さない）
+          if (state.rightClickHolding) {
+            state.cancelFastPlaceHoldAsync()
             state.rightReleaseAtMs = System.currentTimeMillis()
-            state.holdingMaterial = null
+            val slot = state.trackedHeldSlot
             Bukkit.getScheduler()
                 .runTask(
                     plugin,
                     Runnable {
-                      if (player.isOnline) fastPlaceEngine.onRightClickRelease(state)
+                      if (!player.isOnline) return@Runnable
+                      fastPlaceEngine.onRightClickRelease(state)
+                      if (state.fastPlaceEnabled && !state.inventoryOpen) {
+                        refreshHotbarSlot(player, slot)
+                      }
                     },
                 )
-            if (state.fastPlaceEnabled) return InboundResult.Drop
+            return InboundResult.Drop
           }
         }
         ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK -> {
@@ -370,20 +455,27 @@ internal class FastBuildManager(
                 .runTask(
                     plugin,
                     Runnable {
-                      if (player.isOnline && state.leftHoldGeneration == gen) {
-                        sendBlockChangedAck(player, seq)
-                        val rampUp = playerSettings.get(player.uniqueId).fastBreakRampUpTicks
-                        fastBreakEngine.onFakeSurvivalStartDestroy(
-                            player,
-                            state,
-                            config,
-                            currentTick,
-                            pos.x,
-                            pos.y,
-                            pos.z,
-                            rampUp,
-                        )
+                      if (!player.isOnline) return@Runnable
+                      sendBlockChangedAck(player, seq)
+                      if (!hasFastBreakAccess(player)) {
+                        syncPlayer(player)
+                        return@Runnable
                       }
+                      val configured = playerSettings.get(player.uniqueId)
+                      // 同tickで右クリック解除が走っても、先に確定した単発の破壊自体は握りつぶさない
+                      val holdAllowed = state.leftHoldGeneration == gen
+                      fastBreakEngine.onFakeSurvivalStartDestroy(
+                          player,
+                          state,
+                          config,
+                          currentTick,
+                          pos.x,
+                          pos.y,
+                          pos.z,
+                          configured.fastBreakRampUpTicks,
+                          configured.fastBreakCooldownTicks,
+                          holdAllowed = holdAllowed,
+                      )
                     },
                 )
             return InboundResult.Drop
@@ -399,9 +491,44 @@ internal class FastBuildManager(
   /** Netty IOスレッドから呼ばれる送信パケット処理。 */
   fun handleOutboundPacket(player: Player, msg: Any): OutboundResult {
     val state = states[player.uniqueId] ?: return OutboundResult.Forward(msg)
+    val res = processOutboundPacket(player.uniqueId, msg, player.entityId, state, currentTick)
+    return if (res === DROP_PACKET) OutboundResult.Drop else OutboundResult.Forward(res)
+  }
 
-    if (state.bulldozerMiningSessionActive && msg is ClientboundPlayerAbilitiesPacket) {
-      if (msg.canInstabuild()) {
+  private fun processOutboundPacket(
+      owner: UUID,
+      msg: Any,
+      entityId: Int,
+      state: PlayerFastBuildState,
+      tick: Long,
+  ): Any {
+    if (msg is ClientboundBundlePacket) {
+      val rewritten = ArrayList<Packet<in ClientGamePacketListener>>()
+      var changed = false
+      for (sub in msg.subPackets()) {
+        val res = processOutboundPacket(owner, sub, entityId, state, tick)
+        if (res === DROP_PACKET) {
+          changed = true
+        } else {
+          if (res !== sub) changed = true
+          @Suppress("UNCHECKED_CAST") rewritten.add(res as Packet<in ClientGamePacketListener>)
+        }
+      }
+      if (changed) {
+        return if (rewritten.isEmpty()) DROP_PACKET else ClientboundBundlePacket(rewritten)
+      }
+      return msg
+    }
+
+    if (state.bulldozerMiningSessionActive) {
+      if (
+          msg is ClientboundGameEventPacket &&
+              msg.event == ClientboundGameEventPacket.CHANGE_GAME_MODE &&
+              msg.param != 0.0f
+      ) {
+        return ClientboundGameEventPacket(ClientboundGameEventPacket.CHANGE_GAME_MODE, 0.0f)
+      }
+      if (msg is ClientboundPlayerAbilitiesPacket && msg.canInstabuild()) {
         val spoof =
             Abilities().apply {
               invulnerable = msg.isInvulnerable
@@ -412,41 +539,40 @@ internal class FastBuildManager(
               flyingSpeed = msg.flyingSpeed
               walkingSpeed = msg.walkingSpeed
             }
-        return OutboundResult.Forward(ClientboundPlayerAbilitiesPacket(spoof))
+        return ClientboundPlayerAbilitiesPacket(spoof)
       }
-    }
-
-    if (
-        state.bulldozerMiningSessionActive &&
-            msg is ClientboundUpdateAttributesPacket &&
-            msg.entityId == player.entityId
-    ) {
-      if (msg.values.any { it.attribute() == Attributes.BLOCK_BREAK_SPEED && it.base() != 0.0 }) {
-        if (msg.values.size == 1) {
-          val zero = AttributeInstance(Attributes.BLOCK_BREAK_SPEED) {}.apply { baseValue = 0.0 }
-          return OutboundResult.Forward(
-              ClientboundUpdateAttributesPacket(msg.entityId, listOf(zero))
-          )
+      if (msg is ClientboundUpdateAttributesPacket && msg.entityId == entityId) {
+        val hasNonZeroBreakSpeed =
+            msg.values.any {
+              it.attribute() == Attributes.BLOCK_BREAK_SPEED &&
+                  (it.base() != 0.0 || it.modifiers().isNotEmpty())
+            }
+        if (hasNonZeroBreakSpeed) {
+          val rebuilt =
+              msg.values.map { snapshot ->
+                AttributeInstance(snapshot.attribute()) {}
+                    .apply {
+                      if (snapshot.attribute() == Attributes.BLOCK_BREAK_SPEED) {
+                        baseValue = 0.0
+                      } else {
+                        baseValue = snapshot.base()
+                        snapshot.modifiers().forEach(::addTransientModifier)
+                      }
+                    }
+              }
+          return ClientboundUpdateAttributesPacket(msg.entityId, rebuilt)
         }
-        Bukkit.getScheduler()
-            .runTask(
-                plugin,
-                Runnable {
-                  if (player.isOnline && state.bulldozerMiningSessionActive)
-                      sendFakeBreakSpeed(player, 0.0)
-                },
-            )
       }
     }
 
-    if (state.fastPlaceEnabled && canUseFastPlace(player)) {
-      val res = processOutboundFastPlace(msg, player.entityId, state, currentTick)
-      return if (res === DROP_PACKET) OutboundResult.Drop else OutboundResult.Forward(res)
+    if (state.fastPlaceEnabled && state.allowedFastPlace && !state.inventoryOpen) {
+      return processOutboundFastPlace(owner, msg, entityId, state, tick)
     }
-    return OutboundResult.Forward(msg)
+    return msg
   }
 
   private fun processOutboundFastPlace(
+      owner: UUID,
       msg: Any,
       entityId: Int,
       state: PlayerFastBuildState,
@@ -484,7 +610,19 @@ internal class FastBuildManager(
     }
 
     if (msg is ClientboundSetPlayerInventoryPacket && msg.slot() == heldSlot) {
-      return spoofHeldSlotPacket(msg, msg.contents(), state, holdOrGrace, holdMat) { wrapped ->
+      if (state.bypassNextSpoof.compareAndSet(true, false)) {
+        state.clientHeldSlotSpoofed = false
+        return msg
+      }
+      val allowDrop = !state.bypassNextHeldDrop.compareAndSet(true, false)
+      return spoofHeldSlotPacket(
+          owner,
+          msg,
+          msg.contents(),
+          state,
+          holdOrGrace && allowDrop,
+          holdMat,
+      ) { wrapped ->
         ClientboundSetPlayerInventoryPacket(heldSlot, wrapped)
       }
     }
@@ -494,46 +632,38 @@ internal class FastBuildManager(
             msg.containerId == 0 &&
             msg.slot == 36 + heldSlot
     ) {
-      return spoofHeldSlotPacket(msg, msg.item, state, holdOrGrace, holdMat) { wrapped ->
+      if (state.bypassNextSpoof.compareAndSet(true, false)) {
+        state.clientHeldSlotSpoofed = false
+        return msg
+      }
+      val allowDrop = !state.bypassNextHeldDrop.compareAndSet(true, false)
+      return spoofHeldSlotPacket(owner, msg, msg.item, state, holdOrGrace && allowDrop, holdMat) {
+          wrapped ->
         ClientboundContainerSetSlotPacket(0, msg.stateId, msg.slot, wrapped)
       }
     }
 
     if (msg is ClientboundContainerSetContentPacket && msg.containerId() == 0) {
-      if (holdOrGrace && holdMat != null) return DROP_PACKET
       val items = msg.items()
       val idx = 36 + heldSlot
       if (idx < items.size) {
-        return spoofHeldSlotPacket(msg, items[idx], state, false, null) { wrapped ->
-          val copy = ArrayList(items)
-          copy[idx] = wrapped
-          ClientboundContainerSetContentPacket(0, msg.stateId(), copy, msg.carriedItem())
-        }
+        // パケット全体を捨てるとstateIdや他スロット同期まで失うため、対象スロットだけ差し替える
+        val res =
+            spoofHeldSlotPacket(owner, msg, items[idx], state, false, null) { wrapped ->
+              val copy = ArrayList(items)
+              copy[idx] = wrapped
+              ClientboundContainerSetContentPacket(0, msg.stateId(), copy, msg.carriedItem())
+            }
+        return res
       }
       return msg
-    }
-
-    if (msg is ClientboundBundlePacket) {
-      val rewritten = ArrayList<Packet<in ClientGamePacketListener>>()
-      var changed = false
-      for (sub in msg.subPackets()) {
-        val res = processOutboundFastPlace(sub, entityId, state, tick)
-        if (res === DROP_PACKET) {
-          changed = true
-        } else {
-          if (res !== sub) changed = true
-          @Suppress("UNCHECKED_CAST") rewritten.add(res as Packet<in ClientGamePacketListener>)
-        }
-      }
-      if (changed) {
-        return if (rewritten.isEmpty()) DROP_PACKET else ClientboundBundlePacket(rewritten)
-      }
     }
 
     return msg
   }
 
   private inline fun spoofHeldSlotPacket(
+      owner: UUID,
       originalPacket: Any,
       nmsItem: net.minecraft.world.item.ItemStack,
       state: PlayerFastBuildState,
@@ -548,7 +678,7 @@ internal class FastBuildManager(
         return DROP_PACKET
     if (proxyItemManager.isPlaceableBlock(bukkit)) {
       state.clientHeldSlotSpoofed = true
-      return rebuild(CraftItemStack.asNMSCopy(proxyItemManager.wrap(bukkit)))
+      return rebuild(CraftItemStack.asNMSCopy(proxyItemManager.wrap(bukkit, owner)))
     }
     state.clientHeldSlotSpoofed = proxyItemManager.isProxyItem(bukkit)
     return originalPacket
@@ -561,22 +691,79 @@ internal class FastBuildManager(
 
   @EventHandler(priority = EventPriority.HIGH)
   fun onPlayerInteract(event: PlayerInteractEvent) {
-    if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) return
+    if (event.action != Action.RIGHT_CLICK_BLOCK && event.action != Action.RIGHT_CLICK_AIR) return
     val player = event.player
     val state = states[player.uniqueId] ?: return
-    if (!state.fastPlaceEnabled) return
-    if (!canUseFastPlace(player)) return
+    exitMiningSessionOnRightClick(player, state)
+
+    if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) return
+    if (
+        event.isCancelled ||
+            event.useInteractedBlock() == Event.Result.DENY ||
+            event.useItemInHand() == Event.Result.DENY
+    )
+        return
 
     val held = player.inventory.itemInMainHand
-    if (!proxyItemManager.isPlaceableBlock(held)) return
     val clicked = event.clickedBlock
+    val simultaneousSwap =
+        clicked != null &&
+            clicked.type.isAir &&
+            state.lastBrokenPos == BlockPos.of(clicked) &&
+            currentTick - state.lastBrokenTick <= 2L
+
+    if (!state.fastPlaceEnabled) {
+      // FastBreak単体ONでも、偽サバイバル中の単発左右同時押しを壊した位置へ置き換えできるようにする
+      if (
+          simultaneousSwap &&
+              player.gameMode == GameMode.CREATIVE &&
+              proxyItemManager.isPlaceableBlock(held)
+      ) {
+        val eyeLoc = player.eyeLocation
+        val look = eyeLoc.direction.normalize()
+        val hit = rayTraceBlock(player, eyeLoc, look, FastPlaceEngine.getBlockReach(player))
+        val hitBlock = hit?.hitBlock
+        val hitFace = hit?.hitBlockFace
+        if (hitBlock != null && hitFace != null) {
+          event.isCancelled = true
+          val placed =
+              BlockPlacementHelper.tryPlaceBlock(
+                  player = player,
+                  hand = EquipmentSlot.HAND,
+                  material = held.type,
+                  consumeItem = false,
+                  against = hitBlock,
+                  hitFace = hitFace,
+                  hitPos = hit.hitPosition,
+                  playSound = config.fastPlacePlaySound,
+                  guard = reentrancyGuard,
+                  itemStateApplier = itemStateApplier,
+                  canIgnoreSelf = canIgnoreSelf,
+                  applyItem = BlockEntityAccess::applyItem,
+              )
+          if (placed != null) player.swingMainHand()
+        }
+      }
+      return
+    }
+    if (!hasFastPlaceAccess(player)) {
+      syncPlayer(player)
+      return
+    }
+
+    if (!proxyItemManager.isPlaceableBlock(held)) return
+    if (shouldDeferToForcePlacement(event)) return
+
     if (
-        !isDirectReplacementActive(player, held) &&
+        !simultaneousSwap &&
+            !isDirectReplacementActive(player, held) &&
             clicked != null &&
             !player.isSneaking &&
             clicked.type.isInteractable
-    )
-        return
+    ) {
+      state.lastInteractableClickTick = currentTick
+      return
+    }
 
     event.isCancelled = true
     val configured = playerSettings.get(player.uniqueId)
@@ -589,7 +776,22 @@ internal class FastBuildManager(
         held.type,
         configured.fastPlaceCooldownTicks,
         configured.fastPlaceRampUpTicks,
+        forcePlaceMode = simultaneousSwap,
     )
+  }
+
+  @EventHandler(priority = EventPriority.HIGH)
+  fun onPlayerInteractEntity(event: PlayerInteractEntityEvent) {
+    val player = event.player
+    val state = states[player.uniqueId] ?: return
+    exitMiningSessionOnRightClick(player, state)
+  }
+
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  fun onEntityDamageByEntity(event: EntityDamageByEntityEvent) {
+    val player = event.damager as? Player ?: return
+    val state = states[player.uniqueId] ?: return
+    exitMiningSessionWithSync(player, state)
   }
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -597,60 +799,85 @@ internal class FastBuildManager(
     val player = event.player
     if (player.uniqueId in reentrancyGuard) return
     val state = states[player.uniqueId] ?: return
-    if (state.fastBreakEnabled) {
-      fastBreakEngine.onCreativeBlockBreak(player, state, config, currentTick)
+    if (!state.fastBreakEnabled) return
+    if (!hasFastBreakAccess(player)) {
+      syncPlayer(player)
+      return
     }
+    fastBreakEngine.onCreativeBlockBreak(player, state, config, currentTick, event.block)
   }
 
-  @EventHandler
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   fun onItemHeld(event: PlayerItemHeldEvent) {
     val player = event.player
     val state = states[player.uniqueId] ?: return
     state.updateTrackedHeldSlot(event.newSlot)
     state.resetFastPlace()
-    if (state.bulldozerMiningSessionActive) {
-      fastBreakEngine.exitMiningSession(player, state, config)
-    }
-    if (state.fastPlaceEnabled) {
+    exitMiningSessionWithSync(player, state)
+    refreshStateSnapshots(player, state)
+    if (state.fastPlaceEnabled && !state.inventoryOpen) {
       refreshHotbarSlot(player, event.previousSlot)
       refreshHotbarSlot(player, event.newSlot)
     }
   }
 
-  @EventHandler
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   fun onSwapHands(event: PlayerSwapHandItemsEvent) {
     val player = event.player
     val state = states[player.uniqueId] ?: return
     state.resetFastPlace()
+    exitMiningSessionWithSync(player, state)
     scheduleRefreshIfFastPlace(player, state)
   }
 
-  @EventHandler
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  fun onDropItem(event: PlayerDropItemEvent) {
+    val player = event.player
+    val state = states[player.uniqueId] ?: return
+    state.resetFastPlace()
+    exitMiningSessionWithSync(player, state)
+    scheduleRefreshIfFastPlace(player, state)
+  }
+
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   fun onInventoryOpen(event: InventoryOpenEvent) {
     val player = event.player as? Player ?: return
+    val state = states[player.uniqueId] ?: return
+    state.inventoryOpen = true
     resetSession(player, clearView = false)
+    if (player.isOnline) {
+      refreshHotbarSlotRaw(player, player.inventory.heldItemSlot)
+    }
   }
 
   @EventHandler
   fun onInventoryClose(event: InventoryCloseEvent) {
     val player = event.player as? Player ?: return
     val state = states[player.uniqueId] ?: return
+    state.inventoryOpen = false
+    state.bypassNextSpoof.set(false)
     scheduleRefreshIfFastPlace(player, state)
   }
 
-  @EventHandler(ignoreCancelled = true)
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   fun onGameModeChange(event: PlayerGameModeChangeEvent) {
     val player = event.player
+    val isCreativeNext = event.newGameMode == GameMode.CREATIVE
     val state =
         resetSession(
             player,
             clearView = false,
-            restoreFakeGameMode = event.newGameMode == GameMode.CREATIVE,
+            restoreFakeGameMode = isCreativeNext,
         ) ?: return
+    state.isCreative = isCreativeNext
+    state.allowedFastPlace =
+        if (config.fastPlaceCreativeOnly) isCreativeNext
+        else event.newGameMode == GameMode.SURVIVAL || isCreativeNext
+    state.clientHeldSlotSpoofed = false
     scheduleRefreshIfFastPlace(player, state)
   }
 
-  @EventHandler
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   fun onTeleport(event: PlayerTeleportEvent) {
     resetSession(event.player, clearView = true)
   }
@@ -658,6 +885,18 @@ internal class FastBuildManager(
   @EventHandler
   fun onWorldChange(event: PlayerChangedWorldEvent) {
     resetSession(event.player, clearView = true)
+  }
+
+  @EventHandler
+  fun onDeath(event: PlayerDeathEvent) {
+    resetSession(event.entity, clearView = true)
+  }
+
+  @EventHandler
+  fun onRespawn(event: PlayerRespawnEvent) {
+    val player = event.player
+    val state = resetSession(player, clearView = true) ?: return
+    scheduleRefreshIfFastPlace(player, state)
   }
 
   @EventHandler
@@ -669,18 +908,43 @@ internal class FastBuildManager(
       if (config.fastPlaceCreativeOnly) player.gameMode == GameMode.CREATIVE
       else player.gameMode == GameMode.SURVIVAL || player.gameMode == GameMode.CREATIVE
 
+  private fun hasFastPlaceAccess(player: Player): Boolean =
+      config.fastPlaceEnabled &&
+          playerSettings.get(player.uniqueId).fastPlaceEnabled &&
+          Permissions.has(player, Permissions.FAST_PLACE) &&
+          canUseFastPlace(player)
+
+  private fun hasFastBreakAccess(player: Player): Boolean =
+      config.fastBreakEnabled &&
+          playerSettings.get(player.uniqueId).fastBreakEnabled &&
+          Permissions.has(player, Permissions.FAST_BREAK) &&
+          (!config.fastBreakCreativeOnly || player.gameMode == GameMode.CREATIVE)
+
+  private fun refreshStateSnapshots(player: Player, state: PlayerFastBuildState) {
+    state.isCreative = player.gameMode == GameMode.CREATIVE
+    state.allowedFastPlace = canUseFastPlace(player)
+    for (slot in 0..8) {
+      val item = player.inventory.getItem(slot)
+      val mat = if (item != null && proxyItemManager.isPlaceableBlock(item)) item.type else null
+      state.hotbarPlaceableMaterial.set(slot, mat)
+    }
+  }
+
   private fun resetSession(
       player: Player,
       clearView: Boolean,
       restoreFakeGameMode: Boolean = true,
   ): PlayerFastBuildState? {
     val state = states[player.uniqueId] ?: return null
+    val rampUp = playerSettings.get(player.uniqueId).fastBreakRampUpTicks
     state.resetFastPlace()
     fastBreakEngine.exitMiningSession(
         player,
         state,
         config,
+        rampUp,
         restoreFakeGameMode = restoreFakeGameMode,
+        syncHeld = restoreFakeGameMode,
     )
     if (clearView) state.clearView()
     return state
@@ -692,61 +956,155 @@ internal class FastBuildManager(
         .runTask(
             plugin,
             Runnable {
-              if (player.isOnline && state.fastPlaceEnabled) {
-                refreshHotbarSlot(player, player.inventory.heldItemSlot)
-              }
+              if (!player.isOnline || !state.fastPlaceEnabled || state.inventoryOpen)
+                  return@Runnable
+              refreshStateSnapshots(player, state)
+              refreshHotbarSlot(player, player.inventory.heldItemSlot)
             },
         )
   }
 
+  private fun exitMiningSessionOnRightClick(player: Player, state: PlayerFastBuildState) {
+    exitMiningSessionWithSync(player, state)
+  }
+
+  private fun exitMiningSessionWithSync(player: Player, state: PlayerFastBuildState) {
+    if (!state.bulldozerMiningSessionActive) return
+    val rampUp = playerSettings.get(player.uniqueId).fastBreakRampUpTicks
+    fastBreakEngine.exitMiningSession(player, state, config, rampUp, syncHeld = true)
+  }
+
+  private fun syncHeldSlots(player: Player) {
+    heldSlotsSyncer?.let {
+      it(player)
+      return
+    }
+    if (!player.isOnline || !player.javaClass.name.contains("CraftPlayer")) return
+    val state = states[player.uniqueId]
+    val heldSlot = player.inventory.heldItemSlot
+    if (heldSlot in 0..8) state?.bypassNextHeldDrop?.set(true)
+    CraftPacketBridge.syncHeldSlots(player, heldSlot)
+  }
+
   private fun refreshHotbarSlot(player: Player, slot: Int) {
-    val sp = (player as? CraftPlayer)?.handle ?: return
-    if (!player.isOnline || slot !in 0..8) return
-    sp.connection.send(
-        ClientboundSetPlayerInventoryPacket(
-            slot,
-            CraftItemStack.asNMSCopy(player.inventory.getItem(slot)),
-        ),
-    )
+    if (!player.isOnline || slot !in 0..8 || !player.javaClass.name.contains("CraftPlayer")) return
+    CraftPacketBridge.refreshHotbarSlot(player, slot)
+  }
+
+  private fun refreshHotbarSlotRaw(player: Player, slot: Int) {
+    if (!player.isOnline || slot !in 0..8 || !player.javaClass.name.contains("CraftPlayer")) return
+    val state = states[player.uniqueId]
+    if (state != null && !state.inventoryOpen) state.bypassNextSpoof.set(true)
+    CraftPacketBridge.refreshHotbarSlot(player, slot)
   }
 
   private fun sendFakeGameMode(player: Player, fakeSurvival: Boolean) {
-    val sp = (player as? CraftPlayer)?.handle ?: return
-    if (!player.isOnline) return
-    val real = sp.abilities
-    val spoof =
-        Abilities().apply {
-          invulnerable = real.invulnerable
-          flying = real.flying
-          mayfly = real.mayfly
-          mayBuild = real.mayBuild
-          instabuild = !fakeSurvival && real.instabuild
-          flyingSpeed = real.flyingSpeed
-          walkingSpeed = real.walkingSpeed
-        }
-    sp.connection.send(
-        ClientboundGameEventPacket(
-            ClientboundGameEventPacket.CHANGE_GAME_MODE,
-            if (fakeSurvival) 0.0f else 1.0f,
-        )
-    )
-    sp.connection.send(ClientboundPlayerAbilitiesPacket(spoof))
+    fakeGameModeSender?.let {
+      it(player, fakeSurvival)
+      return
+    }
+    if (!player.isOnline || !player.javaClass.name.contains("CraftPlayer")) return
+    CraftPacketBridge.sendFakeGameMode(player, fakeSurvival)
   }
 
   private fun sendFakeBreakSpeed(player: Player, speed: Double) {
-    val sp = (player as? CraftPlayer)?.handle ?: return
-    if (!player.isOnline) return
-    val attr = AttributeInstance(Attributes.BLOCK_BREAK_SPEED) {}
-    attr.baseValue = speed
-    sp.connection.send(ClientboundUpdateAttributesPacket(player.entityId, listOf(attr)))
+    fakeBreakSpeedSender?.let {
+      it(player, speed)
+      return
+    }
+    if (!player.isOnline || !player.javaClass.name.contains("CraftPlayer")) return
+    CraftPacketBridge.sendFakeBreakSpeed(player, speed)
+  }
+
+  private fun restoreRealBreakSpeed(player: Player) {
+    fakeBreakSpeedSender?.let {
+      it(player, getRealBreakSpeed(player))
+      return
+    }
+    if (!player.isOnline || !player.javaClass.name.contains("CraftPlayer")) return
+    CraftPacketBridge.restoreRealBreakSpeed(player)
   }
 
   private fun getRealBreakSpeed(player: Player): Double =
       player.getAttribute(Attribute.BLOCK_BREAK_SPEED)?.value ?: 1.0
 
   private fun sendBlockChangedAck(player: Player, sequence: Int) {
-    val sp: ServerPlayer = (player as? CraftPlayer)?.handle ?: return
-    if (player.isOnline) sp.connection.send(ClientboundBlockChangedAckPacket(sequence))
+    if (!player.isOnline || !player.javaClass.name.contains("CraftPlayer")) return
+    CraftPacketBridge.sendBlockChangedAck(player, sequence)
+  }
+
+  private object CraftPacketBridge {
+    fun syncHeldSlots(player: Player, heldSlot: Int) {
+      val sp = (player as CraftPlayer).handle
+      if (heldSlot in 0..8) {
+        sp.connection.send(
+            ClientboundSetPlayerInventoryPacket(
+                heldSlot,
+                CraftItemStack.asNMSCopy(player.inventory.getItem(heldSlot)),
+            ),
+        )
+      }
+      sp.connection.send(
+          ClientboundSetPlayerInventoryPacket(
+              Inventory.SLOT_OFFHAND,
+              CraftItemStack.asNMSCopy(player.inventory.itemInOffHand),
+          ),
+      )
+    }
+
+    fun refreshHotbarSlot(player: Player, slot: Int) {
+      val sp = (player as CraftPlayer).handle
+      sp.connection.send(
+          ClientboundSetPlayerInventoryPacket(
+              slot,
+              CraftItemStack.asNMSCopy(player.inventory.getItem(slot)),
+          ),
+      )
+    }
+
+    fun sendFakeGameMode(player: Player, fakeSurvival: Boolean) {
+      val sp = (player as CraftPlayer).handle
+      val real = sp.abilities
+      val spoof =
+          Abilities().apply {
+            invulnerable = real.invulnerable
+            flying = real.flying
+            mayfly = real.mayfly
+            mayBuild = real.mayBuild
+            instabuild = !fakeSurvival && real.instabuild
+            flyingSpeed = real.flyingSpeed
+            walkingSpeed = real.walkingSpeed
+          }
+      sp.connection.send(
+          ClientboundGameEventPacket(
+              ClientboundGameEventPacket.CHANGE_GAME_MODE,
+              if (fakeSurvival) 0.0f else 1.0f,
+          )
+      )
+      sp.connection.send(ClientboundPlayerAbilitiesPacket(spoof))
+    }
+
+    fun sendFakeBreakSpeed(player: Player, speed: Double) {
+      val sp = (player as CraftPlayer).handle
+      val attr = AttributeInstance(Attributes.BLOCK_BREAK_SPEED) {}
+      attr.baseValue = speed
+      sp.connection.send(ClientboundUpdateAttributesPacket(player.entityId, listOf(attr)))
+    }
+
+    fun restoreRealBreakSpeed(player: Player) {
+      val sp = (player as CraftPlayer).handle
+      val real = sp.getAttribute(Attributes.BLOCK_BREAK_SPEED)
+      if (real != null) {
+        sp.connection.send(ClientboundUpdateAttributesPacket(player.entityId, listOf(real)))
+      } else {
+        sendFakeBreakSpeed(player, 1.0)
+      }
+    }
+
+    fun sendBlockChangedAck(player: Player, sequence: Int) {
+      val sp: ServerPlayer = (player as CraftPlayer).handle
+      sp.connection.send(ClientboundBlockChangedAckPacket(sequence))
+    }
   }
 
   companion object {

@@ -45,10 +45,10 @@ permissions:
     description: PhaseBuildの設定と使用
     default: false
   directstate.dsfp:
-    description: FastPlaceの設定と使用
+    description: FastPlace(高速設置)の設定と使用
     default: false
   directstate.dsfb:
-    description: FastBreakの設定と使用
+    description: FastBreak(高速破壊)の設定と使用
     default: false
   directstate.gettool:
     description: DS棒の取得

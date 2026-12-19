@@ -56,13 +56,13 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
             "phase_ghost" to "INTEGER NOT NULL DEFAULT 1",
             "replace_placement_guard" to "INTEGER NOT NULL DEFAULT 1",
             "replace_preview" to "INTEGER NOT NULL DEFAULT 1",
-            "item_state_preview" to "INTEGER NOT NULL DEFAULT 1",
+            "item_state_preview" to "INTEGER NOT NULL DEFAULT 0",
             "fast_place_enabled" to "INTEGER NOT NULL DEFAULT 0",
             "fast_break_enabled" to "INTEGER NOT NULL DEFAULT 0",
             "fast_place_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 3",
-            "fast_place_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 10",
-            "fast_break_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 1",
-            "fast_break_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 10",
+            "fast_place_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 3",
+            "fast_break_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 2",
+            "fast_break_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 3",
             "player_name" to "TEXT",
         )
     connection.createStatement().use { statement ->
@@ -135,14 +135,14 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                           } ?: 3,
                       fastPlaceRampUpTicks =
                           rows.getInt("fast_place_ramp_up_ticks").takeIf { it in RAMP_UP_OPTIONS }
-                              ?: 10,
+                              ?: 3,
                       fastBreakCooldownTicks =
                           rows.getInt("fast_break_cooldown_ticks").takeIf {
                             it in FAST_BUILD_COOLDOWN_OPTIONS
-                          } ?: 1,
+                          } ?: 2,
                       fastBreakRampUpTicks =
                           rows.getInt("fast_break_ramp_up_ticks").takeIf { it in RAMP_UP_OPTIONS }
-                              ?: 10,
+                              ?: 3,
                       playerName = rows.getString("player_name"),
                   )
             }

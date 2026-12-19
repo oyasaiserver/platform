@@ -14,6 +14,7 @@ import io.oyasai.directstate.edit.replace.BlockReplacement
 import io.oyasai.directstate.edit.replace.ReplacePlacementGuard
 import io.oyasai.directstate.edit.replace.TypeReplacement
 import io.oyasai.directstate.edit.shape.ShapeEditor
+import io.oyasai.directstate.fastbuild.BlockPlacementHelper
 import io.oyasai.directstate.fastbuild.FastBuildConfig
 import io.oyasai.directstate.fastbuild.FastBuildManager
 import io.oyasai.directstate.integration.BlockEntityAccess
@@ -206,14 +207,24 @@ class DirectState : JavaPlugin(), Listener {
                   !item.type.isAir &&
                   Permissions.has(player, Permissions.REPLACE)
             },
+            canReplaceBlock = { player, block ->
+              !BlockPlacementHelper.isInsideSpawnProtection(
+                  player,
+                  block.x,
+                  block.z,
+                  block.world,
+              ) &&
+                  (!server.pluginManager.isPluginEnabled("WorldGuard") ||
+                      WorldGuardUpdates.canBuild(player, block.location))
+            },
             replaceBlock = interactions::replaceBlock,
+            shouldDeferToForcePlacement = updateMode::shouldDeferFastPlace,
         )
     // 同じ優先度のUpdate Modeより先に、通常の編集イベントを処理する。
     server.pluginManager.registerEvents(interactions, this)
     server.pluginManager.registerEvents(pickBlockCopy, this)
     server.pluginManager.registerEvents(updateMode, this)
     server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
-    server.pluginManager.registerEvents(fastBuildManager, this)
     prePacketHook =
         PrePacketHook(
             this,
@@ -222,7 +233,9 @@ class DirectState : JavaPlugin(), Listener {
             phaseManager,
             fastBuildManager,
         )
+    // ログイン直後の初回ホットバー同期より前にパイプライン注入を済ませる
     server.pluginManager.registerEvents(prePacketHook, this)
+    server.pluginManager.registerEvents(fastBuildManager, this)
     prePacketHook.injectAll()
     server.onlinePlayers.forEach { fastBuildManager.syncPlayer(it) }
     DirectStateCommand(

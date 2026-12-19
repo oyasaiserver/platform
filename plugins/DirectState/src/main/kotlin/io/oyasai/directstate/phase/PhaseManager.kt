@@ -325,13 +325,13 @@ internal class PhaseManager(
   ): RayTraceResult? {
     val world = origin.world ?: return null
     if (!isPhaseActive(player) || !player.isFlying) {
-      return world.rayTraceBlocks(origin, direction, maxDistance, FluidCollisionMode.NEVER, true)
+      return world.rayTraceBlocks(origin, direction, maxDistance, FluidCollisionMode.NEVER, false)
     }
     val eye = player.eyeLocation
     val eyeX = floor(eye.x).toInt()
     val eyeY = floor(eye.y).toInt()
     val eyeZ = floor(eye.z).toInt()
-    return world.rayTraceBlocks(origin, direction, maxDistance, FluidCollisionMode.NEVER, true) {
+    return world.rayTraceBlocks(origin, direction, maxDistance, FluidCollisionMode.NEVER, false) {
         block ->
       block.x != eyeX || block.y != eyeY || block.z != eyeZ
     }

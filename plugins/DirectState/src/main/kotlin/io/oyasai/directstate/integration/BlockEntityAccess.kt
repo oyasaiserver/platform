@@ -35,8 +35,8 @@ internal object BlockEntityAccess {
             ?: error("Placed block entity is missing at ${block.location}")
     entity.applyComponentsFromItemStack(stack)
     entity.setChanged()
-    // クライアント予測と異なるブロック種別へ切り替わった場合、BlockEntityが再生成されるため、
-    // 2tick後にBlockEntityデータを再送する。
+    // クライアント予測と異なるブロック種別へ切り替わった場合、ACK処理でBlockEntityが再生成されるため、
+    // ACK送信後(2tick後)にBlockEntityデータを再送する。
     val plugin = JavaPlugin.getProvidingPlugin(BlockEntityAccess::class.java)
     if (plugin.isEnabled) {
       val expectedState = entity.blockState

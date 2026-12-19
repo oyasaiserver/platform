@@ -117,6 +117,9 @@ internal class UpdateMode(
 
   fun isPlaceThroughSelfEnabled(player: Player): Boolean = placeThroughSelfEnabled(player)
 
+  fun shouldDeferFastPlace(event: PlayerInteractEvent): Boolean =
+      forcePlacementEnabled(event.player) && forcePlacement.wouldHandle(event)
+
   @EventHandler(priority = EventPriority.HIGH)
   fun canBuildThroughSelf(event: BlockCanBuildEvent) {
     if (event.isBuildable) return

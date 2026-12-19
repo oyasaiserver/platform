@@ -1,6 +1,8 @@
 package io.oyasai.directstate.fastbuild
 
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReferenceArray
 import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
@@ -28,6 +30,12 @@ internal class PlayerFastBuildState(
   @Volatile var fastPlaceEnabled: Boolean = false
   @Volatile var fastBreakEnabled: Boolean = false
   @Volatile var trackedHeldSlot: Int = initialHeldSlot
+  @Volatile var isCreative: Boolean = false
+  @Volatile var allowedFastPlace: Boolean = false
+  @Volatile var inventoryOpen: Boolean = false
+  val bypassNextHeldDrop = AtomicBoolean(false)
+  val bypassNextSpoof = AtomicBoolean(false)
+  val hotbarPlaceableMaterial = AtomicReferenceArray<Material?>(9)
 
   var lastWorldUid: UUID? = null
   var lastEyePos: Vector? = null
@@ -39,6 +47,7 @@ internal class PlayerFastBuildState(
   @Volatile var rightHoldGeneration: Long = 0L
   @Volatile var rightReleaseAtMs: Long = 0L
   @Volatile var lastRightPressTick: Long = -100L
+  @Volatile var lastInteractableClickTick: Long = -100L
   @Volatile var holdingMaterial: Material? = null
   var activeHand: EquipmentSlot = EquipmentSlot.HAND
   var lastPlacedPos: BlockPos? = null
@@ -57,12 +66,15 @@ internal class PlayerFastBuildState(
   @Volatile var leftHoldGeneration: Long = 0L
   @Volatile var leftReleaseAtMs: Long = 0L
   var lastBreakTick: Long = -100L
+  @Volatile var lastBrokenPos: BlockPos? = null
+  @Volatile var lastBrokenTick: Long = -100L
   var instabreakCountdown: Int = initialRampUpTicks
   var rampUpDelayCounter: Int = 0
 
   fun setFastPlace(enabled: Boolean) {
     fastPlaceEnabled = enabled
     if (!enabled) {
+      allowedFastPlace = false
       clientHeldSlotSpoofed = false
       resetFastPlace()
     }
@@ -93,12 +105,19 @@ internal class PlayerFastBuildState(
     lastLookDir = null
   }
 
-  fun isInRightPressGraceWindow(currentTick: Long): Boolean = currentTick - lastRightPressTick <= 2L
+  fun isInRightPressGraceWindow(currentTick: Long): Boolean =
+      lastRightPressTick >= 0L && currentTick - lastRightPressTick <= 2L
 
-  fun resetFastPlace() {
+  /** Netty IOスレッドからも安全に呼べるホールド解除（非スレッドセーフなMapには触らない）。 */
+  fun cancelFastPlaceHoldAsync() {
     rightClickHolding = false
     rightHoldGeneration++
     holdingMaterial = null
+    lastRightPressTick = -100L
+  }
+
+  fun resetFastPlace() {
+    cancelFastPlaceHoldAsync()
     lastPlacedPos = null
     lastPlacedEyePos = null
     lastPlacedPosTicks = 0
@@ -140,6 +159,11 @@ internal class PlayerFastBuildState(
     miningSessionStartTick = -100L
     lastMiningActivityTick = -100L
     lastAbortTick = -100L
+  }
+
+  fun recordBrokenBlock(pos: BlockPos, currentTick: Long) {
+    lastBrokenPos = pos
+    lastBrokenTick = currentTick
   }
 
   fun resetBulldozerHold(rampUpTicks: Int) {
