@@ -42,19 +42,19 @@
   "floodgate": {
     "paper": {
       "26.3": {
-        "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/spigot",
-        "hash": "sha256-IVcK/5zhfWmDko6FUnd3YOHt5QUAJrBMaGsK4RLm/X4="
+        "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot",
+        "hash": "sha256-E54s9/vlzFjyUzwfxWA5XL8bfNMEZnxrGVN+FIbGKPE="
       }
     },
     "velocity": {
-      "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/velocity",
-      "hash": "sha256-ZJg1Ai3jf/CSVfxibUv+e8KjuSbQew368fUeEr83AB0="
+      "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/velocity",
+      "hash": "sha256-bwe7Xgx7oxyRzCTnu/g7G2tIEF/SOsVPe1GQ7ddyARM="
     }
   },
   "geyser": {
     "velocity": {
-      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1335/downloads/velocity",
-      "hash": "sha256-YDbSzWMl9IuXp6M9wO2t0VC4YnUPTAICCCV4GD+QhAE="
+      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1344/downloads/velocity",
+      "hash": "sha256-OHuhteXnWjZVZayD4fTaY3S7Vj9r+LgUAx588OtVlEY="
     }
   },
   "luckperms": {
@@ -96,8 +96,8 @@
   "viaversion": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/e0mLzqqD/ViaVersion-5.13.1-SNAPSHOT.jar",
-        "hash": "sha256-i+NpwZy3PXvHHj+afP5s5kuEKkg0sgisQ4TU3Iflerk="
+        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/a5p10gdt/ViaVersion-5.13.3-SNAPSHOT.jar",
+        "hash": "sha256-1lnMVGz0ovgPhz5blX8xSbElFu6bYc0VouRjUVFGor8="
       }
     }
   },
