@@ -66,6 +66,7 @@ object SLSignSetting {
               SignWoodSpec("JUNGLE", "ジャングル", "ジャングル", 3, 0),
               SignWoodSpec("ACACIA", "アカシア", "アカシア", 4, 0),
               SignWoodSpec("DARK_OAK", "ダークオーク", "ダークオーク", 5, 0),
+              SignWoodSpec("POPLAR", "ポプラ", "ポプラ", 6, 0),
               SignWoodSpec("MANGROVE", "マングローブ", "マングローブ", 0, 1),
               SignWoodSpec("CHERRY", "サクラ", "サクラ", 1, 1),
               SignWoodSpec("BAMBOO", "竹", "竹", 2, 1),
