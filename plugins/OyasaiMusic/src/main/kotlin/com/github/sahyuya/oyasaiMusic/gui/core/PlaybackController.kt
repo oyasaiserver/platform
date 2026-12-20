@@ -3,6 +3,7 @@ package com.github.sahyuya.oyasaiMusic.gui
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.interop.PlaybackBuffer
 import com.github.sahyuya.oyasaiMusic.model.Song
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -10,7 +11,6 @@ import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
-import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -790,7 +790,7 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
       durationMs: Long,
   ): Component =
       Component.text("♪ ", defaultColor)
-          .append(Component.text(title, defaultColor).decoration(TextDecoration.ITALIC, false))
+          .append(MusicText.display(title, defaultColor))
           .append(
               Component.text(
                   " - $authorName " +

@@ -4,6 +4,7 @@ import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.db.ReviewSort
 import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.model.SongStatus
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
@@ -250,10 +251,12 @@ class AdminReviewScreen(
                           reload()
                           return@Runnable
                         }
-                        viewer.sendMessage("§a判定を更新しました: ${song.title} → ${statusLabel(status)}")
+                        viewer.sendMessage(
+                            "§a判定を更新しました: ${MusicText.legacy(song.title)} → ${statusLabel(status)}"
+                        )
                         val author = Bukkit.getPlayer(song.authorUuid)
                         author?.sendMessage(
-                            "§d[OyasaiMusic] §f「${song.title}」の審査結果: ${statusLabel(status)}"
+                            "§d[OyasaiMusic] §f「${MusicText.legacy(song.title, 'f')}」の審査結果: ${statusLabel(status)}"
                         )
                         reload()
                       },

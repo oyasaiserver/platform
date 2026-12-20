@@ -1,6 +1,7 @@
 package com.github.sahyuya.oyasaiMusic.gui
 
 import com.github.sahyuya.oyasaiMusic.model.Song
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.TooltipDisplay
 import net.kyori.adventure.text.Component
@@ -11,9 +12,7 @@ import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 
-/** 楽曲題名は装飾コードとして解釈せず素通しで表示する。`&`/`§`を含む題名（`R&B`等）が 色・装飾化けや消失を起こさないようにする。色指定がない部分は白、イタリックは無効。 */
-fun formattedSongTitle(title: String): Component =
-    Component.text(title, NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false)
+fun formattedSongTitle(title: String): Component = MusicText.display(title)
 
 /** 楽曲名の直後に通常プレイヤーにも見えるMusic IDを一貫して表示する。 */
 fun songTitle(song: Song): Component =
@@ -48,6 +47,7 @@ class GuiItemBuilder(private val material: Material) {
     val item = ItemStack(material)
     item.editMeta { meta ->
       name?.let { meta.displayName(it) }
+      meta.lore(lore)
       // Paper 1.20.5+: 偽エンチャント無しで光沢のみ付与できるAPI。
       meta.setEnchantmentGlintOverride(if (glint) true else null)
       val pdc = meta.persistentDataContainer

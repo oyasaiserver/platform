@@ -2,6 +2,7 @@ package com.github.sahyuya.oyasaiMusic.gui
 
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.audio.PluginSoundEffect
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import java.util.Optional
 import java.util.concurrent.atomic.AtomicLong
 import net.minecraft.advancements.Advancement
@@ -41,12 +42,11 @@ class ToastNotificationService(private val plugin: OyasaiMusic) {
 
   fun showLikeReceived(author: Player, songTitle: String, likerName: String) {
     if (!author.isOnline) return
-    // 題名は素通しリテラルで埋め込み、`&`/`§`入りでも装飾化けしないようにする。
     val title =
         Component.literal(likerName)
             .withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
             .append(Component.literal(" さんが ").withStyle(net.minecraft.ChatFormatting.WHITE))
-            .append(Component.literal("「$songTitle」").withStyle(net.minecraft.ChatFormatting.AQUA))
+            .append(legacyComponent("§b「${MusicText.legacy(songTitle, 'b')}」"))
             .append(Component.literal(" にいいねしました").withStyle(net.minecraft.ChatFormatting.WHITE))
     displayComponent(
         player = author,

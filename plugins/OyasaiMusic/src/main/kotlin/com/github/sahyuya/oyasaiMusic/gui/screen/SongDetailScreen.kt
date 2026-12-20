@@ -478,7 +478,10 @@ class SongDetailScreen(
                         if (result is Result.Added) {
                           hasLiked = true
                           if (refreshed != null) song = refreshed
-                          GuiFeedback.info(viewer, "いいねしました: ${song.title}", NamedTextColor.GREEN)
+                          viewer.sendActionBar(
+                              Component.text("いいねしました: ", NamedTextColor.GREEN)
+                                  .append(formattedSongTitle(song.title))
+                          )
                           plugin.deliverLikeSenderReward(viewer, result.senderReward)
                           Bukkit.getPlayer(song.authorUuid)?.let { author ->
                             plugin.toastNotificationService.showLikeReceived(

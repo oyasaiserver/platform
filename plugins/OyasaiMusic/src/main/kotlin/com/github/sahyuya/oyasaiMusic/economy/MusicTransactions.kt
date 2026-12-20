@@ -4,6 +4,7 @@ import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.audio.PluginSoundEffect
 import com.github.sahyuya.oyasaiMusic.db.EconomyJournal
 import com.github.sahyuya.oyasaiMusic.item.PhysicalRecordItem
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import java.io.StringReader
 import java.io.StringWriter
 import java.util.Properties
@@ -301,10 +302,14 @@ class MusicTransactions(private val plugin: OyasaiMusic) {
                   val message =
                       Component.text("[OyasaiMusic] $name がリポスト: ", NamedTextColor.GRAY)
                           .append(
-                              Component.text(
-                                      "「${data.getProperty("title")}」 [クリックで開く]",
-                                      NamedTextColor.AQUA,
+                              Component.text("「", NamedTextColor.AQUA)
+                                  .append(
+                                      MusicText.display(
+                                          data.getProperty("title"),
+                                          NamedTextColor.AQUA,
+                                      )
                                   )
+                                  .append(Component.text("」 [クリックで開く]"))
                                   .clickEvent(
                                       ClickEvent.runCommand("/mm open ${data.getProperty("song")}")
                                   )

@@ -2,6 +2,7 @@ package com.github.sahyuya.oyasaiMusic.importing
 
 import com.github.sahyuya.oyasaiMusic.audio.VanillaSoundCatalog
 import com.github.sahyuya.oyasaiMusic.model.NoteEvent
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import com.google.gson.JsonParser
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
@@ -83,7 +84,7 @@ object OyasaiMidiImportFile {
               ?.trim()
               ?.take(120)
               .orEmpty()
-              .ifBlank { "無題の楽曲" }
+              .takeUnless { MusicText.plain(it).isBlank() } ?: "無題の楽曲"
       val bpm =
           runCatching { songMetadata?.get("displayBpm")?.asInt }.getOrNull()?.coerceIn(1, 60_000)
               ?: 120

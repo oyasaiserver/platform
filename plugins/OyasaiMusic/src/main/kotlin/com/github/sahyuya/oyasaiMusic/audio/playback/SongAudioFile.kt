@@ -35,6 +35,8 @@ object SongAudioFile {
 
   /** 音符リストを .bin ファイルへ書き出す。 再生時のスケジューリングを単純化するため、書き出し前に時刻昇順へソートする。 */
   fun write(file: File, notes: List<NoteEvent>) {
+    require(notes.size <= MAX_NOTES) { "音符数が上限を超えています" }
+    require(notes.none { it.timeMs < 0 }) { "音符時刻が負です" }
     file.parentFile?.mkdirs()
     val sorted = notes.sortedBy { it.timeMs }
     val totalDuration = sorted.maxOfOrNull { it.timeMs } ?: 0

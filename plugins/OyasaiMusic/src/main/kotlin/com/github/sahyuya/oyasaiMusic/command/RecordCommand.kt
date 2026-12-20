@@ -6,15 +6,14 @@ import com.github.sahyuya.oyasaiMusic.audio.GridRecorder
 import com.github.sahyuya.oyasaiMusic.audio.RecordingReplacementTarget
 import com.github.sahyuya.oyasaiMusic.audio.RecordingSessionManager
 import com.github.sahyuya.oyasaiMusic.audio.SongAudioFile
+import com.github.sahyuya.oyasaiMusic.audio.getClipboardOrNotify
 import com.github.sahyuya.oyasaiMusic.audio.replaceRecordingAudio
 import com.github.sahyuya.oyasaiMusic.db.SongRepository
 import com.github.sahyuya.oyasaiMusic.gui.MenuManager
 import com.github.sahyuya.oyasaiMusic.gui.SongSettingsScreen
 import com.github.sahyuya.oyasaiMusic.model.NoteEvent
-import com.sk89q.worldedit.EmptyClipboardException
-import com.sk89q.worldedit.WorldEdit
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import com.sk89q.worldedit.bukkit.BukkitAdapter
-import com.sk89q.worldedit.extent.clipboard.Clipboard
 import java.io.File
 import java.util.UUID
 import org.bukkit.Bukkit
@@ -92,8 +91,8 @@ class RecordCommand(
       return
     }
     val bpm = args[2].toIntOrNull()
-    if (bpm == null || bpm <= 0) {
-      player.sendMessage("§cBPMは正の整数で指定してください。")
+    if (bpm == null || bpm !in 1..60_000) {
+      player.sendMessage("§cBPMは1〜60000の整数で指定してください。")
       return
     }
     val clipboard = getClipboardOrNotify(player) ?: return
@@ -190,17 +189,6 @@ class RecordCommand(
     )
   }
 
-  private fun getClipboardOrNotify(player: Player): Clipboard? {
-    return try {
-      val actor = BukkitAdapter.adapt(player)
-      val session = WorldEdit.getInstance().sessionManager.get(actor)
-      session.clipboard.clipboards.firstOrNull() ?: throw EmptyClipboardException()
-    } catch (e: Exception) {
-      player.sendMessage("§cFAWE/WorldEditのクリップボードが見つかりません。先に //copy 等で範囲をコピーしてください。")
-      null
-    }
-  }
-
   // ---------------- /record we start / /record live / stop ----------------
 
   private fun handleLivePerformance(player: Player) {
@@ -281,13 +269,15 @@ class RecordCommand(
                 ) {
                   "置換先の楽曲または音源が変更されました。"
                 }
-                plugin.replaceRecordingAudio(target, notes)
+                val updated = plugin.replaceRecordingAudio(target, notes)
                 Bukkit.getScheduler()
                     .runTask(
                         plugin,
                         Runnable {
-                          plugin.playbackPreparation.invalidate()
-                          player.sendMessage("§a楽曲「${song.title}」の音源を${notes.size}音で更新しました。")
+                          plugin.applySongUpdate(updated)
+                          player.sendMessage(
+                              "§a楽曲「${MusicText.legacy(updated.title)}」の音源を${notes.size}音で更新しました。"
+                          )
                         },
                     )
               } catch (error: Exception) {

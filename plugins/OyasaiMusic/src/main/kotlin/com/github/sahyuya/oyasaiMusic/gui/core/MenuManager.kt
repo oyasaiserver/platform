@@ -82,15 +82,19 @@ class MenuManager(private val plugin: OyasaiMusic) : Listener {
   }
 
   fun refreshForSongUpdate(updatedSong: Song) {
-    current
-        .filter { (id, menu) ->
-          org.bukkit.Bukkit.getPlayer(id)?.openInventory?.topInventory === menu.inventory
-        }
-        .values
-        .toSet()
-        .forEach { menu ->
-          if (menu is SongUpdateAware) menu.onSongUpdated(updatedSong) else menu.refresh()
-        }
+    // 金床入力中や「戻る」で再表示する画面にも新しい音源参照を渡す。
+    (current.values + history.values.flatten() + lastKnown.values)
+        .filterIsInstance<SongUpdateAware>()
+        .distinct()
+        .forEach { it.onSongUpdated(updatedSong) }
+    current.forEach { (id, menu) ->
+      if (
+          menu !is SongUpdateAware &&
+              org.bukkit.Bukkit.getPlayer(id)?.openInventory?.topInventory === menu.inventory
+      ) {
+        menu.refresh()
+      }
+    }
   }
 
   @EventHandler(priority = EventPriority.HIGH)

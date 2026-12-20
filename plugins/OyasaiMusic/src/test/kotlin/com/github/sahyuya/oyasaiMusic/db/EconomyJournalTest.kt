@@ -34,7 +34,7 @@ class EconomyJournalTest {
       val authorBytes = com.github.sahyuya.oyasaiMusic.util.UuidUtil.toBytes(author)
       connection
           .prepareStatement(
-              "INSERT INTO songs VALUES(73, ?, 'Legacy track', 100, 120, 'MUSIC_DISC_13', 20, NULL, 0, 5, 42, 'legacy.bin')"
+              "INSERT INTO songs VALUES(73, ?, '&aLegacy &btrack', 100, 120, 'MUSIC_DISC_13', 20, NULL, 0, 5, 42, 'legacy.bin')"
           )
           .use {
             it.setBytes(1, authorBytes)
@@ -50,6 +50,12 @@ class EconomyJournalTest {
       EconomyJournal(db).initialize()
       val song = assertNotNull(SongRepository(db).findById(73))
       identity = song.recordIdentity
+      assertEquals("&aLegacy &btrack", song.title)
+      val access = com.github.sahyuya.oyasaiMusic.gui.SongAccess.Snapshot(author, emptyMap())
+      assertEquals(
+          listOf(73L),
+          SongRepository(db).visibleIds(access, SongSort.TITLE_ASC, author, "Legacy track", true),
+      )
       UUID.fromString(identity)
       assertEquals(author, song.authorUuid)
       assertEquals("legacy.bin", song.fileName)

@@ -6,13 +6,13 @@ import com.github.sahyuya.oyasaiMusic.audio.GridRecorder
 import com.github.sahyuya.oyasaiMusic.audio.PluginSoundEffect
 import com.github.sahyuya.oyasaiMusic.audio.RecordingReplacementTarget
 import com.github.sahyuya.oyasaiMusic.audio.SongAudioFile
+import com.github.sahyuya.oyasaiMusic.audio.getClipboardOrNotify
 import com.github.sahyuya.oyasaiMusic.audio.replaceRecordingAudio
+import com.github.sahyuya.oyasaiMusic.audio.rescaleTime
 import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.model.SongStatus
-import com.sk89q.worldedit.EmptyClipboardException
-import com.sk89q.worldedit.WorldEdit
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import com.sk89q.worldedit.bukkit.BukkitAdapter
-import com.sk89q.worldedit.extent.clipboard.Clipboard
 import java.io.File
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -184,7 +184,11 @@ class SongSettingsScreen(
         GuiItemBuilder(Material.IRON_NAUTILUS_ARMOR)
             .name(Component.text("FAWEクリップボードを再読み込み", NamedTextColor.YELLOW))
             .lore(
-                Component.text("現在の音源ファイルを上書きします", NamedTextColor.RED),
+                Component.text(
+                    if (viewer.hasPermission("oyasaimusic.record")) "現在の音源ファイルを上書きします"
+                    else "録音権限が必要です",
+                    NamedTextColor.RED,
+                ),
                 *ActionLoreBuilder.build(
                         viewer,
                         prefix,
@@ -345,12 +349,15 @@ class SongSettingsScreen(
           }
       priceSlot -> editPrice()
       reloadClipboardSlot ->
-          when (resolveAction(event)) {
-            ActionMode.PRIMARY -> reloadFromClipboard(grid = true)
-            ActionMode.SECONDARY -> startLiveReplacement()
-            ActionMode.TERTIARY -> startCircuitReplacement()
-            ActionMode.QUATERNARY -> reloadFromClipboard(grid = false)
-          }
+          if (!viewer.hasPermission("oyasaimusic.record")) {
+            GuiFeedback.invalid(viewer, "録音権限がありません。")
+          } else
+              when (resolveAction(event)) {
+                ActionMode.PRIMARY -> reloadFromClipboard(grid = true)
+                ActionMode.SECONDARY -> startLiveReplacement()
+                ActionMode.TERTIARY -> startCircuitReplacement()
+                ActionMode.QUATERNARY -> reloadFromClipboard(grid = false)
+              }
       urlSlot ->
           Bukkit.getScheduler()
               .runTask(
@@ -377,8 +384,13 @@ class SongSettingsScreen(
   }
 
   private fun editTitle() {
-    AnvilTextInputSession.open(plugin, viewer, Component.text("題名を変更"), initialText = song.title) {
-        newTitle ->
+    AnvilTextInputSession.open(
+        plugin,
+        viewer,
+        Component.text("題名を変更"),
+        initialText = song.title,
+        formattedName = true,
+    ) { newTitle ->
       Bukkit.getScheduler()
           .runTaskAsynchronously(
               plugin,
@@ -401,7 +413,10 @@ class SongSettingsScreen(
                     .runTask(
                         plugin,
                         Runnable {
-                          applyUpdatedSong(song.copy(title = newTitle), "題名を変更しました: $newTitle")
+                          applyUpdatedSong(
+                              song.copy(title = newTitle),
+                              "題名を変更しました: ${MusicText.legacy(newTitle)}",
+                          )
                         },
                     )
               },
@@ -424,12 +439,12 @@ class SongSettingsScreen(
         initialText = selected.bpm.toString(),
     ) { text ->
       val bpm = text.toIntOrNull()
-      if (bpm == null || bpm <= 0) {
+      if (bpm == null || bpm !in 1..60_000) {
         Bukkit.getScheduler()
             .runTask(
                 plugin,
                 Runnable {
-                  viewer.sendMessage("§cBPMは正の整数で入力してください。")
+                  viewer.sendMessage("§cBPMは1〜60000の整数で入力してください。")
                   menuManager.open(viewer, this, rememberAsPrevious = false)
                 },
             )
@@ -441,12 +456,11 @@ class SongSettingsScreen(
               Runnable {
                 val updated = runCatching {
                   val audio = SongAudioFile.read(File(plugin.audioDirectory, target.fileName))
-                  val scale = selected.bpm.toDouble() / bpm
-                  val notes = audio.notes.map { it.copy(timeMs = (it.timeMs * scale).toInt()) }
+                  val notes =
+                      audio.notes.map {
+                        it.copy(timeMs = rescaleTime(it.timeMs, selected.bpm, bpm))
+                      }
                   plugin.replaceRecordingAudio(target, notes, bpm)
-                  requireNotNull(plugin.songRepository.findById(target.songId)).takeIf {
-                    it.recordIdentity == target.recordIdentity
-                  }
                 }
                 Bukkit.getScheduler()
                     .runTask(
@@ -456,10 +470,7 @@ class SongSettingsScreen(
                           if (latest == null) {
                             viewer.sendMessage("§cBPMを変更できませんでした。画面を開き直してください。")
                           } else {
-                            plugin.playbackPreparation.invalidate()
-                            song = latest
-                            viewer.sendMessage("§aBPMを変更しました: $bpm")
-                            menuManager.open(viewer, this, rememberAsPrevious = false)
+                            applyUpdatedSong(latest, "BPMを変更しました: $bpm")
                           }
                         },
                     )
@@ -551,7 +562,7 @@ class SongSettingsScreen(
 
   /** 現在のFAWEクリップボードを、既存曲の音源ファイルへ安全に上書きする。 */
   private fun reloadFromClipboard(grid: Boolean) {
-    val clipboard = currentClipboard() ?: return
+    val clipboard = getClipboardOrNotify(viewer) ?: return
     val notes =
         try {
           if (grid) {
@@ -581,12 +592,12 @@ class SongSettingsScreen(
             plugin,
             Runnable {
               try {
-                plugin.replaceRecordingAudio(target, notes)
+                val updated = plugin.replaceRecordingAudio(target, notes)
                 Bukkit.getScheduler()
                     .runTask(
                         plugin,
                         Runnable {
-                          plugin.playbackPreparation.invalidate()
+                          plugin.applySongUpdate(updated)
                           viewer.sendMessage("§aFAWEクリップボードから${notes.size}音を再読み込みしました。")
                         },
                     )
@@ -615,7 +626,7 @@ class SongSettingsScreen(
       GuiFeedback.invalid(viewer, "既に録音中です。先に /rec stop で終了してください")
       return
     }
-    val clipboard = currentClipboard() ?: return
+    val clipboard = getClipboardOrNotify(viewer) ?: return
     val region = clipboard.region
     val copiedWorld = runCatching { BukkitAdapter.adapt(region.world) }.getOrNull()
     if (copiedWorld != null && copiedWorld.uid != viewer.world.uid) {
@@ -640,19 +651,6 @@ class SongSettingsScreen(
 
   private fun replacementTarget(): RecordingReplacementTarget =
       RecordingReplacementTarget(requireNotNull(song.id), song.fileName, song.recordIdentity)
-
-  private fun currentClipboard(): Clipboard? =
-      try {
-        WorldEdit.getInstance()
-            .sessionManager
-            .get(BukkitAdapter.adapt(viewer))
-            .clipboard
-            .clipboards
-            .firstOrNull() ?: throw EmptyClipboardException()
-      } catch (_: Exception) {
-        viewer.sendMessage("§cFAWE/WorldEditのクリップボードが見つかりません。先に //copy を実行してください。")
-        null
-      }
 
   private fun cycleRecordType(direction: Int) {
     val validMaterials = RECORD_MATERIAL_CYCLE.filter { Material.matchMaterial(it) != null }
@@ -783,7 +781,11 @@ class SongSettingsScreen(
     val authorName = viewer.name
     val message =
         Component.text("♪ 新曲公開: ", NamedTextColor.LIGHT_PURPLE)
-            .append(Component.text("「${song.title}」", NamedTextColor.AQUA))
+            .append(
+                Component.text("「", NamedTextColor.AQUA)
+                    .append(MusicText.display(song.title, NamedTextColor.AQUA))
+                    .append(Component.text("」"))
+            )
             .append(Component.text(" by $authorName ", NamedTextColor.GRAY))
             .append(
                 Component.text("[クリックで再生]", NamedTextColor.GREEN)
@@ -827,9 +829,9 @@ class SongSettingsScreen(
                               "OP審査への申請を取り消しました。",
                           )
                         } else {
-                          viewer.sendMessage("§aOPへ審査依頼を送信しました: ${song.title}")
+                          viewer.sendMessage("§aOPへ審査依頼を送信しました: ${MusicText.legacy(song.title)}")
                           val notice =
-                              "§d[OyasaiMusic] §f${viewer.name} が「${song.title}」の審査を依頼しました。(楽曲ID: $songId)"
+                              "§d[OyasaiMusic] §f${viewer.name} が「${MusicText.legacy(song.title, 'f')}」の審査を依頼しました。(楽曲ID: $songId)"
                           Bukkit.getOnlinePlayers()
                               .filter { it.hasPermission("oyasaimusic.admin") }
                               .forEach { it.sendMessage(notice) }
@@ -883,7 +885,7 @@ class SongSettingsScreen(
                         plugin.rankingCacheService.hideSong(recordIdentity)
                         plugin.playbackPreparation.invalidate()
                         plugin.menuManager.refreshForSongUpdate(song)
-                        viewer.sendMessage("§a楽曲を削除しました: ${song.title}")
+                        viewer.sendMessage("§a楽曲を削除しました: ${MusicText.legacy(song.title)}")
                         menuManager.openPrevious(viewer)
                       },
                   )

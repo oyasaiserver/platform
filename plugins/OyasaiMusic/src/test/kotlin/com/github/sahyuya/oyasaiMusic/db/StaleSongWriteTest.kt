@@ -82,7 +82,7 @@ class StaleSongWriteTest {
           playlists.addSong(playlist, listener, id, identity),
       )
       assertNull(songs.deleteMatching(id, identity))
-      assertFalse(songs.replaceAudio(id, identity, "original.bin", "orphan.bin", false))
+      assertNull(songs.replaceAudio(id, identity, "original.bin", "orphan.bin", false))
       assertEquals("new.bin", assertNotNull(songs.findById(id)).fileName)
       assertEquals(0L, assertNotNull(songs.findById(id)).views)
       assertEquals(0L, UserRepository(db).get(owner).pendingPoints)
@@ -127,12 +127,19 @@ class StaleSongWriteTest {
           PlaylistRepository.AddSongResult.STALE_TARGET,
           playlists.addSong(playlist, listener, id, current),
       )
-      assertTrue(songs.replaceAudio(id, current, "new.bin", "first-recording.bin", false, bpm = 90))
-      assertFalse(songs.replaceAudio(id, current, "new.bin", "late-recording.bin", true, bpm = 180))
+      val first =
+          assertNotNull(
+              songs.replaceAudio(id, current, "new.bin", "first-recording.bin", false, bpm = 90)
+          )
+      assertNull(songs.replaceAudio(id, current, "new.bin", "late-recording.bin", true, bpm = 180))
       val recorded = assertNotNull(songs.findById(id))
       assertEquals("first-recording.bin", recorded.fileName)
       assertFalse(recorded.supportsPositional)
       assertEquals(90, recorded.bpm)
+      val second =
+          assertNotNull(songs.replaceAudio(id, current, first.fileName, "second.bin", true))
+      assertEquals("second.bin", second.fileName)
+      assertEquals(second, songs.findById(id))
     } finally {
       db.close()
     }

@@ -2,6 +2,7 @@ package com.github.sahyuya.oyasaiMusic.gui
 
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.util.BedrockUtil
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import net.kyori.adventure.text.Component
@@ -48,6 +49,8 @@ object AnvilTextInputSession : Listener {
       val plugin: Plugin,
       val inventory: Inventory,
       val placeholderItem: ItemStack,
+      val formattedName: Boolean,
+      val usesPlaceholder: Boolean,
       val onSubmit: (String) -> Unit,
       /** Bedrockクライアントの金床UI解放用に一時付与した1レベル。 */
       val loanedBedrockLevel: Boolean,
@@ -64,6 +67,7 @@ object AnvilTextInputSession : Listener {
       title: Component,
       initialText: String = "",
       itemMaterial: Material = Material.PAPER,
+      formattedName: Boolean = false,
       onSubmit: (String) -> Unit,
   ) {
     installListenerOnce(plugin)
@@ -93,6 +97,8 @@ object AnvilTextInputSession : Listener {
             plugin,
             view.topInventory,
             placeholder,
+            formattedName,
+            initialText.isEmpty(),
             onSubmit,
             loanedBedrockLevel,
         )
@@ -128,7 +134,11 @@ object AnvilTextInputSession : Listener {
 
     val key = sessionKey ?: return
     val text = normalize(view.renameText)
-    if (text.isBlank()) {
+    if (
+        text.isBlank() ||
+            (session.usesPlaceholder && text == "ここに入力") ||
+            (session.formattedName && MusicText.plain(text).isBlank())
+    ) {
       // まだ何も入力されていない状態でのクリックは無視し、表示だけ更新して待機する。
       view.topInventory.setItem(OUTPUT_SLOT, createResultItem(session, text, key))
       return
@@ -182,7 +192,11 @@ object AnvilTextInputSession : Listener {
     val item = session.placeholderItem.clone()
     val normalized = normalize(text)
     if (normalized.isNotBlank()) {
-      item.editMeta { it.displayName(Component.text(normalized)) }
+      item.editMeta {
+        it.displayName(
+            if (session.formattedName) MusicText.display(normalized) else Component.text(normalized)
+        )
+      }
     }
     return markSessionItem(item, session.id, key)
   }

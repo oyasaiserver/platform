@@ -2,6 +2,7 @@ package com.github.sahyuya.oyasaiMusic.db
 
 import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.model.SongStatus
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import com.github.sahyuya.oyasaiMusic.util.UuidUtil
 import java.sql.Connection
 import java.sql.ResultSet
@@ -44,8 +45,8 @@ class SongRepository(private val db: DatabaseManager) {
     conn
         .prepareStatement(
             """
-            INSERT INTO songs (id, author_uuid, title, created_at, bpm, record_material, price, status, likes, views, file_name, supports_positional, published, record_identity)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 0, ?)
+            INSERT INTO songs (id, author_uuid, title, created_at, bpm, record_material, price, status, likes, views, file_name, supports_positional, published, record_identity, search_title)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 0, ?, ?)
             """
                 .trimIndent()
         )
@@ -61,6 +62,7 @@ class SongRepository(private val db: DatabaseManager) {
           ps.setString(9, fileName)
           ps.setInt(10, if (supportsPositional) 1 else 0)
           ps.setString(11, UUID.randomUUID().toString())
+          ps.setString(12, MusicText.searchable(title))
           ps.executeUpdate()
           songId
         }
@@ -160,8 +162,8 @@ class SongRepository(private val db: DatabaseManager) {
       args.add(UuidUtil.toBytes(author))
     }
     if (title != null) {
-      filters += "title LIKE ? ESCAPE '\\'"
-      args += "%" + escapeLike(title) + "%"
+      filters += "search_title LIKE ? ESCAPE '\\'"
+      args += "%" + escapeLike(MusicText.searchable(title)) + "%"
     }
     args += limit
     args += offset
@@ -333,6 +335,8 @@ class SongRepository(private val db: DatabaseManager) {
     title?.let {
       fields += "title = ?"
       values += it
+      fields += "search_title = ?"
+      values += MusicText.searchable(it)
     }
     bpm?.let {
       fields += "bpm = ?"
@@ -373,10 +377,10 @@ class SongRepository(private val db: DatabaseManager) {
       next: String,
       positional: Boolean,
       bpm: Int? = null,
-  ): Boolean = db.transaction { conn ->
+  ): Song? = db.transaction { conn ->
     conn
         .prepareStatement(
-            "UPDATE songs SET file_name = ?, supports_positional = ?, bpm = COALESCE(?, bpm) WHERE id = ? AND record_identity = ? AND file_name = ?"
+            "UPDATE songs SET file_name = ?, supports_positional = ?, bpm = COALESCE(?, bpm) WHERE id = ? AND record_identity = ? AND file_name = ? RETURNING *"
         )
         .use { ps ->
           ps.setString(1, next)
@@ -385,7 +389,7 @@ class SongRepository(private val db: DatabaseManager) {
           ps.setLong(4, id)
           ps.setString(5, identity)
           ps.setString(6, previous)
-          ps.executeUpdate() == 1
+          ps.executeQuery().use { rows -> if (rows.next()) rows.toSong() else null }
         }
   }
 
@@ -418,7 +422,7 @@ enum class SongSort(val orderBy: String) {
   CREATED_AT_DESC("created_at DESC, id ASC"),
   CREATED_AT_ASC("created_at ASC, id ASC"),
   ID_ASC("id ASC"),
-  TITLE_ASC("title ASC"),
+  TITLE_ASC("search_title ASC, id ASC"),
   LIKES_DESC("likes DESC"),
   VIEWS_DESC("views DESC"),
 }
