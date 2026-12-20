@@ -2973,15 +2973,15 @@
   },
   "org.geysermc.floodgate:api:2.2.5-SNAPSHOT": {
     "api-2.2.5-SNAPSHOT.jar": {
-      "url": "https://repo.opencollab.dev/main/org/geysermc/floodgate/api/2.2.5-SNAPSHOT/api-2.2.5-20260917.145236-21.jar",
+      "url": "https://repo.opencollab.dev/main/org/geysermc/floodgate/api/2.2.5-SNAPSHOT/api-2.2.5-20261216.150820-23.jar",
       "hash": "sha256-/foPVZOUOOa6Az+sWNt+TAORpBray/4NvKuQTAb+LkA="
     },
     "api-2.2.5-SNAPSHOT.module": {
-      "url": "https://repo.opencollab.dev/main/org/geysermc/floodgate/api/2.2.5-SNAPSHOT/api-2.2.5-20260917.145236-21.module",
-      "hash": "sha256-q5PGs1ZIR1gFXpLtDFmUUnqqWJUr09R0h0L6154Awr8="
+      "url": "https://repo.opencollab.dev/main/org/geysermc/floodgate/api/2.2.5-SNAPSHOT/api-2.2.5-20261216.150820-23.module",
+      "hash": "sha256-mOjjlujyRd34Y1Pw2PvjaErM/IuYq1sOR+p0k+2ZFfY="
     },
     "api-2.2.5-SNAPSHOT.pom": {
-      "url": "https://repo.opencollab.dev/main/org/geysermc/floodgate/api/2.2.5-SNAPSHOT/api-2.2.5-20260917.145236-21.pom",
+      "url": "https://repo.opencollab.dev/main/org/geysermc/floodgate/api/2.2.5-SNAPSHOT/api-2.2.5-20261216.150820-23.pom",
       "hash": "sha256-HMXHFf41OqdB/uaqM37UVVh7ZYnzw75qeToEIZPfAOM="
     }
   },
