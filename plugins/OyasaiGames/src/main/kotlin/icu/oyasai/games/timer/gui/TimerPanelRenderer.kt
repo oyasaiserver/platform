@@ -125,7 +125,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
   private fun renderSettingButtons(inv: Inventory, player: Player, timer: TimerManager) {
     inv.setItem(
         TimerSlots.WORLD_TIMER,
-        TimerGuiItems.createWorldTimerItem(hasWorld = timer.displayManager.world.isActive()),
+        TimerGuiItems.createDisplayModeItem(timer.displayManager.mode),
     )
 
     val direction = timer.barDirection

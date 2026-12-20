@@ -5,6 +5,7 @@ import icu.oyasai.games.timer.TimerPermissions
 import icu.oyasai.games.timer.group.TimerGroupManager
 import icu.oyasai.games.timer.gui.TimerGui
 import icu.oyasai.games.timer.model.BarDirection
+import icu.oyasai.games.timer.model.DisplayMode
 import icu.oyasai.games.timer.util.TimeText
 import icu.oyasai.games.timer.util.sendMini
 import org.bukkit.command.Command
@@ -110,7 +111,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
       "blink" -> blink(player, timer, "/$label $typed", args)
       "spawn" -> spawn(player, timer, args)
       "remove" -> {
-        timer.displayManager.world.remove()
+        timer.displayManager.switchMode(DisplayMode.ACTIONBAR, player.eyeLocation)
         timer.updateDisplay()
         player.sendMini("<yellow>ワールド設置型タイマーを非表示にしました。</yellow>")
       }
@@ -209,7 +210,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
     val scale = args.getOrNull(1)?.toFloatOrNull() ?: timer.config.worldScale
     val eye = player.eyeLocation
     val location = eye.clone().add(eye.direction.multiply(SPAWN_DISTANCE))
-    timer.displayManager.world.spawn(location, scale)
+    timer.displayManager.placeWorld(location, scale)
     timer.updateDisplay()
     player.sendMini(
         "<green>目の前にワールド設置型タイマー(TextDisplay)を設置しました！" +

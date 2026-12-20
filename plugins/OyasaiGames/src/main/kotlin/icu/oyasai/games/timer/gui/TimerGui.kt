@@ -59,7 +59,7 @@ class TimerGui(private val groupManager: TimerGroupManager) {
         TimerSlots.RESET -> timer.reset()
         TimerSlots.BAR_DIRECTION -> changeSetting(timer) { barDirection = barDirection.toggle() }
         TimerSlots.BLINK_EFFECT -> changeSetting(timer) { blinkEnabled = !blinkEnabled }
-        TimerSlots.WORLD_TIMER -> toggleWorldTimer(player, timer)
+        TimerSlots.WORLD_TIMER -> switchDisplayMode(player, timer)
         TimerSlots.LEAVE -> leaveGroup(player)
         TimerSlots.GLOBAL -> if (isRightClick) toggleGlobalHidden(player) else toggleGlobal(player)
         TimerSlots.GROUP -> {
@@ -135,19 +135,14 @@ class TimerGui(private val groupManager: TimerGroupManager) {
     timer.notifySettingsChanged()
   }
 
-  private fun toggleWorldTimer(player: Player, timer: TimerManager) {
+  /** 表示する場所を、ホットバーの上 → ワールド設置型 → 両方 の順に切り替える。 */
+  private fun switchDisplayMode(player: Player, timer: TimerManager) {
     val eye = player.eyeLocation
     val location = eye.clone().add(eye.direction.multiply(WORLD_TIMER_DISTANCE))
-    val enabled = timer.displayManager.world.toggle(location, timer.config.worldScale)
+    val mode = timer.displayManager.mode.next()
+    timer.displayManager.switchMode(mode, location)
     timer.updateDisplay()
-    if (enabled) {
-      player.sendMini(
-          "<green>ワールド設置型タイマーを表示しました！" +
-              " (X: ${location.blockX}, Y: ${location.blockY}, Z: ${location.blockZ})</green>"
-      )
-    } else {
-      player.sendMini("<yellow>ワールド設置型タイマーを非表示にしました。</yellow>")
-    }
+    player.sendMini("<green>タイマーの表示場所を「${mode.displayName}」にしました。</green>")
   }
 
   private companion object {

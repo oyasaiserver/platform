@@ -36,20 +36,6 @@ class WorldTimerDisplay(
   /** ワールドに設置されているか。 */
   fun isActive(): Boolean = entity() != null
 
-  /**
-   * 設置/撤去を切り替える。
-   *
-   * @return 設置したら true、撤去したら false
-   */
-  fun toggle(location: Location, scale: Float = defaultScale()): Boolean {
-    if (isActive()) {
-      remove()
-      return false
-    }
-    spawn(location, scale)
-    return true
-  }
-
   /** 指定の場所に設置する。すでにあれば、撤去してから設置し直す（常に1つだけ）。 */
   fun spawn(location: Location, scale: Float = defaultScale()): TextDisplay {
     remove()
