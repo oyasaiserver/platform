@@ -4,6 +4,7 @@ import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.db.PlaylistRepository.AddSongResult
 import com.github.sahyuya.oyasaiMusic.db.PlaylistRepository.Companion.MAX_PLAYLISTS
 import com.github.sahyuya.oyasaiMusic.model.Playlist
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
@@ -140,7 +141,7 @@ class FavoritesPlaylistsScreen(
     if (confirming) lore += Component.text("もう一度Shift+右クリックで削除確定", NamedTextColor.RED)
 
     return GuiItemBuilder(Material.CHISELED_BOOKSHELF)
-        .name(Component.text(playlist.name, NamedTextColor.YELLOW))
+        .name(MusicText.display(playlist.name, NamedTextColor.YELLOW))
         .lore(lore)
         .glint(confirming)
         .build()
@@ -207,7 +208,12 @@ class FavoritesPlaylistsScreen(
   }
 
   private fun createPlaylist() {
-    AnvilTextInputSession.open(plugin, viewer, Component.text("新しいプレイリスト名")) { name ->
+    AnvilTextInputSession.open(
+        plugin,
+        viewer,
+        Component.text("新しいプレイリスト名"),
+        formattedName = true,
+    ) { name ->
       Bukkit.getScheduler()
           .runTaskAsynchronously(
               plugin,
@@ -218,7 +224,7 @@ class FavoritesPlaylistsScreen(
                         plugin,
                         Runnable {
                           viewer.sendMessage(
-                              if (created) "§aプレイリスト「$name」を作成しました。"
+                              if (created) "§aプレイリスト「${MusicText.legacy(name)}」を作成しました。"
                               else "§cプレイリストは最大${MAX_PLAYLISTS}個まで作成できます。"
                           )
                           reload(reopen = true)
@@ -235,6 +241,7 @@ class FavoritesPlaylistsScreen(
         viewer,
         Component.text("プレイリスト名を変更"),
         initialText = playlist.name,
+        formattedName = true,
     ) { newName ->
       Bukkit.getScheduler()
           .runTaskAsynchronously(
@@ -245,7 +252,7 @@ class FavoritesPlaylistsScreen(
                     .runTask(
                         plugin,
                         Runnable {
-                          viewer.sendMessage("§aプレイリスト名を変更しました: $newName")
+                          viewer.sendMessage("§aプレイリスト名を変更しました: ${MusicText.legacy(newName)}")
                           reload(reopen = true)
                         },
                     )
@@ -269,7 +276,7 @@ class FavoritesPlaylistsScreen(
                   .runTask(
                       plugin,
                       Runnable {
-                        viewer.sendMessage("§aプレイリストを削除しました: ${playlist.name}")
+                        viewer.sendMessage("§aプレイリストを削除しました: ${MusicText.legacy(playlist.name)}")
                         pendingDeletePlaylistId = null
                         reload()
                       },
@@ -335,10 +342,10 @@ class FavoritesPlaylistsScreen(
                                   plugin,
                                   Runnable {
                                     viewer.sendMessage(
-                                        "§a${target.name} にプレイリスト「${playlist.name}」(${copied}曲)を共有しました。"
+                                        "§a${target.name} にプレイリスト「${MusicText.legacy(playlist.name)}」(${copied}曲)を共有しました。"
                                     )
                                     target.sendMessage(
-                                        "§d${viewer.name} からプレイリスト「${playlist.name}」が共有されました！ §7(ストレージ・お気に入り・プレイリストに追加されました)"
+                                        "§d${viewer.name} からプレイリスト「${MusicText.legacy(playlist.name, 'd')}」が共有されました！ §7(ストレージ・お気に入り・プレイリストに追加されました)"
                                     )
                                     reload(reopen = true)
                                   },

@@ -2,6 +2,7 @@ package com.github.sahyuya.oyasaiMusic.audio
 
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.model.NoteEvent
+import com.github.sahyuya.oyasaiMusic.model.Song
 import java.io.File
 import java.util.UUID
 
@@ -17,14 +18,14 @@ internal fun OyasaiMusic.replaceRecordingAudio(
     target: RecordingReplacementTarget,
     notes: List<NoteEvent>,
     bpm: Int? = null,
-) {
+): Song {
   val replacement = File(File(target.fileName).parent, "${UUID.randomUUID()}.bin")
   val output = File(audioDirectory, replacement.path)
   val supportsPositional = notes.any { it.pan != 0 }
-  var switched = false
+  var updated: Song? = null
   try {
     SongAudioFile.write(output, notes)
-    switched =
+    updated =
         songRepository.replaceAudio(
             target.songId,
             target.recordIdentity,
@@ -33,12 +34,19 @@ internal fun OyasaiMusic.replaceRecordingAudio(
             supportsPositional,
             bpm,
         )
-    check(switched) { "置換先の楽曲または音源が変更されました。" }
+    checkNotNull(updated) { "置換先の楽曲または音源が変更されました。" }
   } finally {
-    if (!switched && output.exists() && !output.delete())
+    if (updated == null && output.exists() && !output.delete())
         logger.warning("差し替え用の一時音源を削除できませんでした: ${output.name}")
   }
   val previous = File(audioDirectory, target.fileName)
   if (previous.exists() && !previous.delete())
       logger.warning("差し替え済みの旧音源を削除できませんでした: ${previous.name}")
+  return updated
+}
+
+/** 変換時に Int の上限に丸められた音源を保存しない。 */
+internal fun rescaleTime(timeMs: Int, fromBpm: Int, toBpm: Int): Int {
+  require(timeMs >= 0 && fromBpm > 0 && toBpm in 1..60_000)
+  return Math.toIntExact(timeMs.toLong() * fromBpm / toBpm)
 }

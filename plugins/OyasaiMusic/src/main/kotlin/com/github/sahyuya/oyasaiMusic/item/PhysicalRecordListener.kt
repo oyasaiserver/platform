@@ -2,6 +2,7 @@ package com.github.sahyuya.oyasaiMusic.item
 
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.gui.AmbientRecordSettingsMenu
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import io.papermc.paper.event.block.BlockPreDispenseEvent
 import org.bukkit.Material
 import org.bukkit.block.BlockFace
@@ -171,7 +172,7 @@ class PhysicalRecordListener(private val plugin: OyasaiMusic) : Listener {
       )
       toReturn?.let { player.inventory.addItem(it) }
       player.sendMessage(
-          "§a環境BGMを設置しました: ${song.title} " +
+          "§a環境BGMを設置しました: ${MusicText.legacy(song.title)} " +
               "(範囲:${range.label} / トリガー:${trigger.label} / ループ:${if (loop) "ON" else "OFF"})" +
               (toReturn?.let { "（旧レコードを返却しました）" } ?: ""),
       )

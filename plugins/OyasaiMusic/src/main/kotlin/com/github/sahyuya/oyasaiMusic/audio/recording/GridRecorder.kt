@@ -19,7 +19,7 @@ object GridRecorder {
 
   /** 遅延適用後に先頭が負時刻となった音符も、全体を同量シフトして保持するための内部表現。 */
   private data class RawNote(
-      val timeMs: Int,
+      val timeMs: Long,
       val instrument: Int,
       val pitch: Byte,
       val volume: Int,
@@ -40,7 +40,7 @@ object GridRecorder {
       timeAxisFacing: BlockFace,
       world: org.bukkit.World,
   ): List<NoteEvent> {
-    require(bpm > 0) { "BPMは1以上である必要があります: $bpm" }
+    require(bpm in 1..60_000) { "BPMは1〜60000である必要があります: $bpm" }
     val stepMs = 60000.0 / bpm
 
     val region = clipboard.region
@@ -59,7 +59,7 @@ object GridRecorder {
           val noteBlockData = bukkitData as? BukkitNoteBlock ?: continue
 
           val timeIndex = axis.indexOf(pos, min, max)
-          val baseTimeMs = (timeIndex * stepMs).toInt()
+          val baseTimeMs = (timeIndex * stepMs).toLong()
 
           var volume = 100
           var pan = 0
@@ -87,7 +87,7 @@ object GridRecorder {
     val offsetMs = (-(rawNotes.minOfOrNull { it.timeMs } ?: 0)).coerceAtLeast(0)
     return rawNotes.map { raw ->
       NoteEvent(
-          raw.timeMs + offsetMs,
+          Math.toIntExact(raw.timeMs + offsetMs),
           raw.instrument,
           raw.pitch,
           raw.volume,

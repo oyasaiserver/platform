@@ -6,6 +6,7 @@ import com.github.sahyuya.oyasaiMusic.db.PlaylistRepository.Companion.MAX_PLAYLI
 import com.github.sahyuya.oyasaiMusic.db.SocialRepository.FavoriteResult
 import com.github.sahyuya.oyasaiMusic.model.Playlist
 import com.github.sahyuya.oyasaiMusic.model.Song
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
@@ -91,12 +92,16 @@ class PlaylistSelectionScreen(
         globalIndex == 0 ->
             GuiItemBuilder(Material.NETHER_STAR)
                 .name(Component.text("お気に入りに追加", NamedTextColor.LIGHT_PURPLE))
-                .lore(Component.text("「${targetSong.title}」を追加", NamedTextColor.GRAY))
+                .lore(
+                    Component.text("「", NamedTextColor.GRAY)
+                        .append(MusicText.display(targetSong.title, NamedTextColor.GRAY))
+                        .append(Component.text("」を追加"))
+                )
                 .build()
         globalIndex in 1..playlists.size ->
             playlists[globalIndex - 1].let { playlist ->
               GuiItemBuilder(Material.CHISELED_BOOKSHELF)
-                  .name(Component.text(playlist.name, NamedTextColor.YELLOW))
+                  .name(MusicText.display(playlist.name, NamedTextColor.YELLOW))
                   .lore(Component.text("${playlist.songCount} 曲", NamedTextColor.GRAY))
                   .build()
             }
@@ -165,7 +170,8 @@ class PlaylistSelectionScreen(
                       Runnable {
                         viewer.sendMessage(
                             when (result) {
-                              FavoriteResult.ADDED -> "§aお気に入りに追加しました: ${targetSong.title}"
+                              FavoriteResult.ADDED ->
+                                  "§aお気に入りに追加しました: ${MusicText.legacy(targetSong.title)}"
                               FavoriteResult.ALREADY_ADDED -> "§7既にお気に入り済みです。"
                               FavoriteResult.STALE_SONG -> "§c楽曲が変更または削除されました。画面を開き直してください。"
                             }
@@ -197,7 +203,7 @@ class PlaylistSelectionScreen(
                         viewer.sendMessage(
                             when (result) {
                               AddSongResult.ADDED ->
-                                  "§a「${playlist.name}」に追加しました: ${targetSong.title}"
+                                  "§a「${MusicText.legacy(playlist.name)}」に追加しました: ${MusicText.legacy(targetSong.title)}"
                               AddSongResult.ALREADY_ADDED -> "§7既に追加済みです。"
                               AddSongResult.STALE_TARGET -> "§c楽曲またはプレイリストが変更・削除されました。"
                             }
@@ -210,7 +216,12 @@ class PlaylistSelectionScreen(
   }
 
   private fun createPlaylistAndAdd() {
-    AnvilTextInputSession.open(plugin, viewer, Component.text("新しいプレイリスト名")) { name ->
+    AnvilTextInputSession.open(
+        plugin,
+        viewer,
+        Component.text("新しいプレイリスト名"),
+        formattedName = true,
+    ) { name ->
       Bukkit.getScheduler()
           .runTaskAsynchronously(
               plugin,
@@ -234,8 +245,9 @@ class PlaylistSelectionScreen(
                               when {
                                 playlistId == null -> "§cプレイリストは最大${MAX_PLAYLISTS}個まで作成できます。"
                                 result == AddSongResult.ADDED ->
-                                    "§aプレイリスト「$name」を作成し、「${targetSong.title}」を追加しました。"
-                                else -> "§eプレイリスト「$name」を作成しました。楽曲が変更・削除されたため追加できませんでした。"
+                                    "§aプレイリスト「${MusicText.legacy(name)}」を作成し、「${MusicText.legacy(targetSong.title)}」を追加しました。"
+                                else ->
+                                    "§eプレイリスト「${MusicText.legacy(name, 'e')}」を作成しました。楽曲が変更・削除されたため追加できませんでした。"
                               }
                           )
                           menuManager.openPrevious(viewer)

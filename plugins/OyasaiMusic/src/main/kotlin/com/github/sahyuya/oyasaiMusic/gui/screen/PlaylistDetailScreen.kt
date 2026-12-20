@@ -3,6 +3,7 @@ package com.github.sahyuya.oyasaiMusic.gui
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.github.sahyuya.oyasaiMusic.model.Playlist
 import com.github.sahyuya.oyasaiMusic.model.Song
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
@@ -24,7 +25,12 @@ private constructor(
     private val menuManager: MenuManager,
     viewer: Player,
     private val playlist: Playlist?, // null = お気に入り
-) : BaseGridMenu(viewer, Component.text(playlist?.name ?: "お気に入り")) {
+) :
+    BaseGridMenu(
+        viewer,
+        playlist?.let { MusicText.display(it.name, NamedTextColor.BLACK) }
+            ?: Component.text("お気に入り"),
+    ) {
 
   companion object {
     // サヒュヤ氏の指示: 5×8フル(40スロット)、slot1(左上)から詰めて表示する。
@@ -226,7 +232,9 @@ private constructor(
     }
     draggingSongId = song.id
     draggingFromIndex = index
-    viewer.sendMessage("§b「${song.title}」を持ち上げました。移動先の曲をクリックしてください（同じ曲を再クリックでキャンセル）。")
+    viewer.sendMessage(
+        "§b「${MusicText.legacy(song.title, 'b')}」を持ち上げました。移動先の曲をクリックしてください（同じ曲を再クリックでキャンセル）。"
+    )
     render()
   }
 
@@ -287,7 +295,7 @@ private constructor(
                   .runTask(
                       plugin,
                       Runnable {
-                        viewer.sendMessage("§aリストから除外しました: ${song.title}")
+                        viewer.sendMessage("§aリストから除外しました: ${MusicText.legacy(song.title)}")
                         pendingRemoveSongId = null
                         reload()
                       },

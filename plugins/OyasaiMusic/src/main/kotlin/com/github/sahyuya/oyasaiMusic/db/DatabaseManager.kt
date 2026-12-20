@@ -1,5 +1,6 @@
 package com.github.sahyuya.oyasaiMusic.db
 
+import com.github.sahyuya.oyasaiMusic.util.MusicText
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
@@ -307,6 +308,20 @@ internal constructor(
   private fun migrateSchema() {
     transaction { conn ->
       conn.createStatement().use { st ->
+        if (!columnExists(conn, "songs", "search_title")) {
+          st.executeUpdate("ALTER TABLE songs ADD COLUMN search_title TEXT")
+          val titles =
+              st.executeQuery("SELECT id, title FROM songs").use { rows ->
+                buildList { while (rows.next()) add(rows.getLong(1) to rows.getString(2)) }
+              }
+          conn.prepareStatement("UPDATE songs SET search_title = ? WHERE id = ?").use { update ->
+            for ((id, title) in titles) {
+              update.setString(1, MusicText.searchable(title))
+              update.setLong(2, id)
+              update.executeUpdate()
+            }
+          }
+        }
         if (!columnExists(conn, "songs", "limited_publication"))
             st.executeUpdate(
                 "ALTER TABLE songs ADD COLUMN limited_publication INTEGER NOT NULL DEFAULT 0"
