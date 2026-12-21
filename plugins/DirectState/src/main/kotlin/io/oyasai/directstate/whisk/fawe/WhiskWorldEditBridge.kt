@@ -184,51 +184,48 @@ internal class WhiskWorldEditBridge(
     }
 
     val maskCopy = selectedMask?.toSet()
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            Runnable {
-              val clipboard = BlockArrayClipboard(copyRegion).apply { origin = center }
-              var captured: WhiskClipboardSession? = null
-              try {
-                buildReadOnlyEditSession(weWorld, actor).use { readSession ->
-                  val copy =
-                      ForwardExtentCopy(readSession, copyRegion, clipboard, copyRegion.minimumPoint)
-                  // ForwardExtentCopy は sourceMask をエンティティに適用しないため、マジック選択時は下で個別に絞る
-                  copy.isCopyingEntities = maskCopy == null
-                  copy.isCopyingBiomes = true
-                  if (maskCopy != null) {
-                    copy.sourceMask = createPackedMask(maskCopy)
-                  }
-                  Operations.complete(copy)
-                  if (maskCopy != null) {
-                    captureFilteredEntities(readSession, copyRegion, maskCopy, clipboard)
-                  }
-                }
-                WhiskClipboardSession.flushClipboard(clipboard)
-                captured =
-                    WhiskClipboardSession(
-                        holder = ClipboardHolder(clipboard),
-                        baseOrigin = center,
-                        sourceMin = min,
-                        sourceMax = max,
-                        sourceMask = maskCopy,
-                        sourceRegion = copyRegion,
-                    )
-              } catch (t: Throwable) {
-                WhiskClipboardSession.disposeClipboard(clipboard)
-                plugin.logger.warning("Whisk: failed to capture selection: ${t.message}")
-              }
-              val result = captured
-              Bukkit.getScheduler()
-                  .runTask(
-                      plugin,
-                      Runnable {
-                        onCompleteSync(result)
-                      },
-                  )
-            },
+    runAsyncForActor(actor) {
+      val clipboard = BlockArrayClipboard(copyRegion).apply { origin = center }
+      var captured: WhiskClipboardSession? = null
+      try {
+        buildReadOnlyEditSession(weWorld, actor).use { readSession ->
+          val copy = ForwardExtentCopy(readSession, copyRegion, clipboard, copyRegion.minimumPoint)
+          // ForwardExtentCopy は sourceMask をエンティティに適用しないため、マジック選択時は下で個別に絞る
+          copy.isCopyingEntities = maskCopy == null
+          copy.isCopyingBiomes = true
+          if (maskCopy != null) {
+            copy.sourceMask = createPackedMask(maskCopy)
+          }
+          Operations.complete(copy)
+          if (maskCopy != null) {
+            captureFilteredEntities(readSession, copyRegion, maskCopy, clipboard)
+          }
+        }
+        WhiskClipboardSession.flushClipboard(clipboard)
+        captured =
+            WhiskClipboardSession(
+                holder = ClipboardHolder(clipboard),
+                baseOrigin = center,
+                sourceMin = min,
+                sourceMax = max,
+                sourceMask = maskCopy,
+                sourceRegion = copyRegion,
+            )
+      } catch (t: Throwable) {
+        WhiskClipboardSession.disposeClipboard(clipboard)
+        plugin.logger.warning(
+            "Whisk: failed to capture selection (${t.javaClass.simpleName}): ${t.message}"
         )
+      }
+      val result = captured
+      Bukkit.getScheduler()
+          .runTask(
+              plugin,
+              Runnable {
+                onCompleteSync(result)
+              },
+          )
+    }
   }
 
   override fun capturePlayerClipboard(player: Player): WhiskClipboardHandle? {
@@ -273,86 +270,81 @@ internal class WhiskWorldEditBridge(
     val weWorld = BukkitAdapter.adapt(world)
     clipboardSession.retain()
 
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            Runnable {
-              val session = WorldEdit.getInstance().sessionManager.get(actor)
-              val editSession = session.createEditSession(actor)
-              // setMask(null) で ResettableMask が reset() される前に複製しておく
-              val moveMask =
-                  editSession.mask
-                      ?.takeUnless { it === Masks.alwaysTrue() }
-                      ?.let(::copyMaskIfSupported)
-              var hitLimit = false
-              var temporaryClipboard: Clipboard? = null
-              var hadNonBlockChanges = false
-              try {
-                val copyRegion = resolveRegion(clipboardSession, weWorld)
-                if (
-                    offsetX == 0 &&
-                        offsetY == 0 &&
-                        offsetZ == 0 &&
-                        clipboardSession.isIdentityTransform()
-                )
-                    return@Runnable
+    runAsyncForActor(actor) {
+      var hitLimit = false
+      var temporaryClipboard: Clipboard? = null
+      try {
+        if (offsetX == 0 && offsetY == 0 && offsetZ == 0 && clipboardSession.isIdentityTransform())
+            return@runAsyncForActor
 
-                val resolved =
-                    resolveOrCaptureHolder(
-                        actor,
-                        weWorld,
-                        clipboardSession,
-                        copyRegion,
-                        copyEntities,
-                        copyBiomes,
-                    )
-                temporaryClipboard = resolved.temporaryClipboard
-                val targetOrigin = clipboardSession.baseOrigin.add(offsetX, offsetY, offsetZ)
+        val copyRegion = resolveRegion(clipboardSession, weWorld)
+        // 巨大範囲の読み取り用 EditSession を書き込み用 EditSession とネストさせないよう先に完了させる
+        val resolved =
+            resolveOrCaptureHolder(
+                actor,
+                weWorld,
+                clipboardSession,
+                copyRegion,
+                copyEntities,
+                copyBiomes,
+            )
+        temporaryClipboard = resolved.temporaryClipboard
 
-                // フラグ・変形・重なりの有無で経路を分けず、常に同一座標へ二重書き込みしない単一経路で適用する
-                // （FAWE の //undo は履歴を先頭から再生するため、消去と貼付で同じ座標を書くと消去結果が残る）
-                // 元を消すときは //gmask とかが効かないようにマスクを外す
-                editSession.mask = null
-                if (
-                    copyEntities &&
-                        removeSourceEntities(editSession, copyRegion, clipboardSession.sourceMask) >
-                            0
-                ) {
-                  hadNonBlockChanges = true
-                }
-                if (
-                    applyMoveSingleWrite(
-                        editSession = editSession,
-                        activeHolder = resolved.holder,
-                        copyRegion = copyRegion,
-                        sourceMask = clipboardSession.sourceMask,
-                        targetOrigin = targetOrigin,
-                        sessionMask = moveMask,
-                        ignoreAir = ignoreAir,
-                        keepExisting = keepExisting,
-                        copyEntities = copyEntities,
-                        copyBiomes = copyBiomes,
-                    )
-                ) {
-                  hadNonBlockChanges = true
-                }
-              } catch (_: MaxChangedBlocksException) {
-                hitLimit = true
-              } catch (t: Throwable) {
-                plugin.logger.warning("Whisk: move operation failed: ${t.message}")
-              } finally {
-                editSession.close()
-                // エンティティ／バイオームのみ変更されたときに LocalSession.remember が size==0 で弾かないよう補う
-                if (hadNonBlockChanges && editSession.size() == 0) {
-                  setEditSessionSize(editSession, 1)
-                }
-                session.remember(editSession)
-                temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
-                clipboardSession.release()
-                notifyDone(player, hitLimit, onCompleteSync)
-              }
-            },
+        val session = WorldEdit.getInstance().sessionManager.get(actor)
+        val editSession = session.createEditSession(actor)
+        // setMask(null) で ResettableMask が reset() される前に複製しておく
+        val moveMask =
+            editSession.mask?.takeUnless { it === Masks.alwaysTrue() }?.let(::copyMaskIfSupported)
+        var hadNonBlockChanges = false
+        try {
+          val targetOrigin = clipboardSession.baseOrigin.add(offsetX, offsetY, offsetZ)
+
+          // フラグ・変形・重なりの有無で経路を分けず、常に同一座標へ二重書き込みしない単一経路で適用する
+          // （FAWE の //undo は履歴を先頭から再生するため、消去と貼付で同じ座標を書くと消去結果が残る）
+          // 元を消すときは //gmask とかが効かないようにマスクを外す
+          editSession.mask = null
+          if (
+              copyEntities &&
+                  removeSourceEntities(editSession, copyRegion, clipboardSession.sourceMask) > 0
+          ) {
+            hadNonBlockChanges = true
+          }
+          if (
+              applyMoveSingleWrite(
+                  editSession = editSession,
+                  activeHolder = resolved.holder,
+                  copyRegion = copyRegion,
+                  sourceMask = clipboardSession.sourceMask,
+                  targetOrigin = targetOrigin,
+                  sessionMask = moveMask,
+                  ignoreAir = ignoreAir,
+                  keepExisting = keepExisting,
+                  copyEntities = copyEntities,
+                  copyBiomes = copyBiomes,
+              )
+          ) {
+            hadNonBlockChanges = true
+          }
+        } finally {
+          editSession.close()
+          // エンティティ／バイオームのみ変更されたときに LocalSession.remember が size==0 で弾かないよう補う
+          if (hadNonBlockChanges && editSession.size() == 0) {
+            setEditSessionSize(editSession, 1)
+          }
+          session.remember(editSession)
+        }
+      } catch (_: MaxChangedBlocksException) {
+        hitLimit = true
+      } catch (t: Throwable) {
+        plugin.logger.warning(
+            "Whisk: move operation failed (${t.javaClass.simpleName}): ${t.message}"
         )
+      } finally {
+        temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
+        clipboardSession.release()
+        notifyDone(player, hitLimit, onCompleteSync)
+      }
+    }
   }
 
   override fun applyPasteAsync(
@@ -372,60 +364,65 @@ internal class WhiskWorldEditBridge(
     val offsetsCopy = offsets.toList()
     clipboardSession.retain()
 
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            Runnable {
-              val session = WorldEdit.getInstance().sessionManager.get(actor)
-              val editSession = session.createEditSession(actor)
-              val sessionMask = editSession.mask
-              var hitLimit = false
-              var temporaryClipboard: Clipboard? = null
-              try {
-                val copyRegion = resolveRegion(clipboardSession, weWorld)
-                val resolved =
-                    resolveOrCaptureHolder(
-                        actor,
-                        weWorld,
-                        clipboardSession,
-                        copyRegion,
-                        copyEntities,
-                        copyBiomes,
-                    )
-                temporaryClipboard = resolved.temporaryClipboard
+    runAsyncForActor(actor) {
+      var hitLimit = false
+      var temporaryClipboard: Clipboard? = null
+      try {
+        if (offsetsCopy.isEmpty()) return@runAsyncForActor
 
-                applyDestinationMask(editSession, sessionMask, keepExisting)
-                for (offset in offsetsCopy) {
-                  val pasteOperation =
-                      resolved.holder
-                          .createPaste(editSession)
-                          .to(clipboardSession.baseOrigin.add(offset[0], offset[1], offset[2]))
-                          .ignoreAirBlocks(ignoreAir)
-                          .copyEntities(copyEntities)
-                          .copyBiomes(copyBiomes)
-                          .build()
-                  Operations.complete(pasteOperation)
-                }
-              } catch (_: MaxChangedBlocksException) {
-                hitLimit = true
-              } catch (t: Throwable) {
-                plugin.logger.warning("Whisk: paste operation failed: ${t.message}")
-              } finally {
-                editSession.close()
-                if (
-                    (copyEntities || copyBiomes) &&
-                        offsetsCopy.isNotEmpty() &&
-                        editSession.size() == 0
-                ) {
-                  setEditSessionSize(editSession, 1)
-                }
-                session.remember(editSession)
-                temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
-                clipboardSession.release()
-                notifyDone(player, hitLimit, onCompleteSync)
-              }
-            },
+        val copyRegion = resolveRegion(clipboardSession, weWorld)
+        // 巨大範囲の読み取り用 EditSession を書き込み用 EditSession とネストさせないよう先に完了させる
+        val resolved =
+            resolveOrCaptureHolder(
+                actor,
+                weWorld,
+                clipboardSession,
+                copyRegion,
+                copyEntities,
+                copyBiomes,
+            )
+        temporaryClipboard = resolved.temporaryClipboard
+        val clipboard = resolved.holder.clipboard
+        val mayHaveNonBlockChanges =
+            (copyEntities && hasCopyableEntities(clipboard)) ||
+                (copyBiomes && clipboard.hasBiomes())
+
+        val session = WorldEdit.getInstance().sessionManager.get(actor)
+        val editSession = session.createEditSession(actor)
+        try {
+          if (keepExisting) {
+            applyDestinationMask(editSession, editSession.mask, keepExisting = true)
+          }
+          for (offset in offsetsCopy) {
+            val pasteOperation =
+                resolved.holder
+                    .createPaste(editSession)
+                    .to(clipboardSession.baseOrigin.add(offset[0], offset[1], offset[2]))
+                    .ignoreAirBlocks(ignoreAir)
+                    .copyEntities(copyEntities)
+                    .copyBiomes(copyBiomes)
+                    .build()
+            Operations.complete(pasteOperation)
+          }
+        } finally {
+          editSession.close()
+          if (mayHaveNonBlockChanges && editSession.size() == 0) {
+            setEditSessionSize(editSession, 1)
+          }
+          session.remember(editSession)
+        }
+      } catch (_: MaxChangedBlocksException) {
+        hitLimit = true
+      } catch (t: Throwable) {
+        plugin.logger.warning(
+            "Whisk: paste operation failed (${t.javaClass.simpleName}): ${t.message}"
         )
+      } finally {
+        temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
+        clipboardSession.release()
+        notifyDone(player, hitLimit, onCompleteSync)
+      }
+    }
   }
 
   private fun applyMoveSingleWrite(
@@ -903,6 +900,29 @@ internal class WhiskWorldEditBridge(
     val name = region.javaClass.simpleName
     return if (name.endsWith("Region")) name.substring(0, name.length - 6) else name
   }
+
+  private fun runAsyncForActor(actor: BukkitPlayer, task: () -> Unit) {
+    val runnable = Runnable { task() }
+    val dispatched =
+        runCatching {
+              val method =
+                  actor.javaClass.getMethod(
+                      "runAction",
+                      Runnable::class.java,
+                      Boolean::class.javaPrimitiveType,
+                      Boolean::class.javaPrimitiveType,
+                  )
+              method.invoke(actor, runnable, false, true)
+              true
+            }
+            .getOrDefault(false)
+    if (!dispatched) {
+      Bukkit.getScheduler().runTaskAsynchronously(plugin, runnable)
+    }
+  }
+
+  private fun hasCopyableEntities(clipboard: Clipboard): Boolean =
+      clipboard.entities.any(::isCopyableEntity)
 
   private fun notifyDone(player: Player, hitLimit: Boolean, onCompleteSync: () -> Unit) {
     Bukkit.getScheduler()
