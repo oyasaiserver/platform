@@ -219,7 +219,7 @@ internal class WhiskPreviewBuilder(private val config: WhiskConfig) {
             return@sampleHugeShell null
           }
           val blockData = world.getBlockAt(worldPos.x(), worldPos.y(), worldPos.z()).blockData
-          if (blockData.material.isAir) return@sampleHugeShell null
+          if (GreedyMesher.isInvisibleForPreview(blockData.material)) return@sampleHugeShell null
           if (!transform.isIdentity) {
             val transformed =
                 BlockTransformExtent.transform(

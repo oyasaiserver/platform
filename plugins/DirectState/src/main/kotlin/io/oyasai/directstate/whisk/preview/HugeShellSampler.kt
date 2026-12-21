@@ -1,11 +1,12 @@
 package io.oyasai.directstate.whisk.preview
 
 import kotlin.math.ceil
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
+import org.bukkit.block.data.BlockData
 
-// 大きすぎる範囲は全部読まずに、角 → 辺 → 面 → 内部グリッドで軽く拾う
+// 大きすぎる範囲は全ブロックを読まず、粗視化 3D グリッドでサンプリングして LOD メッシュ化する
 internal object HugeShellSampler {
+  private const val MAX_SAMPLE_CELLS = 24_576L
+
   fun sample(
       sizeX: Int,
       sizeY: Int,
@@ -16,461 +17,178 @@ internal object HugeShellSampler {
     if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0 || maxBoxes <= 0) {
       return GreedyMesher.MeshResult.EMPTY
     }
-    val sampled = ArrayList<GreedyMesher.MergedBox>(maxBoxes)
-    val seenPositions = HashSet<Long>()
-    val maxProbeDepth = minOf(12, maxOf(sizeX, maxOf(sizeY, sizeZ)))
 
-    sampleCorners(sizeX, sizeY, sizeZ, maxProbeDepth, sampler, seenPositions, sampled)
-    sampleEdges(sizeX, sizeY, sizeZ, maxProbeDepth, sampler, seenPositions, sampled)
-    sampleFaces(sizeX, sizeY, sizeZ, maxBoxes, maxProbeDepth, sampler, seenPositions, sampled)
-
-    // 外側がほぼ空っぽだったときだけ中身をグリッドで拾う
-    if (sampled.size < maxBoxes / 4) {
-      sampleFallbackGrid(sizeX, sizeY, sizeZ, maxBoxes, sampler, seenPositions, sampled)
-    }
-
-    val finalBoxes =
-        if (sampled.size <= maxBoxes) {
-          sampled
+    val volume = sizeX.toLong() * sizeY.toLong() * sizeZ.toLong()
+    var cellSize =
+        if (volume <= MAX_SAMPLE_CELLS) {
+          1
         } else {
-          MeshDecimator.decimate(sampled, maxBoxes)
+          maxOf(2, ceil(Math.cbrt(volume.toDouble() / MAX_SAMPLE_CELLS.toDouble())).toInt())
         }
-    return GreedyMesher.MeshResult(finalBoxes, sampled.size, true)
-  }
-
-  // 8 つの角から内側を探す (prominence = 3)
-  private fun sampleCorners(
-      sizeX: Int,
-      sizeY: Int,
-      sizeZ: Int,
-      maxProbeDepth: Int,
-      sampler: GreedyMesher.BlockSampler,
-      seenPositions: MutableSet<Long>,
-      out: MutableList<GreedyMesher.MergedBox>,
-  ) {
-    for (x in intArrayOf(0, sizeX - 1)) {
-      for (y in intArrayOf(0, sizeY - 1)) {
-        for (z in intArrayOf(0, sizeZ - 1)) {
-          val stepX = if (x == 0) 1 else -1
-          val stepY = if (y == 0) 1 else -1
-          val stepZ = if (z == 0) 1 else -1
-          probeInward(
-              x,
-              y,
-              z,
-              stepX,
-              stepY,
-              stepZ,
-              sizeX,
-              sizeY,
-              sizeZ,
-              maxProbeDepth,
-              3,
-              sampler,
-              seenPositions,
-              out,
-          )
-        }
-      }
+    while (VoxelLodMesher.gridCellCount(sizeX, sizeY, sizeZ, cellSize) > MAX_SAMPLE_CELLS) {
+      cellSize++
     }
-  }
 
-  // 12 本の辺を一定間隔で探す (prominence = 2)
-  private fun sampleEdges(
-      sizeX: Int,
-      sizeY: Int,
-      sizeZ: Int,
-      maxProbeDepth: Int,
-      sampler: GreedyMesher.BlockSampler,
-      seenPositions: MutableSet<Long>,
-      out: MutableList<GreedyMesher.MergedBox>,
-  ) {
-    val edgeStride = maxOf(1, (sizeX + sizeY + sizeZ) / 120)
+    val gx = (sizeX + cellSize - 1) / cellSize
+    val gy = (sizeY + cellSize - 1) / cellSize
+    val gz = (sizeZ + cellSize - 1) / cellSize
+    val total = gx * gy * gz
 
-    for (x in 0 until sizeX step edgeStride) {
-      probeInward(
-          x,
-          0,
-          0,
-          0,
-          1,
-          1,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          x,
-          0,
-          sizeZ - 1,
-          0,
-          1,
-          -1,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          x,
-          sizeY - 1,
-          0,
-          0,
-          -1,
-          1,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          x,
-          sizeY - 1,
-          sizeZ - 1,
-          0,
-          -1,
-          -1,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-    }
-    for (z in 0 until sizeZ step edgeStride) {
-      probeInward(
-          0,
-          0,
-          z,
-          1,
-          1,
-          0,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          sizeX - 1,
-          0,
-          z,
-          -1,
-          1,
-          0,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          0,
-          sizeY - 1,
-          z,
-          1,
-          -1,
-          0,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          sizeX - 1,
-          sizeY - 1,
-          z,
-          -1,
-          -1,
-          0,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-    }
-    for (y in 0 until sizeY step edgeStride) {
-      probeInward(
-          0,
-          y,
-          0,
-          1,
-          0,
-          1,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          sizeX - 1,
-          y,
-          0,
-          -1,
-          0,
-          1,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          0,
-          y,
-          sizeZ - 1,
-          1,
-          0,
-          -1,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-      probeInward(
-          sizeX - 1,
-          y,
-          sizeZ - 1,
-          -1,
-          0,
-          -1,
-          sizeX,
-          sizeY,
-          sizeZ,
-          maxProbeDepth,
-          2,
-          sampler,
-          seenPositions,
-          out,
-      )
-    }
-  }
+    val blocks = arrayOfNulls<BlockData>(total)
+    val opaque = BooleanArray(total)
+    val mapRgb = IntArray(total)
+    var occupiedCount = 0
 
-  // 6 面を一定間隔で探す (prominence = 1)
-  private fun sampleFaces(
-      sizeX: Int,
-      sizeY: Int,
-      sizeZ: Int,
-      maxBoxes: Int,
-      maxProbeDepth: Int,
-      sampler: GreedyMesher.BlockSampler,
-      seenPositions: MutableSet<Long>,
-      out: MutableList<GreedyMesher.MergedBox>,
-  ) {
-    val surfaceArea =
-        2L * (sizeX.toLong() * sizeY + sizeX.toLong() * sizeZ + sizeY.toLong() * sizeZ)
-    val stride =
-        maxOf(1L, sqrt(surfaceArea.toDouble() / maxOf(1, maxBoxes * 2)).roundToInt().toLong())
-            .toInt()
+    for (cy in 0 until gy) {
+      val y0 = cy * cellSize
+      val y1 = minOf(sizeY, y0 + cellSize)
+      val midY = y0 + (y1 - y0) / 2
+      for (cz in 0 until gz) {
+        val z0 = cz * cellSize
+        val z1 = minOf(sizeZ, z0 + cellSize)
+        val midZ = z0 + (z1 - z0) / 2
+        val rowStart = (cy * gz + cz) * gx
+        for (cx in 0 until gx) {
+          val x0 = cx * cellSize
+          val x1 = minOf(sizeX, x0 + cellSize)
+          val midX = x0 + (x1 - x0) / 2
 
-    for (y in 0 until sizeY step stride) {
-      for (z in 0 until sizeZ step stride) {
-        probeInward(
-            0,
-            y,
-            z,
-            1,
-            0,
-            0,
-            sizeX,
-            sizeY,
-            sizeZ,
-            maxProbeDepth,
-            1,
-            sampler,
-            seenPositions,
-            out,
-        )
-        probeInward(
-            sizeX - 1,
-            y,
-            z,
-            -1,
-            0,
-            0,
-            sizeX,
-            sizeY,
-            sizeZ,
-            maxProbeDepth,
-            1,
-            sampler,
-            seenPositions,
-            out,
-        )
-      }
-    }
-    for (x in 0 until sizeX step stride) {
-      for (z in 0 until sizeZ step stride) {
-        probeInward(
-            x,
-            0,
-            z,
-            0,
-            1,
-            0,
-            sizeX,
-            sizeY,
-            sizeZ,
-            maxProbeDepth,
-            1,
-            sampler,
-            seenPositions,
-            out,
-        )
-        probeInward(
-            x,
-            sizeY - 1,
-            z,
-            0,
-            -1,
-            0,
-            sizeX,
-            sizeY,
-            sizeZ,
-            maxProbeDepth,
-            1,
-            sampler,
-            seenPositions,
-            out,
-        )
-      }
-    }
-    for (y in 0 until sizeY step stride) {
-      for (x in 0 until sizeX step stride) {
-        probeInward(
-            x,
-            y,
-            0,
-            0,
-            0,
-            1,
-            sizeX,
-            sizeY,
-            sizeZ,
-            maxProbeDepth,
-            1,
-            sampler,
-            seenPositions,
-            out,
-        )
-        probeInward(
-            x,
-            y,
-            sizeZ - 1,
-            0,
-            0,
-            -1,
-            sizeX,
-            sizeY,
-            sizeZ,
-            maxProbeDepth,
-            1,
-            sampler,
-            seenPositions,
-            out,
-        )
-      }
-    }
-  }
-
-  // 3D グリッドで中身のブロックを拾う
-  private fun sampleFallbackGrid(
-      sizeX: Int,
-      sizeY: Int,
-      sizeZ: Int,
-      maxBoxes: Int,
-      sampler: GreedyMesher.BlockSampler,
-      seenPositions: MutableSet<Long>,
-      out: MutableList<GreedyMesher.MergedBox>,
-  ) {
-    val volume = sizeX.toLong() * sizeY * sizeZ
-    val step = maxOf(1, ceil(Math.cbrt(volume / maxOf(1, maxBoxes * 2).toDouble())).toInt())
-
-    for (y in 0 until sizeY step step) {
-      for (z in 0 until sizeZ step step) {
-        for (x in 0 until sizeX step step) {
-          val key = BlockSnapshot.pack(x, y, z)
-          if (key in seenPositions) continue
-          val blockData = sampler.sample(x, y, z) ?: continue
-          if (blockData.material.isAir) continue
-          seenPositions.add(key)
-          out.add(GreedyMesher.MergedBox(x, y, z, 1, 1, 1, blockData, null, 1))
+          val hit =
+              sampleCell(
+                  cx,
+                  cy,
+                  cz,
+                  gx,
+                  gy,
+                  gz,
+                  x0,
+                  x1,
+                  midX,
+                  y0,
+                  y1,
+                  midY,
+                  z0,
+                  z1,
+                  midZ,
+                  cellSize,
+                  sampler,
+              ) ?: continue
+          val resolved = VoxelLodMesher.resolveFullBlock(hit)
+          val idx = rowStart + cx
+          blocks[idx] = resolved
+          opaque[idx] = resolved.material.isOccluding
+          mapRgb[idx] = VoxelLodMesher.safeMapRgb(hit)
+          occupiedCount++
         }
       }
     }
+
+    if (occupiedCount == 0) return GreedyMesher.MeshResult.EMPTY
+
+    val grid =
+        VoxelLodMesher.VoxelGrid(
+            originX = 0,
+            originY = 0,
+            originZ = 0,
+            sizeX = sizeX,
+            sizeY = sizeY,
+            sizeZ = sizeZ,
+            cellX = cellSize,
+            cellY = cellSize,
+            cellZ = cellSize,
+            gx = gx,
+            gy = gy,
+            gz = gz,
+            blocks = blocks,
+            opaque = opaque,
+            mapRgb = mapRgb,
+        )
+    val boxes = grid.meshWithinLimit(maxBoxes)
+    return GreedyMesher.MeshResult(boxes, occupiedCount, true)
   }
 
-  // 始点から内側へ進んで最初に見つかったブロックを足す
-  private fun probeInward(
-      startX: Int,
-      startY: Int,
-      startZ: Int,
-      stepX: Int,
-      stepY: Int,
-      stepZ: Int,
-      sizeX: Int,
-      sizeY: Int,
-      sizeZ: Int,
-      maxProbeDepth: Int,
-      prominence: Byte,
+  // 外縁セルでは外壁（範囲の端）を優先し、内装より外装の色・窓を正確に拾う
+  private fun sampleCell(
+      cx: Int,
+      cy: Int,
+      cz: Int,
+      gx: Int,
+      gy: Int,
+      gz: Int,
+      x0: Int,
+      x1: Int,
+      midX: Int,
+      y0: Int,
+      y1: Int,
+      midY: Int,
+      z0: Int,
+      z1: Int,
+      midZ: Int,
+      cellSize: Int,
       sampler: GreedyMesher.BlockSampler,
-      seenPositions: MutableSet<Long>,
-      out: MutableList<GreedyMesher.MergedBox>,
-  ) {
-    for (depth in 0 until maxProbeDepth) {
-      val x = startX + stepX * depth
-      val y = startY + stepY * depth
-      val z = startZ + stepZ * depth
-      if (x !in 0 until sizeX || y !in 0 until sizeY || z !in 0 until sizeZ) return
-
-      val blockData = sampler.sample(x, y, z)
-      if (blockData != null && !blockData.material.isAir) {
-        if (seenPositions.add(BlockSnapshot.pack(x, y, z))) {
-          out.add(GreedyMesher.MergedBox(x, y, z, 1, 1, 1, blockData, null, prominence))
+  ): BlockData? {
+    // 選択範囲の外縁に接しているセルは、まず一番外側の面をサンプルする
+    val px =
+        when (cx) {
+          0 -> x0
+          gx - 1 -> x1 - 1
+          else -> midX
         }
-        return
-      }
+    val py =
+        when (cy) {
+          0 -> y0
+          gy - 1 -> y1 - 1
+          else -> midY
+        }
+    val pz =
+        when (cz) {
+          0 -> z0
+          gz - 1 -> z1 - 1
+          else -> midZ
+        }
+    sampler
+        .sample(px, py, pz)
+        ?.takeIf { !GreedyMesher.isInvisibleForPreview(it.material) }
+        ?.let {
+          return it
+        }
+
+    if (px != midX || py != midY || pz != midZ) {
+      sampler
+          .sample(midX, midY, midZ)
+          ?.takeIf { !GreedyMesher.isInvisibleForPreview(it.material) }
+          ?.let {
+            return it
+          }
+    }
+    if (cellSize < 3) return null
+
+    val wx = x1 - x0
+    val wz = z1 - z0
+    val lowX = x0 + wx / 4
+    val highX = x1 - 1 - wx / 4
+    val lowZ = z0 + wz / 4
+    val highZ = z1 - 1 - wz / 4
+    sampler
+        .sample(lowX, y0, lowZ)
+        ?.takeIf { !GreedyMesher.isInvisibleForPreview(it.material) }
+        ?.let {
+          return it
+        }
+    sampler
+        .sample(highX, y1 - 1, highZ)
+        ?.takeIf { !GreedyMesher.isInvisibleForPreview(it.material) }
+        ?.let {
+          return it
+        }
+    sampler
+        .sample(highX, y0, lowZ)
+        ?.takeIf { !GreedyMesher.isInvisibleForPreview(it.material) }
+        ?.let {
+          return it
+        }
+    return sampler.sample(lowX, y1 - 1, highZ)?.takeIf {
+      !GreedyMesher.isInvisibleForPreview(it.material)
     }
   }
 }

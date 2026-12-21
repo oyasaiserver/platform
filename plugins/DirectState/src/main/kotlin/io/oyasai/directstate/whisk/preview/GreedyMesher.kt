@@ -6,6 +6,7 @@ import org.bukkit.block.data.BlockData
 // プレビュー用の Greedy Mesher（見えない中身を削って、同じ見た目のブロックを直方体にまとめる）
 internal object GreedyMesher {
   private const val SIMILAR_COLOR_DIST_SQ = 45 * 45
+  private const val LOOSE_COLOR_DIST_SQ = 60 * 60
 
   // prominence: 3=角, 2=辺, 1=面, 0=中
   data class MergedBox(
@@ -40,7 +41,7 @@ internal object GreedyMesher {
   private enum class MergePolicy {
     EXACT,
     SIMILAR_COLOR,
-    ANY_SOLID,
+    LOOSE_COLOR,
   }
 
   // マージ中に使う配列まとめ
@@ -52,6 +53,7 @@ internal object GreedyMesher {
       val outerAxes: ByteArray,
       val mapRgb: IntArray?,
       val policy: MergePolicy,
+      val mergeNonStretchable: Boolean,
       val visited: BooleanArray,
   ) {
     val sizeX: Int
@@ -65,6 +67,12 @@ internal object GreedyMesher {
 
     fun indexOf(x: Int, y: Int, z: Int): Int = (y * sizeZ + z) * sizeX + x
 
+    fun isEffectiveOpaque(index: Int, x: Int, y: Int, z: Int): Boolean {
+      if (!mergeNonStretchable || stretchable[index]) return opaque[index]
+      // ガラス板などの半透明な非フルブロックは半透明のまま扱い、不透明壁と混ざらないようにする
+      return !snapshot.get(x, y, z).material.name.endsWith("GLASS_PANE")
+    }
+
     fun canMerge(
         x: Int,
         y: Int,
@@ -74,16 +82,21 @@ internal object GreedyMesher {
         baseRgb: Int,
     ): Boolean {
       val candidateIndex = indexOf(x, y, z)
-      if (!visible[candidateIndex] || visited[candidateIndex] || !stretchable[candidateIndex])
-          return false
-      if (snapshot.getBlockEntity(x, y, z) != null) return false
+      if (!visible[candidateIndex] || visited[candidateIndex]) return false
+      if (!mergeNonStretchable) {
+        if (!stretchable[candidateIndex]) return false
+        if (snapshot.getBlockEntity(x, y, z) != null) return false
+      }
 
       return when (policy) {
         MergePolicy.EXACT -> snapshot.get(x, y, z) == baseBlock
         MergePolicy.SIMILAR_COLOR ->
-            opaque[candidateIndex] == baseOpaque &&
-                colorDistSq(baseRgb, mapRgb!![candidateIndex]) <= SIMILAR_COLOR_DIST_SQ
-        MergePolicy.ANY_SOLID -> opaque[candidateIndex] == baseOpaque
+            isEffectiveOpaque(candidateIndex, x, y, z) == baseOpaque &&
+                VoxelLodMesher.colorDistSq(baseRgb, mapRgb!![candidateIndex]) <=
+                    SIMILAR_COLOR_DIST_SQ
+        MergePolicy.LOOSE_COLOR ->
+            isEffectiveOpaque(candidateIndex, x, y, z) == baseOpaque &&
+                VoxelLodMesher.colorDistSq(baseRgb, mapRgb!![candidateIndex]) <= LOOSE_COLOR_DIST_SQ
       }
     }
   }
@@ -92,7 +105,7 @@ internal object GreedyMesher {
   fun sampleHugeShell(sx: Int, sy: Int, sz: Int, maxBoxes: Int, sampler: BlockSampler): MeshResult =
       HugeShellSampler.sample(sx, sy, sz, maxBoxes, sampler)
 
-  // 角・辺・面を優先して間引く
+  // 上限超過時に LOD 粗視化で隙間なく縮小する
   fun decimate(boxes: List<MergedBox>, limit: Int): List<MergedBox> =
       MeshDecimator.decimate(boxes, limit)
 
@@ -103,7 +116,7 @@ internal object GreedyMesher {
     val sizeY = snapshot.sizeY
     val sizeZ = snapshot.sizeZ
     val total = sizeX * sizeY * sizeZ
-    if (total <= 0 || snapshot.isHugeSampled) return MeshResult.EMPTY
+    if (total <= 0 || maxBoxes <= 0 || snapshot.isHugeSampled) return MeshResult.EMPTY
 
     val nonAir = BooleanArray(total)
     val opaque = BooleanArray(total)
@@ -113,7 +126,7 @@ internal object GreedyMesher {
         val rowStart = (y * sizeZ + z) * sizeX
         for (x in 0 until sizeX) {
           val material = snapshot.get(x, y, z).material
-          if (!material.isAir) {
+          if (!isInvisibleForPreview(material)) {
             val index = rowStart + x
             nonAir[index] = true
             opaque[index] = material.isOccluding
@@ -125,26 +138,38 @@ internal object GreedyMesher {
 
     val visible = computeVisible(nonAir, opaque, sizeX, sizeY, sizeZ)
     val outerAxes = computeOuterAxes(nonAir, sizeX, sizeY, sizeZ)
-    val rawCap = maxOf(maxBoxes, maxRawBoxes)
+    val passCap = maxOf(maxBoxes, minOf(maxRawBoxes, maxBoxes))
 
     // 1. まずは完全一致でまとめる
     val exact =
-        runPass(snapshot, visible, opaque, stretchable, outerAxes, null, MergePolicy.EXACT, rawCap)
-    if (exact.size <= maxBoxes) return MeshResult(exact, exact.size, false)
+        runPass(
+            snapshot,
+            visible,
+            opaque,
+            stretchable,
+            outerAxes,
+            null,
+            MergePolicy.EXACT,
+            mergeNonStretchable = false,
+            limit = passCap,
+        )
+    if (exact != null) return MeshResult(exact, exact.size, false)
 
-    // 2a. 多すぎたら似た色同士でまとめる
+    // マップ色を前計算（色類似マージと LOD 粗視化の両方で使う）
     val mapRgb = IntArray(total)
     for (y in 0 until sizeY) {
       for (z in 0 until sizeZ) {
         val rowStart = (y * sizeZ + z) * sizeX
         for (x in 0 until sizeX) {
           val index = rowStart + x
-          if (visible[index] && stretchable[index]) {
-            mapRgb[index] = snapshot.get(x, y, z).mapColor.asRGB()
+          if (nonAir[index]) {
+            mapRgb[index] = VoxelLodMesher.safeMapRgb(snapshot.get(x, y, z))
           }
         }
       }
     }
+
+    // 2a. 多すぎたら似た色同士でまとめる（階段等の装飾はそのまま）
     val similar =
         runPass(
             snapshot,
@@ -154,12 +179,13 @@ internal object GreedyMesher {
             outerAxes,
             mapRgb,
             MergePolicy.SIMILAR_COLOR,
-            rawCap,
+            mergeNonStretchable = false,
+            limit = maxBoxes,
         )
-    if (similar.size <= maxBoxes) return MeshResult(similar, exact.size, true)
+    if (similar != null) return MeshResult(similar, similar.size, true)
 
-    // 2b. まだ多かったら不透明/半透明が同じものでまとめる
-    val coalesced =
+    // 2b. 階段・ハーフ・ガラス板等もフルブロック近似として類似色マージに参加させる（解像度1のまま穴ゼロ）
+    val similarAll =
         runPass(
             snapshot,
             visible,
@@ -167,15 +193,34 @@ internal object GreedyMesher {
             stretchable,
             outerAxes,
             mapRgb,
-            MergePolicy.ANY_SOLID,
-            rawCap,
+            MergePolicy.SIMILAR_COLOR,
+            mergeNonStretchable = true,
+            limit = maxBoxes,
         )
-    if (coalesced.size <= maxBoxes) return MeshResult(coalesced, exact.size, true)
+    if (similarAll != null) return MeshResult(similarAll, similarAll.size, true)
 
-    // 3. それでも多ければ間引く
-    return MeshResult(MeshDecimator.decimate(coalesced, maxBoxes), exact.size, true)
+    // 2c. 同系色の許容幅を少し広げてマージする（明暗・異色は潰さない）
+    val looseColor =
+        runPass(
+            snapshot,
+            visible,
+            opaque,
+            stretchable,
+            outerAxes,
+            mapRgb,
+            MergePolicy.LOOSE_COLOR,
+            mergeNonStretchable = true,
+            limit = maxBoxes,
+        )
+    if (looseColor != null) return MeshResult(looseColor, looseColor.size, true)
+
+    // 3. それでも多ければ色分けを保ったまま LOD 粗視化グリッドで隙間なく描画する
+    val lodBoxes =
+        VoxelLodMesher.meshSnapshotLod(snapshot, nonAir, opaque, stretchable, mapRgb, maxBoxes)
+    return MeshResult(lodBoxes, lodBoxes.size, true)
   }
 
+  // limit を超えたら null を返して早期打ち切りする
   private fun runPass(
       snapshot: BlockSnapshot,
       visible: BooleanArray,
@@ -184,8 +229,9 @@ internal object GreedyMesher {
       outerAxes: ByteArray,
       mapRgb: IntArray?,
       policy: MergePolicy,
-      rawCap: Int,
-  ): List<MergedBox> {
+      mergeNonStretchable: Boolean,
+      limit: Int,
+  ): List<MergedBox>? {
     val context =
         MergeContext(
             snapshot = snapshot,
@@ -195,11 +241,12 @@ internal object GreedyMesher {
             outerAxes = outerAxes,
             mapRgb = mapRgb,
             policy = policy,
+            mergeNonStretchable = mergeNonStretchable,
             visited = BooleanArray(snapshot.sizeX * snapshot.sizeY * snapshot.sizeZ),
         )
     val boxes = ArrayList<MergedBox>()
 
-    outerLoop@ for (y in 0 until context.sizeY) {
+    for (y in 0 until context.sizeY) {
       for (z in 0 until context.sizeZ) {
         for (x in 0 until context.sizeX) {
           val index = context.indexOf(x, y, z)
@@ -207,14 +254,14 @@ internal object GreedyMesher {
 
           val baseBlock = snapshot.get(x, y, z)
           val blockEntityTag = snapshot.getBlockEntity(x, y, z)
-          if (blockEntityTag != null || !context.stretchable[index]) {
+          if (!mergeNonStretchable && (blockEntityTag != null || !context.stretchable[index])) {
             context.visited[index] = true
             boxes.add(MergedBox(x, y, z, 1, 1, 1, baseBlock, blockEntityTag, outerAxes[index]))
-            if (boxes.size >= rawCap) break@outerLoop
+            if (boxes.size > limit) return null
             continue
           }
 
-          val baseOpaque = context.opaque[index]
+          val baseOpaque = context.isEffectiveOpaque(index, x, y, z)
           val baseRgb = context.mapRgb?.get(index) ?: 0
 
           val width = measureWidth(context, x, y, z, baseBlock, baseOpaque, baseRgb)
@@ -240,11 +287,23 @@ internal object GreedyMesher {
             }
           }
 
-          val representative =
+          val rawRepresentative =
               if (hasMixedBlocks) pickDominantBlock(snapshot, x, y, z, width, height, depth)
               else baseBlock
+          val representative =
+              if (
+                  mergeNonStretchable &&
+                      (width > 1 ||
+                          height > 1 ||
+                          depth > 1 ||
+                          !isStretchable(rawRepresentative.material))
+              ) {
+                VoxelLodMesher.resolveFullBlock(rawRepresentative)
+              } else {
+                rawRepresentative
+              }
           boxes.add(MergedBox(x, y, z, width, height, depth, representative, null, maxProminence))
-          if (boxes.size >= rawCap) break@outerLoop
+          if (boxes.size > limit) return null
         }
       }
     }
@@ -435,18 +494,18 @@ internal object GreedyMesher {
     return dominant
   }
 
-  private fun colorDistSq(rgb1: Int, rgb2: Int): Int {
-    val dr = ((rgb1 shr 16) and 0xFF) - ((rgb2 shr 16) and 0xFF)
-    val dg = ((rgb1 shr 8) and 0xFF) - ((rgb2 shr 8) and 0xFF)
-    val db = (rgb1 and 0xFF) - (rgb2 and 0xFF)
-    return dr * dr + dg * dg + db * db
-  }
-
   private fun indexOf(x: Int, y: Int, z: Int, sizeX: Int, sizeZ: Int): Int =
       (y * sizeZ + z) * sizeX + x
 
-  private fun isStretchable(material: Material): Boolean {
-    if (!material.isBlock || material.isAir) return false
+  internal fun isInvisibleForPreview(material: Material): Boolean =
+      material.isAir ||
+          material == Material.LIGHT ||
+          material == Material.BARRIER ||
+          material == Material.STRUCTURE_VOID ||
+          material == Material.MOVING_PISTON
+
+  internal fun isStretchable(material: Material): Boolean {
+    if (!material.isBlock || isInvisibleForPreview(material)) return false
     if (material.isOccluding) return true
     val name = material.name
     return (name.endsWith("GLASS") && !name.endsWith("GLASS_PANE")) ||
