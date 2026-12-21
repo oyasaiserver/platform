@@ -1,11 +1,14 @@
 package io.oyasai.directstate.whisk.fawe
 
+import com.sk89q.worldedit.extent.clipboard.Clipboard
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldedit.math.transform.AffineTransform
 import com.sk89q.worldedit.math.transform.Transform
 import com.sk89q.worldedit.regions.Region
 import com.sk89q.worldedit.session.ClipboardHolder
 import io.oyasai.directstate.whisk.WhiskClipboardHandle
+import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import org.bukkit.Axis
 
 // FAWE のクリップボード（おおきい範囲は元の Region）と回転・反転をまとめて持つ
@@ -19,6 +22,9 @@ internal class WhiskClipboardSession(
     val isHugeSelection: Boolean = false,
     val isPlayerClipboard: Boolean = false,
 ) : WhiskClipboardHandle {
+  private val ownsClipboard: Boolean = !isPlayerClipboard
+  private val refCount = AtomicInteger(1)
+
   var transform: Transform = holder?.transform ?: AffineTransform()
     private set
 
@@ -38,8 +44,58 @@ internal class WhiskClipboardSession(
 
   override fun isIdentityTransform(): Boolean = transform.isIdentity
 
+  override fun retain() {
+    refCount.incrementAndGet()
+  }
+
+  override fun release() {
+    if (refCount.get() <= 0) return
+    if (refCount.decrementAndGet() == 0 && ownsClipboard) {
+      holder?.clipboard?.let(::disposeClipboard)
+    }
+  }
+
   private fun applyTransform(step: Transform) {
     transform = transform.combine(step)
     holder?.transform = transform
+  }
+
+  companion object {
+    fun flushClipboard(clipboard: Clipboard) {
+      runCatching {
+        clipboard.javaClass.getMethod("flush").invoke(clipboard)
+      }
+    }
+
+    // FAWE のディスククリップボードは close() だけではファイルを消さないため、所有分のみ削除する
+    fun disposeClipboard(clipboard: Clipboard) {
+      val backingFile = resolveBackingFile(clipboard)
+      runCatching {
+        clipboard.javaClass.getMethod("close").invoke(clipboard)
+      }
+      if (backingFile != null) {
+        runCatching {
+          if (backingFile.exists()) backingFile.delete()
+        }
+      }
+    }
+
+    private fun resolveBackingFile(clipboard: Clipboard): File? {
+      findFile(clipboard)?.let {
+        return it
+      }
+      val parent =
+          runCatching {
+                clipboard.javaClass.getMethod("getParent").invoke(clipboard)
+              }
+              .getOrNull() ?: return null
+      return findFile(parent)
+    }
+
+    private fun findFile(target: Any): File? =
+        runCatching {
+              target.javaClass.getMethod("getFile").invoke(target) as? File
+            }
+            .getOrNull()
   }
 }

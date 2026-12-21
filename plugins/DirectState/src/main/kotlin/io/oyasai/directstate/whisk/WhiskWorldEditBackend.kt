@@ -14,6 +14,10 @@ internal interface WhiskClipboardHandle {
   fun flip(axis: Axis)
 
   fun isIdentityTransform(): Boolean
+
+  fun retain() {}
+
+  fun release() {}
 }
 
 // 選択範囲の境界（非 Cuboid の情報も持つ）
@@ -48,7 +52,7 @@ internal interface WhiskWorldEditBackend {
 
   fun shiftNativeRegion(nativeRegion: Any, ox: Int, oy: Int, oz: Int): Any?
 
-  fun captureSelection(
+  fun captureSelectionAsync(
       player: Player,
       world: World,
       minX: Int,
@@ -59,7 +63,8 @@ internal interface WhiskWorldEditBackend {
       maxZ: Int,
       selectedMask: Set<Long>?,
       sourceRegion: Any?,
-  ): WhiskClipboardHandle?
+      onCompleteSync: (WhiskClipboardHandle?) -> Unit,
+  )
 
   fun capturePlayerClipboard(player: Player): WhiskClipboardHandle?
 
