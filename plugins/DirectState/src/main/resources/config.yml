@@ -18,11 +18,11 @@ fast-place:
   # trueの場合、クリエイティブモードのみ動作（推奨: true）
   creative-only: true
   # 1tick間の視点移動を補間するレイキャスト分割数 (8〜128)
-  interpolation-steps: 64
+  interpolation-steps: 128
   # 初期値・フォールバック用の重複設置クールダウン (tick)
-  placed-block-cooldown-ticks: 3
+  placed-block-cooldown-ticks: 4
   # 初期値・フォールバック用の立ち上がり加速時間 (tick)
-  ramp-up-ticks: 3
+  ramp-up-ticks: 0
   # 移動しながら直線・柱・橋を高速建築できる移動押し出し
   movement-extrusion: true
   # 1tickあたりの最大設置ブロック数
@@ -36,9 +36,9 @@ fast-break:
   # trueの場合、クリエイティブモードのみ動作
   creative-only: true
   # 初期値・フォールバック用の加速時間 (tick)
-  ramp-up-ticks: 3
+  ramp-up-ticks: 10
   # 1tick間の視点移動を補間するレイキャスト分割数 (8〜128)
-  interpolation-steps: 64
+  interpolation-steps: 128
   # 1tickあたりの最大破壊ブロック数
   max-blocks-per-tick: 24
   # 破壊音を再生するか

@@ -61,10 +61,10 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
             "item_state_preview" to "INTEGER NOT NULL DEFAULT 0",
             "fast_place_enabled" to "INTEGER NOT NULL DEFAULT 0",
             "fast_break_enabled" to "INTEGER NOT NULL DEFAULT 0",
-            "fast_place_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 3",
-            "fast_place_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 3",
-            "fast_break_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 2",
-            "fast_break_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 3",
+            "fast_place_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 4",
+            "fast_place_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 0",
+            "fast_break_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 1",
+            "fast_break_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 10",
             "whisk_tool_type" to "TEXT NOT NULL DEFAULT 'MOVE'",
             "whisk_preview_mode" to "TEXT NOT NULL DEFAULT 'GREEDY'",
             "whisk_outline_material" to "TEXT NOT NULL DEFAULT 'LIGHT_BLUE_STAINED_GLASS'",
@@ -145,17 +145,17 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                       fastPlaceCooldownTicks =
                           rows.getInt("fast_place_cooldown_ticks").takeIf {
                             it in FAST_BUILD_COOLDOWN_OPTIONS
-                          } ?: 3,
+                          } ?: 4,
                       fastPlaceRampUpTicks =
                           rows.getInt("fast_place_ramp_up_ticks").takeIf { it in RAMP_UP_OPTIONS }
-                              ?: 3,
+                              ?: 0,
                       fastBreakCooldownTicks =
                           rows.getInt("fast_break_cooldown_ticks").takeIf {
                             it in FAST_BUILD_COOLDOWN_OPTIONS
-                          } ?: 2,
+                          } ?: 1,
                       fastBreakRampUpTicks =
                           rows.getInt("fast_break_ramp_up_ticks").takeIf { it in RAMP_UP_OPTIONS }
-                              ?: 3,
+                              ?: 10,
                       whiskToolType =
                           WhiskToolType.parse(rows.getString("whisk_tool_type"))
                               ?: WhiskToolType.MOVE,

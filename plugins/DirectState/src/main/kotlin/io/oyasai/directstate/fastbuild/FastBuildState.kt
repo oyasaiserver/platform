@@ -53,6 +53,9 @@ internal class PlayerFastBuildState(
   var lastPlacedPos: BlockPos? = null
   var lastPlacedEyePos: Vector? = null
   var lastPlacedPosTicks: Int = 0
+  var lastResetRightClickDelayPos: BlockPos? = null
+  var forceResetRightClickAfterSuccess: Boolean = false
+  @Volatile var fastPlaceDisabledTimer: Int = 0
   var fastPlaceCountdown: Int = 0
   var fastPlaceDelayCounter: Int = 0
   val placedPositions: MutableMap<BlockPos, Int> = HashMap()
@@ -68,6 +71,8 @@ internal class PlayerFastBuildState(
   var lastBreakTick: Long = -100L
   @Volatile var lastBrokenPos: BlockPos? = null
   @Volatile var lastBrokenTick: Long = -100L
+  var lastBreakSweepEye: Vector? = null
+  var lastBreakSweepLook: Vector? = null
   var instabreakCountdown: Int = initialRampUpTicks
   var rampUpDelayCounter: Int = 0
 
@@ -103,6 +108,8 @@ internal class PlayerFastBuildState(
   fun clearView() {
     lastEyePos = null
     lastLookDir = null
+    lastBreakSweepEye = null
+    lastBreakSweepLook = null
   }
 
   fun isInRightPressGraceWindow(currentTick: Long): Boolean =
@@ -121,6 +128,8 @@ internal class PlayerFastBuildState(
     lastPlacedPos = null
     lastPlacedEyePos = null
     lastPlacedPosTicks = 0
+    lastResetRightClickDelayPos = null
+    forceResetRightClickAfterSuccess = false
     fastPlaceCountdown = 0
     fastPlaceDelayCounter = 0
     placedPositions.clear()
@@ -169,6 +178,8 @@ internal class PlayerFastBuildState(
   fun resetBulldozerHold(rampUpTicks: Int) {
     leftClickHolding = false
     leftHoldGeneration++
+    lastBreakSweepEye = null
+    lastBreakSweepLook = null
     instabreakCountdown = rampUpTicks
     rampUpDelayCounter = 0
   }
