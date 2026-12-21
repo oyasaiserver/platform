@@ -477,7 +477,9 @@ internal class EditInteractionListener(
     val oldData = block.blockData.clone()
     holdEditor.stop(player.uniqueId)
     if (!edits.apply(player, plan.changes, playDefaultFeedback = false)) return false
-    applyReplacedItem(player, block, placement.item)
+    if (plan.changes.first().blockEntityPresent != false) {
+      applyReplacedItem(player, block, placement.item)
+    }
     if (playSound && playerSettings.get(player.uniqueId).editSound) {
       val group = plan.changes.first().data.soundGroup
       player.playSound(

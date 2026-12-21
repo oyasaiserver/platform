@@ -96,6 +96,9 @@ class DirectState : JavaPlugin(), Listener {
                   !tools.isWhiskTool(it.inventory.itemInMainHand)
             },
             relativeDirection = { playerSettings.get(it.uniqueId).pickRelativeDirection },
+            placeThroughSelf = {
+              ::updateMode.isInitialized && updateMode.isPlaceThroughSelfEnabled(it)
+            },
         )
     val typeReplacement =
         TypeReplacement(
@@ -106,7 +109,11 @@ class DirectState : JavaPlugin(), Listener {
         { data, item, player ->
           val withVanilla = PlacementStateAccess.applyItemBlockState(data, item)
           val copied = pickBlockCopy.resolveCopiedData(item, player)
-          if (copied != null && samePlacementFamily(copied.material, withVanilla.material)) copied
+          if (
+              copied != null &&
+                  PickBlockCopy.samePlacementFamily(copied.material, withVanilla.material)
+          )
+              copied
           else withVanilla
         }
     val blockReplacement =
@@ -123,6 +130,8 @@ class DirectState : JavaPlugin(), Listener {
               )
             },
             itemStateApplier = itemStateApplier,
+            copiedStateProvider = pickBlockCopy::resolveCopiedData,
+            copiedBodyPresentProvider = pickBlockCopy::resolveCopiedBodyPresent,
         )
     placementPreview =
         PlacementPreview(server, playerSettings, tools, blockReplacement, pickBlockCopy)
@@ -152,6 +161,8 @@ class DirectState : JavaPlugin(), Listener {
               playerSettings.get(it.uniqueId).embedCushionInNonFullBlock
             },
             placeThroughSelfSetting = { playerSettings.get(it.uniqueId).placeThroughSelf },
+            resolveCopiedData = pickBlockCopy::resolveCopiedData,
+            resolveCopiedBodyPresent = pickBlockCopy::resolveCopiedBodyPresent,
         )
     val blockChangeLog =
         if (server.pluginManager.isPluginEnabled("CoreProtect")) {
@@ -227,7 +238,10 @@ class DirectState : JavaPlugin(), Listener {
                       WorldGuardUpdates.canBuild(player, block.location))
             },
             replaceBlock = interactions::replaceBlock,
-            shouldDeferToForcePlacement = updateMode::shouldDeferFastPlace,
+            shouldDeferToForcePlacement = { event ->
+              updateMode.shouldDeferFastPlace(event) ||
+                  event.item?.let { pickBlockCopy.resolveCopiedData(it, event.player) } != null
+            },
         )
     whiskManager =
         if (server.pluginManager.isPluginEnabled("FastAsyncWorldEdit")) {
@@ -241,9 +255,10 @@ class DirectState : JavaPlugin(), Listener {
           null
         }
     // 同じ優先度のUpdate Modeより先に、通常の編集イベントを処理する。
+    // PickBlockCopyの単体直接設置はForcePlacementで処理されなかった場合のみ動作するよう後に登録する。
     server.pluginManager.registerEvents(interactions, this)
-    server.pluginManager.registerEvents(pickBlockCopy, this)
     updateMode.registerListeners()
+    server.pluginManager.registerEvents(pickBlockCopy, this)
     server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
     prePacketHook =
         PrePacketHook(
@@ -324,12 +339,6 @@ class DirectState : JavaPlugin(), Listener {
       it.playerName = player.name
     }
   }
-
-  /** 同じアイテムから設置される床・壁バリアント（例: PLAYER_HEAD / PLAYER_WALL_HEAD）を同一系統とみなす。 */
-  private fun samePlacementFamily(a: Material, b: Material): Boolean =
-      a == b ||
-          a.name.replace("_WALL_", "_").removePrefix("WALL_") ==
-              b.name.replace("_WALL_", "_").removePrefix("WALL_")
 
   /** 各Editorの単一ブロック編集を、共通の適用サービスへ渡す。 */
   private fun applyEdit(player: Player, block: Block, data: BlockData) {

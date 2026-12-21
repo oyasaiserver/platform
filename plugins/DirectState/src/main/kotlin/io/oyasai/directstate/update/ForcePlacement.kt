@@ -36,6 +36,10 @@ internal class ForcePlacement(
     private val enabled: (Player) -> Boolean = { false },
     private val embedCushionInNonFullBlock: (Player) -> Boolean = { false },
     private val placeThroughSelf: (Player) -> Boolean = { false },
+    private val resolveCopiedData: (ItemStack, Player) -> BlockData? = { _, _ -> null },
+    private val resolveCopiedBodyPresent: (ItemStack) -> Boolean? = { null },
+    private val setBody: (Block, BlockData, Boolean) -> Unit = BlockEntityAccess::setBody,
+    private val onHiddenBodyPlaced: (Player, Block, BlockData) -> Unit = { _, _, _ -> },
     private val protectPlacement: (Player, Map<Block, BlockData>) -> Unit,
 ) : Listener {
   /** 複数ブロック配置を構成する、一つの座標と配置後状態。 */
@@ -95,6 +99,8 @@ internal class ForcePlacement(
     }
     val material = placementMaterial(item) ?: return false
     if (VanillaInteraction.consumesClick(event)) return false
+    val copied = resolveCopiedData(item, player)
+    if (copied != null) return true
     val face = event.blockFace
     val protectClicked = clicked.isReplaceable && !clicked.isLiquid && !clicked.type.isAir
     val forcedHangingSign =
@@ -187,17 +193,20 @@ internal class ForcePlacement(
         return abort()
     val point =
         event.interactionPoint?.toVector()?.subtract(target.location.toVector()) ?: return abort()
+    val copied = resolveCopiedData(item, player)
     val state =
-        placementState(
-            material,
-            item,
-            face,
-            player.facing,
-            player.eyeLocation.direction,
-            point,
-            target,
-        ) ?: return abort()
-    val parts = parts(target, state)
+        copied
+            ?: placementState(
+                material,
+                item,
+                face,
+                player.facing,
+                player.eyeLocation.direction,
+                point,
+                target,
+            )
+            ?: return abort()
+    val parts = if (copied != null) listOf(Part(target, copied)) else parts(target, state)
     val ignoreSelf = placeThroughSelf(player)
     if (
         parts.any {
@@ -214,7 +223,8 @@ internal class ForcePlacement(
     // 抑制ガードが編集を管理する前に配置を拒否されることがある。両方のkelp状態では
     // 明示的な強制配置経路を維持する。　らしい。
     val needsForcedPlacement =
-        material == Material.KELP ||
+        copied != null ||
+            material == Material.KELP ||
             material == Material.SEAGRASS ||
             onCushion ||
             forcedHangingSign ||
@@ -236,10 +246,15 @@ internal class ForcePlacement(
     val checkedItem = player.inventory.getItem(hand)
     if (!checkedItem.isSimilar(originalItem) || checkedItem.amount != originalItem.amount)
         return true
+    val copiedBodyPresent = if (copied != null) resolveCopiedBodyPresent(originalItem) else null
     protectPlacement(player, parts.associate { it.block to it.data })
     try {
-      parts.forEach { it.block.setBlockData(it.data, false) }
-      applyItem(player, target, originalItem)
+      if (copiedBodyPresent == false && parts.size == 1) {
+        setBody(target, state, false)
+      } else {
+        parts.forEach { it.block.setBlockData(it.data, false) }
+        applyItem(player, target, originalItem)
+      }
     } catch (error: Exception) {
       restore(player, previousStates)
       plugin.logger.log(
@@ -269,6 +284,9 @@ internal class ForcePlacement(
       return true
     }
     protectPlacement(player, parts.associate { it.block to it.block.blockData })
+    if (copiedBodyPresent == false && parts.size == 1) {
+      onHiddenBodyPlaced(player, target, target.blockData)
+    }
     if (player.gameMode != GameMode.CREATIVE) {
       val current = player.inventory.getItem(hand)
       if (!current.isSimilar(originalItem) || current.amount != originalItem.amount) {

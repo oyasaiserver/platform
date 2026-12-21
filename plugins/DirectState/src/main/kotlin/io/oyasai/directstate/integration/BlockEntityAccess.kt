@@ -1,8 +1,10 @@
 package io.oyasai.directstate.integration
 
 import net.minecraft.core.BlockPos
+import net.minecraft.util.ProblemReporter
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.level.levelgen.structure.BoundingBox
+import net.minecraft.world.level.storage.TagValueOutput
 import net.minecraft.world.ticks.LevelChunkTicks
 import net.minecraft.world.ticks.SavedTick
 import org.bukkit.Material
@@ -16,12 +18,33 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.java.JavaPlugin
+import org.slf4j.LoggerFactory
 
 /** ブロック本体を描画するBlockEntityを切り替える。 */
 internal object BlockEntityAccess {
+  private val logger = LoggerFactory.getLogger(BlockEntityAccess::class.java)
+
   private data class Pending(val data: BlockData, val present: Boolean)
 
   private val pending = linkedMapOf<Block, Pending>()
+
+  /** バニラの Ctrl+Pick Block と同じ経路で BlockEntity データとコンポーネントをアイテムへコピーする。 */
+  fun copyToItem(block: Block, item: ItemStack): ItemStack? {
+    val level = (block.world as CraftWorld).handle
+    val position = BlockPos(block.x, block.y, block.z)
+    val state = level.getBlockState(position)
+    if (!state.hasBlockEntity()) return null
+    val entity = level.getBlockEntity(position) ?: return null
+    val stack = CraftItemStack.asNMSCopy(item)
+    ProblemReporter.ScopedCollector(entity.problemPath(), logger).use { reporter ->
+      val output = TagValueOutput.createWithContext(reporter, level.registryAccess())
+      entity.saveCustomOnly(output)
+      entity.removeComponentsFromTag(output)
+      BlockItem.setBlockEntityData(stack, entity.type, output)
+      stack.applyComponents(entity.collectComponents())
+    }
+    return CraftItemStack.asBukkitCopy(stack)
+  }
 
   /** 配置アイテムの保存データとコンポーネントを、バニラと同じ権限確認で引き継ぐ。 */
   fun applyItem(player: Player, block: Block, item: ItemStack) {

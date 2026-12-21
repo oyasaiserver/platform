@@ -47,6 +47,8 @@ internal class UpdateMode(
     private val adjustmentDivisor: (Player) -> Int = { 8 },
     private val embedCushionInNonFullBlock: (Player) -> Boolean = { false },
     private val placeThroughSelfSetting: (Player) -> Boolean = { false },
+    private val resolveCopiedData: (ItemStack, Player) -> BlockData? = { _, _ -> null },
+    private val resolveCopiedBodyPresent: (ItemStack) -> Boolean? = { null },
     private val hasBody: (Block) -> Boolean = BlockEntityAccess::hasBody,
     private val setBody: (Block, BlockData, Boolean) -> Unit = BlockEntityAccess::setBody,
 ) : Listener {
@@ -79,6 +81,12 @@ internal class UpdateMode(
           protectPlacement = ::protectPlacement,
           embedCushionInNonFullBlock = embedCushionInNonFullBlock,
           placeThroughSelf = ::placeThroughSelfEnabled,
+          resolveCopiedData = resolveCopiedData,
+          resolveCopiedBodyPresent = resolveCopiedBodyPresent,
+          setBody = setBody,
+          onHiddenBodyPlaced = { _, block, data ->
+            guard.retain(position(block), Saved(block, data.clone(), bodyPresent = false), tick)
+          },
       )
 
   init {
@@ -301,6 +309,14 @@ internal class UpdateMode(
         else listOf(event.blockPlaced)
     beforeEdit(event.player, blocks)
     afterEdit(event.player, blocks)
+    if (enabled(event.player) && resolveCopiedBodyPresent(event.itemInHand) == false) {
+      val placed = event.blockPlaced
+      guard.retain(
+          position(placed),
+          Saved(placed, placed.blockData.clone(), bodyPresent = false),
+          tick,
+      )
+    }
   }
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
