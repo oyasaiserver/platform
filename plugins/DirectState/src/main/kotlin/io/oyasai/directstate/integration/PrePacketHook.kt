@@ -33,6 +33,7 @@ internal class PrePacketHook(
     private val onPreAction: (Player, Block) -> Unit,
     private val phaseManager: PhaseManager? = null,
     private val fastBuild: FastBuildManager? = null,
+    private val onWhiskInboundPacket: ((Player, Any) -> Boolean)? = null,
 ) : Listener {
   private val handlerName = "directstate_pre_packet"
 
@@ -76,6 +77,7 @@ internal class PrePacketHook(
       private val craft: CraftPlayer,
   ) : ChannelDuplexHandler() {
     override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
+      if (onWhiskInboundPacket?.invoke(player, msg) == true) return
       val forwardMsg =
           when (val result = fastBuild?.handleInboundPacket(player, msg)) {
             FastBuildManager.InboundResult.Drop -> return

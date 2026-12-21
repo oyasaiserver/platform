@@ -28,6 +28,11 @@ internal class SettingsMenu(
     private val canUseFastBreak: (Player) -> Boolean = { true },
     private val onToggleFastBreak: (Player) -> Unit = {},
     private val onCycleTypeReplace: ((Player) -> Unit)? = null,
+    private val canUseWhisk: (Player) -> Boolean = { true },
+    private val onGiveWhiskWand: (Player) -> Unit = {},
+    private val onWhiskSettingsChanged: (Player) -> Unit = {},
+    private val whiskDefaultMagicRadius: Int = 3,
+    private val whiskDefaultBigStep: Int = 5,
 ) : Listener {
   /** このプラグインが開いた設定画面だけを、クリックイベントで識別する印。 */
   private class SettingsHolder(val page: Page = Page.MAIN) : InventoryHolder {
@@ -56,6 +61,9 @@ internal class SettingsMenu(
     PHASE,
     PHASE_SCALE,
     PHASE_MARGIN,
+    WHISK,
+    WHISK_MAGIC_RADIUS,
+    WHISK_BIG_STEP,
     RESET_CONFIRM,
   }
 
@@ -152,6 +160,9 @@ internal class SettingsMenu(
                   Page.PHASE -> "Phase Settings"
                   Page.PHASE_SCALE -> "Phase Scale"
                   Page.PHASE_MARGIN -> "Phase Margin"
+                  Page.WHISK -> "Whisk 設定"
+                  Page.WHISK_MAGIC_RADIUS -> "Whisk Magic半径"
+                  Page.WHISK_BIG_STEP -> "Whisk Shift+ホイール移動量"
                   Page.RESET_CONFIRM -> "Reset Settings?"
                 }
             ),
@@ -205,6 +216,9 @@ internal class SettingsMenu(
                   *lore,
               ),
           )
+        }
+        if (canUseWhisk(player)) {
+          menu.setItem(12, link(Material.BREEZE_ROD, "Whisk ワンドを取得", "3Dプレビュー範囲編集ツール", "/dsw wand"))
         }
         if (canUsePhase(player)) {
           val lore =
@@ -316,6 +330,9 @@ internal class SettingsMenu(
         boolean(12, Material.SPYGLASS, "状態付きアイテムプレビュー", configured.itemStatePreview, *previewLore)
         menu.setItem(14, link(Material.ENDER_EYE, "Phase設定", "PhaseBuildの詳細設定"))
         menu.setItem(16, link(Material.SCAFFOLDING, "FastBuild設定", "FastPlace / FastBreak の詳細設定"))
+        if (canUseWhisk(player)) {
+          menu.setItem(22, link(Material.BREEZE_ROD, "Whisk設定", "モード・フラグ・Magic半径など"))
+        }
       }
       Page.FAST_BUILD -> {
         val placeSpeedLabel =
@@ -477,6 +494,86 @@ internal class SettingsMenu(
                 },
             )
           }
+      Page.WHISK -> {
+        menu.setItem(
+            10,
+            link(
+                Material.BREEZE_ROD,
+                "ツールモード: ${configured.whiskToolType.displayName}",
+                "クリックで 移動 → 複製 → スタック",
+            ),
+        )
+        menu.setItem(
+            11,
+            link(
+                Material.GLASS,
+                "プレビュー方式: ${configured.whiskPreviewMode.displayName}",
+                "クリックで メッシュ ↔ 枠線",
+            ),
+        )
+        boolean(12, Material.FEATHER, "-a 空気を無視", configured.whiskIgnoreAir, "空気ブロックを貼り付けない")
+        boolean(
+            13,
+            Material.ARMOR_STAND,
+            "-e エンティティを含める",
+            configured.whiskCopyEntities,
+            "エンティティをコピー対象に含める",
+        )
+        boolean(
+            14,
+            Material.GRASS_BLOCK,
+            "-b バイオームを含める",
+            configured.whiskCopyBiomes,
+            "バイオームをコピー対象に含める",
+        )
+        boolean(
+            15,
+            Material.SPYGLASS,
+            "-s 選択追従",
+            configured.whiskShowSelectionBox,
+            "移動/複製/貼付時に選択範囲を追従",
+        )
+        boolean(
+            16,
+            Material.SHIELD,
+            "-k 既存ブロック保護",
+            configured.whiskKeepExisting,
+            "既存の非空気ブロックを上書きしない",
+        )
+        val magicRadius = configured.whiskMagicRadius ?: whiskDefaultMagicRadius
+        menu.setItem(
+            20,
+            link(Material.AMETHYST_SHARD, "Magic Select 半径: $magicRadius", "Magic Select の探索半径"),
+        )
+        val bindLabel = if (configured.whiskExplicitBind) "手動" else "自動"
+        menu.setItem(22, link(Material.LEAD, "選択範囲バインド: $bindLabel", "クリックで 手動 ↔ 自動"))
+        val bigStep = configured.whiskBigStep ?: whiskDefaultBigStep
+        val stepLabel = if (bigStep <= 0) "選択サイズ分" else "$bigStep ブロック"
+        menu.setItem(24, link(Material.PISTON, "Shift+ホイール移動量: $stepLabel", "Shift+ホイール時の移動ステップ"))
+      }
+      Page.WHISK_MAGIC_RADIUS -> {
+        val current = configured.whiskMagicRadius ?: whiskDefaultMagicRadius
+        PlayerSettingsStore.WHISK_MAGIC_RADIUS_OPTIONS.forEachIndexed { index, radius ->
+          menu.setItem(
+              9 + index * 2,
+              link(Material.PAPER, "$radius ブロック").apply {
+                editMeta { it.setEnchantmentGlintOverride(current == radius) }
+              },
+          )
+        }
+      }
+      Page.WHISK_BIG_STEP -> {
+        val current = configured.whiskBigStep ?: whiskDefaultBigStep
+        PlayerSettingsStore.WHISK_BIG_STEP_OPTIONS.forEachIndexed { index, step ->
+          val label = if (step == 0) "選択サイズ分" else "$step ブロック"
+          menu.setItem(
+              9 + index * 2,
+              link(Material.PAPER, label).apply {
+                editMeta { it.setEnchantmentGlintOverride(current == step) }
+              },
+          )
+        }
+      }
       Page.RESET_CONFIRM -> {
         menu.setItem(11, link(Material.LIME_WOOL, "リセットする", "すべての設定を初期値に戻します。"))
         menu.setItem(15, link(Material.RED_WOOL, "キャンセル", "設定画面へ戻ります。"))
@@ -518,13 +615,16 @@ internal class SettingsMenu(
             Page.UNIT,
             Page.HAND_DEBOUNCE -> Page.HAND
             Page.FAST_BUILD,
-            Page.PHASE -> Page.OTHER_SETTINGS
+            Page.PHASE,
+            Page.WHISK -> Page.OTHER_SETTINGS
             Page.FAST_PLACE_COOLDOWN,
             Page.FAST_PLACE_RAMP_UP,
             Page.FAST_BREAK_COOLDOWN,
             Page.FAST_BREAK_RAMP_UP -> Page.FAST_BUILD
             Page.PHASE_SCALE,
             Page.PHASE_MARGIN -> Page.PHASE
+            Page.WHISK_MAGIC_RADIUS,
+            Page.WHISK_BIG_STEP -> Page.WHISK
             else -> Page.SETTINGS
           },
       )
@@ -563,6 +663,10 @@ internal class SettingsMenu(
             11 -> {
               if (!canUseFastBreak(player)) return
               onToggleFastBreak(player)
+            }
+            12 -> {
+              if (!canUseWhisk(player)) return
+              onGiveWhiskWand(player)
             }
             14 -> {
               if (!canUsePhase(player)) return
@@ -607,6 +711,11 @@ internal class SettingsMenu(
             }
             16 -> {
               openPage(player, Page.FAST_BUILD)
+              return
+            }
+            22 -> {
+              if (!canUseWhisk(player)) return
+              openPage(player, Page.WHISK)
               return
             }
             else -> return
@@ -690,6 +799,62 @@ internal class SettingsMenu(
         if (slot !in setOf(9, 11, 13, 15, 17)) return
         val margin = PHASE_MARGINS[index]
         save(player) { it.phaseMargin = margin }
+      }
+      Page.WHISK ->
+          when (slot) {
+            10 -> {
+              save(player) { it.whiskToolType = it.whiskToolType.next() }
+              onWhiskSettingsChanged(player)
+            }
+            11 -> {
+              save(player) { it.whiskPreviewMode = it.whiskPreviewMode.toggle() }
+              onWhiskSettingsChanged(player)
+            }
+            12 -> {
+              save(player) { it.whiskIgnoreAir = !it.whiskIgnoreAir }
+              onWhiskSettingsChanged(player)
+            }
+            13 -> {
+              save(player) { it.whiskCopyEntities = !it.whiskCopyEntities }
+              onWhiskSettingsChanged(player)
+            }
+            14 -> {
+              save(player) { it.whiskCopyBiomes = !it.whiskCopyBiomes }
+              onWhiskSettingsChanged(player)
+            }
+            15 -> {
+              save(player) { it.whiskShowSelectionBox = !it.whiskShowSelectionBox }
+              onWhiskSettingsChanged(player)
+            }
+            16 -> {
+              save(player) { it.whiskKeepExisting = !it.whiskKeepExisting }
+              onWhiskSettingsChanged(player)
+            }
+            20 -> {
+              openPage(player, Page.WHISK_MAGIC_RADIUS)
+              return
+            }
+            22 -> {
+              save(player) { it.whiskExplicitBind = !it.whiskExplicitBind }
+              onWhiskSettingsChanged(player)
+            }
+            24 -> {
+              openPage(player, Page.WHISK_BIG_STEP)
+              return
+            }
+            else -> return
+          }
+      Page.WHISK_MAGIC_RADIUS -> {
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val radius = PlayerSettingsStore.WHISK_MAGIC_RADIUS_OPTIONS[(slot - 9) / 2]
+        save(player) { it.whiskMagicRadius = radius }
+        onWhiskSettingsChanged(player)
+      }
+      Page.WHISK_BIG_STEP -> {
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val step = PlayerSettingsStore.WHISK_BIG_STEP_OPTIONS[(slot - 9) / 2]
+        save(player) { it.whiskBigStep = step }
+        onWhiskSettingsChanged(player)
       }
       Page.RESET_CONFIRM ->
           when (slot) {

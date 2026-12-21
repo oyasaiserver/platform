@@ -2,6 +2,8 @@ package io.oyasai.directstate.settings
 
 import io.oyasai.directstate.edit.replace.TypeReplaceMode
 import io.oyasai.directstate.phase.PhaseSession
+import io.oyasai.directstate.whisk.WhiskPreviewMode
+import io.oyasai.directstate.whisk.WhiskToolType
 
 /** プレイヤーごとの設定値。保存処理はPlayerSettingsStoreが担当する。 */
 internal data class PlayerSettings(
@@ -32,5 +34,16 @@ internal data class PlayerSettings(
     var fastPlaceRampUpTicks: Int = 3,
     var fastBreakCooldownTicks: Int = 2,
     var fastBreakRampUpTicks: Int = 3,
+    var whiskToolType: WhiskToolType = WhiskToolType.MOVE,
+    var whiskPreviewMode: WhiskPreviewMode = WhiskPreviewMode.GREEDY,
+    var whiskOutlineMaterial: String = "LIGHT_BLUE_STAINED_GLASS",
+    var whiskIgnoreAir: Boolean = true,
+    var whiskCopyEntities: Boolean = true,
+    var whiskCopyBiomes: Boolean = false,
+    var whiskShowSelectionBox: Boolean = true,
+    var whiskKeepExisting: Boolean = false,
+    var whiskMagicRadius: Int? = null,
+    var whiskBigStep: Int? = null,
+    var whiskExplicitBind: Boolean = true,
     var playerName: String? = null,
 )

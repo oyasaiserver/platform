@@ -263,6 +263,7 @@ internal class EditInteractionListener(
     val player = event.player
     if (!isAllowedGameMode(player)) return
     val item = event.item
+    if (tools.isWhiskTool(item)) return
     val handTool = tools.isHandTool(item)
     val emptyHandEditing = wantsHandEditing(event)
     if (emptyHandEditing && ignoredBlockPdcKeys.isNotEmpty()) {
@@ -286,7 +287,7 @@ internal class EditInteractionListener(
         when {
           holdTool -> Permissions.HOLD_STICK
           handTool -> Permissions.STICK
-          tools.isTool(item) -> Permissions.SIMPLE_STICK
+          tools.isSimpleTool(item) -> Permissions.SIMPLE_STICK
           handEditing -> Permissions.HAND
           else -> Permissions.REPLACE
         }

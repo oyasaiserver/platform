@@ -45,3 +45,28 @@ fast-break:
   play-sound: true
   # 破壊パーティクルを表示するか
   play-particles: true
+
+whisk:
+  preview:
+    # 同時に描画するクライアント側Displayエンティティの最大数
+    max-entities: 1700
+    # フルスナップショットを取得する体積上限（これを超えると外殻サンプリングを使用）
+    full-capture-limit: 262144
+    # 間引き前に収集する表面ボックスの最大数
+    max-raw-boxes: 65536
+    # Displayエンティティの描画距離倍率 (4.0 ≒ 256ブロック)
+    view-range: 4.0
+  magic-select:
+    # Magic Select のデフォルト探索半径（ブロック数）
+    default-radius: 3
+    # /dsw magic <半径> で設定できる最大半径
+    max-radius: 100
+    # 1回の Magic Select で選択できる最大ブロック数
+    max-blocks: 262144
+  controls:
+    # 遠距離クリック・スナップ時の最大レイキャスト距離（ブロック数）
+    max-raycast-range: 64.0
+    # Shift+ホイール のデフォルト移動量（0 = 選択サイズ分）
+    default-big-step: 5
+    # /dsw step <数値> で設定できる最大値
+    max-big-step: 64
