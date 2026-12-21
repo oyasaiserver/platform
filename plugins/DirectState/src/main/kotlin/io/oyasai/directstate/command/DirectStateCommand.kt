@@ -10,6 +10,7 @@ import io.oyasai.directstate.phase.PhaseSession
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import io.oyasai.directstate.settings.SettingsMenu
 import io.oyasai.directstate.update.UpdateMode
+import io.oyasai.directstate.whisk.WhiskManager
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.*
@@ -30,6 +31,7 @@ internal class DirectStateCommand(
     private val history: EditHistory? = null,
     private val phaseManager: PhaseManager? = null,
     private val fastBuildManager: FastBuildManager? = null,
+    private val whiskManager: WhiskManager? = null,
 ) : TabExecutor {
   private val menu =
       SettingsMenu(
@@ -92,6 +94,11 @@ internal class DirectStateCommand(
                 playerSettings.get(player.uniqueId).typeReplacementMode.next(),
             )
           },
+          canUseWhisk = { whiskManager != null && Permissions.has(it, Permissions.WHISK) },
+          onGiveWhiskWand = { player -> whiskManager?.giveWand(player) },
+          onWhiskSettingsChanged = { player -> whiskManager?.onSettingsChanged(player) },
+          whiskDefaultMagicRadius = whiskManager?.config?.magicDefaultRadius ?: 3,
+          whiskDefaultBigStep = whiskManager?.config?.defaultBigStep ?: 5,
       )
 
   /** 設定画面のイベントと、コマンド実行・入力候補をBukkitへ登録する。 */
@@ -115,7 +122,7 @@ internal class DirectStateCommand(
     val alias = label.lowercase()
     // 短縮コマンドでは先頭引数が操作名ではないため、引数の読み始めが異なる。
     val commandArgs =
-        if (alias in setOf("dsh", "dsr", "dsu", "dsp", "dsfp", "dsfb")) args.toList()
+        if (alias in setOf("dsh", "dsr", "dsu", "dsp", "dsfp", "dsfb", "dsw")) args.toList()
         else args.drop(1)
     val operation =
         when (alias) {
@@ -125,6 +132,7 @@ internal class DirectStateCommand(
           "dsp" -> "phase"
           "dsfp" -> "fplace"
           "dsfb" -> "fbreak"
+          "dsw" -> "whisk"
           else -> args.firstOrNull()?.lowercase()?.let { if (it == "tgl") "toggle" else it }
         }
     if (sender !is Player) {
@@ -143,6 +151,7 @@ internal class DirectStateCommand(
                   "phase" -> Permissions.PHASE
                   "fplace" -> Permissions.FAST_PLACE
                   "fbreak" -> Permissions.FAST_BREAK
+                  "whisk" -> Permissions.WHISK
                   "stick",
                   "sstick",
                   "hstick" -> Permissions.GET_TOOL
@@ -192,6 +201,14 @@ internal class DirectStateCommand(
       "fplace" ->
           setFastBuildMode(sender, commandArgs.firstOrNull(), argumentCount, isBreak = false)
       "fbreak" -> setFastBuildMode(sender, commandArgs.firstOrNull(), argumentCount, isBreak = true)
+      "whisk" -> {
+        val whisk = whiskManager
+        if (whisk == null) {
+          sender.sendMessage("Whisk は FastAsyncWorldEdit が導入されていないため無効化されています。")
+        } else {
+          whisk.handleCommand(sender, commandArgs)
+        }
+      }
       "undo",
       "redo" -> replayHistory(sender, commandArgs, operation == "redo")
       else -> sender.sendMessage("/ds help でコマンド一覧を表示します。")
@@ -281,6 +298,10 @@ internal class DirectStateCommand(
       alias == "dsp" && args.size == 2 -> completePhaseArgument(args[0], args[1])
       alias == "dsfp" && args.size == 1 -> matches(args[0], "on", "off", "toggle")
       alias == "dsfb" && args.size == 1 -> matches(args[0], "on", "off", "toggle")
+      alias == "dsw" ->
+          if (Permissions.has(sender, Permissions.WHISK))
+              whiskManager?.tabComplete(args.toList()) ?: emptyList()
+          else emptyList()
       args.size == 1 ->
           matches(
               args[0],
@@ -298,9 +319,14 @@ internal class DirectStateCommand(
               "phase",
               "fplace",
               "fbreak",
+              "whisk",
               "undo",
               "redo",
           )
+      args.size >= 2 && args[0].equals("whisk", true) ->
+          if (Permissions.has(sender, Permissions.WHISK))
+              whiskManager?.tabComplete(args.drop(1)) ?: emptyList()
+          else emptyList()
       args.size == 2 && args[0].lowercase() in setOf("undo", "redo") ->
           matches(args[1], "1", "5", "10", "100")
       args.size == 3 &&
@@ -378,6 +404,7 @@ internal class DirectStateCommand(
     playerSettings.reset(player.uniqueId)
     phaseManager?.disable(player, notify = false)
     fastBuildManager?.syncPlayer(player)
+    whiskManager?.onSettingsChanged(player)
     player.sendMessage("設定をリセットしました。")
   }
 

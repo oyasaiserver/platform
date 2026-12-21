@@ -2,6 +2,8 @@ package io.oyasai.directstate.settings
 
 import io.oyasai.directstate.edit.replace.TypeReplaceMode
 import io.oyasai.directstate.phase.PhaseSession
+import io.oyasai.directstate.whisk.WhiskPreviewMode
+import io.oyasai.directstate.whisk.WhiskToolType
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
@@ -63,6 +65,17 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
             "fast_place_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 3",
             "fast_break_cooldown_ticks" to "INTEGER NOT NULL DEFAULT 2",
             "fast_break_ramp_up_ticks" to "INTEGER NOT NULL DEFAULT 3",
+            "whisk_tool_type" to "TEXT NOT NULL DEFAULT 'MOVE'",
+            "whisk_preview_mode" to "TEXT NOT NULL DEFAULT 'GREEDY'",
+            "whisk_outline_material" to "TEXT NOT NULL DEFAULT 'LIGHT_BLUE_STAINED_GLASS'",
+            "whisk_ignore_air" to "INTEGER NOT NULL DEFAULT 1",
+            "whisk_copy_entities" to "INTEGER NOT NULL DEFAULT 1",
+            "whisk_copy_biomes" to "INTEGER NOT NULL DEFAULT 0",
+            "whisk_show_selection_box" to "INTEGER NOT NULL DEFAULT 1",
+            "whisk_keep_existing" to "INTEGER NOT NULL DEFAULT 0",
+            "whisk_magic_radius" to "INTEGER",
+            "whisk_big_step" to "INTEGER",
+            "whisk_explicit_bind" to "INTEGER NOT NULL DEFAULT 1",
             "player_name" to "TEXT",
         )
     connection.createStatement().use { statement ->
@@ -81,7 +94,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     connection
         .prepareStatement(
             "SELECT uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, " +
-                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, player_name " +
+                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_big_step, whisk_explicit_bind, player_name " +
                 "FROM player_settings"
         )
         .use { statement ->
@@ -143,6 +156,24 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                       fastBreakRampUpTicks =
                           rows.getInt("fast_break_ramp_up_ticks").takeIf { it in RAMP_UP_OPTIONS }
                               ?: 3,
+                      whiskToolType =
+                          WhiskToolType.parse(rows.getString("whisk_tool_type"))
+                              ?: WhiskToolType.MOVE,
+                      whiskPreviewMode =
+                          WhiskPreviewMode.parse(rows.getString("whisk_preview_mode"))
+                              ?: WhiskPreviewMode.GREEDY,
+                      whiskOutlineMaterial =
+                          rows.getString("whisk_outline_material") ?: "LIGHT_BLUE_STAINED_GLASS",
+                      whiskIgnoreAir = rows.getInt("whisk_ignore_air") != 0,
+                      whiskCopyEntities = rows.getInt("whisk_copy_entities") != 0,
+                      whiskCopyBiomes = rows.getInt("whisk_copy_biomes") != 0,
+                      whiskShowSelectionBox = rows.getInt("whisk_show_selection_box") != 0,
+                      whiskKeepExisting = rows.getInt("whisk_keep_existing") != 0,
+                      whiskMagicRadius =
+                          rows.getObject("whisk_magic_radius")?.let { (it as Number).toInt() },
+                      whiskBigStep =
+                          rows.getObject("whisk_big_step")?.let { (it as Number).toInt() },
+                      whiskExplicitBind = rows.getInt("whisk_explicit_bind") != 0,
                       playerName = rows.getString("player_name"),
                   )
             }
@@ -195,8 +226,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         .prepareStatement(
             """
             INSERT INTO player_settings
-                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, player_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_big_step, whisk_explicit_bind, player_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 hand_enabled = excluded.hand_enabled,
                 update_enabled = excluded.update_enabled,
@@ -225,6 +256,17 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                 fast_place_ramp_up_ticks = excluded.fast_place_ramp_up_ticks,
                 fast_break_cooldown_ticks = excluded.fast_break_cooldown_ticks,
                 fast_break_ramp_up_ticks = excluded.fast_break_ramp_up_ticks,
+                whisk_tool_type = excluded.whisk_tool_type,
+                whisk_preview_mode = excluded.whisk_preview_mode,
+                whisk_outline_material = excluded.whisk_outline_material,
+                whisk_ignore_air = excluded.whisk_ignore_air,
+                whisk_copy_entities = excluded.whisk_copy_entities,
+                whisk_copy_biomes = excluded.whisk_copy_biomes,
+                whisk_show_selection_box = excluded.whisk_show_selection_box,
+                whisk_keep_existing = excluded.whisk_keep_existing,
+                whisk_magic_radius = excluded.whisk_magic_radius,
+                whisk_big_step = excluded.whisk_big_step,
+                whisk_explicit_bind = excluded.whisk_explicit_bind,
                 player_name = excluded.player_name
             """
                 .trimIndent()
@@ -258,7 +300,18 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
           statement.setInt(26, settings.fastPlaceRampUpTicks)
           statement.setInt(27, settings.fastBreakCooldownTicks)
           statement.setInt(28, settings.fastBreakRampUpTicks)
-          statement.setString(29, settings.playerName)
+          statement.setString(29, settings.whiskToolType.name)
+          statement.setString(30, settings.whiskPreviewMode.name)
+          statement.setString(31, settings.whiskOutlineMaterial)
+          statement.setInt(32, if (settings.whiskIgnoreAir) 1 else 0)
+          statement.setInt(33, if (settings.whiskCopyEntities) 1 else 0)
+          statement.setInt(34, if (settings.whiskCopyBiomes) 1 else 0)
+          statement.setInt(35, if (settings.whiskShowSelectionBox) 1 else 0)
+          statement.setInt(36, if (settings.whiskKeepExisting) 1 else 0)
+          statement.setObject(37, settings.whiskMagicRadius)
+          statement.setObject(38, settings.whiskBigStep)
+          statement.setInt(39, if (settings.whiskExplicitBind) 1 else 0)
+          statement.setString(40, settings.playerName)
           statement.executeUpdate()
         }
   }
@@ -267,5 +320,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     val HAND_DEBOUNCE_OPTIONS = setOf(0, 50, 100, 150, 200)
     val FAST_BUILD_COOLDOWN_OPTIONS = listOf(1, 2, 3, 4, 5)
     val RAMP_UP_OPTIONS = listOf(0, 3, 5, 10, 20)
+    val WHISK_MAGIC_RADIUS_OPTIONS = listOf(3, 5, 10, 20, 50)
+    val WHISK_BIG_STEP_OPTIONS = listOf(1, 5, 10, 16, 0)
   }
 }

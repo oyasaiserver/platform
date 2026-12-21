@@ -28,6 +28,9 @@ import io.oyasai.directstate.phase.PhaseManager
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import io.oyasai.directstate.update.PlayerUpdateRule
 import io.oyasai.directstate.update.UpdateMode
+import io.oyasai.directstate.whisk.WhiskConfig
+import io.oyasai.directstate.whisk.WhiskManager
+import io.oyasai.directstate.whisk.fawe.WhiskWorldEditBridge
 import net.minecraft.world.phys.Vec3
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -50,6 +53,7 @@ class DirectState : JavaPlugin(), Listener {
   private lateinit var fastBuildManager: FastBuildManager
   private lateinit var replacePlacementGuard: ReplacePlacementGuard
   private lateinit var placementPreview: PlacementPreview
+  private var whiskManager: WhiskManager? = null
   private var regionUpdateRule: PlayerUpdateRule = PlayerUpdateRule { false }
 
   /** WorldGuardのフラグはonEnableより前に登録する必要があるらしい */
@@ -87,7 +91,9 @@ class DirectState : JavaPlugin(), Listener {
             this,
             copyEnabled = {
               val configured = playerSettings.get(it.uniqueId)
-              configured.pickBlockState && !configured.itemlessModesDisabled
+              configured.pickBlockState &&
+                  !configured.itemlessModesDisabled &&
+                  !tools.isWhiskTool(it.inventory.itemInMainHand)
             },
             relativeDirection = { playerSettings.get(it.uniqueId).pickRelativeDirection },
         )
@@ -223,6 +229,17 @@ class DirectState : JavaPlugin(), Listener {
             replaceBlock = interactions::replaceBlock,
             shouldDeferToForcePlacement = updateMode::shouldDeferFastPlace,
         )
+    whiskManager =
+        if (server.pluginManager.isPluginEnabled("FastAsyncWorldEdit")) {
+          val whiskConfig = WhiskConfig.fromSection(config.getConfigurationSection("whisk"))
+          val whiskBackend = WhiskWorldEditBridge(this, whiskConfig)
+          WhiskManager(this, whiskConfig, playerSettings, tools, whiskBackend).also {
+            server.pluginManager.registerEvents(it.listener, this)
+          }
+        } else {
+          logger.info("FastAsyncWorldEdit is not installed or enabled; Whisk is disabled.")
+          null
+        }
     // 同じ優先度のUpdate Modeより先に、通常の編集イベントを処理する。
     server.pluginManager.registerEvents(interactions, this)
     server.pluginManager.registerEvents(pickBlockCopy, this)
@@ -235,6 +252,7 @@ class DirectState : JavaPlugin(), Listener {
             updateMode::beforeEditSingle,
             phaseManager,
             fastBuildManager,
+            whiskManager?.packetHandler?.let { it::handleInboundPacket },
         )
     // ログイン直後の初回ホットバー同期より前にパイプライン注入を済ませる
     server.pluginManager.registerEvents(prePacketHook, this)
@@ -250,6 +268,7 @@ class DirectState : JavaPlugin(), Listener {
             history,
             phaseManager,
             fastBuildManager,
+            whiskManager,
         )
         .register()
 
@@ -286,6 +305,7 @@ class DirectState : JavaPlugin(), Listener {
     if (::edits.isInitialized) edits.flush()
     BlockEntityAccess.flush()
     if (::holdEditor.isInitialized) holdEditor.clear()
+    whiskManager?.clear()
     if (::prePacketHook.isInitialized) prePacketHook.close()
     if (::updateMode.isInitialized) updateMode.close()
     if (::playerSettings.isInitialized) playerSettings.close()

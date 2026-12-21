@@ -40,6 +40,8 @@ internal object CommandHelp {
         sender.sendMessage(helpLine("/ds stick", "Hand編集棒"))
         sender.sendMessage(helpLine("/ds sstick", "シンプル棒"))
         sender.sendMessage(helpLine("/ds hstick", "ホールド棒"))
+        sender.sendMessage(helpLine("/dsw", "Whisk 3Dプレビュー範囲編集"))
+        sender.sendMessage(helpLine("/dsw wand", "Whisk ワンドを取得"))
       }
     }
     sender.sendMessage(helpNavigation(page))

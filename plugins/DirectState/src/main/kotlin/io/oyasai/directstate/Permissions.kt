@@ -11,6 +11,7 @@ internal object Permissions {
   const val PHASE = "directstate.dsp"
   const val FAST_PLACE = "directstate.dsfp"
   const val FAST_BREAK = "directstate.dsfb"
+  const val WHISK = "directstate.dsw"
   const val GET_TOOL = "directstate.gettool"
   const val STICK = "directstate.stick"
   const val SIMPLE_STICK = "directstate.sstick"

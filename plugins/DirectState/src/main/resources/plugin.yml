@@ -3,7 +3,7 @@ version: "${version}"
 
 main: io.oyasai.directstate.DirectState
 api-version: "26.3"
-softdepend: [CoreProtect, WorldGuard]
+softdepend: [CoreProtect, WorldGuard, FastAsyncWorldEdit]
 
 libraries:
   - org.xerial:sqlite-jdbc:3.53.2.1
@@ -13,9 +13,9 @@ contributors: [u6if]
 
 commands:
   directstate:
-    aliases: ["ds", "dsh", "dsr", "dsu", "dsp", "dsfp", "dsfb"]
+    aliases: ["ds", "dsh", "dsr", "dsu", "dsp", "dsfp", "dsfb", "dsw"]
     description: ブロック形状編集と周辺更新抑止
-    usage: /ds [help|toggle|tgl|stick|sstick|hstick|hand|update|replace|phase|fplace|fbreak|undo|redo]
+    usage: /ds [help|toggle|tgl|stick|sstick|hstick|hand|update|replace|phase|fplace|fbreak|whisk|undo|redo]
 permissions:
   directstate.ds:
     description: DirectStateの全機能
@@ -27,6 +27,7 @@ permissions:
       directstate.dsp: true
       directstate.dsfp: true
       directstate.dsfb: true
+      directstate.dsw: true
       directstate.gettool: true
       directstate.stick: true
       directstate.sstick: true
@@ -49,6 +50,9 @@ permissions:
     default: false
   directstate.dsfb:
     description: FastBreak(高速破壊)の設定と使用
+    default: false
+  directstate.dsw:
+    description: Whiskの設定と使用
     default: false
   directstate.gettool:
     description: DS棒の取得
