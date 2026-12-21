@@ -55,16 +55,6 @@ internal class ToolItems(plugin: JavaPlugin) {
           it.addEnchant(Enchantment.UNBREAKING, 1, true)
           it.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES)
           it.displayName(whiskWandDisplayName(mode))
-          it.lore(
-              listOf(
-                  Component.text("左クリック: Pos1設定 / 確定", NamedTextColor.GRAY)
-                      .decoration(TextDecoration.ITALIC, false),
-                  Component.text("右クリック: Pos2設定 / 反転（Shiftで回転）", NamedTextColor.GRAY)
-                      .decoration(TextDecoration.ITALIC, false),
-                  Component.text("ホイール: プレビュー・移動 | F: 切替 | Q: 解除", NamedTextColor.GRAY)
-                      .decoration(TextDecoration.ITALIC, false),
-              ),
-          )
         }
       }
 
@@ -75,7 +65,7 @@ internal class ToolItems(plugin: JavaPlugin) {
   }
 
   private fun whiskWandDisplayName(mode: WhiskToolType): Component =
-      Component.text("Whisk ワンド ", NamedTextColor.WHITE)
+      Component.text("Whisk Tool ", NamedTextColor.AQUA)
           .append(Component.text("[${mode.displayName}]", WhiskActionBar.modeColor(mode)))
           .decoration(TextDecoration.ITALIC, false)
 
@@ -109,6 +99,6 @@ internal class ToolItems(plugin: JavaPlugin) {
     SIMPLE(1, "シンプル棒", "左クリック: けす / 右クリック: おく"),
     HOLD(2, "ホールド棒", "右クリック長押し・視点移動"),
     HAND(3, "編集棒", "右クリック: Hand編集"),
-    WHISK(4, "Whisk ワンド", "3Dプレビュー範囲編集"),
+    WHISK(4, "Whisk Tool", "FAWEみたいなやつ"),
   }
 }

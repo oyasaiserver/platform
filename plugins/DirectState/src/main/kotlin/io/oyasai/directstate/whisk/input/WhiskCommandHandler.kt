@@ -287,7 +287,7 @@ internal class WhiskCommandHandler(
     player.sendMessage(Component.text("━━ DS Whisk ━━", NamedTextColor.GOLD))
     player.sendMessage(
         Component.text("/dsw wand", NamedTextColor.YELLOW)
-            .append(Component.text("  Whisk ワンドを取得", NamedTextColor.GRAY))
+            .append(Component.text("  Whisk Toolを取得", NamedTextColor.GRAY))
     )
     player.sendMessage(
         Component.text("/dsw move|clone|stack|paste", NamedTextColor.YELLOW)

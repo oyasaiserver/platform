@@ -218,7 +218,10 @@ internal class SettingsMenu(
           )
         }
         if (canUseWhisk(player)) {
-          menu.setItem(12, link(Material.BREEZE_ROD, "Whisk ワンドを取得", "3Dプレビュー範囲編集ツール", "/dsw wand"))
+          menu.setItem(
+              12,
+              link(Material.BREEZE_ROD, "Whisk Toolを取得", "3Dプレビュー範囲編集ツール", "/dsw wand"),
+          )
         }
         if (canUsePhase(player)) {
           val lore =
