@@ -107,7 +107,7 @@ internal class SettingsMenu(
                 Material.LEVER,
                 "一括停止",
                 if (itemlessDisabled) "ON" else "OFF",
-                "Hand / Update / Replaceを一時停止",
+                "各DS機能を一時停止",
                 "/ds tgl",
             ),
         )
@@ -177,49 +177,51 @@ internal class SettingsMenu(
         menu.setItem(26, link(Material.BARRIER, "設定をリセット", "すべての設定を初期値に戻します。", "クリックで確認画面を開く"))
       }
       Page.OTHER_FEATURES -> {
+        val itemlessDisabled = configured.itemlessModesDisabled
         if (canUseFastPlace(player)) {
+          val lore =
+              if (itemlessDisabled) arrayOf("一括停止中", "/dsfp")
+              else arrayOf("右クリック長押しで高速設置します。", "/dsfp")
           menu.setItem(
               10,
               settingItem(
                   Material.SCAFFOLDING,
                   "FastPlace",
                   if (configured.fastPlaceEnabled) "ON" else "OFF",
-                  "右クリック長押しで高速設置します。",
-                  "/dsfp",
+                  *lore,
               ),
           )
         }
         if (canUseFastBreak(player)) {
+          val lore =
+              if (itemlessDisabled) arrayOf("一括停止中", "/dsfb")
+              else arrayOf("左クリック長押しで高速破壊します。", "/dsfb")
           menu.setItem(
               11,
               settingItem(
                   Material.GOLDEN_PICKAXE,
                   "FastBreak",
                   if (configured.fastBreakEnabled) "ON" else "OFF",
-                  "左クリック長押しで高速破壊します。",
-                  "/dsfb",
+                  *lore,
               ),
           )
         }
         if (canUsePhase(player)) {
+          val lore =
+              if (itemlessDisabled) arrayOf("一括停止中", "/dsp")
+              else arrayOf("ブロックをすり抜けて建築します。", "/dsp")
           menu.setItem(
               14,
               settingItem(
                   Material.ENDER_EYE,
                   "PhaseBuild",
                   if (isPhaseActive(player)) "ON" else "OFF",
-                  "ブロックをすり抜けて建築します。",
-                  "/dsp",
+                  *lore,
               ),
           )
         }
-        boolean(
-            16,
-            Material.BRUSH,
-            "Ctrl+ピックで状態コピー",
-            configured.pickBlockState,
-            "形状や状態込みでブロックをコピー",
-        )
+        val pickLore = if (itemlessDisabled) arrayOf("一括停止中") else arrayOf("形状や状態込みでブロックをコピー")
+        boolean(16, Material.BRUSH, "Ctrl+ピックで状態コピー", configured.pickBlockState, *pickLore)
       }
       Page.HAND -> {
         boolean(
@@ -305,14 +307,13 @@ internal class SettingsMenu(
             "ON: プレイヤーの向きに合わせて回転",
             "OFF: コピー元の絶対方向を維持",
         )
-        boolean(
-            12,
-            Material.SPYGLASS,
-            "状態付きアイテムプレビュー",
-            configured.itemStatePreview,
-            "状態付きブロックアイテムの設置先を",
-            "BlockDisplayでプレビュー表示",
-        )
+        val previewLore =
+            if (configured.itemlessModesDisabled) {
+              arrayOf("一括停止中")
+            } else {
+              arrayOf("状態付きブロックアイテムの設置先を", "BlockDisplayでプレビュー表示")
+            }
+        boolean(12, Material.SPYGLASS, "状態付きアイテムプレビュー", configured.itemStatePreview, *previewLore)
         menu.setItem(14, link(Material.ENDER_EYE, "Phase設定", "PhaseBuildの詳細設定"))
         menu.setItem(16, link(Material.SCAFFOLDING, "FastBuild設定", "FastPlace / FastBreak の詳細設定"))
       }

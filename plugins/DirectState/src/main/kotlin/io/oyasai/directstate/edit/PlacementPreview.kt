@@ -117,6 +117,7 @@ internal class PlacementPreview(
   private fun computePreview(player: Player): List<PreviewEntry> {
     if (!player.isOnline || player.isDead) return emptyList()
     val settings = playerSettings.get(player.uniqueId)
+    if (settings.itemlessModesDisabled) return emptyList()
     if (!settings.replacePreview && !settings.itemStatePreview) return emptyList()
 
     val item = player.inventory.itemInMainHand
@@ -124,7 +125,6 @@ internal class PlacementPreview(
 
     val dsrActive =
         settings.replacementEnabled &&
-            !settings.itemlessModesDisabled &&
             !player.isSneaking &&
             Permissions.has(player, Permissions.REPLACE)
 

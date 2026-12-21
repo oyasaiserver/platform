@@ -57,9 +57,18 @@ internal class TypeReplacement(
 
   /** 二つのブロックが同じ形なら、状態をそのまま引き継げると判定する。 */
   fun compatible(source: String, target: String): Boolean {
-    val sourceKind = kind(source) ?: return false
-    return sourceKind == kind(target)
+    val sourceKind = kind(source)?.let(::baseShapeKind) ?: return false
+    return sourceKind == kind(target)?.let(::baseShapeKind)
   }
+
+  private fun baseShapeKind(kind: String): String =
+      when (kind) {
+        "wool_slab",
+        "concrete_slab" -> "slab"
+        "wool_stairs",
+        "concrete_stairs" -> "stairs"
+        else -> kind
+      }
 
   /** 登録済みブロック名から、置換に使う材質系統を取り出す。 */
   private fun family(name: String): String? {
@@ -104,29 +113,26 @@ internal class TypeReplacement(
         else -> "full"
       }
 
-  /** 色違いブロックを、色の系統とglass・woolなどの形へ分ける。 */
+  /** 色違いブロックを、色の系統とglass・wool・concrete・candleなどの形へ分ける。 */
   private fun colourVariant(name: String): Variant? {
-    val kind =
-        when {
-          name == "GLASS" || name.endsWith("_STAINED_GLASS") -> "glass"
-          name == "GLASS_PANE" || name.endsWith("_STAINED_GLASS_PANE") -> "pane"
-          name.endsWith("_WOOL_SLAB") -> "slab"
-          name.endsWith("_WOOL_STAIRS") -> "stairs"
-          name.endsWith("_WOOL") -> "wool"
-          name.endsWith("_CARPET") -> "carpet"
-          name.endsWith("_BED") -> "bed"
-          else -> return null
+    val uncoloured =
+        when (name) {
+          "GLASS" -> Variant("colour:clear_glass", "glass")
+          "GLASS_PANE" -> Variant("colour:clear_glass", "pane")
+          "CANDLE" -> Variant("colour:uncolored_candle", "candle")
+          "CANDLE_CAKE" -> Variant("colour:uncolored_candle_cake", "candle_cake")
+          "TERRACOTTA" -> Variant("colour:uncolored_terracotta", "terracotta")
+          "SHULKER_BOX" -> Variant("colour:uncolored_shulker_box", "shulker_box")
+          else -> null
         }
-    val family =
-        when {
-          name == "GLASS" || name == "GLASS_PANE" -> "clear_glass"
-          kind == "glass" -> name.removeSuffix("_STAINED_GLASS")
-          kind == "pane" -> name.removeSuffix("_STAINED_GLASS_PANE")
-          kind == "slab" -> name.removeSuffix("_WOOL_SLAB")
-          kind == "stairs" -> name.removeSuffix("_WOOL_STAIRS")
-          else -> name.substringBeforeLast('_')
-        }
-    return Variant("colour:$family", kind)
+    if (uncoloured != null) return uncoloured
+    for ((suffix, kind) in colourSuffixes) {
+      if (name.endsWith(suffix)) {
+        val colour = name.removeSuffix(suffix)
+        if (colour in DYE_COLORS) return Variant("colour:$colour", kind)
+      }
+    }
+    return null
   }
 
   /** 砂・砂利と怪しげな亜種を、同じ材質系統として扱う。 */
@@ -158,6 +164,7 @@ internal class TypeReplacement(
             "_FENCE" to "fence",
             "_DOOR" to "door",
             "_SLAB" to "slab",
+            "_SHELF" to "shelf",
             "_PLANKS" to "full",
             "_LOG" to "log",
             "_WOOD" to "wood",
@@ -182,8 +189,52 @@ internal class TypeReplacement(
     val shape = kind(source) ?: return null
     val selectedFamily = family(sampled) ?: return null
     if (kind(sampled) == shape && selectedFamily == family(source)) return sampled
-    return blockNames.firstOrNull { kind(it) == shape && family(it) == selectedFamily }
+    blockNames
+        .firstOrNull { kind(it) == shape && family(it) == selectedFamily }
+        ?.let {
+          return it
+        }
+    val fallbackKinds = fallbackShapeKinds(shape, kind(sampled))
+    for (fallback in fallbackKinds) {
+      blockNames
+          .firstOrNull { kind(it) == fallback && family(it) == selectedFamily }
+          ?.let {
+            return it
+          }
+    }
+    return null
   }
+
+  private fun fallbackShapeKinds(sourceKind: String, sampledKind: String?): List<String> =
+      when (baseShapeKind(sourceKind)) {
+        "slab" ->
+            when (sampledKind) {
+              "wool",
+              "carpet",
+              "bed",
+              "wool_slab",
+              "wool_stairs" -> listOf("wool_slab", "slab", "concrete_slab")
+              "concrete",
+              "concrete_powder",
+              "concrete_slab",
+              "concrete_stairs" -> listOf("concrete_slab", "slab", "wool_slab")
+              else -> listOf("slab", "concrete_slab", "wool_slab")
+            }
+        "stairs" ->
+            when (sampledKind) {
+              "wool",
+              "carpet",
+              "bed",
+              "wool_slab",
+              "wool_stairs" -> listOf("wool_stairs", "stairs", "concrete_stairs")
+              "concrete",
+              "concrete_powder",
+              "concrete_slab",
+              "concrete_stairs" -> listOf("concrete_stairs", "stairs", "wool_stairs")
+              else -> listOf("stairs", "concrete_stairs", "wool_stairs")
+            }
+        else -> emptyList()
+      }
 
   /** 壁、フェンス、板ガラスは接続を持つ互換バリアントである。 */
   fun resolveCompatible(source: String, sampled: String): String? {
@@ -202,6 +253,63 @@ internal class TypeReplacement(
   }
 
   companion object {
+    val DYE_COLORS: Set<String> =
+        setOf(
+            "WHITE",
+            "ORANGE",
+            "MAGENTA",
+            "LIGHT_BLUE",
+            "YELLOW",
+            "LIME",
+            "PINK",
+            "GRAY",
+            "LIGHT_GRAY",
+            "CYAN",
+            "PURPLE",
+            "BLUE",
+            "BROWN",
+            "GREEN",
+            "RED",
+            "BLACK",
+        )
+
+    /** 判定順は長い接尾辞（_STAINED_GLASS_PANE 等）を先にする。 */
+    private val colourSuffixes: List<Pair<String, String>> =
+        listOf(
+            "_STAINED_GLASS_PANE" to "pane",
+            "_STAINED_GLASS" to "glass",
+            "_GLAZED_TERRACOTTA" to "glazed_terracotta",
+            "_TERRACOTTA" to "terracotta",
+            "_CONCRETE_POWDER" to "concrete_powder",
+            "_CONCRETE_STAIRS" to "concrete_stairs",
+            "_CONCRETE_SLAB" to "concrete_slab",
+            "_CONCRETE" to "concrete",
+            "_WOOL_STAIRS" to "wool_stairs",
+            "_WOOL_SLAB" to "wool_slab",
+            "_WOOL" to "wool",
+            "_CARPET" to "carpet",
+            "_BED" to "bed",
+            "_CANDLE_CAKE" to "candle_cake",
+            "_CANDLE" to "candle",
+            "_SHULKER_BOX" to "shulker_box",
+            "_WALL_BANNER" to "wall_banner",
+            "_BANNER" to "banner",
+        )
+
+    /** クッション置換に使う染料色名を返す。 [allowAnyColourBlock] が false の場合は `<COLOR>_CUSHION` のみを対象にする。 */
+    fun dyeColorName(materialName: String, allowAnyColourBlock: Boolean): String? {
+      if (materialName.endsWith("_CUSHION")) {
+        return materialName.removeSuffix("_CUSHION").takeIf { it in DYE_COLORS }
+      }
+      if (!allowAnyColourBlock) return null
+      for ((suffix, _) in colourSuffixes) {
+        if (materialName.endsWith(suffix)) {
+          return materialName.removeSuffix(suffix).takeIf { it in DYE_COLORS }
+        }
+      }
+      return null
+    }
+
     /** 受理したすべてのプロパティを保持し、未対応のプロパティは対象側の既定値に任せる。 */
     fun transfer(source: String, target: String, accepts: (String) -> Boolean): String {
       val retained = mutableListOf<String>()

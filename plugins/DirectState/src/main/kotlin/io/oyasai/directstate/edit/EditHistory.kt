@@ -3,6 +3,7 @@ package io.oyasai.directstate.edit
 import io.oyasai.directstate.edit.hand.HangingEditor
 import io.oyasai.directstate.update.UpdateMode
 import java.util.UUID
+import org.bukkit.DyeColor
 import org.bukkit.Location
 import org.bukkit.Server
 import org.bukkit.block.BlockState
@@ -38,6 +39,13 @@ internal class EditHistory(
     ) : Change
 
     data class CushionMove(val entity: UUID, val before: Position, val after: Position) : Change
+
+    data class CushionColor(
+        val entity: UUID,
+        val position: Position,
+        val before: DyeColor?,
+        val after: DyeColor?,
+    ) : Change
   }
 
   private data class Position(
@@ -79,6 +87,15 @@ internal class EditHistory(
     val after = cushion.location
     if (before != after)
         record(player, Change.CushionMove(cushion.uniqueId, Position(before), Position(after)))
+  }
+
+  fun recordCushionColor(player: Player, cushion: Cushion, before: DyeColor?) {
+    val after = cushion.color
+    if (before != after)
+        record(
+            player,
+            Change.CushionColor(cushion.uniqueId, Position(cushion.location), before, after),
+        )
   }
 
   fun recordHanging(player: Player, entity: Entity, before: HangingEditor.State) {
@@ -134,6 +151,15 @@ internal class EditHistory(
           val cushion = server.getEntity(change.entity) as? Cushion
           val destination = (if (redo) change.after else change.before).location(server)
           cushion != null && cushion.isValid && destination != null && cushion.teleport(destination)
+        }
+        is Change.CushionColor -> {
+          change.position.location(server)?.let {
+            it.world!!.getChunkAt(it.blockX shr 4, it.blockZ shr 4)
+          }
+          val cushion = server.getEntity(change.entity) as? Cushion
+          if (cushion == null || !cushion.isValid) return false
+          cushion.color = if (redo) change.after else change.before
+          true
         }
       }
 }

@@ -9,6 +9,8 @@ import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.BlockState
 import org.bukkit.block.Container
+import org.bukkit.block.Shelf
+import org.bukkit.block.ShulkerBox
 import org.bukkit.block.TileState
 import org.bukkit.block.data.BlockData
 import org.bukkit.block.data.type.Fence
@@ -85,8 +87,10 @@ internal class BlockEditService(
     val before = edits.associate { edit -> edit.block to edit.block.state }
     edits.forEach { edit ->
       pendingCandles.remove(edit.block)
+      val previousState = before.getValue(edit.block)
       if (edit.blockEntityPresent == null) edit.block.setBlockData(edit.data, false)
       else BlockEntityAccess.setBody(edit.block, edit.data, edit.blockEntityPresent)
+      preserveContainerContents(previousState, edit.block.state)
     }
     updateMode.afterEdit(player, edits.map { it.block })
     edits.forEach { edit ->
@@ -188,6 +192,18 @@ internal class BlockEditService(
       blockChangeLog?.record(player.name, before[index], block.location, block.blockData.clone())
     }
     return true
+  }
+
+  /** 棚やシュルカーボックスを別材質・別色へ置換した際に中身を保持する。 */
+  private fun preserveContainerContents(before: BlockState, after: BlockState) {
+    when {
+      before is Shelf && after is Shelf && before.type != after.type -> {
+        after.inventory.contents = before.snapshotInventory.contents
+      }
+      before is ShulkerBox && after is ShulkerBox && before.type != after.type -> {
+        after.inventory.contents = before.snapshotInventory.contents
+      }
+    }
   }
 
   /** CoreProtect有効時だけ、同じ座標の連続変更を既存の保留ログへまとめる。 */
