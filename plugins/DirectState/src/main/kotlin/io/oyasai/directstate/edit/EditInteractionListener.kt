@@ -7,6 +7,7 @@ import io.oyasai.directstate.edit.hand.HangingEditor
 import io.oyasai.directstate.edit.hold.HoldEditor
 import io.oyasai.directstate.edit.replace.BlockReplacement
 import io.oyasai.directstate.edit.replace.TypeReplaceMode
+import io.oyasai.directstate.edit.replace.TypeReplacement
 import io.oyasai.directstate.edit.shape.ShapeEditor
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.settings.PlayerSettingsStore
@@ -15,12 +16,14 @@ import java.util.UUID
 import kotlin.math.floor
 import kotlin.math.roundToLong
 import net.kyori.adventure.text.Component
+import org.bukkit.DyeColor
 import org.bukkit.FluidCollisionMode
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.Particle
+import org.bukkit.Sound
 import org.bukkit.attribute.Attribute
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -132,8 +135,56 @@ internal class EditInteractionListener(
     val cushion = event.rightClicked as? Cushion ?: return
     val player = event.player
     if (!isAllowedGameMode(player)) return
-    val handTool = tools.isHandTool(player.inventory.itemInMainHand)
+    val mainHand = player.inventory.itemInMainHand
+    val handTool = tools.isHandTool(mainHand)
     val configured = playerSettings.get(player.uniqueId)
+    val wantsReplace =
+        configured.replacementEnabled &&
+            !configured.itemlessModesDisabled &&
+            !player.isSneaking &&
+            !tools.isTool(mainHand) &&
+            !mainHand.type.isAir
+    if (wantsReplace) {
+      val allowAnyColour = configured.typeReplacementMode != TypeReplaceMode.OFF
+      val colorName = TypeReplacement.dyeColorName(mainHand.type.name, allowAnyColour) ?: return
+      val targetColor = runCatching { DyeColor.valueOf(colorName) }.getOrNull() ?: return
+      if (cushion.color == targetColor) return
+      event.isCancelled = true
+      if (event.hand != EquipmentSlot.HAND) return
+      if (!Permissions.has(player, Permissions.REPLACE)) {
+        player.sendActionBar(Component.text("権限が必要です"))
+        return
+      }
+      val location = cushion.location
+      val world = cushion.world
+      if (
+          !player.isOp &&
+              player.server.operators.isNotEmpty() &&
+              world == player.server.worlds.firstOrNull()
+      ) {
+        val spawn = world.spawnLocation
+        val radius = player.server.spawnRadius
+        if (
+            radius > 0 &&
+                kotlin.math.max(
+                    kotlin.math.abs(location.blockX - spawn.blockX),
+                    kotlin.math.abs(location.blockZ - spawn.blockZ),
+                ) <= radius
+        )
+            return
+      }
+      if (!canEditEntity(player, location)) return
+      holdEditor.stop(player.uniqueId)
+      val beforeColor = cushion.color
+      cushion.color = targetColor
+      history?.recordCushionColor(player, cushion, beforeColor)
+      if (configured.editSound) {
+        world.playSound(location, Sound.ENTITY_CUSHION_PLACE, 0.75f, 0.8f)
+      }
+      player.sendActionBar(Component.text("素材置換: ${colorName.lowercase()}_cushion"))
+      player.swingHand(EquipmentSlot.HAND)
+      return
+    }
     if (!handTool && !wantsHandEditing(player, configured.inverseRotateOnShift)) return
     val from = cushion.location
     val point = event.clickedPosition.clone().add(from.toVector())

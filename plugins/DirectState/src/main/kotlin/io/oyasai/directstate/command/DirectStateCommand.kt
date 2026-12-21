@@ -45,10 +45,7 @@ internal class DirectStateCommand(
               10 -> Permissions.has(player, Permissions.HAND)
               12 -> Permissions.has(player, Permissions.UPDATE)
               14 -> Permissions.has(player, Permissions.REPLACE)
-              22 ->
-                  Permissions.has(player, Permissions.HAND) ||
-                      Permissions.has(player, Permissions.UPDATE) ||
-                      Permissions.has(player, Permissions.REPLACE)
+              22 -> canToggle(player)
               else -> false
             }
           },
@@ -136,10 +133,7 @@ internal class DirectStateCommand(
     }
     val hasPermission =
         when (operation) {
-          "toggle" ->
-              Permissions.has(sender, Permissions.HAND) ||
-                  Permissions.has(sender, Permissions.UPDATE) ||
-                  Permissions.has(sender, Permissions.REPLACE)
+          "toggle" -> canToggle(sender)
           else -> {
             val permission =
                 when (operation) {
@@ -356,13 +350,26 @@ internal class DirectStateCommand(
     writeHandMode(player, enabled)
   }
 
-  /** Hand・Update・Replaceを個別設定を変えずにまとめて休止・再開する。 */
+  /** 一括停止ボタンおよび /ds toggle を使用できる権限を持つか調べる。 */
+  private fun canToggle(player: Player) =
+      Permissions.has(player, Permissions.HAND) ||
+          Permissions.has(player, Permissions.UPDATE) ||
+          Permissions.has(player, Permissions.REPLACE) ||
+          Permissions.has(player, Permissions.FAST_PLACE) ||
+          Permissions.has(player, Permissions.FAST_BREAK) ||
+          (phaseManager != null && Permissions.has(player, Permissions.PHASE))
+
+  /** 編集棒以外の各DS機能を、個別設定を変えずにまとめて休止・再開する。 */
   private fun toggleItemlessModes(player: Player) {
     val disabled = !playerSettings.get(player.uniqueId).itemlessModesDisabled
     playerSettings.update(player.uniqueId) {
       it.itemlessModesDisabled = disabled
       it.playerName = player.name
     }
+    if (disabled) {
+      phaseManager?.disable(player, notify = false)
+    }
+    fastBuildManager?.syncPlayer(player)
     player.sendMessage(if (disabled) "DSを無効化しました。" else "DSを有効化しました。")
   }
 

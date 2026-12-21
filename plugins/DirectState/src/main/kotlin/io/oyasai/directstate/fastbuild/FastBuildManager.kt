@@ -135,14 +135,8 @@ internal class FastBuildManager(
 
   fun syncPlayer(player: Player) {
     val configured = playerSettings.get(player.uniqueId)
-    val wantPlace =
-        config.fastPlaceEnabled &&
-            configured.fastPlaceEnabled &&
-            Permissions.has(player, Permissions.FAST_PLACE)
-    val wantBreak =
-        config.fastBreakEnabled &&
-            configured.fastBreakEnabled &&
-            Permissions.has(player, Permissions.FAST_BREAK)
+    val wantPlace = wantsFastPlace(player)
+    val wantBreak = wantsFastBreak(player)
 
     val existing = states[player.uniqueId]
     if (!wantPlace && !wantBreak) {
@@ -219,15 +213,9 @@ internal class FastBuildManager(
       if (!state.fastPlaceEnabled && !state.fastBreakEnabled && !state.bulldozerMiningSessionActive)
           continue
 
-      // 権限剥奪を毎tick反映する
-      val wantPlace =
-          config.fastPlaceEnabled &&
-              playerSettings.get(uuid).fastPlaceEnabled &&
-              Permissions.has(player, Permissions.FAST_PLACE)
-      val wantBreak =
-          config.fastBreakEnabled &&
-              playerSettings.get(uuid).fastBreakEnabled &&
-              Permissions.has(player, Permissions.FAST_BREAK)
+      // 権限剥奪や一括停止を毎tick反映する
+      val wantPlace = wantsFastPlace(player)
+      val wantBreak = wantsFastBreak(player)
       if (wantPlace != state.fastPlaceEnabled || wantBreak != state.fastBreakEnabled) {
         syncPlayer(player)
         if (!states.containsKey(uuid)) continue
@@ -908,16 +896,27 @@ internal class FastBuildManager(
       if (config.fastPlaceCreativeOnly) player.gameMode == GameMode.CREATIVE
       else player.gameMode == GameMode.SURVIVAL || player.gameMode == GameMode.CREATIVE
 
+  private fun wantsFastPlace(player: Player): Boolean {
+    val configured = playerSettings.get(player.uniqueId)
+    return config.fastPlaceEnabled &&
+        configured.fastPlaceEnabled &&
+        !configured.itemlessModesDisabled &&
+        Permissions.has(player, Permissions.FAST_PLACE)
+  }
+
+  private fun wantsFastBreak(player: Player): Boolean {
+    val configured = playerSettings.get(player.uniqueId)
+    return config.fastBreakEnabled &&
+        configured.fastBreakEnabled &&
+        !configured.itemlessModesDisabled &&
+        Permissions.has(player, Permissions.FAST_BREAK)
+  }
+
   private fun hasFastPlaceAccess(player: Player): Boolean =
-      config.fastPlaceEnabled &&
-          playerSettings.get(player.uniqueId).fastPlaceEnabled &&
-          Permissions.has(player, Permissions.FAST_PLACE) &&
-          canUseFastPlace(player)
+      wantsFastPlace(player) && canUseFastPlace(player)
 
   private fun hasFastBreakAccess(player: Player): Boolean =
-      config.fastBreakEnabled &&
-          playerSettings.get(player.uniqueId).fastBreakEnabled &&
-          Permissions.has(player, Permissions.FAST_BREAK) &&
+      wantsFastBreak(player) &&
           (!config.fastBreakCreativeOnly || player.gameMode == GameMode.CREATIVE)
 
   private fun refreshStateSnapshots(player: Player, state: PlayerFastBuildState) {

@@ -85,7 +85,10 @@ class DirectState : JavaPlugin(), Listener {
     val pickBlockCopy =
         PickBlockCopy(
             this,
-            copyEnabled = { playerSettings.get(it.uniqueId).pickBlockState },
+            copyEnabled = {
+              val configured = playerSettings.get(it.uniqueId)
+              configured.pickBlockState && !configured.itemlessModesDisabled
+            },
             relativeDirection = { playerSettings.get(it.uniqueId).pickRelativeDirection },
         )
     val typeReplacement =

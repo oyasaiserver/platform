@@ -94,6 +94,12 @@ internal class PhaseManager(
     }
 
     val configured = settings(player.uniqueId)
+    if (configured.itemlessModesDisabled) {
+      player.sendMessage(
+          Component.text("[PhaseBuild] DSが一括停止中です。/ds toggle で有効化してください。", NamedTextColor.RED)
+      )
+      return false
+    }
     val scaleAttr = player.getAttribute(Attribute.SCALE)
     if (scaleAttr != null) {
       session.savedBaseScale = scaleAttr.baseValue
@@ -251,7 +257,7 @@ internal class PhaseManager(
         dirtyBubblePlayers.remove(session.playerId)
         continue
       }
-      if (player.gameMode != GameMode.CREATIVE) {
+      if (player.gameMode != GameMode.CREATIVE || settings(player.uniqueId).itemlessModesDisabled) {
         disable(player, notify = true)
         continue
       }
