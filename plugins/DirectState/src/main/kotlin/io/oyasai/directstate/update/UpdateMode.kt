@@ -82,10 +82,16 @@ internal class UpdateMode(
       )
 
   init {
-    plugin.server.pluginManager.registerEvents(forcePlacement, plugin)
-    plugin.server.pluginManager.registerEvents(cushions, plugin)
-    plugin.server.pluginManager.registerEvents(hangings, plugin)
     plugin.server.scheduler.runTaskTimer(plugin, Runnable { tick() }, 1L, 1L)
+  }
+
+  /** 同じ優先度の通常編集リスナーより後に走るよう、全リスナーをまとめて登録する。 */
+  fun registerListeners() {
+    val manager = plugin.server.pluginManager
+    manager.registerEvents(this, plugin)
+    manager.registerEvents(forcePlacement, plugin)
+    manager.registerEvents(cushions, plugin)
+    manager.registerEvents(hangings, plugin)
   }
 
   /** 個人のUpdate Modeを現在値の反対へ切り替える。 */

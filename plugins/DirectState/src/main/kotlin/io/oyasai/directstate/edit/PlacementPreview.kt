@@ -3,6 +3,7 @@ package io.oyasai.directstate.edit
 import com.mojang.math.Transformation
 import io.oyasai.directstate.Permissions
 import io.oyasai.directstate.edit.replace.BlockReplacement
+import io.oyasai.directstate.edit.replace.TypeReplacement
 import io.oyasai.directstate.integration.PlacementStateAccess
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import java.util.UUID
@@ -121,12 +122,15 @@ internal class PlacementPreview(
     if (!settings.replacePreview && !settings.itemStatePreview) return emptyList()
 
     val item = player.inventory.itemInMainHand
-    if (!item.type.isBlock || item.type.isAir || tools.isTool(item)) return emptyList()
+    if (item.type.isAir || tools.isTool(item)) return emptyList()
 
     val dsrActive =
         settings.replacementEnabled &&
             !player.isSneaking &&
             Permissions.has(player, Permissions.REPLACE)
+
+    if (!item.type.isBlock && !(dsrActive && TypeReplacement.isCushion(item.type.name)))
+        return emptyList()
 
     if (dsrActive && !settings.replacePreview) return emptyList()
     if (!dsrActive && !settings.itemStatePreview) return emptyList()

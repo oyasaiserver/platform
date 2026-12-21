@@ -329,18 +329,24 @@ internal class EditInteractionListener(
         bothHandsEmpty
   }
 
-  /** 手持ちブロックによる置換を選ぶ条件。編集棒は置換用ブロックとして扱わない。 */
+  /** 手持ちブロック（またはタイプ置換ON時のクッション）による置換を選ぶ条件。編集棒は置換用ブロックとして扱わない。 */
   private fun wantsDirectReplacement(event: PlayerInteractEvent): Boolean {
     val item = event.item ?: return false
+    val clickedBlock = event.clickedBlock ?: return false
     val configured = playerSettings.get(event.player.uniqueId)
-    return configured.replacementEnabled &&
-        !configured.itemlessModesDisabled &&
-        !event.player.isSneaking &&
-        event.action == Action.RIGHT_CLICK_BLOCK &&
-        !tools.isTool(item) &&
-        item.type.isBlock &&
-        !item.type.isAir &&
-        event.clickedBlock != null
+    if (
+        !configured.replacementEnabled ||
+            configured.itemlessModesDisabled ||
+            event.player.isSneaking ||
+            event.action != Action.RIGHT_CLICK_BLOCK ||
+            tools.isTool(item) ||
+            item.type.isAir
+    )
+        return false
+    if (item.type.isBlock) return true
+    return TypeReplacement.isCushion(item.type.name) &&
+        configured.typeReplacementMode != TypeReplaceMode.OFF &&
+        blockReplacement.plan(clickedBlock, item.type, configured.typeReplacementMode) != null
   }
 
   /** イベントのクリック位置をブロック内座標へ直し、選ばれたEditorを一つだけ実行する。 振り分け後に共通のray traceとロック確認を行うため、各モードで判定がずれない。 */
