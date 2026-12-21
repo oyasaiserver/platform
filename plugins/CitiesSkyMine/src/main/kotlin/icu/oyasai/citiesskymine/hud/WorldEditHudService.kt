@@ -457,7 +457,7 @@ class WorldEditHudService(private val plugin: Main) {
     val name =
         when {
           remembered?.toolRef === tool -> remembered.raw
-          persisted?.toolClass == tool.javaClass.name -> persisted.raw
+          persisted != null && persisted.toolClass == tool.javaClass.name -> persisted.raw
           else -> "設定済み"
         }
     return ToolSummary(
