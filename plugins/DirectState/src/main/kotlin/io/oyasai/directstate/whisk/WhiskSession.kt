@@ -42,6 +42,9 @@ internal class WhiskSession(
   private var isBound: Boolean = false
   private var activePreview: ActivePreview? = null
   private var isApplyingEdit: Boolean = false
+  private var isCapturingPreview: Boolean = false
+  private var previewCaptureGeneration: Long = 0L
+  private var pendingScrollDelta: BlockOffset = BlockOffset.ZERO
 
   private var lastToolType: WhiskToolType? = null
   private var lastPreviewMode: WhiskPreviewMode? = null
@@ -64,7 +67,7 @@ internal class WhiskSession(
       playerSettings.get(player.uniqueId).whiskExplicitBind
 
   fun isScrollLocked(player: Player): Boolean {
-    if (isPreviewing) return true
+    if (isPreviewing || isCapturingPreview) return true
     return if (isExplicitBindEnabled(player)) {
       hasBoundSelection
     } else {
@@ -91,7 +94,7 @@ internal class WhiskSession(
       return
     }
     if (current != newTool) {
-      if (isPreviewing) exitPreview(player)
+      if (isPreviewing || isCapturingPreview) exitPreview(player)
       playerSettings.update(player.uniqueId) {
         it.whiskToolType = newTool
         it.playerName = player.name
@@ -152,17 +155,18 @@ internal class WhiskSession(
     lastPreviewMode = settings.whiskPreviewMode
     lastOutlineMaterial = settings.whiskOutlineMaterial
 
-    if (isPreviewing) {
+    if (isPreviewing || isCapturingPreview) {
       if (toolChanged) {
         exitPreview(player)
       } else if (
-          previewChanged ||
-              (outlineChanged && settings.whiskPreviewMode == WhiskPreviewMode.OUTLINE)
+          isPreviewing &&
+              (previewChanged ||
+                  (outlineChanged && settings.whiskPreviewMode == WhiskPreviewMode.OUTLINE))
       ) {
         rebuildPreview(player)
       }
     }
-    if (!isPreviewing) {
+    if (!isPreviewing && !isCapturingPreview) {
       reconcileWithWorldEdit(player)
     }
     refreshSelectionBox(player)
@@ -170,7 +174,7 @@ internal class WhiskSession(
   }
 
   fun onWandEquipped(player: Player) {
-    if (!isPreviewing) {
+    if (!isPreviewing && !isCapturingPreview) {
       reconcileWithWorldEdit(player)
       refreshSelectionBox(player)
     }
@@ -180,7 +184,7 @@ internal class WhiskSession(
   // --- 入力 ---
 
   fun leftClick(player: Player, clicked: BlockVector?) {
-    if (isApplyingEdit) return
+    if (isApplyingEdit || isCapturingPreview) return
     if (isPreviewing) {
       confirm(player)
       return
@@ -205,7 +209,7 @@ internal class WhiskSession(
   }
 
   fun shiftLeftClick(player: Player, clicked: BlockVector?, face: BlockFace?) {
-    if (isApplyingEdit || clicked == null) return
+    if (isApplyingEdit || isCapturingPreview || clicked == null) return
     if (isPreviewing) {
       snapToTarget(player, clicked, face)
     } else {
@@ -214,7 +218,7 @@ internal class WhiskSession(
   }
 
   fun rightClick(player: Player, clicked: BlockVector?, face: BlockFace?) {
-    if (isApplyingEdit) return
+    if (isApplyingEdit || isCapturingPreview) return
     if (isPreviewing) {
       if (player.isSneaking) rotatePreview(player) else flipPreview(player)
       return
@@ -232,7 +236,7 @@ internal class WhiskSession(
   }
 
   fun middleClick(player: Player, clicked: BlockVector?, includeData: Boolean, sneaking: Boolean) {
-    if (isApplyingEdit) return
+    if (isApplyingEdit || isCapturingPreview) return
     if (isPreviewing) {
       if (includeData) {
         rotatePreview(player)
@@ -253,7 +257,7 @@ internal class WhiskSession(
 
   fun scroll(player: Player, delta: Int) {
     if (delta == 0 || isApplyingEdit) return
-    if (!isPreviewing) {
+    if (!isPreviewing && !isCapturingPreview) {
       reconcileWithWorldEdit(player)
       val ready = if (isExplicitBindEnabled(player)) hasBoundSelection else hasSelection
       if (!ready) return
@@ -265,9 +269,18 @@ internal class WhiskSession(
       return
     }
 
-    val preview = activePreview ?: beginPreview(player) ?: return
     val settings = playerSettings.get(player.uniqueId)
     val lookDirection = WhiskGeometry.dominantLookDirection(player.location.direction)
+    val preview = activePreview
+    if (preview == null) {
+      val stepSize = computeInitialScrollStep(player, settings, lookDirection)
+      pendingScrollDelta += lookDirection * (delta * stepSize)
+      if (!isCapturingPreview) {
+        beginPreviewAsync(player)
+      }
+      return
+    }
+
     val stepSize = computeScrollStep(player, settings, preview, lookDirection)
     val moveDelta = lookDirection * (delta * stepSize)
 
@@ -288,7 +301,7 @@ internal class WhiskSession(
   }
 
   fun cancel(player: Player) {
-    if (isPreviewing) {
+    if (isPreviewing || isCapturingPreview) {
       exitPreview(player)
       playClick(player, 0.7f)
       WhiskFeedback.notifyPreviewEnded(player)
@@ -322,7 +335,9 @@ internal class WhiskSession(
   }
 
   fun clearAll(player: Player, clearWorldEdit: Boolean) {
+    cancelPendingCapture()
     previewDisplay.clearAll(player)
+    activePreview?.clipboard?.release()
     activePreview = null
     selection.clear()
     isBound = false
@@ -336,7 +351,7 @@ internal class WhiskSession(
       WhiskFeedback.notifyError(player, "クリップボードが空")
       return false
     }
-    if (isPreviewing) exitPreview(player)
+    if (isPreviewing || isCapturingPreview) exitPreview(player)
     val targetWorld = player.world
     val built = backend.buildPreview(targetWorld, clipboard)
     activePreview =
@@ -356,35 +371,75 @@ internal class WhiskSession(
 
   // --- プレビュー ---
 
-  private fun beginPreview(player: Player): ActivePreview? {
-    val targetWorld = selection.world ?: return null
-    val clipboard =
-        backend.captureSelection(
-            player,
-            targetWorld,
-            selection.minX,
-            selection.minY,
-            selection.minZ,
-            selection.maxX,
-            selection.maxY,
-            selection.maxZ,
-            selection.magicMask,
-            selection.nativeRegion,
-        ) ?: return null
+  private fun beginPreviewAsync(player: Player) {
+    val targetWorld =
+        selection.world
+            ?: run {
+              pendingScrollDelta = BlockOffset.ZERO
+              return
+            }
+    isCapturingPreview = true
+    val generation = ++previewCaptureGeneration
+    backend.captureSelectionAsync(
+        player,
+        targetWorld,
+        selection.minX,
+        selection.minY,
+        selection.minZ,
+        selection.maxX,
+        selection.maxY,
+        selection.maxZ,
+        selection.magicMask,
+        selection.nativeRegion,
+    ) { clipboard ->
+      if (
+          generation != previewCaptureGeneration ||
+              !player.isOnline ||
+              player.world != targetWorld ||
+              isApplyingEdit ||
+              isPreviewing
+      ) {
+        clipboard?.release()
+        if (generation == previewCaptureGeneration) {
+          isCapturingPreview = false
+          pendingScrollDelta = BlockOffset.ZERO
+        }
+        return@captureSelectionAsync
+      }
 
-    val built = backend.buildPreview(targetWorld, clipboard)
-    val preview =
-        ActivePreview(
-            world = targetWorld,
-            clipboard = clipboard,
-            snapshot = built.snapshot,
-            mesh = built.mesh,
-            isPasteMode = false,
-        )
-    activePreview = preview
-    snapshotSettingsCache(player)
-    rebuildPreview(player)
-    return preview
+      isCapturingPreview = false
+      val accumulated = pendingScrollDelta
+      pendingScrollDelta = BlockOffset.ZERO
+      if (clipboard == null) return@captureSelectionAsync
+
+      val built = backend.buildPreview(targetWorld, clipboard)
+      val settings = playerSettings.get(player.uniqueId)
+      val preview =
+          ActivePreview(
+              world = targetWorld,
+              clipboard = clipboard,
+              snapshot = built.snapshot,
+              mesh = built.mesh,
+              isPasteMode = false,
+          )
+      if (settings.whiskToolType == WhiskToolType.STACK) {
+        preview.stackCount = accumulated
+      } else {
+        preview.moveOffset = accumulated
+      }
+      activePreview = preview
+      snapshotSettingsCache(player)
+      rebuildPreview(player)
+      val soundPitch = if (accumulated.x + accumulated.y + accumulated.z >= 0) 1.15f else 0.95f
+      playClick(player, soundPitch)
+      sendActionBar(player)
+    }
+  }
+
+  private fun cancelPendingCapture() {
+    previewCaptureGeneration++
+    isCapturingPreview = false
+    pendingScrollDelta = BlockOffset.ZERO
   }
 
   private fun rotatePreview(player: Player) {
@@ -479,7 +534,9 @@ internal class WhiskSession(
   }
 
   private fun exitPreview(player: Player) {
+    cancelPendingCapture()
     previewDisplay.clearPreview(player)
+    activePreview?.clipboard?.release()
     activePreview = null
   }
 
@@ -488,6 +545,22 @@ internal class WhiskSession(
     lastToolType = settings.whiskToolType
     lastPreviewMode = settings.whiskPreviewMode
     lastOutlineMaterial = settings.whiskOutlineMaterial
+  }
+
+  private fun computeInitialScrollStep(
+      player: Player,
+      settings: PlayerSettings,
+      lookDirection: BlockOffset,
+  ): Int {
+    if (!player.isSneaking) return 1
+    val bigStep = resolveBigStep(settings)
+    return when {
+      settings.whiskToolType == WhiskToolType.STACK -> if (bigStep > 0) bigStep else 5
+      bigStep > 0 -> bigStep
+      lookDirection.x != 0 -> maxOf(1, selection.sizeX)
+      lookDirection.y != 0 -> maxOf(1, selection.sizeY)
+      else -> maxOf(1, selection.sizeZ)
+    }
   }
 
   private fun computeScrollStep(
@@ -533,6 +606,17 @@ internal class WhiskSession(
     }
   }
 
+  private fun consumePreviewAndApply(player: Player, preview: ActivePreview, apply: () -> Unit) {
+    isApplyingEdit = true
+    preview.clipboard.retain()
+    exitPreview(player)
+    try {
+      apply()
+    } finally {
+      preview.clipboard.release()
+    }
+  }
+
   private fun confirmPaste(
       player: Player,
       preview: ActivePreview,
@@ -546,19 +630,19 @@ internal class WhiskSession(
       syncToWorldEdit(player)
       refreshSelectionBox(player)
     }
-    isApplyingEdit = true
-    exitPreview(player)
-    backend.applyPasteAsync(
-        player,
-        preview.world,
-        preview.clipboard,
-        listOf(offset.toIntArray()),
-        settings.whiskIgnoreAir,
-        settings.whiskKeepExisting,
-        settings.whiskCopyEntities,
-        settings.whiskCopyBiomes,
-        onDone,
-    )
+    consumePreviewAndApply(player, preview) {
+      backend.applyPasteAsync(
+          player,
+          preview.world,
+          preview.clipboard,
+          listOf(offset.toIntArray()),
+          settings.whiskIgnoreAir,
+          settings.whiskKeepExisting,
+          settings.whiskCopyEntities,
+          settings.whiskCopyBiomes,
+          onDone,
+      )
+    }
   }
 
   private fun confirmMove(
@@ -571,22 +655,22 @@ internal class WhiskSession(
     if (settings.whiskShowSelectionBox) {
       updateSelectionAfterTransform(player, preview.clipboard, preview.snapshot, offset)
     }
-    isApplyingEdit = true
-    exitPreview(player)
-    refreshSelectionBox(player)
-    backend.applyMoveAsync(
-        player,
-        preview.world,
-        preview.clipboard,
-        offset.x,
-        offset.y,
-        offset.z,
-        settings.whiskIgnoreAir,
-        settings.whiskKeepExisting,
-        settings.whiskCopyEntities,
-        settings.whiskCopyBiomes,
-        onDone,
-    )
+    consumePreviewAndApply(player, preview) {
+      refreshSelectionBox(player)
+      backend.applyMoveAsync(
+          player,
+          preview.world,
+          preview.clipboard,
+          offset.x,
+          offset.y,
+          offset.z,
+          settings.whiskIgnoreAir,
+          settings.whiskKeepExisting,
+          settings.whiskCopyEntities,
+          settings.whiskCopyBiomes,
+          onDone,
+      )
+    }
   }
 
   private fun confirmClone(
@@ -621,31 +705,43 @@ internal class WhiskSession(
       settings: PlayerSettings,
       onDone: () -> Unit,
   ) {
+    val stackCount = preview.stackCount
     val offsets =
         WhiskGeometry.computeStackOffsets(
-                preview.stackCount,
+                stackCount,
                 preview.snapshot.sizeX,
                 preview.snapshot.sizeY,
                 preview.snapshot.sizeZ,
             )
             .map { it.toIntArray() }
-    exitPreview(player)
+    if (offsets.isNotEmpty() && settings.whiskShowSelectionBox) {
+      val shiftOffset =
+          BlockOffset(
+              stackCount.x * preview.snapshot.sizeX,
+              stackCount.y * preview.snapshot.sizeY,
+              stackCount.z * preview.snapshot.sizeZ,
+          )
+      updateSelectionAfterTransform(player, preview.clipboard, preview.snapshot, shiftOffset)
+      refreshSelectionBox(player)
+    }
     if (offsets.isEmpty()) {
+      exitPreview(player)
       onDone()
       return
     }
-    isApplyingEdit = true
-    backend.applyPasteAsync(
-        player,
-        preview.world,
-        preview.clipboard,
-        offsets,
-        settings.whiskIgnoreAir,
-        settings.whiskKeepExisting,
-        settings.whiskCopyEntities,
-        settings.whiskCopyBiomes,
-        onDone,
-    )
+    consumePreviewAndApply(player, preview) {
+      backend.applyPasteAsync(
+          player,
+          preview.world,
+          preview.clipboard,
+          offsets,
+          settings.whiskIgnoreAir,
+          settings.whiskKeepExisting,
+          settings.whiskCopyEntities,
+          settings.whiskCopyBiomes,
+          onDone,
+      )
+    }
   }
 
   private fun moveSelectionBoundsTo(
