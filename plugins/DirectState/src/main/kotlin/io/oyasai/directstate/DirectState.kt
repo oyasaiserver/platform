@@ -268,6 +268,7 @@ class DirectState : JavaPlugin(), Listener {
             phaseManager,
             fastBuildManager,
             whiskManager?.packetHandler?.let { it::handleInboundPacket },
+            pickBlockCopy::preparePickBlock,
         )
     // ログイン直後の初回ホットバー同期より前にパイプライン注入を済ませる
     server.pluginManager.registerEvents(prePacketHook, this)
