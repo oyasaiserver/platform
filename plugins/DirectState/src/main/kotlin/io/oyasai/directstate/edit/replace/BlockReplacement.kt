@@ -46,7 +46,8 @@ internal class BlockReplacement(
           TypeReplaceMode.STRICT -> types.resolve(block.type.name, sampled.name)
           TypeReplaceMode.COMPATIBLE -> types.resolveCompatible(block.type.name, sampled.name)
         }
-    val matchingVariant = if (variantName == null) null else Material.matchMaterial(variantName)
+    val matchingVariant = variantName?.let(Material::matchMaterial)?.takeIf { it.isBlock }
+    if (matchingVariant == null && !sampled.isBlock) return null
     val target = matchingVariant ?: sampled
     val appliedMode = if (matchingVariant == null) TypeReplaceMode.OFF else mode
 

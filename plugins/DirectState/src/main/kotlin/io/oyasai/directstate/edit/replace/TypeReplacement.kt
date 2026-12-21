@@ -70,9 +70,9 @@ internal class TypeReplacement(
         else -> kind
       }
 
-  /** 登録済みブロック名から、置換に使う材質系統を取り出す。 */
+  /** 登録済みブロック名（またはクッション）から、置換に使う材質系統を取り出す。 */
   private fun family(name: String): String? {
-    if (name !in blockNames) return null
+    if (name !in blockNames && !isCushion(name)) return null
     return variant(name)?.family
   }
 
@@ -294,7 +294,11 @@ internal class TypeReplacement(
             "_SHULKER_BOX" to "shulker_box",
             "_WALL_BANNER" to "wall_banner",
             "_BANNER" to "banner",
+            "_CUSHION" to "cushion",
         )
+
+    fun isCushion(materialName: String): Boolean =
+        materialName.endsWith("_CUSHION") && materialName.removeSuffix("_CUSHION") in DYE_COLORS
 
     /** クッション置換に使う染料色名を返す。 [allowAnyColourBlock] が false の場合は `<COLOR>_CUSHION` のみを対象にする。 */
     fun dyeColorName(materialName: String, allowAnyColourBlock: Boolean): String? {

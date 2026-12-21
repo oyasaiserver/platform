@@ -243,7 +243,7 @@ class DirectState : JavaPlugin(), Listener {
     // 同じ優先度のUpdate Modeより先に、通常の編集イベントを処理する。
     server.pluginManager.registerEvents(interactions, this)
     server.pluginManager.registerEvents(pickBlockCopy, this)
-    server.pluginManager.registerEvents(updateMode, this)
+    updateMode.registerListeners()
     server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
     prePacketHook =
         PrePacketHook(
