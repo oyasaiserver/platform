@@ -358,8 +358,9 @@ internal class FastBuildManager(
           return InboundResult.Pass
         }
         if (
-            state.lastInteractableClickTick >= 0L &&
-                currentTick - state.lastInteractableClickTick <= 1L
+            state.fastPlaceDisabledTimer > 0 ||
+                (state.lastInteractableClickTick >= 0L &&
+                    currentTick - state.lastInteractableClickTick <= 1L)
         ) {
           return InboundResult.Pass
         }
@@ -750,6 +751,7 @@ internal class FastBuildManager(
             clicked.type.isInteractable
     ) {
       state.lastInteractableClickTick = currentTick
+      state.fastPlaceDisabledTimer = 4
       return
     }
 

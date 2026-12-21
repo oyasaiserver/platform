@@ -87,7 +87,15 @@ internal object BlockPlacementHelper {
         player.javaClass.name.contains("CraftPlayer") &&
             against.world.javaClass.name.contains("CraftWorld")
     ) {
-      return CraftPlacementBridge.tryPlaceVanilla(player, against, hand, hitFace, hitPos, guard)
+      return CraftPlacementBridge.tryPlaceVanilla(
+          player,
+          against,
+          hand,
+          hitFace,
+          hitPos,
+          playSound,
+          guard,
+      )
     }
 
     // MockBukkit等の非NMSテスト環境向けフォールバック
@@ -180,6 +188,7 @@ internal object BlockPlacementHelper {
         hand: EquipmentSlot,
         hitFace: BlockFace,
         hitPos: Vector?,
+        playSound: Boolean,
         guard: MutableSet<UUID>,
     ): BlockPos? {
       val craftPlayer = player as CraftPlayer
@@ -231,7 +240,20 @@ internal object BlockPlacementHelper {
           } finally {
             guard.remove(uuid)
           }
-      return if (result.consumesAction()) BlockPos(placedPos.x, placedPos.y, placedPos.z) else null
+      if (!result.consumesAction()) return null
+      if (playSound) {
+        val placedBlock = craftWorld.getBlockAt(placedPos.x, placedPos.y, placedPos.z)
+        val sg = placedBlock.blockData.soundGroup
+        // useOn 側の音は本人に届かないので、プロキシ偽装のときは本人だけ1回鳴らす
+        craftPlayer.playSound(
+            placedBlock.location.add(0.5, 0.5, 0.5),
+            sg.placeSound,
+            SoundCategory.BLOCKS,
+            (sg.volume + 1.0f) / 2.0f,
+            sg.pitch * 0.8f,
+        )
+      }
+      return BlockPos(placedPos.x, placedPos.y, placedPos.z)
     }
   }
 

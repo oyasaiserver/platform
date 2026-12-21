@@ -109,7 +109,6 @@ internal class FastBreakEngine(
     if (!canBreakProtected(player, block)) return
 
     val wasHolding = state.leftClickHolding
-    val warm = state.lastAbortTick >= 0 && (tick - state.lastAbortTick) <= RAMP_WARM_GAP_TICKS
     if (holdAllowed) {
       state.leftClickHolding = true
       state.lastMiningActivityTick = tick
@@ -117,12 +116,16 @@ internal class FastBreakEngine(
 
     if (!wasHolding) {
       val minWait = maxOf(0, cooldownTicks - 1)
-      if (!warm && holdAllowed) {
-        val elapsed =
-            if (state.lastAbortTick < 0) maxOf(0L, tick - state.miningSessionStartTick) else 0L
-        val rem = maxOf(0L, rampUpTicks - elapsed).toInt()
-        state.instabreakCountdown = rem
-        state.rampUpDelayCounter = if (rem > 0) maxOf(minWait, 4) else 0
+      if (holdAllowed) {
+        // 離してる間は毎tickちょっとずつ回復してるので、初回だけ経過分を引いて再開時はそのまま引き継ぐ
+        if (state.lastAbortTick < 0) {
+          val elapsed = maxOf(0L, tick - state.miningSessionStartTick)
+          state.instabreakCountdown = maxOf(0L, rampUpTicks - elapsed).toInt()
+        } else {
+          state.instabreakCountdown = state.instabreakCountdown.coerceIn(0, rampUpTicks)
+        }
+        state.rampUpDelayCounter =
+            if (state.instabreakCountdown > 0) maxOf(minWait, VANILLA_DESTROY_DELAY) else 0
       }
       val cooldownReady =
           state.lastBreakTick < 0 ||
@@ -131,6 +134,9 @@ internal class FastBreakEngine(
       if (cooldownReady && tryBreakBlock(player, block, cfg, true)) {
         state.lastBreakTick = tick
         state.recordBrokenBlock(BlockPos(x, y, z), tick)
+        val eyeLoc = player.eyeLocation
+        state.lastBreakSweepEye = eyeLoc.toVector()
+        state.lastBreakSweepLook = eyeLoc.direction.normalize()
         player.swingMainHand()
       }
     }
@@ -162,6 +168,10 @@ internal class FastBreakEngine(
       return
     }
     if (state.bulldozerMiningSessionActive && !state.leftClickHolding) {
+      // 離してる間は毎tick +1 ずつゆっくり戻す
+      if (state.instabreakCountdown < rampUpTicks) {
+        state.instabreakCountdown++
+      }
       if (tick - state.lastMiningActivityTick >= DELAYED_EXIT_IDLE_TICKS) {
         exitMiningSession(player, state, cfg, rampUpTicks, syncHeld = true)
       }
@@ -185,16 +195,20 @@ internal class FastBreakEngine(
     val reach = FastPlaceEngine.getBlockReach(player)
     val minWait = maxOf(0, cooldownTicks - 1)
 
-    // Phase 1: Progressive ramp-up (starts at vanilla ~5-tick cadence and never exceeds
-    // cooldownTicks speed)
+    // Phase 1: 壊しながらじわじわ加速していく
     if (rampUpTicks > 0 && state.instabreakCountdown > 0) {
+      val scaled =
+          (state.instabreakCountdown * REFERENCE_RAMP_UP_TICKS + rampUpTicks - 1) / rampUpTicks
+      state.rampUpDelayCounter =
+          maxOf(minWait, state.rampUpDelayCounter - VANILLA_DESTROY_DELAY + scaled / 2)
       state.instabreakCountdown--
+      state.lastBreakSweepEye = curEye.clone()
+      state.lastBreakSweepLook = curLook.clone()
       if (state.rampUpDelayCounter > 0) {
         state.rampUpDelayCounter--
         return
       }
-      state.rampUpDelayCounter =
-          maxOf(minWait, kotlin.math.round(4.0 * state.instabreakCountdown / rampUpTicks).toInt())
+      state.rampUpDelayCounter = maxOf(minWait, VANILLA_DESTROY_DELAY)
       val hit = rayTraceBlock(player, curEye.toLocation(world), curLook, reach)
       val hitBlock = hit?.hitBlock
       if (hitBlock != null && tryBreakBlock(player, hitBlock, cfg, true)) {
@@ -205,34 +219,48 @@ internal class FastBreakEngine(
       return
     }
 
-    // Phase 2: Full 20Hz surface sweep (with optional rate limit)
+    // Phase 2: フルスピードのスイープ破壊（スキップしたtickは前回視点を残して歯抜けを防ぐ）
     if (
         cooldownTicks > 1 && state.lastBreakTick >= 0 && tick - state.lastBreakTick < cooldownTicks
     ) {
       return
     }
-    val steps = cfg.fastBreakInterpolationSteps
-    val maxBlocks = cfg.fastBreakMaxBlocksPerTick
-    val targets = LinkedHashSet<BlockPos>()
-    for (i in 0..steps) {
-      val t = i.toDouble() / steps
-      val eye = FastPlaceEngine.lerp(lastEye, curEye, t)
-      val dir = FastPlaceEngine.lerp(lastLook, curLook, t)
-      if (dir.lengthSquared() < 1e-8) continue
-      val hit = rayTraceBlock(player, eye.toLocation(world), dir.normalize(), reach)
-      val hitBlock = hit?.hitBlock
-      if (hitBlock != null) targets.add(BlockPos.of(hitBlock))
+    val sweepStartEye = state.lastBreakSweepEye ?: lastEye
+    val sweepStartLook = state.lastBreakSweepLook ?: lastLook
+    if (sweepStartEye.distanceSquared(curEye) > 576.0) {
+      state.resetBulldozerHold(rampUpTicks)
+      return
     }
 
+    val steps = cfg.fastBreakInterpolationSteps
+    val maxBlocks = cfg.fastBreakMaxBlocksPerTick
     var broken = 0
     var lastBroken: BlockPos? = null
-    for (pos in targets) {
+    var lastStepPos: BlockPos? = null
+    val failedThisTick = HashSet<BlockPos>()
+
+    // 1ステップごとにその場で壊すと、手前の裏にあるブロックまでまとめて掘れる
+    for (i in 0..steps) {
       if (broken >= maxBlocks) break
-      if (tryBreakBlock(player, pos.toBlock(world), cfg, broken == 0)) {
+      val t = i.toDouble() / steps
+      val eye = FastPlaceEngine.lerp(sweepStartEye, curEye, t)
+      val dir = FastPlaceEngine.lerp(sweepStartLook, curLook, t)
+      if (dir.lengthSquared() < 1e-8) continue
+      val hit = rayTraceBlock(player, eye.toLocation(world), dir.normalize(), reach) ?: continue
+      val hitBlock = hit.hitBlock ?: continue
+      val hitPos = BlockPos.of(hitBlock)
+      if (hitPos == lastStepPos || hitPos in failedThisTick) continue
+      lastStepPos = hitPos
+      if (tryBreakBlock(player, hitBlock, cfg, broken == 0)) {
         broken++
-        lastBroken = pos
+        lastBroken = hitPos
+      } else {
+        failedThisTick.add(hitPos)
       }
     }
+    state.lastBreakSweepEye = curEye.clone()
+    state.lastBreakSweepLook = curLook.clone()
+
     if (broken > 0) {
       state.lastBreakTick = tick
       if (lastBroken != null) state.recordBrokenBlock(lastBroken, tick)
@@ -322,7 +350,8 @@ internal class FastBreakEngine(
 
   companion object {
     private const val DELAYED_EXIT_IDLE_TICKS = 12L
-    private const val RAMP_WARM_GAP_TICKS = 4L
+    private const val VANILLA_DESTROY_DELAY = 5
+    private const val REFERENCE_RAMP_UP_TICKS = 10
     private const val REACH_TOLERANCE = 1.5
   }
 }
