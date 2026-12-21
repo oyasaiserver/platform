@@ -2,6 +2,7 @@ package icu.oyasai.games.bedwars
 
 import java.util.UUID
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
@@ -20,6 +21,17 @@ import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Scoreboard
+import org.bukkit.scoreboard.Team
+
+internal data class TeamVisual(val key: String, val color: NamedTextColor, val prefix: String)
+
+internal data class TeamChoiceView(
+    val name: String,
+    val dyeColor: String,
+    val colorCode: String,
+    val count: Int,
+    val maxPlayers: Int,
+)
 
 internal data class ArenaView(
     val name: String,
@@ -59,6 +71,7 @@ internal class BedWarsDisplay(
 ) : Listener {
   private val previous = mutableMapOf<UUID, Scoreboard>()
   private val boards = mutableMapOf<UUID, Scoreboard>()
+  private val lastLines = mutableMapOf<UUID, Map<Int, String>>()
   var tabHealth = false
   var nameHealth = false
 
@@ -129,6 +142,60 @@ internal class BedWarsDisplay(
     actions[50] = { openMode(it, mode, arenas, actualPage + 1) }
     inventory.setItem(53, item(Material.ENDER_PEARL, "再参加"))
     actions[53] = rejoin
+    player.openInventory(inventory)
+  }
+
+  fun openTeamSelector(
+      player: Player,
+      teams: List<TeamChoiceView>,
+      selectedTeam: String?,
+      onSelect: (Player, String?) -> Unit,
+  ) {
+    val actions = mutableMapOf<Int, (Player) -> Unit>()
+    val holder = Menu(this, actions)
+    val rows = ((teams.size + 1 + 8) / 9).coerceIn(1, 6)
+    val inventory = Bukkit.createInventory(holder, rows * 9, Component.text("チーム選択"))
+    holder.contents = inventory
+    teams.take(rows * 9 - 1).forEachIndexed { slot, t ->
+      val wool =
+          Material.matchMaterial("${t.dyeColor.uppercase(java.util.Locale.ROOT)}_WOOL")
+              ?: Material.WHITE_WOOL
+      val selected = selectedTeam == t.name
+      val full = t.count >= t.maxPlayers && !selected
+      val status =
+          when {
+            selected -> "§a選択中"
+            full -> "§c満員"
+            else -> "§eクリックで選択"
+          }
+      val icon =
+          item(
+              wool,
+              "${t.colorCode}${t.name}",
+              listOf("§7希望人数: §f${t.count}/${t.maxPlayers}", status),
+          )
+      if (selected) {
+        icon.editMeta { it.setEnchantmentGlintOverride(true) }
+      }
+      inventory.setItem(slot, icon)
+      actions[slot] = { who ->
+        who.closeInventory()
+        onSelect(who, t.name)
+      }
+    }
+    val autoSlot = rows * 9 - 1
+    inventory.setItem(
+        autoSlot,
+        item(
+            Material.NETHER_STAR,
+            "§7おまかせ（自動）",
+            listOf(if (selectedTeam == null) "§a選択中" else "§eクリックで選択を解除"),
+        ),
+    )
+    actions[autoSlot] = { who ->
+      who.closeInventory()
+      onSelect(who, null)
+    }
     player.openInventory(inventory)
   }
 
@@ -214,6 +281,7 @@ internal class BedWarsDisplay(
   }
 
   fun show(player: Player, title: String, lines: List<String>) {
+    val legacy = LegacyComponentSerializer.legacySection()
     val board =
         boards.getOrPut(player.uniqueId) {
           previous.putIfAbsent(player.uniqueId, player.scoreboard)
@@ -226,27 +294,61 @@ internal class BedWarsDisplay(
                     .displaySlot = DisplaySlot.BELOW_NAME
           }
         }
-    board.getObjective("bedwars")?.unregister()
-    board.teams.toList().forEach { it.unregister() }
     val objective =
-        board.registerNewObjective(
-            "bedwars",
-            Criteria.DUMMY,
-            LegacyComponentSerializer.legacySection().deserialize(title),
-        )
-    objective.displaySlot = DisplaySlot.SIDEBAR
-    lines.take(15).forEachIndexed { index, line ->
+        board.getObjective("bedwars")
+            ?: board
+                .registerNewObjective("bedwars", Criteria.DUMMY, legacy.deserialize(title))
+                .also { it.displaySlot = DisplaySlot.SIDEBAR }
+    objective.displayName(legacy.deserialize(title))
+    val trimmed = lines.take(15)
+    val cache = lastLines.getOrPut(player.uniqueId) { mutableMapOf() }.toMutableMap()
+    trimmed.forEachIndexed { index, line ->
       val entry = "§${index.toString(16)}"
-      val team = board.registerNewTeam("bw_line_$index")
-      team.addEntry(entry)
-      team.prefix(LegacyComponentSerializer.legacySection().deserialize(line))
-      objective.getScore(entry).score = lines.take(15).size - index
+      val teamName = "bw_line_$index"
+      val team =
+          board.getTeam(teamName) ?: board.registerNewTeam(teamName).also { it.addEntry(entry) }
+      if (cache[index] != line) {
+        team.prefix(legacy.deserialize(line))
+        cache[index] = line
+      }
+      objective.getScore(entry).score = trimmed.size - index
     }
-    player.scoreboard = board
+    for (index in trimmed.size until 15) {
+      val entry = "§${index.toString(16)}"
+      board.resetScores(entry)
+      cache.remove(index)
+    }
+    lastLines[player.uniqueId] = cache
+    if (player.scoreboard !== board) player.scoreboard = board
+  }
+
+  fun syncTeams(player: Player, visuals: List<TeamVisual>, memberTeams: Map<String, String>) {
+    val board = boards[player.uniqueId] ?: return
+    val legacy = LegacyComponentSerializer.legacySection()
+    val activeTeamNames = mutableSetOf<String>()
+    visuals.forEach { visual ->
+      val safeKey =
+          visual.key.lowercase(java.util.Locale.ROOT).replace(Regex("[^a-z0-9_]"), "_").take(11)
+      val teamName = "bw_t_$safeKey"
+      activeTeamNames.add(teamName)
+      val team = board.getTeam(teamName) ?: board.registerNewTeam(teamName)
+      team.color(visual.color)
+      team.prefix(legacy.deserialize(visual.prefix))
+      team.setCanSeeFriendlyInvisibles(true)
+      team.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.FOR_OTHER_TEAMS)
+      val desired = memberTeams.filterValues { it == visual.key }.keys
+      team.entries.toList().filter { it !in desired }.forEach(team::removeEntry)
+      desired.filter { it !in team.entries }.forEach(team::addEntry)
+    }
+    board.teams
+        .filter { it.name.startsWith("bw_t_") && it.name !in activeTeamNames }
+        .toList()
+        .forEach { it.unregister() }
   }
 
   fun restore(player: Player) {
     val owned = boards.remove(player.uniqueId)
+    lastLines.remove(player.uniqueId)
     val old = previous.remove(player.uniqueId)
     if (old != null && player.scoreboard === owned) player.scoreboard = old
     if ((player.openInventory.topInventory.holder as? Menu)?.owner === this) player.closeInventory()
@@ -257,6 +359,7 @@ internal class BedWarsDisplay(
   fun close() {
     Bukkit.getOnlinePlayers().forEach(::restore)
     boards.clear()
+    lastLines.clear()
     previous.clear()
     HandlerList.unregisterAll(this)
   }

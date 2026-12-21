@@ -15,6 +15,8 @@ import org.bukkit.entity.Entity
 import org.bukkit.entity.Fireball
 import org.bukkit.entity.IronGolem
 import org.bukkit.entity.Player
+import org.bukkit.entity.Silverfish
+import org.bukkit.entity.Snowball
 import org.bukkit.entity.TNTPrimed
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -44,11 +46,18 @@ class BedWarsSpecials(
     private val onError: (Exception) -> Unit = {
       plugin.logger.warning("BedWars special failed: ${it.javaClass.simpleName}")
     },
+    private val teamColorCode: (UUID) -> String = { "" },
 ) : Listener {
   private val key = NamespacedKey(plugin, "bedwars_special")
   private val entities = mutableListOf<Entity>()
   private val golems = mutableMapOf<IronGolem, UUID>()
+  private val golemExpiresAt = mutableMapOf<IronGolem, Long>()
+  private val bedbugs = mutableMapOf<Snowball, UUID>()
+  private val silverfish = mutableMapOf<Silverfish, UUID>()
+  private val silverfishExpiresAt = mutableMapOf<Silverfish, Long>()
   private val eggs = mutableMapOf<Egg, UUID>()
+  private val eggOrigins = mutableMapOf<Egg, Location>()
+  private val fireballCooldowns = mutableMapOf<UUID, Long>()
 
   private data class Trap(
       val location: Location,
@@ -89,6 +98,8 @@ class BedWarsSpecials(
                 "bridgeegg",
                 "popuptower",
                 "tracker",
+                "bedbug",
+                "silverfish",
             )
     )
         return
@@ -105,7 +116,12 @@ class BedWarsSpecials(
     val item =
         if (hand == EquipmentSlot.HAND) player.inventory.itemInMainHand
         else player.inventory.itemInOffHand
-    item.amount -= 1
+    if (item.amount <= 1) {
+      if (hand == EquipmentSlot.HAND) player.inventory.setItemInMainHand(null)
+      else player.inventory.setItemInOffHand(null)
+    } else {
+      item.amount -= 1
+    }
   }
 
   @EventHandler
@@ -142,11 +158,19 @@ class BedWarsSpecials(
                 player.sendMessage("最も近い敵を追跡しています。")
               }
       "throwablefireball" -> {
-        val fireball = player.launchProjectile(Fireball::class.java)
+        val now = System.currentTimeMillis()
+        val last = fireballCooldowns[player.uniqueId] ?: 0L
+        if (now - last < 500L) return
+        fireballCooldowns[player.uniqueId] = now
+        val dir = player.eyeLocation.direction.normalize()
+        val fireball = player.launchProjectile(Fireball::class.java, dir.clone().multiply(1.5))
+        fireball.acceleration = dir.clone().multiply(0.1)
         entities.add(fireball)
         owner(fireball, player.uniqueId)
         fireball.yield = config?.getDouble("throwable-fireball.damage", 2.0)?.toFloat() ?: 2f
-        fireball.setIsIncendiary(config?.getBoolean("throwable-fireball.incendiary", true) ?: true)
+        fireball.setIsIncendiary(
+            config?.getBoolean("throwable-fireball.incendiary", false) ?: false
+        )
         if (config?.getBoolean("throwable-fireball.damage-thrower", true) != false)
             fireball.shooter = null
         consume(player, event.hand!!)
@@ -154,8 +178,17 @@ class BedWarsSpecials(
       "bridgeegg" -> {
         val egg = player.launchProjectile(Egg::class.java)
         eggs[egg] = player.uniqueId
+        eggOrigins[egg] = player.location.clone()
         entities.add(egg)
         owner(egg, player.uniqueId)
+        consume(player, event.hand!!)
+      }
+      "bedbug",
+      "silverfish" -> {
+        val snowball = player.launchProjectile(Snowball::class.java)
+        bedbugs[snowball] = player.uniqueId
+        entities.add(snowball)
+        owner(snowball, player.uniqueId)
         consume(player, event.hand!!)
       }
       "golem" -> {
@@ -165,16 +198,22 @@ class BedWarsSpecials(
         owner(golem, player.uniqueId)
         golem.isPlayerCreated = true
         val color = team(player.uniqueId) ?: "WHITE"
-        val label = config?.getString("golem.name-format", "%team% Golem") ?: "%team% Golem"
+        val label =
+            config?.getString("golem.name-format", "%teamcolor%%team% Golem")
+                ?: "%teamcolor%%team% Golem"
         golem.customName(
             LegacyComponentSerializer.legacySection()
-                .deserialize(label.replace("%teamcolor%", "").replace("%team%", color))
+                .deserialize(
+                    label
+                        .replace("%teamcolor%", teamColorCode(player.uniqueId))
+                        .replace("%team%", color)
+                )
         )
         golem.isCustomNameVisible = config?.getBoolean("golem.show-name", true) ?: true
         golem.isCollidable = config?.getBoolean("golem.collidable", false) ?: false
         golem.getAttribute(Attribute.MAX_HEALTH)?.baseValue =
-            config?.getDouble("golem.health", 20.0) ?: 20.0
-        golem.health = golem.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
+            config?.getDouble("golem.health", 100.0) ?: 100.0
+        golem.health = golem.getAttribute(Attribute.MAX_HEALTH)?.value ?: 100.0
         golem.getAttribute(Attribute.MOVEMENT_SPEED)?.baseValue =
             (options[id]?.get("speed") as? Number)?.toDouble()
                 ?: config?.getDouble("golem.speed", 0.25)
@@ -184,6 +223,7 @@ class BedWarsSpecials(
                 ?: config?.getDouble("golem.follow-range", 10.0)
                 ?: 10.0
         golems[golem] = player.uniqueId
+        golemExpiresAt[golem] = System.currentTimeMillis() + 240_000L
         consume(player, event.hand!!)
       }
       "trap" -> {
@@ -213,19 +253,20 @@ class BedWarsSpecials(
         consume(player, event.hand!!)
       }
       "popuptower" -> {
-        if (!canPlace(player, location)) return
+        val towerBase = event.clickedBlock?.location?.add(0.5, 0.0, 0.5) ?: location
+        if (!canPlace(player, towerBase)) return
         val facing = player.facing
         val dx = facing.modX
         val dz = facing.modZ
         var placed = false
         towerOffsets(dx, dz).forEach { (x, y, z) ->
-          val target = location.clone().add(x.toDouble(), y.toDouble(), z.toDouble())
+          val target = towerBase.clone().add(x.toDouble(), y.toDouble(), z.toDouble())
           if (target.block.type.isAir)
               placed = placeBlock(player, target, wool(team(player.uniqueId))) || placed
         }
         if (placed) {
           for (y in 1..5) {
-            val target = location.clone().add(dx.toDouble(), y.toDouble(), dz.toDouble())
+            val target = towerBase.clone().add(dx.toDouble(), y.toDouble(), dz.toDouble())
             if (target.block.type.isAir && placeBlock(player, target, Material.LADDER)) {
               val data = target.block.blockData as org.bukkit.block.data.Directional
               data.facing = facing.oppositeFace
@@ -266,7 +307,7 @@ class BedWarsSpecials(
 
   @EventHandler
   fun target(event: EntityTargetLivingEntityEvent) {
-    val owner = golems[event.entity] ?: return
+    val owner = golems[event.entity] ?: silverfish[event.entity] ?: return
     val target = event.target as? Player
     if (target == null || team(target.uniqueId) == null || team(target.uniqueId) == team(owner))
         event.isCancelled = true
@@ -274,8 +315,32 @@ class BedWarsSpecials(
 
   @EventHandler
   fun eggHit(event: ProjectileHitEvent) {
-    val egg = event.entity as? Egg ?: return
-    if (eggs.remove(egg) != null) egg.remove()
+    val egg = event.entity as? Egg
+    if (egg != null) {
+      if (eggs.remove(egg) != null) {
+        eggOrigins.remove(egg)
+        egg.remove()
+      }
+      return
+    }
+    val snowball = event.entity as? Snowball ?: return
+    val ownerId = bedbugs.remove(snowball) ?: return
+    val loc = event.hitBlock?.location?.add(0.5, 1.0, 0.5) ?: snowball.location
+    val player = plugin.server.getPlayer(ownerId) ?: return
+    if (!inArena(player)) return
+    val bug = loc.world?.spawn(loc, Silverfish::class.java) ?: return
+    entities.add(bug)
+    owner(bug, ownerId)
+    bug.getAttribute(Attribute.MAX_HEALTH)?.baseValue = 8.0
+    bug.health = 8.0
+    val color = team(ownerId) ?: "WHITE"
+    bug.customName(
+        LegacyComponentSerializer.legacySection()
+            .deserialize("${teamColorCode(ownerId)}$color Bedbug")
+    )
+    bug.isCustomNameVisible = true
+    silverfish[bug] = ownerId
+    silverfishExpiresAt[bug] = System.currentTimeMillis() + 15_000L
   }
 
   fun tick() {
@@ -291,17 +356,25 @@ class BedWarsSpecials(
       val player = plugin.server.getPlayer(id)
       if (!egg.isValid || player == null || !inArena(player)) {
         eggs.remove(egg)
+        eggOrigins.remove(egg)
         return@forEach
       }
       if (egg.world != player.world || egg.location.distanceSquared(player.location) > 900) {
         eggs.remove(egg)
+        eggOrigins.remove(egg)
         return@forEach
       }
-      val base = egg.location.clone().subtract(0.0, 3.0, 0.0)
+      val origin = eggOrigins[egg]
+      if (origin != null && egg.world == origin.world && egg.location.distanceSquared(origin) < 4.0)
+          return@forEach
+      val base = egg.location.clone().subtract(0.0, 2.0, 0.0)
+      var placed = false
       listOf(base, base.clone().subtract(1.0, 0.0, 0.0), base.clone().subtract(0.0, 0.0, 1.0))
           .forEach { location ->
-            if (location.block.type.isAir) placeBlock(player, location, wool(team(id)))
+            if (location.block.type.isAir)
+                placed = placeBlock(player, location, wool(team(id))) || placed
           }
+      if (placed) base.world?.playSound(base, Sound.BLOCK_WOOL_PLACE, 0.4f, 1.2f)
     }
   }
 
@@ -311,9 +384,13 @@ class BedWarsSpecials(
   }
 
   private fun tickItems() {
+    val now = System.currentTimeMillis()
     golems.entries.toList().forEach { (golem, id) ->
-      if (!golem.isValid) {
+      val expiresAt = golemExpiresAt[golem]
+      if (!golem.isValid || (expiresAt != null && now >= expiresAt)) {
+        if (golem.isValid) golem.remove()
         golems.remove(golem)
+        golemExpiresAt.remove(golem)
         return@forEach
       }
       val player = representative(id)
@@ -329,6 +406,26 @@ class BedWarsSpecials(
                     it.location.distanceSquared(golem.location) <= range * range
               }
               .minByOrNull { it.location.distanceSquared(golem.location) }
+    }
+    silverfish.entries.toList().forEach { (bug, id) ->
+      val expiresAt = silverfishExpiresAt[bug]
+      if (!bug.isValid || (expiresAt != null && now >= expiresAt)) {
+        if (bug.isValid) bug.remove()
+        silverfish.remove(bug)
+        silverfishExpiresAt.remove(bug)
+        return@forEach
+      }
+      val player = representative(id)
+      if (player == null) {
+        bug.target = null
+        return@forEach
+      }
+      bug.target =
+          enemies(player)
+              .filter {
+                it.world == bug.world && it.location.distanceSquared(bug.location) <= 256.0
+              }
+              .minByOrNull { it.location.distanceSquared(bug.location) }
     }
     traps.toList().forEach { trap ->
       if (trap.location.block.type != Material.TRIPWIRE) {
@@ -355,7 +452,13 @@ class BedWarsSpecials(
     entities.forEach { if (it.isValid) it.remove() }
     entities.clear()
     golems.clear()
+    golemExpiresAt.clear()
+    bedbugs.clear()
+    silverfish.clear()
+    silverfishExpiresAt.clear()
     eggs.clear()
+    eggOrigins.clear()
+    fireballCooldowns.clear()
     traps.clear()
     options.clear()
     optionIds.clear()

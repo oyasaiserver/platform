@@ -132,6 +132,8 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 
 ## 判断の記録
 
+- 2026-12-22: 外部プラグイン（BedWars 等）の試合内チャット向けに、メモリ上のみの一時チャンネル API（`TemporaryChannelSpec` / `TemporaryChannelHandle` / `createTemporaryChannel` / `broadcastToTemporaryChannels` / `isChatCommand`）を `OyasaiChatApi` に追加した（`TemporaryChannelManager.kt`）。一時チャンネルの ID は `players/<uuid>.yml` に永続保存せず、Velocity ネットワーク転送や DiscordSRV 送信にも流さない。`/oyasaichat reload` をまたいで維持され、所有プラグイン無効化時や退出時に自動クローズして元のチャンネルへ戻す。
+
 - 2026-10-13: 3文書へのレビュー指摘を実装と照合し、読者別に訂正した。PM 応答なし経路、auto-join の再追加、Google への送信範囲、transformer の完了待ちは利用・運用上の制限として明記。数字だけの変換表示には NFKC 同一結果を除く条件がある。PM 受信設定は reload 前の保存で手動編集が消えるため、正常停止後に編集する手順とした。build・実サービス・ゲーム内での確認は未実施。
 
 ## 既知の制限

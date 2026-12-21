@@ -64,6 +64,7 @@ class OyasaiChatPlugin : JavaPlugin(), Listener {
   internal lateinit var runtime: PaperRuntime
   internal lateinit var sourceMessages: io.oyasai.chat.paper.japanize.SourceMessageQueue
   internal lateinit var textTransformers: RecipientTextTransformerRegistry
+  internal lateinit var tempChannels: io.oyasai.chat.paper.chat.TemporaryChannelManager
 
   internal val chatLifecycleLock = Any()
   @Volatile internal var reloadInProgress = false
@@ -78,6 +79,7 @@ class OyasaiChatPlugin : JavaPlugin(), Listener {
     if (!networkDeliveryEnabled)
         logger.info("OyasaiChat standalone mode: network delivery disabled.")
     textTransformers = RecipientTextTransformerRegistry(this)
+    tempChannels = io.oyasai.chat.paper.chat.TemporaryChannelManager(this)
     val runtime =
         runCatching {
               PaperRuntimeFactory.create(this, PaperConfigLoader.load(config), textTransformers)
@@ -122,7 +124,7 @@ class OyasaiChatPlugin : JavaPlugin(), Listener {
     server.pluginManager.registerEvents(PaperChatEvents(this), this)
     server.servicesManager.register(
         OyasaiChatApi::class.java,
-        textTransformers,
+        io.oyasai.chat.paper.chat.PaperOyasaiChatApi(this, textTransformers, tempChannels),
         this,
         ServicePriority.Normal,
     )
@@ -351,6 +353,7 @@ class OyasaiChatPlugin : JavaPlugin(), Listener {
         .onFailure { logger.log(java.util.logging.Level.SEVERE, "Mute shutdown failed", it) }
     mute = null
     server.servicesManager.unregisterAll(this)
+    if (::tempChannels.isInitialized) tempChannels.close()
     if (::textTransformers.isInitialized) textTransformers.close()
     if (!::runtime.isInitialized) return
     unregisterShortcutCommands()
@@ -381,8 +384,18 @@ class OyasaiChatPlugin : JavaPlugin(), Listener {
 
   @EventHandler
   fun onPluginDisable(event: PluginDisableEvent) {
-    if (::textTransformers.isInitialized && event.plugin !== this) {
-      textTransformers.unregisterOwner(event.plugin)
+    if (event.plugin !== this) {
+      if (::tempChannels.isInitialized) tempChannels.unregisterOwner(event.plugin)
+      if (::textTransformers.isInitialized) textTransformers.unregisterOwner(event.plugin)
+    }
+  }
+
+  internal fun isChatCommand(label: String): Boolean {
+    val normalized = label.lowercase()
+    if (normalized in shortcutCommands.keys.map { it.lowercase() }) return true
+    return primaryCommandNames.any { name ->
+      val cmd = getCommand(name) ?: return@any name == normalized
+      cmd.name.equals(normalized, true) || cmd.aliases.any { it.equals(normalized, true) }
     }
   }
 

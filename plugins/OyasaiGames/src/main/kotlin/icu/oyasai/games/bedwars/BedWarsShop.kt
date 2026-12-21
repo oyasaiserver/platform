@@ -12,11 +12,13 @@ import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
+import org.bukkit.Sound
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
+import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
@@ -173,6 +175,12 @@ class BedWarsShop(
     private val specials: BedWarsSpecials,
     private val quickbuyFolder: File = File(plugin.dataFolder, "bedwars/quickbuy"),
 ) : Listener {
+  enum class EquipmentRejection {
+    LOWER_TIER,
+    ALREADY_OWNED,
+    REQUIRES_PREVIOUS_TIER,
+  }
+
   private class View(
       val shop: BedWarsShop,
       val catalog: BedWarsShopCatalog,
@@ -184,6 +192,9 @@ class BedWarsShop(
       val upgrades: Boolean,
       val quote: (Player, BedWarsShopEntry) -> BedWarsPrice?,
       val replaceSword: Boolean,
+      val extraHeld: (Player) -> List<String>,
+      val unbreakable: Boolean,
+      val purchasedEntry: (Player, BedWarsShopEntry, ItemStack) -> Unit,
   ) : InventoryHolder {
     lateinit var menu: Inventory
     val entries = mutableMapOf<Int, BedWarsShopEntry>()
@@ -205,37 +216,117 @@ class BedWarsShop(
       quote: (Player, BedWarsShopEntry) -> BedWarsPrice? = { _, entry -> entry.price },
       replaceSword: Boolean = true,
       selecting: String? = null,
+      extraHeld: (Player) -> List<String> = { emptyList() },
+      unbreakable: Boolean = true,
+      purchasedEntry: (Player, BedWarsShopEntry, ItemStack) -> Unit = { _, _, _ -> },
   ) {
     val view =
-        View(this, catalog, page, color, canUse, upgrade, purchased, upgrades, quote, replaceSword)
+        View(
+                this,
+                catalog,
+                page,
+                color,
+                canUse,
+                upgrade,
+                purchased,
+                upgrades,
+                quote,
+                replaceSword,
+                extraHeld,
+                unbreakable,
+                purchasedEntry,
+            )
             .also { it.selecting = selecting }
     view.menu =
         Bukkit.createInventory(
             view,
             54,
-            Component.text(if (upgrades) "Team upgrades" else "Item shop"),
+            Component.text(if (upgrades) "チーム強化" else "アイテムショップ"),
         )
+    render(player, view)
+    player.openInventory(view.menu)
+  }
+
+  private fun render(player: Player, view: View) {
+    view.menu.clear()
+    view.entries.clear()
+    view.quickbuySlots.clear()
     var next = 0
-    val saved = if (!upgrades && selecting == null) loadQuickbuy(player) else null
-    catalog.pages[page].orEmpty().take(53).forEach { original ->
+    val saved = if (!view.upgrades && view.selecting == null) loadQuickbuy(player) else null
+    val held =
+        (player.inventory.contents.filterNotNull() + listOf(player.inventory.itemInOffHand))
+            .filter { !it.type.isAir }
+            .map { it.type.name } + view.extraHeld(player)
+    view.catalog.pages[view.page].orEmpty().take(54).forEach { original ->
       val id =
           if (original.property == "quickbuy")
               original.properties.firstOrNull()?.get("id")?.toString()
           else null
       val entry =
-          id?.let { resolveQuickbuy(catalog, saved, it)?.copy(slot = original.slot) } ?: original
+          id?.let { resolveQuickbuy(view.catalog, saved, it)?.copy(slot = original.slot) }
+              ?: original
       while (view.entries.containsKey(next)) next++
       val slot = entry.slot ?: next
       if (slot > 53) return@forEach
-      val item = item(entry, color)
-      quote(player, entry)?.let { cost ->
+      val item = item(entry, view.color, view.unbreakable)
+      val cost = view.quote(player, entry)
+      if (entry.target == null && (cost != null || (view.upgrades && entry.price != null))) {
+        val legacy = LegacyComponentSerializer.legacySection()
         item.editMeta { meta ->
           val nextLore = (meta.lore() ?: emptyList()).toMutableList()
-          nextLore.add(
-              LegacyComponentSerializer.legacySection()
-                  .deserialize("${cost.amount} ${cost.resource}")
-                  .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
-          )
+          if (cost != null) {
+            val label = currencyLabel(cost.resource)
+            nextLore.add(
+                legacy
+                    .deserialize("§7コスト: $label ${cost.amount}")
+                    .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+            )
+            val rejection =
+                if (!view.upgrades) {
+                  val typeName = entry.stack["type"].toString()
+                  val ladder =
+                      when {
+                        typeName.uppercase(Locale.ROOT).endsWith("_PICKAXE") ->
+                            toolLadder(view.catalog, "_PICKAXE").map { it.stack["type"].toString() }
+                        typeName.uppercase(Locale.ROOT).endsWith("_AXE") ->
+                            toolLadder(view.catalog, "_AXE").map { it.stack["type"].toString() }
+                        else -> emptyList()
+                      }
+                  equipmentRejection(
+                      typeName,
+                      held,
+                      view.replaceSword,
+                      hasCustomEnchants(entry),
+                      ladder,
+                  )
+                } else null
+            val currency = resource(cost.resource)
+            val balance =
+                player.inventory.storageContents
+                    .filterNotNull()
+                    .filter { it.type == currency }
+                    .sumOf { it.amount }
+            val status =
+                when {
+                  rejection == EquipmentRejection.ALREADY_OWNED -> "§a所持済み"
+                  rejection == EquipmentRejection.LOWER_TIER -> "§c下位の装備"
+                  rejection == EquipmentRejection.REQUIRES_PREVIOUS_TIER -> "§c前の段階が必要"
+                  balance < cost.amount -> "§c資源が足りません"
+                  view.selecting != null -> "§eクリックでクイックバイに登録"
+                  else -> "§aクリックで購入"
+                }
+            nextLore.add(
+                legacy
+                    .deserialize(status)
+                    .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+            )
+          } else {
+            nextLore.add(
+                legacy
+                    .deserialize("§a最大レベル")
+                    .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+            )
+          }
           meta.lore(nextLore)
         }
       }
@@ -244,18 +335,31 @@ class BedWarsShop(
       view.menu.setItem(slot, item)
       next = slot + 1 + original.skip
     }
-    view.menu.setItem(
-        53,
-        ItemStack(Material.ARROW).also {
-          it.editMeta { meta ->
-            meta.displayName(
-                Component.text("戻る")
-                    .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
-            )
-          }
-        },
-    )
-    player.openInventory(view.menu)
+    if (view.page != "main") {
+      view.menu.setItem(
+          53,
+          ItemStack(Material.ARROW).also {
+            it.editMeta { meta ->
+              meta.displayName(
+                  Component.text("戻る")
+                      .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+              )
+            }
+          },
+      )
+    } else if (!view.entries.containsKey(53)) {
+      view.menu.setItem(
+          53,
+          ItemStack(Material.BARRIER).also {
+            it.editMeta { meta ->
+              meta.displayName(
+                  Component.text("閉じる")
+                      .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+              )
+            }
+          },
+      )
+    }
   }
 
   @EventHandler
@@ -296,10 +400,19 @@ class BedWarsShop(
             view.quote,
             view.replaceSword,
             selecting,
+            view.extraHeld,
+            view.unbreakable,
+            view.purchasedEntry,
         )
     if (event.rawSlot == 53) {
-      navigate("main", null)
-      return
+      if (view.page != "main") {
+        navigate("main", null)
+        return
+      }
+      if (!view.entries.containsKey(53)) {
+        player.closeInventory()
+        return
+      }
     }
     val entry = view.entries[event.rawSlot] ?: return
     val quickbuyId = view.quickbuySlots[event.rawSlot]
@@ -327,15 +440,39 @@ class BedWarsShop(
     }
     val price = view.quote(player, entry) ?: return
     require(price.amount > 0) { "Invalid quote" }
-    if (
-        !view.upgrades &&
-            isDowngrade(
-                entry.stack["type"].toString(),
-                player.inventory.contents.filterNotNull().map { it.type.name },
-            )
-    ) {
-      player.sendMessage("現在の装備より低い段階の商品は購入できません。")
-      return
+    val held =
+        (player.inventory.contents.filterNotNull() + listOf(player.inventory.itemInOffHand))
+            .filter { !it.type.isAir }
+            .map { it.type.name } + view.extraHeld(player)
+    if (!view.upgrades) {
+      val typeName = entry.stack["type"].toString()
+      val ladder =
+          when {
+            typeName.uppercase(Locale.ROOT).endsWith("_PICKAXE") ->
+                toolLadder(view.catalog, "_PICKAXE").map { it.stack["type"].toString() }
+            typeName.uppercase(Locale.ROOT).endsWith("_AXE") ->
+                toolLadder(view.catalog, "_AXE").map { it.stack["type"].toString() }
+            else -> emptyList()
+          }
+      val rejection =
+          equipmentRejection(
+              typeName,
+              held,
+              view.replaceSword,
+              hasCustomEnchants(entry),
+              ladder,
+          )
+      if (rejection != null) {
+        player.sendMessage(
+            when (rejection) {
+              EquipmentRejection.LOWER_TIER -> "現在の装備より低い段階の商品は購入できません。"
+              EquipmentRejection.ALREADY_OWNED -> "すでに同じ装備を所持しています。"
+              EquipmentRejection.REQUIRES_PREVIOUS_TIER -> "前の段階のツールを先に購入してください。"
+            }
+        )
+        player.playSound(player.location, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 0.5f)
+        return
+      }
     }
     val currency = resource(price.resource)
     val inventory = player.inventory
@@ -344,6 +481,7 @@ class BedWarsShop(
     val debits = debitPlan(storage.map { if (it?.type == currency) it.amount else 0 }, price.amount)
     if (debits == null) {
       player.sendMessage("資源が足りません。")
+      player.playSound(player.location, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 0.5f)
       return
     }
     try {
@@ -358,28 +496,91 @@ class BedWarsShop(
         if (!view.upgrade(player, entry)) {
           inventory.contents = before
           player.sendMessage("この強化は購入できません。")
+          player.playSound(player.location, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 0.5f)
           return
         }
       } else {
-        val item = item(entry, view.color)
-        if (item.type.name.endsWith("_BOOTS")) {
-          val leggings = Material.matchMaterial(item.type.name.replace("_BOOTS", "_LEGGINGS"))
+        val item = item(entry, view.color, view.unbreakable)
+        val typeName = item.type.name
+        val hotbar =
+            if (event.click == ClickType.NUMBER_KEY && event.hotbarButton in 0..8)
+                event.hotbarButton
+            else -1
+        if (typeName.endsWith("_BOOTS")) {
+          val leggings = Material.matchMaterial(typeName.replace("_BOOTS", "_LEGGINGS"))
           inventory.setBoots(item.clone())
-          if (leggings != null) inventory.setLeggings(ItemStack(leggings))
+          if (leggings != null) {
+            val legItem = ItemStack(leggings)
+            if (view.unbreakable) legItem.editMeta { it.isUnbreakable = true }
+            inventory.setLeggings(legItem)
+          }
         } else {
-          if (view.replaceSword && item.type.name.endsWith("_SWORD")) {
+          val replaceFamily =
+              when {
+                typeName.endsWith("_PICKAXE") -> "_PICKAXE"
+                typeName.endsWith("_AXE") -> "_AXE"
+                typeName.endsWith("_SWORD") && view.replaceSword && !hasCustomEnchants(entry) ->
+                    "_SWORD"
+                else -> null
+              }
+          var placed = false
+          if (replaceFamily != null) {
+            var firstSlot = -1
             inventory.storageContents.forEachIndexed { index, old ->
-              if (old?.type?.name?.endsWith("_SWORD") == true) inventory.setItem(index, null)
+              if (old?.type?.name?.endsWith(replaceFamily) == true) {
+                if (firstSlot < 0) firstSlot = index
+                inventory.setItem(index, null)
+              }
+            }
+            if (inventory.itemInOffHand.type.name.endsWith(replaceFamily)) {
+              inventory.setItemInOffHand(null)
+              if (firstSlot < 0) {
+                inventory.setItemInOffHand(item)
+                placed = true
+              }
+            }
+            if (!placed && firstSlot >= 0) {
+              inventory.setItem(firstSlot, item)
+              placed = true
             }
           }
-          if (inventory.addItem(item).isNotEmpty()) {
-            inventory.contents = before
-            player.sendMessage("持ち物に空きがありません。")
-            return
+          if (!placed) {
+            if (hotbar >= 0) {
+              val current = inventory.getItem(hotbar)
+              if (current == null || current.type.isAir) {
+                inventory.setItem(hotbar, item)
+                placed = true
+              } else if (
+                  current.isSimilar(item) && current.amount + item.amount <= current.maxStackSize
+              ) {
+                val merged = current.clone()
+                merged.amount += item.amount
+                inventory.setItem(hotbar, merged)
+                placed = true
+              } else {
+                val free = inventory.firstEmpty()
+                if (free >= 0) {
+                  inventory.setItem(free, current.clone())
+                  inventory.setItem(hotbar, item)
+                  placed = true
+                } else {
+                  inventory.contents = before
+                  player.sendMessage("持ち物に空きがありません。")
+                  return
+                }
+              }
+            } else if (inventory.addItem(item).isNotEmpty()) {
+              inventory.contents = before
+              player.sendMessage("持ち物に空きがありません。")
+              return
+            }
           }
         }
+        view.purchasedEntry(player, entry, item)
         view.purchased(player, item)
       }
+      player.playSound(player.location, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 2.0f)
+      render(player, view)
     } catch (error: Exception) {
       inventory.contents = before
       plugin.logger.warning("BedWars purchase rolled back: ${error.javaClass.simpleName}")
@@ -387,13 +588,14 @@ class BedWarsShop(
     }
   }
 
-  fun item(entry: BedWarsShopEntry, color: String): ItemStack {
-    var material = Material.matchMaterial(entry.stack["type"].toString()) ?: Material.BARRIER
-    if (entry.property == "applycolorbyteam" && material == Material.WHITE_WOOL)
-        material = Material.matchMaterial("${color.uppercase(Locale.ROOT)}_WOOL") ?: material
+  fun item(entry: BedWarsShopEntry, color: String, unbreakable: Boolean = false): ItemStack {
+    var rawType = entry.stack["type"].toString()
+    if (entry.property == "applycolorbyteam") rawType = applyTeamColor(rawType, color)
+    val material = Material.matchMaterial(rawType) ?: Material.BARRIER
     val item =
         ItemStack(material, (entry.stack["amount"] as? Number)?.toInt()?.coerceIn(1, 64) ?: 1)
     item.editMeta { meta ->
+      if (unbreakable && isDurableGear(material.name)) meta.isUnbreakable = true
       val legacy = LegacyComponentSerializer.legacySection()
       entry.stack["display-name"]?.let {
         meta.displayName(
@@ -480,14 +682,44 @@ class BedWarsShop(
       }
     }
 
-    private fun tier(material: String): Pair<String, Int>? {
-      val split = material.uppercase(Locale.ROOT).split('_', limit = 2)
+    internal fun currencyLabel(resource: String): String =
+        when (resource.lowercase(Locale.ROOT)) {
+          "iron" -> "§f鉄"
+          "gold" -> "§6金"
+          "diamond" -> "§bダイヤ"
+          "emerald" -> "§2エメラルド"
+          else -> resource
+        }
+
+    internal fun isDurableGear(material: String): Boolean {
+      val name = material.uppercase(Locale.ROOT)
+      return name == "SHEARS" ||
+          name == "BOW" ||
+          name.endsWith("_SWORD") ||
+          name.endsWith("_PICKAXE") ||
+          name.endsWith("_AXE") ||
+          name.endsWith("_HELMET") ||
+          name.endsWith("_CHESTPLATE") ||
+          name.endsWith("_LEGGINGS") ||
+          name.endsWith("_BOOTS")
+    }
+
+    private fun hasCustomEnchants(entry: BedWarsShopEntry): Boolean =
+        (entry.stack["enchants"] as? Map<*, *>)?.isNotEmpty() == true
+
+    internal fun tier(material: String): Pair<String, Int>? {
+      val upper = material.uppercase(Locale.ROOT)
+      if (upper == "SHEARS") return "SHEARS" to 0
+      val split = upper.split('_', limit = 2)
       if (split.size != 2 || split[1] !in setOf("SWORD", "BOOTS", "LEGGINGS", "PICKAXE", "AXE"))
           return null
-      val armor = split[1] in setOf("BOOTS", "LEGGINGS")
       val levels =
-          if (armor) listOf("LEATHER", "GOLDEN", "CHAINMAIL", "IRON", "DIAMOND", "NETHERITE")
-          else listOf("WOODEN", "STONE", "GOLDEN", "IRON", "DIAMOND", "NETHERITE")
+          when (split[1]) {
+            "BOOTS",
+            "LEGGINGS" -> listOf("LEATHER", "GOLDEN", "CHAINMAIL", "IRON", "DIAMOND", "NETHERITE")
+            "SWORD" -> listOf("WOODEN", "GOLDEN", "STONE", "IRON", "DIAMOND", "NETHERITE")
+            else -> listOf("WOODEN", "STONE", "IRON", "GOLDEN", "DIAMOND", "NETHERITE")
+          }
       val level = levels.indexOf(split[0])
       if (level < 0) return null
       return split[1] to level
@@ -497,6 +729,71 @@ class BedWarsShop(
       val target = tier(material) ?: return false
       return held.any { item ->
         tier(item)?.let { it.first == target.first && it.second > target.second } == true
+      }
+    }
+
+    fun isOwnedOrHigher(material: String, held: List<String>): Boolean {
+      val target = tier(material) ?: return false
+      return held.any { item ->
+        tier(item)?.let { it.first == target.first && it.second >= target.second } == true
+      }
+    }
+
+    fun equipmentRejection(
+        material: String,
+        held: List<String>,
+        replaceSword: Boolean,
+        hasCustomEnchants: Boolean = false,
+        ladder: List<String> = emptyList(),
+    ): EquipmentRejection? {
+      val target = tier(material) ?: return null
+      if (isDowngrade(material, held)) return EquipmentRejection.LOWER_TIER
+      if (
+          target.first in setOf("BOOTS", "LEGGINGS", "PICKAXE", "AXE", "SHEARS") &&
+              isOwnedOrHigher(material, held)
+      )
+          return EquipmentRejection.ALREADY_OWNED
+      if (
+          target.first == "SWORD" &&
+              replaceSword &&
+              !hasCustomEnchants &&
+              isOwnedOrHigher(material, held)
+      )
+          return EquipmentRejection.ALREADY_OWNED
+      if (ladder.isNotEmpty() && target.first in setOf("PICKAXE", "AXE")) {
+        val idx = ladder.indexOfFirst { it.equals(material, true) }
+        if (idx > 0) {
+          val previous = ladder[idx - 1]
+          if (!isOwnedOrHigher(previous, held)) return EquipmentRejection.REQUIRES_PREVIOUS_TIER
+        }
+      }
+      return null
+    }
+
+    fun toolLadder(catalog: BedWarsShopCatalog, suffix: String): List<BedWarsShopEntry> {
+      val normalized = suffix.uppercase(Locale.ROOT)
+      return catalog.pages.values
+          .flatten()
+          .filter {
+            it.property != "quickbuy" &&
+                it.target == null &&
+                it.price != null &&
+                it.stack["type"]?.toString()?.uppercase(Locale.ROOT)?.endsWith(normalized) == true
+          }
+          .distinctBy { it.stack["type"].toString().uppercase(Locale.ROOT) }
+          .sortedBy { tier(it.stack["type"].toString())?.second ?: Int.MAX_VALUE }
+    }
+
+    fun applyTeamColor(materialName: String, color: String): String {
+      val upperColor = color.uppercase(Locale.ROOT)
+      return when (materialName.uppercase(Locale.ROOT)) {
+        "WHITE_WOOL" -> "${upperColor}_WOOL"
+        "WHITE_TERRACOTTA",
+        "TERRACOTTA" -> "${upperColor}_TERRACOTTA"
+        "WHITE_STAINED_GLASS",
+        "GLASS" -> "${upperColor}_STAINED_GLASS"
+        "WHITE_CONCRETE" -> "${upperColor}_CONCRETE"
+        else -> materialName
       }
     }
 

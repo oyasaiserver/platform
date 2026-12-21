@@ -25,6 +25,103 @@ class BedWarsShopTest {
     assertFalse(BedWarsShop.isDowngrade("DIAMOND_SWORD", listOf("IRON_SWORD")))
     assertFalse(BedWarsShop.isDowngrade("IRON_AXE", listOf("DIAMOND_PICKAXE")))
     assertFalse(BedWarsShop.isDowngrade("STICK", listOf("DIAMOND_SWORD")))
+    assertFalse(BedWarsShop.isDowngrade("GOLDEN_PICKAXE", listOf("IRON_PICKAXE")))
+    assertTrue(BedWarsShop.isDowngrade("IRON_PICKAXE", listOf("GOLDEN_PICKAXE")))
+  }
+
+  @Test
+  fun `equipmentRejection prevents duplicate tool shears armor and sword purchases`() {
+    assertEquals(
+        BedWarsShop.EquipmentRejection.ALREADY_OWNED,
+        BedWarsShop.equipmentRejection("SHEARS", listOf("SHEARS"), replaceSword = true),
+    )
+    assertEquals(
+        BedWarsShop.EquipmentRejection.ALREADY_OWNED,
+        BedWarsShop.equipmentRejection("IRON_PICKAXE", listOf("IRON_PICKAXE"), replaceSword = true),
+    )
+    assertEquals(
+        BedWarsShop.EquipmentRejection.LOWER_TIER,
+        BedWarsShop.equipmentRejection(
+            "IRON_PICKAXE",
+            listOf("GOLDEN_PICKAXE"),
+            replaceSword = true,
+        ),
+    )
+    assertNull(
+        BedWarsShop.equipmentRejection(
+            "GOLDEN_PICKAXE",
+            listOf("IRON_PICKAXE"),
+            replaceSword = true,
+        )
+    )
+    assertEquals(
+        BedWarsShop.EquipmentRejection.ALREADY_OWNED,
+        BedWarsShop.equipmentRejection("IRON_AXE", listOf("IRON_AXE"), replaceSword = true),
+    )
+    assertEquals(
+        BedWarsShop.EquipmentRejection.ALREADY_OWNED,
+        BedWarsShop.equipmentRejection("IRON_BOOTS", listOf("IRON_BOOTS"), replaceSword = true),
+    )
+    assertEquals(
+        BedWarsShop.EquipmentRejection.ALREADY_OWNED,
+        BedWarsShop.equipmentRejection("STONE_SWORD", listOf("STONE_SWORD"), replaceSword = true),
+    )
+    assertNull(
+        BedWarsShop.equipmentRejection("STONE_SWORD", listOf("STONE_SWORD"), replaceSword = false)
+    )
+    assertTrue(BedWarsShop.isOwnedOrHigher("SHEARS", listOf("SHEARS")))
+  }
+
+  @Test
+  fun `toolLadder orders tools by Hypixel tier and applyTeamColor maps block families`() {
+    val catalog =
+        BedWarsShopCatalog(
+            mapOf(
+                "tools" to
+                    listOf(
+                        BedWarsShopEntry(
+                            mapOf("type" to "DIAMOND_PICKAXE"),
+                            BedWarsPrice("gold", 6),
+                        ),
+                        BedWarsShopEntry(mapOf("type" to "IRON_PICKAXE"), BedWarsPrice("iron", 10)),
+                        BedWarsShopEntry(
+                            mapOf("type" to "GOLDEN_PICKAXE"),
+                            BedWarsPrice("gold", 3),
+                        ),
+                        BedWarsShopEntry(
+                            mapOf("type" to "WOODEN_PICKAXE"),
+                            BedWarsPrice("iron", 10),
+                        ),
+                    )
+            )
+        )
+    assertEquals(
+        listOf("WOODEN_PICKAXE", "IRON_PICKAXE", "GOLDEN_PICKAXE", "DIAMOND_PICKAXE"),
+        BedWarsShop.toolLadder(catalog, "_PICKAXE").map { it.stack["type"] },
+    )
+    assertEquals("RED_WOOL", BedWarsShop.applyTeamColor("WHITE_WOOL", "RED"))
+    assertEquals("BLUE_TERRACOTTA", BedWarsShop.applyTeamColor("TERRACOTTA", "BLUE"))
+    assertEquals("LIME_STAINED_GLASS", BedWarsShop.applyTeamColor("GLASS", "LIME"))
+    assertEquals("YELLOW_CONCRETE", BedWarsShop.applyTeamColor("WHITE_CONCRETE", "YELLOW"))
+    assertEquals("OBSIDIAN", BedWarsShop.applyTeamColor("OBSIDIAN", "RED"))
+    val ladder = listOf("WOODEN_PICKAXE", "IRON_PICKAXE", "GOLDEN_PICKAXE", "DIAMOND_PICKAXE")
+    assertEquals(
+        BedWarsShop.EquipmentRejection.REQUIRES_PREVIOUS_TIER,
+        BedWarsShop.equipmentRejection(
+            "DIAMOND_PICKAXE",
+            emptyList(),
+            replaceSword = true,
+            ladder = ladder,
+        ),
+    )
+    assertNull(
+        BedWarsShop.equipmentRejection(
+            "IRON_PICKAXE",
+            listOf("WOODEN_PICKAXE"),
+            replaceSword = true,
+            ladder = ladder,
+        )
+    )
   }
 
   @Test

@@ -61,6 +61,35 @@ interface TextTransformerRegistration : AutoCloseable {
   override fun close()
 }
 
+data class TemporaryChannelSpec(
+    val id: String,
+    val displayName: String,
+    val prefix: String = displayName,
+    val aliases: Set<String> = emptySet(),
+    val restrictedToMembers: Boolean = true,
+) {
+  init {
+    require(id.matches(Regex("[a-z0-9][a-z0-9._-]{0,63}"))) {
+      "Temporary channel id must be a lowercase identifier"
+    }
+  }
+}
+
+interface TemporaryChannelHandle : AutoCloseable {
+  val id: String
+  val owner: Plugin
+
+  fun addMember(player: Player, switchActive: Boolean = true)
+
+  fun removeMember(player: Player, restorePreviousChannel: Boolean = true)
+
+  fun members(): Set<UUID>
+
+  fun sendAs(sender: Player, message: String): Boolean
+
+  override fun close()
+}
+
 interface OyasaiChatApi {
   /** Paperのメインスレッド限定。優先度の高い順、同じ優先度では先に登録した順に処理する。 */
   fun registerTextTransformer(
@@ -68,4 +97,19 @@ interface OyasaiChatApi {
       descriptor: TextTransformerDescriptor,
       transformer: RecipientTextTransformer,
   ): TextTransformerRegistration
+
+  /** Paperのメインスレッド限定。メモリ上のみの一時チャンネルを作成する。 */
+  fun createTemporaryChannel(owner: Plugin, spec: TemporaryChannelSpec): TemporaryChannelHandle
+
+  /** 複数の一時チャンネルの全メンバーへ送信する（/shout 等の試合内全体発言用）。 */
+  fun broadcastToTemporaryChannels(
+      sender: Player,
+      displayPrefix: String,
+      displayName: String,
+      channels: Collection<TemporaryChannelHandle>,
+      message: String,
+  ): Boolean
+
+  /** 指定されたコマンドラベルが OyasaiChat の管理対象コマンドか判定する。 */
+  fun isChatCommand(label: String): Boolean
 }

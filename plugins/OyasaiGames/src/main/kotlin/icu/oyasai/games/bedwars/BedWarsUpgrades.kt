@@ -14,6 +14,7 @@ internal fun upgradePrice(
         "protection" -> "Prot"
         "sharpness" -> "Sharpness"
         "efficiency" -> "Efficiency"
+        "forge" -> "Forge"
         else -> return base
       }
   val limit =
@@ -33,7 +34,7 @@ internal fun upgradePrice(
 
 internal fun forgeAvailable(current: Int, increment: Double, maximum: Double): Boolean {
   require(current >= 0 && increment.isFinite() && maximum.isFinite())
-  return increment == .2 && 1.0 + (current + 1) * increment <= maximum + .00001
+  return increment > 0.0 && 1.0 + (current + 1) * increment <= maximum + .00001
 }
 
 internal fun withinSplitterCube(dx: Double, dy: Double, dz: Double): Boolean =

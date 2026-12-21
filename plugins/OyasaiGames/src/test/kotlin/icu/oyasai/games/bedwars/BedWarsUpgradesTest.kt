@@ -23,10 +23,14 @@ class BedWarsUpgradesTest {
   }
 
   @Test
-  fun `forge accepts the last exact increment and never exceeds configured maximum`() {
+  fun `forge accepts positive increments and never exceeds configured maximum`() {
     assertTrue(forgeAvailable(4, .2, 2.0))
     assertFalse(forgeAvailable(5, .2, 2.0))
-    assertFalse(forgeAvailable(0, .5, 2.0))
+    assertTrue(forgeAvailable(0, .5, 2.0))
+    assertTrue(forgeAvailable(1, .5, 2.0))
+    assertFalse(forgeAvailable(2, .5, 2.0))
+    assertFalse(forgeAvailable(0, 0.0, 2.0))
+    assertFalse(forgeAvailable(0, -0.5, 2.0))
     assertFails { forgeAvailable(0, Double.NaN, 2.0) }
   }
 

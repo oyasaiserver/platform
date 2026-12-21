@@ -186,6 +186,7 @@ class ChatService(
   }
 
   private fun commitPublicChat(player: Player, channel: ChannelDefinition, message: ChatMessage) {
+    if (plugin.tempChannels.isTemporary(channel.id)) return
     val group = config.network.groupFor(channel)
     if (group != null) {
       val sent =

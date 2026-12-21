@@ -48,13 +48,13 @@ fun ChatService.leave(sender: CommandSender, player: Player, input: String): Boo
 }
 
 fun ChatService.list(sender: CommandSender, player: Player?) {
+  val configured = config.channels.channels.filter { player == null || canUse(player, it) }
+  val temporary = plugin.tempChannels.visibleChannels(player)
   val lines =
-      config.channels.channels
-          .filter { player == null || canUse(player, it) }
-          .joinToString("<gray>, </gray>") { channel ->
-            val active = player?.let { state(it).activeChannel == channel.id } == true
-            if (active) "<green>${channel.displayName}*</green>" else channel.displayName
-          }
+      (configured + temporary).joinToString("<gray>, </gray>") { channel ->
+        val active = player?.let { state(it).activeChannel == channel.id } == true
+        if (active) "<green>${channel.displayName}*</green>" else channel.displayName
+      }
   sender.sendMessage(formatter.parse("<gray>Channels: </gray>$lines"))
 }
 
@@ -83,10 +83,15 @@ fun ChatService.who(sender: CommandSender, player: Player?, input: String): Bool
   return true
 }
 
-fun ChatService.active(player: Player): ChannelDefinition? =
-    config.channels.find(state(player).activeChannel)
+fun ChatService.active(player: Player): ChannelDefinition? {
+  val id = state(player).activeChannel
+  return config.channels.find(id) ?: plugin.tempChannels.findById(id)?.definition
+}
 
 fun ChatService.canUse(player: Player, channel: ChannelDefinition): Boolean {
+  if (plugin.tempChannels.isTemporary(channel.id)) {
+    return plugin.tempChannels.canUse(player, channel.id)
+  }
   val permission = channel.permission
   return permission == null || player.hasPermission(permission)
 }
@@ -98,6 +103,7 @@ private fun ChatService.resolveChannel(
     input: String,
 ): ChannelDefinition? =
     config.channels.find(input)
+        ?: plugin.tempChannels.find(input, sender as? Player)
         ?: run {
           sender.sendMessage(formatter.error("Unknown channel '$input'. Use /chlist."))
           null
