@@ -20,6 +20,8 @@ internal class BlockReplacement(
         ((Player, Block, BlockFace, Vector, Material, ItemStack) -> BlockData?)? =
         null,
     private val itemStateApplier: ((BlockData, ItemStack, Player) -> BlockData)? = null,
+    private val copiedStateProvider: ((ItemStack, Player) -> BlockData?)? = null,
+    private val copiedBodyPresentProvider: ((ItemStack) -> Boolean?)? = null,
 ) {
   /** 置換時の通常設置向き・アイテム状態解決に使うコンテキスト。 */
   data class PlacementContext(
@@ -39,6 +41,13 @@ internal class BlockReplacement(
       mode: TypeReplaceMode,
       placement: PlacementContext? = null,
   ): Plan? {
+    val copied = placement?.let { copiedStateProvider?.invoke(it.item, it.player) }
+    if (copied != null) {
+      val bodyPresent = copiedBodyPresentProvider?.invoke(placement.item)
+      if (copied.asString == block.blockData.asString && bodyPresent == null) return null
+      return Plan(listOf(BlockEdit(block, copied, bodyPresent)), copied.material)
+    }
+
     // variantNameは、手持ち材質を対象ブロックと同じ形へ変換できた場合だけ値を持つ。
     val variantName =
         when (mode) {
@@ -60,12 +69,7 @@ internal class BlockReplacement(
         }
     if (primaryData.asString == block.blockData.asString) return null
 
-    val changes = mutableListOf(BlockEdit(block, primaryData))
-    val other = counterpart(block)
-    if (matchingVariant != null && other != null && other.type == block.type) {
-      changes += BlockEdit(other, convert(other.blockData, target, appliedMode))
-    }
-    return Plan(changes, target)
+    return Plan(listOf(BlockEdit(block, primaryData)), target)
   }
 
   /**
