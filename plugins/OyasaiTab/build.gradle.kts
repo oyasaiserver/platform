@@ -5,7 +5,6 @@ dependencies {
   compileOnly(project(":plugins:DynamicProfile"))
   compileOnly(project(":plugins:OyasaiEconomy"))
   compileOnly(project(":plugins:SocialLikes3"))
-  implementation(libs.kotlin.stdlib)
 
   testImplementation(libs.purpur.api)
   testImplementation(project(":plugins:OyasaiEconomy"))

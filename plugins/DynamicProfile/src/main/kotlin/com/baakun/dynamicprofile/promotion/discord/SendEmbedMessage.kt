@@ -1,17 +1,38 @@
 package com.baakun.dynamicprofile.promotion.discord
 
-import club.minnced.discord.webhook.WebhookClient
-import club.minnced.discord.webhook.send.WebhookEmbed
-import club.minnced.discord.webhook.send.WebhookEmbedBuilder
-import club.minnced.discord.webhook.send.WebhookMessageBuilder
 import com.baakun.dynamicprofile.data.PromotionRecord
 import com.baakun.dynamicprofile.data.PromotionType
 import com.baakun.dynamicprofile.promotion.rank.RankManager
 import com.baakun.dynamicprofile.util.Tools.plugin
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.util.UUID
 
 object SendEmbedMessage {
   var url_promotion = plugin.config.getString("webhook-url", "") ?: ""
+  private const val MAX_ATTEMPTS = 3
+  private val http = HttpClient.newHttpClient()
+
+  private fun sendWithRetry(request: HttpRequest): HttpResponse<String> {
+    repeat(MAX_ATTEMPTS - 1) {
+      val response = http.send(request, HttpResponse.BodyHandlers.ofString())
+      if (response.statusCode() != 429) return response
+      val seconds = response.headers().firstValue("Retry-After").orElse(null)?.toDoubleOrNull()
+      Thread.sleep(((seconds ?: 1.0) * 1000).toLong().coerceIn(0, 10_000))
+    }
+    return http.send(request, HttpResponse.BodyHandlers.ofString())
+  }
+
+  private fun field(inline: Boolean, name: String, value: String) =
+      JsonObject().apply {
+        addProperty("name", name)
+        addProperty("value", value)
+        addProperty("inline", inline)
+      }
 
   fun sendPromotionNotification(
       targetUUID: UUID,
@@ -47,30 +68,49 @@ object SendEmbedMessage {
             .append("${targetUUID}\n")
             .toString()
 
-    val client = WebhookClient.withUrl(url_promotion)
-    try {
-      val emb =
-          WebhookEmbedBuilder()
-              .setColor(color)
-              .setTitle(WebhookEmbed.EmbedTitle(title, null))
-              .setDescription("対象: ${targetName}")
-              .addField(WebhookEmbed.EmbedField(true, "元のランク", prevRank.name))
-              .addField(WebhookEmbed.EmbedField(true, "新しいランク", newRank.name))
-              .addField(WebhookEmbed.EmbedField(false, "備考", record.note))
-              .addField(WebhookEmbed.EmbedField(false, "情報", info))
-              .setThumbnailUrl("https://vzge.me/bust/${targetName}?y=-40")
-              .setFooter(
-                  WebhookEmbed.EmbedFooter(
-                      "Promoted by ${promoterName}・業務ありがとう",
-                      "https://vzge.me/bust/${promoterName}?${rotate}",
-                  )
-              )
-              .build()
-      val message = WebhookMessageBuilder().addEmbeds(emb).build()
-      client.send(message).whenComplete { _, _ -> runCatching { client.close() } }
-    } catch (e: Throwable) {
-      runCatching { client.close() }
-      throw e
+    val embed =
+        JsonObject().apply {
+          addProperty("color", color)
+          addProperty("title", title)
+          addProperty("description", "対象: ${targetName}")
+          add(
+              "fields",
+              JsonArray().apply {
+                add(field(true, "元のランク", prevRank.name))
+                add(field(true, "新しいランク", newRank.name))
+                add(field(false, "備考", record.note))
+                add(field(false, "情報", info))
+              },
+          )
+          add(
+              "thumbnail",
+              JsonObject().apply { addProperty("url", "https://vzge.me/bust/${targetName}?y=-40") },
+          )
+          add(
+              "footer",
+              JsonObject().apply {
+                addProperty("text", "Promoted by ${promoterName}・業務ありがとう")
+                addProperty("icon_url", "https://vzge.me/bust/${promoterName}?${rotate}")
+              },
+          )
+        }
+    val body = JsonObject().apply { add("embeds", JsonArray().apply { add(embed) }) }
+    val request =
+        HttpRequest.newBuilder(URI.create(url_promotion))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+            .build()
+    Thread.ofVirtual().start {
+      try {
+        val response = sendWithRetry(request)
+        if (response.statusCode() !in 200..299) {
+          plugin.logger.warning(
+              "Promotion webhook returned ${response.statusCode()}: ${response.body()}"
+          )
+        }
+      } catch (e: Exception) {
+        plugin.logger.warning("Failed to send promotion webhook: ${e.message}")
+      }
     }
   }
 }

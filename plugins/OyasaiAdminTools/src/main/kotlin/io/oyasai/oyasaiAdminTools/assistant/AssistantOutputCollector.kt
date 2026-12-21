@@ -1,7 +1,6 @@
 package io.oyasai.oyasaiAdminTools.assistant
 
 import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.delay
 
 /** Dispatch exactly once on the main thread; wait here off it, including a no-output window. */
 internal class AssistantOutputCollector(
@@ -12,7 +11,7 @@ internal class AssistantOutputCollector(
   private val last = AtomicLong(System.nanoTime())
   private val unsubscribe = sender.subscribe { last.set(System.nanoTime()) }
 
-  suspend fun collect(): String {
+  fun collect(): String {
     val started = System.nanoTime()
     try {
       while ((System.nanoTime() - started) / 1_000_000 < maxMillis) {
@@ -21,7 +20,7 @@ internal class AssistantOutputCollector(
                 (System.nanoTime() - last.get()) / 1_000_000 >= idleMillis
         )
             break
-        delay(25)
+        Thread.sleep(25)
       }
       return AssistantCommandOutput.text(
           AssistantCommandOutput.Summary(

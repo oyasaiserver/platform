@@ -88,7 +88,7 @@ object DailyEvent : Listener {
 
   @EventHandler
   fun vote(e: VotifierEvent) {
-    val uuid = resolveVotePlayerUuid(e.vote.username) ?: return
+    val uuid = resolveVotePlayerUuid(e.vote.getUsername()) ?: return
     val userStats = getStats(uuid)
     userStats.addCount(BehType.VOTE)
     saveStats(uuid)

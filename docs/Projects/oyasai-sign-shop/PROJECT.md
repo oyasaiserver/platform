@@ -26,7 +26,7 @@ last_validated: "2026-10-13"
 | 主要コード | `SignShopPlugin.kt`（イベント・登録・取引・保護）、`ShopStore.kt`（SQLite・旧 YAML 取込）、`ShopData.kt`（店レコード・値段・座標・商品の符号化）、`Trade.kt`（入出金と補償）、`StockPlan.kt`（品物移動の計画と復元）、`LegacyDataMigration.kt`（旧フォルダコピー） |
 | テスト | `src/test/kotlin/io/oyasai/signshop/`。`SignShopTest` は `denyUse`、OyasaiEconomy 応答の判定、値段の解釈、`Trade` の補償と停止、旧 YAML 取込（1回だけ・不正 YAML の拒否）。環境変数 `SIGN_SHOP_REAL_YAML`（＋`SIGN_SHOP_EXPORT_PYTHON`）があれば実データの往復も試す。`LegacyDataMigrationTest` は旧フォルダコピー。`tools/test_export_sqlite_to_sellers.py` は書き出しツール。`StockPlan`、登録ルール、イベント・保護、OyasaiEconomy/LWC 連携にはテストがない |
 | 運用手順 | `tools/RUNBOOK.md`（退避、旧版書出し、未照合取引の照合） |
-| ビルド | `nix develop --command gradle :plugins:OyasaiSignShop:build`（`OyasaiSignShop.jar`）。SQLite JDBC と Kotlin stdlib は同梱、OyasaiLWC は `compileOnly` |
+| ビルド | `nix develop --command gradle :plugins:OyasaiSignShop:build`（`OyasaiSignShop.jar`）。Kotlin stdlib は同梱、SQLite JDBC（サーバー同梱）と OyasaiLWC は `compileOnly` |
 | Nix package | `packages/oyasai-plugins.nix` が検出し `oyasaisignshop` を公開、`packages/oyasai-minecraft-main.nix` が使う |
 
 ## 技術仕様

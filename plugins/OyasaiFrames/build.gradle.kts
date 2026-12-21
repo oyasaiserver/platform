@@ -2,17 +2,15 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 version = "6.0.0"
 
-repositories { maven("https://mvn.wesjd.net/") { content { includeGroup("net.wesjd") } } }
-
 dependencies {
   compileOnly(libs.purpur.api)
   compileOnly(libs.worldguard.bukkit) { isTransitive = false }
   compileOnly(libs.worldguard.core) { isTransitive = false }
   compileOnly(libs.fawe.bukkit)
-  implementation(libs.sqlite.jdbc)
+  compileOnly(libs.sqlite.jdbc)
+  testImplementation(libs.sqlite.jdbc)
   implementation(libs.zstd.jni)
   implementation(libs.imageio.webp)
-  implementation(libs.anvilgui)
   testImplementation(libs.purpur.api)
 }
 

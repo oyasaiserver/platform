@@ -3,8 +3,8 @@ package io.oyasai.oyasaiAdminTools.assistant
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlin.test.*
-import kotlinx.coroutines.launch
 import net.kyori.adventure.util.TriState
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -245,22 +245,20 @@ class AssistantCommandSenderTest {
   }
 
   @Test
-  fun asyncOutputAndNoOutputWaitAreBounded() =
-      kotlinx.coroutines.runBlocking {
-        val (sender, _) = sender()
-        val collector = AssistantOutputCollector(sender, 50, 300)
-        val emit =
-            kotlinx.coroutines.CoroutineScope(coroutineContext).launch {
-              kotlinx.coroutines.delay(60)
-              sender.sendMessage("delayed")
-            }
-        assertContains(collector.collect(), "delayed")
-        emit.join()
-        val (empty, _) = sender()
-        val started = System.nanoTime()
-        assertContains(AssistantOutputCollector(empty, 50, 100).collect(), "出力はありません")
-        assertTrue((System.nanoTime() - started) / 1_000_000 >= 90)
-      }
+  fun asyncOutputAndNoOutputWaitAreBounded() {
+    val (sender, _) = sender()
+    val collector = AssistantOutputCollector(sender, 50, 300)
+    val emit = thread {
+      Thread.sleep(60)
+      sender.sendMessage("delayed")
+    }
+    assertContains(collector.collect(), "delayed")
+    emit.join()
+    val (empty, _) = sender()
+    val started = System.nanoTime()
+    assertContains(AssistantOutputCollector(empty, 50, 100).collect(), "出力はありません")
+    assertTrue((System.nanoTime() - started) / 1_000_000 >= 90)
+  }
 
   @Test
   fun outputCapacityAndUnsetPermissionArePreserved() {

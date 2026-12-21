@@ -98,7 +98,7 @@ SQLite は `plugins/DynamicProfile/dynamicprofile.db` です。接続時に WAL�
 
 ### 外部 API・依存
 
-`plugin.yml` は `Votifier`、`OyasaiEconomy` を必須依存、`SocialLikes3`、`LuckPerms` を softdepend と宣言します。ビルドは Purpur API、NuVotifier API、LuckPerms API、OyasaiEconomy、SocialLikes3 を compileOnly で参照し、Gson、Discord Webhooks、SQLite JDBC、Kotlin stdlib を同梱依存として宣言します。
+`plugin.yml` は `Votifier`、`OyasaiEconomy` を必須依存、`SocialLikes3`、`LuckPerms` を softdepend と宣言します。ビルドは Purpur API、OyasaiVotifier、LuckPerms API、OyasaiEconomy、SocialLikes3、SQLite JDBC を compileOnly で参照します。Gson と SQLite JDBC はサーバー同梱のものを使い、同梱するのは Kotlin stdlib だけです。昇格通知は JDK の `HttpClient` で Discord Webhook に送ります。
 
 - Votifier の投票イベント、SocialLikes3 の建築 ID・所有者・いいね情報を統計やおすすめに使います。
 - OyasaiEconomy Economy API と OyasaiEconomy API を残高表示・報酬に使います。ポイント送金は外部コマンド `/token pay`、LuckPerms API と LuckPerms はグループ・ランク照会に使います。
