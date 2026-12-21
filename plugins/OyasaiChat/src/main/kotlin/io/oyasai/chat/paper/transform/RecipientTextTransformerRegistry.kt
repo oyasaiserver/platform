@@ -1,6 +1,5 @@
 package io.oyasai.chat.paper.transform
 
-import io.oyasai.chat.api.OyasaiChatApi
 import io.oyasai.chat.api.RecipientTextTransformRequest
 import io.oyasai.chat.api.RecipientTextTransformResult
 import io.oyasai.chat.api.RecipientTextTransformer
@@ -13,7 +12,7 @@ import org.bukkit.plugin.Plugin
 internal class RecipientTextTransformerRegistry(
     private val isPrimaryThread: () -> Boolean,
     private val warn: (String) -> Unit,
-) : OyasaiChatApi, AutoCloseable {
+) : AutoCloseable {
   constructor(
       plugin: OyasaiChatPlugin
   ) : this(
@@ -32,7 +31,7 @@ internal class RecipientTextTransformerRegistry(
   private var nextOrder = 0L
   private val entries = mutableListOf<Entry>()
 
-  override fun registerTextTransformer(
+  fun registerTextTransformer(
       owner: Plugin,
       descriptor: TextTransformerDescriptor,
       transformer: RecipientTextTransformer,

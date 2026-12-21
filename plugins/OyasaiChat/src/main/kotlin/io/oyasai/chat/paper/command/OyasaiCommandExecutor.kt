@@ -186,8 +186,10 @@ class OyasaiCommandExecutor(
                     it.lowercase().startsWith(partial)
                   }
               else
-                  chat.config.channels.channels
+                  (chat.config.channels.channels +
+                          plugin.tempChannels.visibleChannels(sender as? Player))
                       .flatMap { listOf(it.id, *it.aliases.toTypedArray()) }
+                      .distinct()
                       .filter { it.startsWith(partial) }
             } else emptyList()
         "msg",

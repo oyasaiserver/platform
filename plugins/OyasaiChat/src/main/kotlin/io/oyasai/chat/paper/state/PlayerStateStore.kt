@@ -57,17 +57,28 @@ class PlayerStateStore(
 
   fun initialize(player: Player): PlayerChatState {
     val state = get(player)
+    val tempJoined =
+        state.joinedChannels.filter {
+          plugin.tempChannels.isTemporary(it) && plugin.tempChannels.canUse(player, it)
+        }
+    val tempActive =
+        state.activeChannel.takeIf {
+          plugin.tempChannels.isTemporary(it) && it in tempJoined
+        }
     val normalized =
         PlayerStateNormalization.normalize(state, config) { permission ->
           canUse(player, permission)
         }
-    val changed =
-        state.activeChannel != normalized.activeChannel ||
-            state.joinedChannels != normalized.joinedChannels
-    if (changed) {
-      state.activeChannel = normalized.activeChannel
+    val persistentChanged =
+        state.activeChannel.takeIf { !plugin.tempChannels.isTemporary(it) } !=
+            normalized.activeChannel && tempActive == null ||
+            state.joinedChannels.filterNot { plugin.tempChannels.isTemporary(it) }.toSet() !=
+                normalized.joinedChannels
+    if (persistentChanged) {
       state.joinedChannels.clear()
       state.joinedChannels += normalized.joinedChannels
+      state.joinedChannels += tempJoined
+      state.activeChannel = tempActive ?: normalized.activeChannel
       save(player)
     }
     return state
@@ -202,15 +213,25 @@ class PlayerStateStore(
         }
   }
 
-  private fun snapshot(uuid: UUID, state: PlayerChatState) =
-      StateSnapshot(
-          uuid,
-          state.activeChannel,
-          state.joinedChannels.toList(),
-          state.privateMessagesEnabled,
-          state.japanizeEnabled,
-          state.languageMode,
-      )
+  private fun snapshot(uuid: UUID, state: PlayerChatState): StateSnapshot {
+    val persistentJoined = state.joinedChannels.filterNot { plugin.tempChannels.isTemporary(it) }
+    val persistentActive =
+        if (plugin.tempChannels.isTemporary(state.activeChannel)) {
+          plugin.tempChannels.persistentFallbackChannel(uuid)
+              ?: persistentJoined.firstOrNull()
+              ?: config.channels.defaultChannel()?.id.orEmpty()
+        } else {
+          state.activeChannel
+        }
+    return StateSnapshot(
+        uuid,
+        persistentActive,
+        persistentJoined,
+        state.privateMessagesEnabled,
+        state.japanizeEnabled,
+        state.languageMode,
+    )
+  }
 
   private fun file(uuid: UUID): File = File(directory, "$uuid.yml")
 

@@ -20,7 +20,44 @@ import org.bukkit.util.Vector
 
 internal data class BwImpulse(val x: Double, val y: Double, val z: Double)
 
-/** Directional impulse based on displacement from an elevated explosion origin. */
+internal fun isShieldedByGlass(
+    ox: Double,
+    oy: Double,
+    oz: Double,
+    tx: Int,
+    ty: Int,
+    tz: Int,
+    isGlass: (Int, Int, Int) -> Boolean,
+): Boolean {
+  val ex = tx + 0.5
+  val ey = ty + 0.5
+  val ez = tz + 0.5
+  val dx = ex - ox
+  val dy = ey - oy
+  val dz = ez - oz
+  val dist = sqrt(dx * dx + dy * dy + dz * dz)
+  if (!dist.isFinite() || dist <= 0.25) return false
+  val steps = (dist / 0.25).toInt()
+  var lastBx = kotlin.math.floor(ox).toInt()
+  var lastBy = kotlin.math.floor(oy).toInt()
+  var lastBz = kotlin.math.floor(oz).toInt()
+  for (i in 1 until steps) {
+    val t = i.toDouble() / steps.toDouble()
+    val bx = kotlin.math.floor(ox + dx * t).toInt()
+    val by = kotlin.math.floor(oy + dy * t).toInt()
+    val bz = kotlin.math.floor(oz + dz * t).toInt()
+    if (bx == tx && by == ty && bz == tz) break
+    if (bx != lastBx || by != lastBy || bz != lastBz) {
+      if (isGlass(bx, by, bz)) return true
+      lastBx = bx
+      lastBy = by
+      lastBz = bz
+    }
+  }
+  return false
+}
+
+/** Directional impulse launching away from and upward relative to an explosion origin. */
 internal fun explosionImpulse(
     dx: Double,
     dy: Double,
@@ -31,7 +68,7 @@ internal fun explosionImpulse(
 ): BwImpulse {
   require(listOf(dx, dy, dz, accelerationY, reduceY, multiplier).all { it.isFinite() })
   require(reduceY > 0 && multiplier >= 0)
-  val y = dy - accelerationY
+  val y = dy + accelerationY
   val length = sqrt(dx * dx + y * y + dz * dz)
   if (!length.isFinite() || length == 0.0) return BwImpulse(0.0, 0.0, 0.0)
   return BwImpulse(

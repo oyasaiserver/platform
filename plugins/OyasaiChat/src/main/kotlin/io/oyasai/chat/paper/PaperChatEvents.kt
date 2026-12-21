@@ -92,6 +92,7 @@ class PaperChatEvents(private val plugin: OyasaiChatPlugin) : Listener {
     plugin.runtime.delivery.clear(event.player.uniqueId)
     plugin.runtime.privateMessages.onQuit(event.player)
     plugin.sourceMessages.forget(event.player)
+    plugin.tempChannels.onQuit(event.player)
     plugin.runtime.states.remove(event.player)
   }
 

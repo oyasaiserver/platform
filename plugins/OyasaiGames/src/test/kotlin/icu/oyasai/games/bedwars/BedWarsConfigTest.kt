@@ -166,6 +166,8 @@ class BedWarsConfigTest {
     )
     assertTrue("economy.reward.final-kill" in BedWarsSettings.configKeys)
     assertTrue("upgrades.time.Diamond-II" in BedWarsSettings.sbaKeys)
+    assertTrue("upgrades.limit.Forge" in BedWarsSettings.sbaKeys)
+    assertTrue("upgrades.prices.Forge-I" in BedWarsSettings.sbaKeys)
     assertTrue("party.enabled" in BedWarsSettings.sbaKeys)
   }
 

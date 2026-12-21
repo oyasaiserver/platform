@@ -110,6 +110,7 @@ internal object BedWarsSettings {
           "upgrades.limit.Sharpness",
           "upgrades.limit.Protection",
           "upgrades.limit.Efficiency",
+          "upgrades.limit.Forge",
       ) +
           setOf("teleporter", "tracker").flatMap { name ->
             setOf("enabled", "name", "material", "slot").map { "spectator.$name.$it" }
@@ -118,7 +119,7 @@ internal object BedWarsSettings {
             setOf("I", "II", "III", "IV").map { "upgrades.limit.$type-$it" } +
                 setOf("II", "III", "IV").map { "upgrades.time.$type-$it" }
           } +
-          setOf("Sharpness", "Prot", "Efficiency").flatMap { type ->
+          setOf("Sharpness", "Prot", "Efficiency", "Forge").flatMap { type ->
             setOf("I", "II", "III", "IV").map { "upgrades.prices.$type-$it" }
           }
 
