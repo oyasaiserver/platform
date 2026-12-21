@@ -67,22 +67,59 @@ internal class PickBlockCopy(
 ) : Listener {
   private data class HandledClick(val tick: Int, val hand: EquipmentSlot)
 
+  private data class HiddenBodyPick(
+      val worldId: UUID,
+      val x: Int,
+      val y: Int,
+      val z: Int,
+      val tick: Int,
+  )
+
   private val stateKey = NamespacedKey(plugin, "copied_block_state")
   private val facingKey = NamespacedKey(plugin, "copied_player_facing")
   private val bodyKey = NamespacedKey(plugin, "copied_block_entity_present")
   private val handledClicks = mutableMapOf<UUID, HandledClick>()
+  private val pendingHiddenBodyPicks = mutableMapOf<UUID, HiddenBodyPick>()
   private val directPlacing = mutableSetOf<UUID>()
+
+  /**
+   * Paper の handlePickItemFromBlock が addBlockDataToItem -> level.getBlockEntity(IMMEDIATE) で
+   * 本体非表示ブロックの BlockEntity を再生成してしまう前に、本体無し状態を記録する。
+   */
+  fun preparePickBlock(player: Player, block: Block) {
+    if (block.type in bodyManagedMaterials && !hasBlockBody(block)) {
+      pendingHiddenBodyPicks[player.uniqueId] =
+          HiddenBodyPick(block.world.uid, block.x, block.y, block.z, Bukkit.getCurrentTick())
+    } else {
+      pendingHiddenBodyPicks.remove(player.uniqueId)
+    }
+  }
+
+  private fun consumeHiddenBodyPick(player: Player, block: Block): Boolean {
+    val pending = pendingHiddenBodyPicks.remove(player.uniqueId) ?: return false
+    return pending.worldId == block.world.uid &&
+        pending.x == block.x &&
+        pending.y == block.y &&
+        pending.z == block.z &&
+        Bukkit.getCurrentTick() - pending.tick <= 2
+  }
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun onPickBlock(event: PlayerPickBlockEvent) {
     val player = event.player
+    val block = event.block
+    val blockData = block.blockData
+    // PrePacketHook 時点で本体無しだった場合、バニラが addBlockDataToItem で復活させた本体を即座に再除去する。
+    val preHiddenBody = consumeHiddenBodyPick(player, block)
+    if (preHiddenBody && blockData.material in bodyManagedMaterials) {
+      setBlockBody(block, blockData.clone(), false)
+    }
     if (!copyEnabled(player)) return
     val rawItem = event.item
     if (rawItem.type.isAir) return
-    val block = event.block
-    val blockData = block.blockData
     // 本体非表示ブロックは block.state を呼ぶと本体が再生成されるため、先に hasBlockBody で判定する。
-    val hiddenBody = blockData.material in bodyManagedMaterials && !hasBlockBody(block)
+    val hiddenBody =
+        preHiddenBody || (blockData.material in bodyManagedMaterials && !hasBlockBody(block))
 
     if (!event.isIncludeData) {
       if (hiddenBody) return
@@ -97,15 +134,16 @@ internal class PickBlockCopy(
 
     val baseItem = normalizePickedItem(rawItem, blockData.material)
     val item =
-        if (!hiddenBody) {
+        if (hiddenBody) {
+          // バニラが復活させた BlockEntity 由来の BLOCK_ENTITY_DATA を持ち込まないよう新品アイテムから作る。
+          ItemStack(baseItem.type)
+        } else {
           val state = block.state
           if (state is TileState && canCopyBlockEntityData(player, state)) {
             copyBlockEntityToItem(block, baseItem.clone()) ?: baseItem
           } else {
             baseItem
           }
-        } else {
-          baseItem
         }
 
     val stateString = blockData.asString
@@ -215,6 +253,7 @@ internal class PickBlockCopy(
   @EventHandler
   fun onQuit(event: PlayerQuitEvent) {
     handledClicks.remove(event.player.uniqueId)
+    pendingHiddenBodyPicks.remove(event.player.uniqueId)
     directPlacing.remove(event.player.uniqueId)
   }
 

@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.PacketType
 import net.minecraft.network.protocol.game.ServerGamePacketListener
+import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket
@@ -34,6 +35,7 @@ internal class PrePacketHook(
     private val phaseManager: PhaseManager? = null,
     private val fastBuild: FastBuildManager? = null,
     private val onWhiskInboundPacket: ((Player, Any) -> Boolean)? = null,
+    private val onPrePickBlock: ((Player, Block) -> Unit)? = null,
 ) : Listener {
   private val handlerName = "directstate_pre_packet"
 
@@ -136,6 +138,12 @@ internal class PrePacketHook(
                   forwardMsg.action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK
           ) {
             schedule(forwardMsg.type(), forwardMsg.pos, onPreAction)
+          }
+        }
+        is ServerboundPickItemFromBlockPacket -> {
+          val prePick = onPrePickBlock
+          if (prePick != null) {
+            schedule(forwardMsg.type(), forwardMsg.pos, prePick)
           }
         }
       }

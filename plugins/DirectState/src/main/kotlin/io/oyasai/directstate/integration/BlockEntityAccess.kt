@@ -3,6 +3,7 @@ package io.oyasai.directstate.integration
 import net.minecraft.core.BlockPos
 import net.minecraft.util.ProblemReporter
 import net.minecraft.world.item.BlockItem
+import net.minecraft.world.level.chunk.LevelChunk
 import net.minecraft.world.level.levelgen.structure.BoundingBox
 import net.minecraft.world.level.storage.TagValueOutput
 import net.minecraft.world.ticks.LevelChunkTicks
@@ -34,7 +35,9 @@ internal object BlockEntityAccess {
     val position = BlockPos(block.x, block.y, block.z)
     val state = level.getBlockState(position)
     if (!state.hasBlockEntity()) return null
-    val entity = level.getBlockEntity(position) ?: return null
+    val entity =
+        level.getChunkAt(position).getBlockEntity(position, LevelChunk.EntityCreationType.CHECK)
+            ?: return null
     val stack = CraftItemStack.asNMSCopy(item)
     ProblemReporter.ScopedCollector(entity.problemPath(), logger).use { reporter ->
       val output = TagValueOutput.createWithContext(reporter, level.registryAccess())
