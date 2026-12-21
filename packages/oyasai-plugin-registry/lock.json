@@ -53,8 +53,8 @@
   },
   "geyser": {
     "velocity": {
-      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1344/downloads/velocity",
-      "hash": "sha256-OHuhteXnWjZVZayD4fTaY3S7Vj9r+LgUAx588OtVlEY="
+      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1348/downloads/velocity",
+      "hash": "sha256-zh79EPlurIiHSfQksrNJYlNo/PUBVY4mZ+cHBB4Ycd8="
     }
   },
   "luckperms": {
