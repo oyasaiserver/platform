@@ -131,7 +131,7 @@ last_validated: "2026-10-20"
 
 ### 外部 API・依存と連携
 
-- Gradle 依存は Purpur API、LuckPerms API、OyasaiEconomy API（compileOnly）、Kotlin stdlib、Gson、Discord Webhooks、InventoryFramework、SQLite JDBC。`plugin.yml` の softdepend は OyasaiEconomy、Essentials、DynamicProfile、SocialLikes3、LuckPerms。
+- Gradle 依存は Purpur API、LuckPerms API、OyasaiEconomy API、SQLite JDBC（compileOnly）、Kotlin stdlib、InventoryFramework。Gson はサーバー同梱のもの、Discord Webhook 送信は JDK の `HttpClient`、アシスタントの非同期処理は仮想スレッドの executor を使う。`plugin.yml` の softdepend は OyasaiEconomy、Essentials、DynamicProfile、SocialLikes3、LuckPerms。
 - 実コードで API を使う連携は、OyasaiEconomy の残高確認・消費、LuckPerms のロード済みグループ一覧、Essentials の権限・userdata と SocialSpy 実行時状態。Essentials の SocialSpy 互換処理は reflection で holder の状態を一時抑止し、YAML を保存する setter は呼ばない。Essentials 内部構造の変更時は再確認が必要。
 - `/applylifeworldsettings` は Multiverse の `mv`、WorldGuard の `rg`、`mv gamerule` をコンソールコマンドとして多数実行する。これらの API 依存や実行結果の検証はなく、最後に成功メッセージを送る。コマンドの導入・対象ワールドの状態は運営側で確認する。
 - `DynamicProfile` と `SocialLikes3` は `softdepend` に記載されているが、プラグインコードからの API 呼び出しはない。SocialSpy は設定されたコマンド入力ラベルを監視する。

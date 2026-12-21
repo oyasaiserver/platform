@@ -6,8 +6,8 @@ dependencies {
   compileOnly(project(":plugins:OyasaiEconomy"))
   compileOnly(libs.purpur.api)
   compileOnly(libs.fawe.bukkit)
-  implementation(libs.kotlin.stdlib)
-  implementation(libs.sqlite.jdbc)
+  compileOnly(libs.sqlite.jdbc)
+  testImplementation(libs.sqlite.jdbc)
 
   testImplementation(libs.purpur.api)
   testImplementation(project(":plugins:OyasaiEconomy"))

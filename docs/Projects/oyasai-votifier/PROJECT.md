@@ -28,7 +28,7 @@ NuVotifier v1/v2 互換の投票受付と、個人・投票パーティ報酬を
 | 移行メモ | `plugins/OyasaiVotifier/README.md`（zVoteParty の報酬の移し方） |
 | テスト | `src/test/kotlin/io/oyasai/oyasaivotifier/`。`VoteProtocolTest` は v1 の RSA 往復・v1/v2 の実ソケット受付・challenge 不一致と短すぎるパケットの拒否・65535 バイト境界・HMAC。`VotifierConfigTest` は旧形式設定で同梱既定へフォールバックすること・重み抽選の範囲・プレースホルダー token の拒否・メッセージ描画。`VoteMessagesTest` は進捗表示とパーティ後のリセット・不正な名前の拒否。`LegacyDataMigrationTest` は旧フォルダコピーの成功・スキップ・失敗後の再試行。`VoteRewards.deliver`（OyasaiEconomy・コマンド実行）、コマンド、`VoteKeys` のファイル読み書き、v1 無効時、未知 service にはテストがない |
 | ビルド | `nix develop --command gradle :plugins:OyasaiVotifier:build` |
-| 依存 | ビルド: Purpur API・OyasaiEconomy API・Gson（compileOnly）・`:plugins:OyasaiEconomy`（compileOnly）・Kotlin stdlib。実行時: `depend: [OyasaiEconomy, OyasaiEconomy]`（OyasaiEconomy は OyasaiEconomy の `provides`） |
+| 依存 | ビルド: Purpur API・OyasaiEconomy API・Gson（サーバー同梱）・`:plugins:OyasaiEconomy`（compileOnly）・Kotlin stdlib。実行時: `depend: [OyasaiEconomy, OyasaiEconomy]`（OyasaiEconomy は OyasaiEconomy の `provides`） |
 | 利用側 | DynamicProfile が `depend: [Votifier]` で `VotifierEvent` を受け取る |
 | Nix package | `packages/oyasai-plugins.nix` が検出し `oyasaivotifier` を公開、`packages/oyasai-minecraft-main.nix` が含める |
 

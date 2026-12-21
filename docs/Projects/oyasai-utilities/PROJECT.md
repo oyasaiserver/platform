@@ -123,7 +123,7 @@ PlayerState と Teleport の旧 Essentials userdata、Teleport の Warps / Jail 
 | 依存 | 宣言・利用 |
 |---|---|
 | Purpur development bundle / Paper API | Paperweight userdev の開発 API。`plugin.yml` の api-version は `1.21` |
-| SQLite JDBC | `implementation`。共通・個別 SQLite ストアで利用 |
+| SQLite JDBC | `compileOnly`（サーバー同梱）。共通・個別 SQLite ストアで利用 |
 | EssentialsX 2.21.2 | `compileOnly`、plugin.yml softdepend。PlayerState / Teleport の bridge と旧 YAML 移行、名前空間・コマンド互換に使う |
 | OyasaiEconomy | `compileOnly`、softdepend。OreReappears と Red Bull の経済連携 |
 | LuckPerms | `compileOnly`、softdepend。PlayerSit の primary group、Guidance の案内者 group、Red Bull の期限付き権限 |
