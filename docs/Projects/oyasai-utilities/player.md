@@ -77,7 +77,7 @@ open では拒否リストの人だけを断り、close では許可リストの
 | `/disposal`（`/trash`・`/d`） | 36枠の廃棄メニュー。**閉じると入れた物を取り戻せません** |
 | `/anvil` / `/loom` / `/grindstone` | 金床・機織り機・砥石 |
 | `/stonecutter` / `/smithingtable` | 石切台・鍛冶台 |
-| `/oyasaibackpack`（`/obp`） | 自分のバックパック |
+| `/oyasaibackpack`（`/obp`、`/bp`） | 自分のバックパック。通常はサバイバルモードでのみ開けます |
 | `/hat`（`/head`） | 主手のアイテムを頭にかぶる |
 | `/hat remove` | 帽子を外す |
 | `/skull [名前]`（`/eskull`・`/playerskull`） | プレイヤーの頭を作る、または手の頭を変更する |

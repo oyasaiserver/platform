@@ -242,7 +242,7 @@ commands:
     aliases: [abp]
   oyasaibackpack:
     description: "個人バックパックを開く"
-    aliases: [obp]
+    aliases: [obp, bp]
     permission: backpack.use
   oresmelter:
     description: "OreSmelterのコマンド"
@@ -562,6 +562,9 @@ permissions:
     children:
       backpack.use: true
       backpack.size.6: true
+  backpack.bypass:
+    description: "サバイバル以外でも個人バックパックを開ける（backpack.use が必要）"
+    default: false
   backpack.use:
     description: "自分のバックパックを開く"
     default: false

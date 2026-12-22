@@ -107,6 +107,8 @@ PlayerState と Teleport の旧 Essentials userdata、Teleport の Warps / Jail 
 
 - Bukkit のイベント、ワールド・インベントリ操作、通常の設定読込は主にサーバーメインスレッドで処理する。Teleport はチャンク読込を非同期にし、安全検査・テレポートをサーバースレッドへ戻す。
 - 共通 `UtilitiesDatabase` は書込を単一 executor にキューイングする。`flush()` は先行書込を待つ。close も writer の完了を待ち、蓄積した失敗を例外として返す。
+- `/oyasaibackpack`（`/obp`、`/bp`）はサバイバル限定。`backpack.bypass` はモード制限だけを解除する。読込完了時と保存失敗後の再表示時にも確認し、対象外のモードに切り替わると閉じる。
+- AdminBP は OP 専用の9ページ×54枠。専用の InventoryHolder で現在ページを管理し、画面外クリックと `/adminbp [1-9]`（`/abp`）で移動する。切替前に現在の内容をキャッシュし、閉じる時に全ページを YAML に保存する。
 - Backpack は単一 executor で SQLite の読書き・直列化を行い、インベントリ表示は Bukkit scheduler へ戻す。停止時の待機は最大10秒。
 - Skin は Mojang HTTP 通信とプロパティファイル操作を非同期にし、プロフィールの適用・プレイヤーへの返信をメインスレッドで実行する。停止時の `SkinStore.close()` は `executor.shutdown()` のみで、完了を待たない（`skin/SkinFeature.kt`, `skin/SkinStore.kt`）。
 - TPswitch の保存は非同期。Sit・Guidance・ホログラム YAML 等の一部の書込は同期的。Red Bull の LuckPerms 保存は API の非同期処理で、プラグイン停止時に保存完了を待つ処理はない。
