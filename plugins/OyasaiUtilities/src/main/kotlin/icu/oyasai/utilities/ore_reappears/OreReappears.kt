@@ -1,7 +1,7 @@
 package icu.oyasai.utilities.ore_reappears
 
 import icu.oyasai.utilities.OyasaiUtilities
-import io.oyasai.economy.api.OyasaiEconomyApi
+import icu.oyasai.utilities.economy.OptionalEconomy
 import org.bukkit.Bukkit.getServer
 import org.bukkit.GameMode
 import org.bukkit.Material
@@ -18,25 +18,12 @@ object OreReappears : Listener {
   private val blockAndTickList = mutableMapOf<Material, Pair<Int, Long>>()
   private val breakBlockList = mutableSetOf<OreReappearsData>()
 
-  private val eco by lazy { setupEconomy() }
   private var switch = false
 
   /** トグルスイッチ、trueは無効化/falseは有効化 */
   fun switching(): Boolean {
     switch = !switch
     return switch
-  }
-
-  /** 経済APIの取得 */
-  private fun setupEconomy(): OyasaiEconomyApi? {
-    if (getServer().pluginManager.getPlugin("OyasaiEconomy") == null) {
-      return null
-    }
-    val rsp = getServer().servicesManager.getRegistration(OyasaiEconomyApi::class.java)
-    if (rsp == null) {
-      return null
-    }
-    return rsp.provider
   }
 
   /** PL起動時 */
@@ -99,12 +86,18 @@ object OreReappears : Listener {
     if (e.player.isOp && e.player.gameMode == GameMode.CREATIVE) return
 
     breakBlockList.add(OreReappearsData(e.block.location, e.block.blockData.clone(), p.first))
-    if (eco != null) {
+    if (
+        getServer().pluginManager.isPluginEnabled("OyasaiEconomy") && OptionalEconomy.isAvailable()
+    ) {
       var dropCount = 0
       e.block.getDrops(e.player.inventory.itemInMainHand, e.player).forEach {
         dropCount += it.amount
       }
-      eco?.deposit("yen", e.player.uniqueId, Math.multiplyExact(p.second, dropCount.toLong()))
+      OptionalEconomy.deposit(
+          "yen",
+          e.player.uniqueId,
+          Math.multiplyExact(p.second, dropCount.toLong()),
+      )
     }
 
     object : BukkitRunnable() {

@@ -1,7 +1,7 @@
 package icu.oyasai.utilities.redbull
 
 import icu.oyasai.utilities.OyasaiUtilities.plugin
-import io.oyasai.economy.api.OyasaiEconomyApi
+import icu.oyasai.utilities.economy.OptionalEconomy
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.Consumable
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation
@@ -73,18 +73,15 @@ object RedBullFeature : Listener {
 
   fun buy(senderName: String, target: Player, amount: Int): Boolean {
     val price = if (amount == 1) SINGLE_PRICE else SET_PRICE
-    val economy =
-        economy()
-            ?: run {
-              Bukkit.getConsoleSender().sendMessage("§c[RedBull] OyasaiEconomy の経済プロバイダーが見つかりません。")
-              return false
-            }
-    if ((economy.balance("yen", target.uniqueId) ?: 0L) < price) {
+    if (!economyAvailable()) {
+      Bukkit.getConsoleSender().sendMessage("§c[RedBull] OyasaiEconomy の経済プロバイダーが見つかりません。")
+      return false
+    }
+    if ((OptionalEconomy.balance("yen", target.uniqueId) ?: 0L) < price) {
       target.sendMessage("§cRed Bull の購入には ${price.toInt()}円必要です。")
       return false
     }
-    val result = economy.withdraw("yen", target.uniqueId, price)
-    if (!result.accepted) {
+    if (!OptionalEconomy.withdraw("yen", target.uniqueId, price)) {
       target.sendMessage("§c料金の支払いに失敗しました。")
       return false
     }
@@ -223,18 +220,16 @@ object RedBullFeature : Listener {
     }
     // 課金する前に LuckPerms とオンラインユーザーのロード状態を確認する。
     if (!permissionsAvailable(player)) return ActivationResult.PERMISSIONS_UNAVAILABLE
-    val tokenManager =
-        tokenManager()
-            ?: run {
-              player.sendMessage("§cOyasaiEconomy が見つからないため、Red Bull を使用できません。")
-              return ActivationResult.TOKEN_MANAGER_UNAVAILABLE
-            }
-    val balance = (tokenManager.balance("token", player.uniqueId) ?: 0L)
+    if (!economyAvailable()) {
+      player.sendMessage("§cOyasaiEconomy が見つからないため、Red Bull を使用できません。")
+      return ActivationResult.TOKEN_MANAGER_UNAVAILABLE
+    }
+    val balance = OptionalEconomy.balance("token", player.uniqueId) ?: 0L
     if (balance < TOKEN_COST) {
       player.sendMessage("§cポイントが不足しています。必要: ${TOKEN_COST}P / 所持: ${balance}P")
       return ActivationResult.INSUFFICIENT_TOKENS
     }
-    if (!tokenManager.withdraw("token", player.uniqueId, TOKEN_COST).accepted) {
+    if (!OptionalEconomy.withdraw("token", player.uniqueId, TOKEN_COST)) {
       player.sendMessage("§cポイントの消費に失敗しました。残高は変更されていません。")
       return ActivationResult.INSUFFICIENT_TOKENS
     }
@@ -395,11 +390,8 @@ object RedBullFeature : Listener {
     return item?.itemMeta?.persistentDataContainer?.has(redBullKey, PersistentDataType.BYTE) == true
   }
 
-  private fun tokenManager(): OyasaiEconomyApi? =
-      Bukkit.getServicesManager().load(OyasaiEconomyApi::class.java)
-
-  private fun economy(): OyasaiEconomyApi? =
-      Bukkit.getServicesManager().getRegistration(OyasaiEconomyApi::class.java)?.provider
+  private fun economyAvailable(): Boolean =
+      Bukkit.getPluginManager().isPluginEnabled("OyasaiEconomy") && OptionalEconomy.isAvailable()
 
   private enum class ActivationResult {
     ACTIVATED,
