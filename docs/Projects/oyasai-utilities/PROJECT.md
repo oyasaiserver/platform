@@ -204,6 +204,8 @@ PlayerState と Teleport の旧 Essentials userdata、Teleport の Warps / Jail 
 
 経済連携は `io.oyasai.economy.api.OyasaiEconomyApi` を ServicesManager から取得する。金額はLongで、通貨IDを引数に渡す。円とトークンに別のAPIサービスは使わない。参照は既存口座だけを扱い、APIによる口座の自動作成はない。詳細は [OyasaiEconomy](../oyasai-economy/PROJECT.md) を参照。
 
+`OyasaiEconomy` は `softdepend` であり、未導入サーバーでも `OreReappears` と `RedBullFeature` が読み込み・イベント登録時に `NoClassDefFoundError` で落ちないよう、`OyasaiEconomyApi` の直接参照は `economy/OptionalEconomy.kt` に隔離している。呼出元は `isPluginEnabled("OyasaiEconomy")` を先に確認してから `OptionalEconomy` を参照する。
+
 ## ミニゲームとのインベントリ隔離連携（2026-11-25）
 
 `creative_management/MinigameProtection.kt` が Bukkit ServicesManager に Java API `icu.oyasai.utilities.api.MinigameInventoryProtection` を登録する。呼出元が開始前の持ち物を永続退避し、`checkAvailable(UUID, owner)` → 退避の保存 → `acquire(UUID, owner)` の順で保護を開始する。全操作はメインスレッドで行う。同じ所有者による再取得は冪等、他ゲームとの重複は拒否する。
