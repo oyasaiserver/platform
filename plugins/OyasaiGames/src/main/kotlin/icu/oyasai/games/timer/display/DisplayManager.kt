@@ -27,10 +27,6 @@ class DisplayManager(
   var mode = DisplayMode.ACTIONBAR
     private set
 
-  // 設置型タイマーを置いた場所と大きさ。タイマー終了などで消えたあと、同じ場所に出し直すために覚えておく
-  private var anchor: Location? = null
-  private var anchorScale = 0f
-
   // このタイマーが ActionBar を表示中かどうか（使っていないときに他の表示を消さないため）
   private var isActionBarShown = false
 
@@ -41,21 +37,21 @@ class DisplayManager(
    */
   fun switchMode(newMode: DisplayMode, location: Location) {
     mode = newMode
-    if (!newMode.usesWorld) {
-      anchor = null
-      world.remove()
-    } else if (!world.isActive()) {
-      placeWorld(location)
-    }
+    if (!newMode.usesWorld) world.remove() else ensureWorld(location)
     if (!newMode.usesActionBar) clearActionBar()
   }
 
   /** 設置型タイマーを指定の場所に置く（置き直す）。表示する場所に、設置型も含めるようになる。 */
   fun placeWorld(location: Location, scale: Float = config.worldScale) {
     if (!mode.usesWorld) mode = DisplayMode.BOTH
-    anchor = location.clone()
-    anchorScale = scale
     world.spawn(location, scale)
+  }
+
+  /**
+   * 表示する場所に設置型が含まれていて、まだ置かれていなければ、指定の場所に新しく置く。 タイマーをセット・開始するたびに呼ぶので、終わって消えたあとは、操作した人の目の前に置き直される。
+   */
+  fun ensureWorld(location: Location) {
+    if (mode.usesWorld && !world.isActive()) world.spawn(location, config.worldScale)
   }
 
   /**
@@ -66,7 +62,6 @@ class DisplayManager(
   fun update(component: Component, isTimerActive: Boolean) {
     if (isTimerActive) {
       world.cancelFade()
-      restoreWorld()
     }
     if (isTimerActive && mode.usesActionBar) {
       for (player in actionBarAudience()) {
@@ -105,20 +100,22 @@ class DisplayManager(
     if (isViewer) attachPlayer(player) else world.hideFrom(player)
   }
 
-  /** タイマー終了などで消えた設置型タイマーを、同じ場所に出し直す。離れていて読み込まれていない場所には出さない。 */
-  private fun restoreWorld() {
-    if (!mode.usesWorld || world.isActive()) return
-    val location = anchor ?: return
-    if (!location.isWorldLoaded) return
-    val chunkLoaded = location.world?.isChunkLoaded(location.blockX shr 4, location.blockZ shr 4)
-    if (chunkLoaded == true) world.spawn(location, anchorScale)
-  }
-
   private fun clearActionBar() {
     if (!isActionBarShown) return
     for (player in actionBarAudience()) {
       player.sendActionBar(Component.empty())
     }
     isActionBarShown = false
+  }
+
+  companion object {
+    /** 設置型タイマーを、目の前のどれだけ先（ブロック数）に置くか */
+    private const val WORLD_TIMER_DISTANCE = 2.5
+
+    /** プレイヤーの目の前の、設置型タイマーを置く場所 */
+    fun frontOf(player: Player): Location {
+      val eye = player.eyeLocation
+      return eye.clone().add(eye.direction.multiply(WORLD_TIMER_DISTANCE))
+    }
   }
 }
