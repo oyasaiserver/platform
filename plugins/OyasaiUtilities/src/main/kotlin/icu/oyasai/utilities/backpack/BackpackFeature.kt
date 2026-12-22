@@ -9,13 +9,16 @@ import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
+import org.bukkit.GameMode
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.event.player.PlayerGameModeChangeEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
@@ -109,6 +112,10 @@ class BackpackFeature(private val plugin: Main) : Listener, CommandExecutor {
       sender.sendMessage("このコマンドはプレイヤー専用です。")
       return true
     }
+    if (!canUseBackpack(sender.gameMode, sender::hasPermission)) {
+      sender.sendMessage("§cバックパックはサバイバルモードでのみ開けます。")
+      return true
+    }
     val rows = backpackRows(sender::hasPermission)
     if (rows == 0) {
       sender.sendMessage("§cバックパックの権限がありません。")
@@ -135,6 +142,7 @@ class BackpackFeature(private val plugin: Main) : Listener, CommandExecutor {
       runOnMain {
         loading -= playerUuid
         val player = Bukkit.getPlayer(playerUuid)?.takeIf(Player::isOnline) ?: return@runOnMain
+        if (!canUseBackpack(player.gameMode, player::hasPermission)) return@runOnMain
         result.fold(
             onSuccess = { bytes -> open(player, backpackRows(player::hasPermission), bytes) },
             onFailure = { failure ->
@@ -145,6 +153,16 @@ class BackpackFeature(private val plugin: Main) : Listener, CommandExecutor {
       }
     }
     return true
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+  fun onModeChange(event: PlayerGameModeChangeEvent) {
+    if (
+        !canUseBackpack(event.newGameMode, event.player::hasPermission) &&
+            event.player.uniqueId in openInventories
+    ) {
+      event.player.closeInventory()
+    }
   }
 
   @EventHandler
@@ -160,7 +178,11 @@ class BackpackFeature(private val plugin: Main) : Listener, CommandExecutor {
       plugin.server.scheduler.runTask(
           plugin,
           Runnable {
-            if (player.isOnline && playerUuid !in openInventories) {
+            if (
+                player.isOnline &&
+                    canUseBackpack(player.gameMode, player::hasPermission) &&
+                    playerUuid !in openInventories
+            ) {
               openInventories[playerUuid] = event.inventory
               player.openInventory(event.inventory)
               player.sendMessage("§cバックパックを保存できないため、再度開きました。")
@@ -259,6 +281,9 @@ class BackpackFeature(private val plugin: Main) : Listener, CommandExecutor {
     private const val SLOTS_PER_ROW = 9
     private const val MAX_SLOTS = MAX_ROWS * SLOTS_PER_ROW
     private const val SHUTDOWN_TIMEOUT_SECONDS = 10L
+
+    internal fun canUseBackpack(mode: GameMode, hasPermission: (String) -> Boolean): Boolean =
+        mode == GameMode.SURVIVAL || hasPermission("backpack.bypass")
 
     internal fun backpackRows(hasPermission: (String) -> Boolean): Int =
         if (!hasPermission("backpack.use")) 0
