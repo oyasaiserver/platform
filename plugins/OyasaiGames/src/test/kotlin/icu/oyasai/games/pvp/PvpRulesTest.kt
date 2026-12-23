@@ -249,6 +249,39 @@ class PvpRulesTest {
   }
 
   @Test
+  fun `spawn keys match only exact name or numeric suffixes`() {
+    assertTrue(isSpawnKeyFor("red_fight", "red_fight"))
+    assertTrue(isSpawnKeyFor("red_fight1", "red_fight"))
+    assertTrue(isSpawnKeyFor("red_fight12", "red_fight"))
+    assertFalse(isSpawnKeyFor("red_fight_extra", "red_fight"))
+    assertFalse(isSpawnKeyFor("red_fightA", "red_fight"))
+    assertFalse(isSpawnKeyFor("blue_fight1", "red_fight"))
+  }
+
+  @Test
+  fun `aftermatch time parses valid non-negative integers and rejects invalid values`() {
+    assertEquals(120, parseAfterMatchTime("time:120"))
+    assertEquals(0, parseAfterMatchTime("TIME: 0"))
+    assertNull(parseAfterMatchTime(""))
+    assertNull(parseAfterMatchTime("time:abc"))
+    assertNull(parseAfterMatchTime("time:-5"))
+    assertNull(parseAfterMatchTime("lives:3"))
+  }
+
+  @Test
+  fun `win reward eligibility counts total match fighters and elapsed time`() {
+    assertTrue(
+        winRewardEligible(fighterCount = 2, elapsedSeconds = 30, minPlayers = 2, minPlayTime = 30)
+    )
+    assertFalse(
+        winRewardEligible(fighterCount = 1, elapsedSeconds = 30, minPlayers = 2, minPlayTime = 30)
+    )
+    assertFalse(
+        winRewardEligible(fighterCount = 2, elapsedSeconds = 29, minPlayers = 2, minPlayTime = 30)
+    )
+  }
+
+  @Test
   fun `durable writer replaces file and leaves previous version on failure`(@TempDir folder: File) {
     val file = File(folder, "journal")
     durableWrite(file, "original".toByteArray())
