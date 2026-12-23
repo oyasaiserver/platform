@@ -18,8 +18,8 @@
   "discordsrv": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/UmLGoGij/versions/ATlquwiT/DiscordSRV-Build-1.30.5.jar",
-        "hash": "sha256-7y+h8usUbHx3QStxkKfdM/H8kSgmg/5FQHc5VUyK7+8="
+        "url": "https://cdn.modrinth.com/data/UmLGoGij/versions/nUzWjRTx/DiscordSRV-Build-1.30.6.jar",
+        "hash": "sha256-S7B7qSd2E6nVEktM4HHs1Dfl2haIpsAtAnVKfmFehLk="
       }
     }
   },
@@ -96,8 +96,8 @@
   "viaversion": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/aVsrHTI7/ViaVersion-5.13.3-SNAPSHOT.jar",
-        "hash": "sha256-5OXmX6k33t4gb6ME1zcMNFPqNLULOPVEM5v/GOG+QIc="
+        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/VRQXFyYe/ViaVersion-5.13.3-SNAPSHOT.jar",
+        "hash": "sha256-911O0NVgwB+YxCVTzasaj6apLYg3Og8lAWBoG9AnOXM="
       }
     }
   },
