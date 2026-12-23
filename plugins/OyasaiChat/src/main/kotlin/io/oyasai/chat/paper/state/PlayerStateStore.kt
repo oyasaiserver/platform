@@ -217,9 +217,12 @@ class PlayerStateStore(
     val persistentJoined = state.joinedChannels.filterNot { plugin.tempChannels.isTemporary(it) }
     val persistentActive =
         if (plugin.tempChannels.isTemporary(state.activeChannel)) {
-          plugin.tempChannels.persistentFallbackChannel(uuid)
-              ?: persistentJoined.firstOrNull()
-              ?: config.channels.defaultChannel()?.id.orEmpty()
+          io.oyasai.chat.paper.chat.resolveRestoredChannel(
+              previous = plugin.tempChannels.persistentFallbackChannel(uuid),
+              joinedChannels = persistentJoined,
+              defaultChannelId = config.channels.defaultChannel()?.id,
+              isValidPersistent = { config.channels.find(it) != null },
+          )
         } else {
           state.activeChannel
         }
