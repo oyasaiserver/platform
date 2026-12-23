@@ -3,18 +3,21 @@ package icu.oyasai.games.pvp
 import icu.oyasai.games.OyasaiGamesPlugin
 import icu.oyasai.games.wholeMoney
 import java.io.File
+import java.time.Duration
 import java.util.Locale
 import java.util.UUID
 import java.util.logging.Level
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
 import org.bukkit.Color
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
+import org.bukkit.Sound
 import org.bukkit.attribute.Attribute
 import org.bukkit.block.Sign
 import org.bukkit.block.sign.Side
@@ -22,9 +25,11 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabExecutor
 import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.AbstractArrow
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
 import org.bukkit.entity.TNTPrimed
+import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.HandlerList
@@ -34,6 +39,7 @@ import org.bukkit.event.entity.*
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.player.*
+import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import org.bukkit.potion.PotionEffect
 import org.bukkit.scheduler.BukkitTask
@@ -89,6 +95,7 @@ internal class ArenaMatch(val config: ArenaConfig, folder: File) {
   var winners = emptySet<String>()
   val matchFile = File(folder, "matches/${config.name}.yml")
   val spawnedEntities = hashSetOf<UUID>()
+  var board: Scoreboard? = null
 }
 
 class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
@@ -333,8 +340,10 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
         check(player.hasPermission("oyasaigames.pvp.admin")) { "権限がありません" }
         check(arena != null) { "アリーナを指定してください" }
         abort(arena)
-        arena.config.yaml.set("general.enabled", args[0].equals("enable", true))
+        val enableArena = args[0].equals("enable", true)
+        arena.config.yaml.set("general.enabled", enableArena)
         saveYaml(File(folder, "arenas/${arena.config.name}.yml"), arena.config.yaml)
+        player.sendMessage("アリーナ ${arena.config.name} を${if (enableArena) "有効化" else "無効化"}しました。")
       }
       "spectate",
       "spec" -> {
@@ -379,11 +388,26 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       args: Array<out String>,
   ): List<String> {
     val p = (sender as? Player)?.let { players[it.uniqueId] }
-    val choices =
-        if (args.size <= 1)
-            arenas.keys + listOf("leave", "ready", "class", "bet", "stats", "list", "reload")
-        else if (args[0].equals("class", true)) p?.arena?.config?.classes ?: emptySet()
-        else listOf("spectate", "join", "bet", "enable", "disable")
+    val named = args.firstOrNull()?.let { resolveName(it, arenas.keys)?.let { k -> arenas[k] } }
+    val choices: Collection<String> =
+        when {
+          args.size <= 1 ->
+              arenas.keys + listOf("leave", "ready", "class", "bet", "stats", "list", "reload")
+          args[0].equals("class", true) && args.size == 2 -> p?.arena?.config?.classes ?: emptySet()
+          args[0].equals("bet", true) && args.size == 2 ->
+              arenas.values
+                  .filter {
+                    it.phase == "running" && it.config.bool("modules.economy.bet.enabled")
+                  }
+                  .flatMap { betTargets(it).keys }
+                  .distinct()
+          named != null && args.size == 2 ->
+              listOf("spectate", "join", "bet", "class", "enable", "disable") +
+                  if (named.config.goal.teams) named.config.teams else emptySet()
+          named != null && args[1].equals("class", true) && args.size == 3 -> named.config.classes
+          named != null && args[1].equals("bet", true) && args.size == 3 -> betTargets(named).keys
+          else -> emptyList()
+        }
     return choices.filter { it.startsWith(args.lastOrNull() ?: "", true) }
   }
 
@@ -408,6 +432,9 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
         "途中参加できません"
       }
       check(c.bool("join.allowRejoin") || player.uniqueId !in arena.played) { "この試合には再参加できません" }
+      check(arena.rules.fighters[player.uniqueId.toString()]?.active != false) {
+        "この試合ではすでに脱落しています"
+      }
       val maximum = c.int("ready.maxPlayers")
       check(maximum == 0 || arena.members.values.count { !it.spectator } < maximum) { "満員です" }
     } else check(c.has("StandardSpectate")) { "観戦できません" }
@@ -435,8 +462,18 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
             c.has("QuickLounge"),
         )
     val location =
-        if (spectator) c.spawns["spectator"] ?: error("観戦地点がありません") else c.spawn(team, spawnKind)
+        if (spectator) c.spawns["spectator"] ?: error("観戦地点がありません")
+        else if (arena.phase == "running" && autoReady && arena.after)
+            c.spawns["after"] ?: error("AfterMatch spawn is missing")
+        else c.spawn(team, spawnKind)
     val target = location.location()
+    val targetGameMode =
+        if (spectator) GameMode.SPECTATOR
+        else
+            runCatching {
+                  GameMode.valueOf(c.text("general.gamemode", "SURVIVAL").uppercase(Locale.ROOT))
+                }
+                .getOrElse { error("general.gamemode が不正です") }
     val fee =
         if (!spectator && (c.has("Economy") || c.has("EconomyRefund")))
             c.yaml.wholeMoney("modules.economy.conditions.entryFee")
@@ -449,10 +486,14 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
                 }
     )
         check(economy != null) { "OyasaiEconomy economy が必要です" }
-    // Validate kits before touching the original inventory.
+    // Validate kits and autoReady requirements before touching the original inventory or charging
+    // fees.
     val auto = c.text("ready.autoClass", "none")
     val kit = resolveName(autoClass(auto, team), c.classes)
     kit?.let { validateKit(c, it) }
+    if (autoReady && !spectator) {
+      check(kit != null) { "QuickLounge の autoClass がありません" }
+    }
     store.capture(player)
     val member = Participant(player, arena, team, spectator, player.scoreboard)
     arena.members[player.uniqueId] = member
@@ -467,17 +508,15 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       player.isFlying = false
       player.fireTicks = 0
       player.fallDistance = 0f
-      player.gameMode =
-          if (spectator) GameMode.SPECTATOR
-          else GameMode.valueOf(c.text("general.gamemode", "SURVIVAL"))
+      player.gameMode = targetGameMode
       if (kit != null && !spectator) chooseClass(member, kit)
       resetHealth(member)
       if (autoReady && !spectator) {
-        check(member.kit != null) { "QuickLounge の autoClass がありません" }
         member.ready = true
       }
       if (arena.phase == "running" && member.ready && !spectator) {
         enterMatch(member)
+        if (arena.after) arena.rules.fighters[player.uniqueId.toString()]?.lives = 1
       }
       player.sendMessage(
           if (spectator) "観戦を開始しました。/pa leave で戻ります。"
@@ -486,7 +525,7 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       announce(arena, "join", "${player.name} joined ${c.name}")
       tryCountdown(arena)
     } catch (e: Exception) {
-      leave(player)
+      leave(player, "old")
       economy?.refund(member.charge)
       throw e
     }
@@ -503,17 +542,37 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     val c = p.arena.config
     val kit = resolveName(input, c.classes) ?: error("クラスが見つからないか曖昧です")
     check(!p.fighting || c.bool("uses.ingameClassSwitch")) { "試合中は変更できません" }
+    if (p.fighting && c.bool("general.classSwitchAfterRespawn")) {
+      if (p.nextKit == kit) {
+        p.player.sendMessage("すでに次のリスポーン先として選択済みです: $kit")
+        return
+      }
+      if (p.kit == kit) {
+        p.nextKit = null
+        p.player.sendMessage("クラス変更をキャンセルしました: $kit")
+        return
+      }
+    } else if (p.kit == kit && p.nextKit == null) {
+      p.player.sendMessage("すでにクラス $kit を選択済みです。")
+      return
+    }
     if (c.has("BetterClasses")) {
       val path = "modules.betterclasses.$kit"
       check(p.player.level >= c.int("$path.neededEXPLevel")) { "経験値が不足しています" }
       val globalMax = c.int("$path.maxGlobalPlayers", -1)
       val teamMax = c.int("$path.maxTeamPlayers", -1)
-      check(globalMax < 0 || p.arena.members.values.count { it !== p && it.kit == kit } < globalMax)
+      check(
+          globalMax < 0 || p.arena.members.values.count { it !== p && it.kit == kit } < globalMax
+      ) {
+        "このクラスは人数上限です"
+      }
       check(
           teamMax < 0 ||
               p.arena.members.values.count { it !== p && it.team == p.team && it.kit == kit } <
                   teamMax
-      )
+      ) {
+        "チーム内のこのクラスは人数上限です"
+      }
       val switches = c.int("modules.betterclasses.maxPlayerSwitches", -1)
       check(switches < 0 || p.switches < switches) { "クラス変更上限です" }
     }
@@ -524,6 +583,7 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       p.player.sendMessage("次のリスポーンからクラス: $kit")
       return
     }
+    p.nextKit = null
     p.kit = kit
     equip(p)
     p.player.sendMessage("クラス: $kit")
@@ -537,13 +597,16 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     val c = p.arena.config
     val kit = p.kit ?: error("クラス未選択です")
     val player = p.player
-    player.inventory.clear()
+    // Resolve and validate everything before clearing the player's inventory.
     val chest =
         c.yaml.getString("classchests.$kit")?.let {
           Point.parse(it).location().block.state as? org.bukkit.block.Container
               ?: error("Class chest is unavailable")
         }
     val chestContents = chest?.inventory?.contents
+    if (chestContents != null) {
+      check(chestContents.size >= 5) { "Class chest requires at least 5 slots" }
+    }
     val items =
         chestContents?.dropLast(5)
             ?: PvpItems.list(c.yaml.getList("classitems.$kit.items") ?: emptyList<Any>())
@@ -551,9 +614,33 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
         chestContents?.takeLast(4)?.filterNotNull()
             ?: PvpItems.list(c.yaml.getList("classitems.$kit.armor") ?: emptyList<Any>())
     val offhand =
-        chestContents?.get(chestContents.size - 5)
-            ?: PvpItems.list(c.yaml.getList("classitems.$kit.offhand") ?: emptyList<Any>())
+        if (chestContents != null) chestContents[chestContents.size - 5]
+        else
+            PvpItems.list(c.yaml.getList("classitems.$kit.offhand") ?: emptyList<Any>())
                 .firstOrNull()
+    val woolMaterial =
+        if (c.bool("uses.woolHead")) {
+          val colorName = c.text("teams.${p.team}", "WHITE").trim().uppercase(Locale.ROOT)
+          Material.matchMaterial("${colorName}_WOOL") ?: Material.WHITE_WOOL
+        } else null
+    val permEffects =
+        if (c.has("BetterClasses")) {
+          c.yaml.getConfigurationSection("modules.betterclasses.$kit.permEffects")?.let { effects ->
+            effects.getKeys(false).map { name ->
+              val normalizedName = if (name == "SLOW") "SLOWNESS" else name
+              val effect =
+                  NamespacedKey.fromString(normalizedName.lowercase(Locale.ROOT))
+                      ?.let(Registry.MOB_EFFECT::get) ?: error("Unknown class effect")
+              PotionEffect(
+                  effect,
+                  PotionEffect.INFINITE_DURATION,
+                  (effects.getInt(name) - 1).coerceAtLeast(0),
+              )
+            }
+          } ?: emptyList()
+        } else emptyList()
+
+    player.inventory.clear()
     items.take(36).forEachIndexed { i, item -> player.inventory.setItem(i, item?.clone()) }
     armorItems.forEach { item ->
       val slot = PvpItems.armorSlot(item.type) ?: return@forEach
@@ -585,28 +672,21 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       }
       player.inventory.setItem(36 + slot, armor)
     }
-    if (c.bool("uses.woolHead"))
-        player.inventory.setHelmet(
-            ItemStack(Material.valueOf("${c.text("teams.${p.team}", "WHITE")}_WOOL"))
-        )
-    player.inventory.setItemInOffHand(offhand ?: ItemStack(Material.AIR))
+    if (woolMaterial != null) player.inventory.setHelmet(ItemStack(woolMaterial))
+    player.inventory.setItemInOffHand(offhand?.clone() ?: ItemStack(Material.AIR))
     player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
-    if (c.has("BetterClasses"))
-        c.yaml.getConfigurationSection("modules.betterclasses.$kit.permEffects")?.let { effects ->
-          for (name in effects.getKeys(false)) {
-            val normalizedName = if (name == "SLOW") "SLOWNESS" else name
-            val effect =
-                NamespacedKey.fromString(normalizedName.lowercase(Locale.ROOT))
-                    ?.let(Registry.MOB_EFFECT::get) ?: error("Unknown class effect")
-            player.addPotionEffect(
-                PotionEffect(
-                    effect,
-                    PotionEffect.INFINITE_DURATION,
-                    (effects.getInt(name) - 1).coerceAtLeast(0),
-                )
-            )
-          }
-        }
+    permEffects.forEach { player.addPotionEffect(it) }
+    // Force client sync so offhand items (especially shields) render immediately after
+    // inventory clear / teleport / respawn transitions.
+    player.updateInventory()
+    Bukkit.getScheduler()
+        .runTaskLater(
+            plugin,
+            Runnable {
+              if (player.isOnline && players[player.uniqueId] === p) player.updateInventory()
+            },
+            1L,
+        )
   }
 
   private fun resetHealth(p: Participant) {
@@ -623,6 +703,11 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     player.exhaustion = c.number("player.exhaustion").toFloat()
     player.fireTicks = 0
     player.fallDistance = 0f
+    player.noDamageTicks = 0
+    player.arrowsInBody = 0
+    player.absorptionAmount = 0.0
+    player.remainingAir = player.maximumAir
+    player.freezeTicks = 0
     p.lastAttacker = null
     p.lastHit = 0
     p.protectedUntil = System.currentTimeMillis() + c.int("time.teleportProtect", 3) * 1000L
@@ -632,11 +717,15 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     check(p.inLounge)
     check(p.kit != null) { "先にクラスを選んでください" }
     if (p.arena.phase == "running") {
+      check(p.arena.rules.fighters[p.player.uniqueId.toString()]?.active != false) {
+        "この試合ではすでに脱落しています"
+      }
       val spawn =
           if (p.arena.after) p.arena.config.spawns["after"] ?: error("AfterMatch spawn is missing")
           else p.arena.config.spawn(p.team, "fight")
       check(p.player.teleport(spawn.location())) { "テレポートできませんでした" }
       p.ready = true
+      p.pendingDeath = false
       equip(p)
       resetHealth(p)
       enterMatch(p)
@@ -650,7 +739,10 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
   }
 
   private fun enterMatch(p: Participant) {
-    p.arena.rules.add(p.player.uniqueId.toString(), p.team)
+    val id = p.player.uniqueId.toString()
+    val existing = p.arena.rules.fighters[id]
+    if (existing == null) p.arena.rules.add(id, p.team)
+    else check(existing.active) { "この試合ではすでに脱落しています" }
     p.arena.played.add(p.player.uniqueId)
     economy?.consume(p.charge)
     scoreboard(p.arena)
@@ -691,19 +783,29 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       "countdown" -> {
         if (!canStart(arena)) {
           arena.phase = "waiting"
+          broadcast(arena, "人数または準備状態が足りなくなったため、カウントダウンを中止しました。")
           return
         }
-        if (arena.countdown-- <= 0) start(arena)
-        else broadcast(arena, "開始まで ${arena.countdown + 1} 秒")
+        val remaining = arena.countdown--
+        if (remaining <= 0) start(arena)
+        else {
+          broadcast(arena, "開始まで $remaining 秒")
+          if (remaining <= 5) {
+            arena.members.values.forEach {
+              it.player.playSound(it.player.location, Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, 1.0f)
+            }
+          }
+        }
       }
       "running" -> {
         arena.elapsed++
         if (arena.config.has("AfterMatch") && !arena.after) {
-          val setting = arena.config.text("modules.aftermatch.aftermatch").split(':')
-          if (setting.size == 2 && setting[0] == "time" && arena.elapsed >= setting[1].toInt()) {
+          val afterTime = parseAfterMatchTime(arena.config.text("modules.aftermatch.aftermatch"))
+          if (afterTime != null && arena.elapsed >= afterTime) {
             arena.after = true
             val location =
                 arena.config.spawns["after"]?.location() ?: error("AfterMatch spawn is missing")
+            broadcast(arena, "サドンデス開始！全員の残りライフが 1 になりました！")
             arena.members.values
                 .filter { it.fighting }
                 .forEach { p ->
@@ -732,39 +834,54 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       }
       validateSchematics(folder, c)
     }
+    val participants = arena.members.values.filter { !it.spectator }
+    val spawnIndices = mutableMapOf<String, Int>()
+    val plannedSpawns = participants.associateWith { p ->
+      val index = spawnIndices.getOrDefault(p.team, 0)
+      spawnIndices[p.team] = index + 1
+      c.spawn(p.team, "fight", if (c.bool("general.quickspawn", true)) null else index).location()
+    }
     saveYaml(arena.matchFile, YamlConfiguration().also { it.set("active", true) })
     arena.terrain.begin()
     arena.terrain.fillChests()
     arena.phase = "running"
     arena.elapsed = 0
+    arena.after = false
+    arena.winners = emptySet()
     arena.rules =
         MatchRules(
             c.goal,
             c.limit,
             if (c.goal.teams) c.bool("goal.teamdm.suicideScore") else c.bool("uses.suicidepunish"),
         )
-    val spawnIndices = mutableMapOf<String, Int>()
-    arena.members.values
-        .filter { !it.spectator }
-        .forEach { p ->
-          p.ready = true
-          arena.rules.add(p.player.uniqueId.toString(), p.team)
-          arena.played.add(p.player.uniqueId)
-          economy?.consume(p.charge)
-          val index = spawnIndices.getOrDefault(p.team, 0)
-          spawnIndices[p.team] = index + 1
-          check(
-              p.player.teleport(
-                  c.spawn(p.team, "fight", if (c.bool("general.quickspawn", true)) null else index)
-                      .location()
-              )
-          )
-          equip(p)
-          resetHealth(p)
-        }
+    val startTitle =
+        Title.title(
+            Component.text("試合開始！"),
+            Component.text(c.name),
+            Title.Times.times(
+                Duration.ofMillis(100),
+                Duration.ofMillis(1200),
+                Duration.ofMillis(300),
+            ),
+        )
+    participants.forEach { p ->
+      p.ready = true
+      p.pendingDeath = false
+      arena.rules.add(p.player.uniqueId.toString(), p.team)
+      arena.played.add(p.player.uniqueId)
+      economy?.consume(p.charge)
+      check(p.player.teleport(plannedSpawns.getValue(p)))
+      equip(p)
+      resetHealth(p)
+      p.player.showTitle(startTitle)
+      p.player.playSound(p.player.location, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 2.0f)
+    }
     arena.initialPlayers = arena.rules.fighters.size
     scoreboard(arena)
   }
+
+  private fun recentAttacker(p: Participant, attacker: Player?): Player? =
+      attacker ?: p.lastAttacker?.takeIf { System.currentTimeMillis() - p.lastHit < 10_000 }
 
   private fun death(p: Participant, attacker: Player?, eliminate: Boolean = false) {
     val arena = p.arena
@@ -782,8 +899,10 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     if (killer != null) {
       increment(killer.player.uniqueId, "kills")
       reward(killer, "kill")
-      PvpItems.list(arena.config.yaml.getList("player.itemsonkill") ?: emptyList<Any>()).forEach {
-        killer.player.inventory.addItem(it)
+      if (killer.fighting) {
+        PvpItems.list(arena.config.yaml.getList("player.itemsonkill") ?: emptyList<Any>()).forEach {
+          killer.player.inventory.addItem(it)
+        }
       }
     }
     reward(p, "death")
@@ -791,6 +910,7 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
         arena,
         "${p.player.name}: ${arena.rules.fighters.getValue(p.player.uniqueId.toString()).deaths} deaths",
     )
+    scoreboard(arena)
     arena.rules.winners()?.let { finish(arena, it) }
     Bukkit.getScheduler()
         .runTask(
@@ -832,10 +952,12 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     if (!c.has("Economy") && !c.has("EconomyRefund")) return
     if (
         type == "win" &&
-            (arena.members.values.count {
-              arena.rules.fighters.containsKey(it.player.uniqueId.toString())
-            } < c.int("modules.economy.conditions.minPlayers", 2) ||
-                arena.elapsed < c.int("modules.economy.conditions.minPlayTime"))
+            !winRewardEligible(
+                arena.rules.fighters.size,
+                arena.elapsed,
+                c.int("modules.economy.conditions.minPlayers", 2),
+                c.int("modules.economy.conditions.minPlayTime"),
+            )
     )
         return
     economy?.pay(p.player.uniqueId, c.yaml.wholeMoney("modules.economy.reward.$type"))
@@ -848,25 +970,48 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     arena.countdown = arena.config.int("time.endCountDown", 5)
     val winnersText = winners.joinToString { side ->
       if (arena.config.goal.teams) side
-      else Bukkit.getPlayer(UUID.fromString(side))?.name ?: "player"
+      else {
+        val id = UUID.fromString(side)
+        Bukkit.getPlayer(id)?.name ?: Bukkit.getOfflinePlayer(id).name ?: "player"
+      }
     }
     broadcast(arena, "勝者: ${winnersText.ifEmpty { "引き分け" }}")
     announce(arena, "winner", "${arena.config.name}: $winnersText")
+    val titleTimes =
+        Title.Times.times(
+            Duration.ofMillis(150),
+            Duration.ofMillis(2500),
+            Duration.ofMillis(500),
+        )
     for (p in arena.members.values) {
+      val side = if (arena.config.goal.teams) p.team else p.player.uniqueId.toString()
+      val heading =
+          when {
+            winners.isEmpty() -> "引き分け"
+            side in winners -> "勝利！"
+            else -> "試合終了"
+          }
+      p.player.showTitle(
+          Title.title(
+              Component.text(heading),
+              Component.text("勝者: ${winnersText.ifEmpty { "なし" }}"),
+              titleTimes,
+          )
+      )
       val fighter = arena.rules.fighters[p.player.uniqueId.toString()] ?: continue
       broadcast(arena, "${p.player.name}: ${fighter.kills} kills / ${fighter.deaths} deaths")
-      if ((if (arena.config.goal.teams) p.team else p.player.uniqueId.toString()) in winners) {
+      if (side in winners) {
         increment(p.player.uniqueId, "wins")
         reward(p, "win")
       }
     }
-    val total = arena.bets.values.fold(0L) { sum, entry -> Math.addExact(sum, entry.amount) }
-    val winningTotal =
-        arena.bets.values
-            .filter { it.target in winners }
-            .fold(0L) { sum, entry -> Math.addExact(sum, entry.amount) }
     val payouts =
         try {
+          val total = arena.bets.values.fold(0L) { sum, entry -> Math.addExact(sum, entry.amount) }
+          val winningTotal =
+              arena.bets.values
+                  .filter { it.target in winners }
+                  .fold(0L) { sum, entry -> Math.addExact(sum, entry.amount) }
           arena.bets.mapValues { (_, entry) ->
             if (winners.isEmpty()) entry.amount
             else if (entry.target in winners && winningTotal > 0)
@@ -931,10 +1076,20 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     // Remove membership only after recovery succeeds. Failed recovery keeps event
     // protections and blocks further participation until an administrator fixes it.
     val destination =
-        arena.config
-            .text("tp.$returnKind", "old")
-            .takeUnless { it == "old" }
-            ?.let { (arena.config.spawns[it] ?: error("Return spawn is missing")).location() }
+        if (returnKind == "old") null
+        else
+            arena.config
+                .text("tp.$returnKind", "old")
+                .takeUnless { it == "old" }
+                ?.let { spawnKey ->
+                  val point = arena.config.spawns[spawnKey]
+                  if (point == null) {
+                    plugin.logger.warning(
+                        "PvP ${arena.config.name}: tp.$returnKind のスポーン '$spawnKey' が見つからないため元の位置へ戻します"
+                    )
+                    null
+                  } else point.location()
+                }
     if (!store.restore(player, destination)) return
     player.scoreboard = p.board
     if (arena.phase in setOf("waiting", "countdown") || p.player.uniqueId !in arena.played)
@@ -969,6 +1124,11 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     }
     arena.rules = MatchRules(arena.config.goal, arena.config.limit)
     arena.played.clear()
+    arena.winners = emptySet()
+    arena.elapsed = 0
+    arena.countdown = 0
+    arena.initialPlayers = 0
+    arena.board = null
     arena.phase = "waiting"
     arena.after = false
   }
@@ -991,14 +1151,30 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
 
   private fun scoreboard(arena: ArenaMatch) {
     if (!arena.config.has("NCModule")) return
-    val board = Bukkit.getScoreboardManager().newScoreboard
-    val objective = board.registerNewObjective("pvp", Criteria.DUMMY, Component.text("PvP K / D"))
-    objective.displaySlot = org.bukkit.scoreboard.DisplaySlot.SIDEBAR
+    val board =
+        arena.board
+            ?: Bukkit.getScoreboardManager().newScoreboard.also {
+              it.registerNewObjective("pvp", Criteria.DUMMY, Component.text("PvP K / D"))
+                  .displaySlot = org.bukkit.scoreboard.DisplaySlot.SIDEBAR
+              arena.board = it
+            }
+    val objective = board.getObjective("pvp") ?: return
+    board.entries.toList().forEach { board.resetScores(it) }
+    val usedNames = hashMapOf<String, Int>()
     arena.rules.fighters.values.forEach { f ->
-      val name = Bukkit.getPlayer(UUID.fromString(f.id))?.name ?: "offline"
-      objective.getScore("$name ${f.kills}/${f.deaths} L:${f.lives}").score = f.kills
+      val rawName =
+          Bukkit.getPlayer(UUID.fromString(f.id))?.name
+              ?: Bukkit.getOfflinePlayer(UUID.fromString(f.id)).name
+              ?: "offline"
+      val base = "$rawName ${f.kills}/${f.deaths} L:${f.lives}"
+      val count = usedNames.getOrDefault(base, 0)
+      usedNames[base] = count + 1
+      val entry = if (count == 0) base else "$base ($count)"
+      objective.getScore(entry).score = f.kills
     }
-    arena.members.values.forEach { it.player.scoreboard = board }
+    arena.members.values.forEach {
+      if (it.player.scoreboard !== board) it.player.scoreboard = board
+    }
   }
 
   @EventHandler
@@ -1039,6 +1215,37 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     }
   }
 
+  private fun damageBlockReason(p: Participant, attacker: Player?): String? {
+    val c = p.arena.config
+    val victim = p.player
+    val a = attacker?.let { players[it.uniqueId] }
+    return when {
+      !p.fighting || p.pendingDeath -> "invalid"
+      System.currentTimeMillis() < p.protectedUntil -> "protected"
+      c.regions.any { it.contains(victim.location) && "NODAMAGE" in it.flags } -> "nodamage"
+      attacker != null &&
+          c.spawns
+              .filterKeys { isSpawnKeyFor(it, if (c.goal.teams) "${p.team}_fight" else "fight") }
+              .values
+              .any {
+                it.near(
+                    Point(
+                        victim.world.name,
+                        victim.location.x,
+                        victim.location.y,
+                        victim.location.z,
+                    ),
+                    c.int("protection.spawn"),
+                )
+              } -> "spawn"
+      attacker != null &&
+          (a?.arena !== p.arena ||
+              !a.fighting ||
+              c.goal.teams && a.team == p.team && !c.bool("perms.teamkill")) -> "team"
+      else -> null
+    }
+  }
+
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun onDamage(e: EntityDamageEvent) {
     val victim = e.entity as? Player ?: return
@@ -1058,35 +1265,21 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       return
     }
     val c = p.arena.config
-    if (
-        !p.fighting ||
-            p.pendingDeath ||
-            System.currentTimeMillis() < p.protectedUntil ||
-            c.regions.any { it.contains(victim.location) && "NODAMAGE" in it.flags } ||
-            attacker != null &&
-                c.spawns
-                    .filterKeys { it.startsWith(if (c.goal.teams) "${p.team}_fight" else "fight") }
-                    .values
-                    .any {
-                      it.near(
-                          Point(
-                              victim.world.name,
-                              victim.location.x,
-                              victim.location.y,
-                              victim.location.z,
-                          ),
-                          c.int("protection.spawn"),
-                      )
-                    } ||
-            attacker != null &&
-                (a?.arena !== p.arena ||
-                    !a.fighting ||
-                    c.goal.teams && a.team == p.team && !c.bool("perms.teamkill"))
-    ) {
+    val blockReason = damageBlockReason(p, attacker)
+    if (blockReason != null) {
       e.isCancelled = true
+      if (attacker != null && attacker !== victim) {
+        when (blockReason) {
+          "protected" -> attacker.sendActionBar(Component.text("相手は無敵時間中です"))
+          "spawn" -> attacker.sendActionBar(Component.text("スポーン保護中です"))
+          "nodamage" -> attacker.sendActionBar(Component.text("この場所では攻撃できません"))
+        }
+      }
       return
     }
     if (attacker != null) {
+      // Attacking an opponent ends the attacker's own teleport/respawn protection.
+      if (a != null && a !== p && a.protectedUntil > 0L) a.protectedUntil = 0L
       p.lastAttacker = attacker
       p.lastHit = System.currentTimeMillis()
     }
@@ -1097,12 +1290,14 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
       )
           return
       e.isCancelled = true
-      isolated(p.arena) {
-        death(
-            p,
-            attacker ?: p.lastAttacker?.takeIf { System.currentTimeMillis() - p.lastHit < 10_000 },
-        )
+      val damager = (e as? EntityDamageByEntityEvent)?.damager
+      if (damager is AbstractArrow) {
+        if (attacker != null && attacker !== victim) {
+          attacker.playSound(attacker.location, Sound.ENTITY_ARROW_HIT_PLAYER, 0.6f, 0.5f)
+        }
+        if (damager.pierceLevel == 0) damager.remove()
       }
+      isolated(p.arena) { death(p, recentAttacker(p, attacker)) }
     }
   }
 
@@ -1113,13 +1308,7 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     val p = players[victim.uniqueId] ?: return
     val a = players[attacker.uniqueId] ?: return
     val c = p.arena.config
-    if (
-        a.arena !== p.arena ||
-            !p.fighting ||
-            !a.fighting ||
-            !c.has("Projectiles") ||
-            c.goal.teams && a.team == p.team && !c.bool("perms.teamkill")
-    )
+    if (a.arena !== p.arena || !c.has("Projectiles") || damageBlockReason(p, attacker) != null)
         return
     val key =
         when (e.entity.type) {
@@ -1142,17 +1331,20 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     e.droppedExp = 0
     e.keepInventory = true
     e.keepLevel = true
-    isolated(p.arena) { death(p, e.entity.killer) }
+    isolated(p.arena) { death(p, recentAttacker(p, e.entity.killer)) }
   }
 
   @EventHandler
   fun onRespawn(e: PlayerRespawnEvent) {
     val p = players[e.player.uniqueId]
-    if (p != null)
-        e.respawnLocation =
-            (if (p.spectator) p.arena.config.spawns["spectator"]
-                else p.arena.config.spawn(p.team, if (p.fighting) "fight" else "lounge"))
-                ?.location() ?: e.respawnLocation
+    if (p != null) {
+      val eliminated =
+          p.spectator || p.arena.rules.fighters[e.player.uniqueId.toString()]?.active == false
+      e.respawnLocation =
+          (if (eliminated) p.arena.config.spawns["spectator"]
+              else p.arena.config.spawn(p.team, if (p.fighting) "fight" else "lounge"))
+              ?.location() ?: e.respawnLocation
+    }
     Bukkit.getScheduler()
         .runTask(
             plugin,
@@ -1168,6 +1360,9 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
                       p.spectator = true
                       e.player.gameMode = GameMode.SPECTATOR
                       e.player.inventory.clear()
+                      p.arena.config.spawns["spectator"]?.let {
+                        check(e.player.teleport(it.location()))
+                      }
                     } else if (p.fighting) {
                       equip(p, true)
                       resetHealth(p)
@@ -1182,6 +1377,10 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
 
   @EventHandler(ignoreCancelled = true)
   fun onMove(e: PlayerMoveEvent) {
+    if (
+        e.from.blockX == e.to.blockX && e.from.blockY == e.to.blockY && e.from.blockZ == e.to.blockZ
+    )
+        return
     val p = players[e.player.uniqueId] ?: return
     if (!p.fighting || p.pendingDeath) return
     if (
@@ -1189,29 +1388,30 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
             p.arena.config.regions.any { it.type == "BATTLE" } &&
             p.arena.config.regions.none { it.type == "BATTLE" && it.contains(e.to) }
     ) {
-      isolated(p.arena) {
-        death(p, p.lastAttacker?.takeIf { System.currentTimeMillis() - p.lastHit < 10_000 })
-      }
+      isolated(p.arena) { death(p, recentAttacker(p, null)) }
       return
     }
     if (p.arena.config.regions.any { it.contains(e.to) && "LOSE" in it.flags }) {
-      isolated(p.arena) {
-        death(p, p.lastAttacker?.takeIf { System.currentTimeMillis() - p.lastHit < 10_000 }, true)
-      }
+      isolated(p.arena) { death(p, recentAttacker(p, null), true) }
     } else if (p.arena.config.regions.any { it.contains(e.to) && "DEATH" in it.flags })
-        isolated(p.arena) { death(p, e.player.killer) }
+        isolated(p.arena) { death(p, recentAttacker(p, e.player.killer)) }
   }
 
-  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+  @EventHandler(priority = EventPriority.HIGHEST)
   fun onInteract(e: PlayerInteractEvent) {
     val p = players[e.player.uniqueId] ?: return
     val block = e.clickedBlock ?: return
     if (p.inLounge && block.type.name == p.arena.config.text("ready.block", "IRON_BLOCK")) {
       e.isCancelled = true
-      runCatching { ready(p) }.onFailure { e.player.sendMessage(it.message ?: "準備できません") }
+      if (e.hand == EquipmentSlot.HAND || e.action == Action.PHYSICAL) {
+        runCatching { ready(p) }.onFailure { e.player.sendMessage(it.message ?: "準備できません") }
+      }
       return
     }
-    if (p.inLounge || p.fighting && p.arena.config.bool("uses.ingameClassSwitch")) {
+    if (
+        e.action != Action.PHYSICAL &&
+            (p.inLounge || p.fighting && p.arena.config.bool("uses.ingameClassSwitch"))
+    ) {
       val sign = block.state as? Sign
       if (sign != null) {
         val kit =
@@ -1225,12 +1425,16 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
                 }
         if (kit != null) {
           e.isCancelled = true
-          runCatching { chooseClass(p, kit) }
-              .onFailure { e.player.sendMessage(it.message ?: "選択できません") }
+          if (e.hand == EquipmentSlot.HAND) {
+            runCatching { chooseClass(p, kit) }
+                .onFailure { e.player.sendMessage(it.message ?: "選択できません") }
+          }
           return
         }
       }
     }
+    if (e.useInteractedBlock() == Event.Result.DENY && e.useItemInHand() == Event.Result.DENY)
+        return
     if (
         !p.fighting ||
             (block.state is org.bukkit.block.Container &&
@@ -1325,6 +1529,12 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
   }
 
   @EventHandler(ignoreCancelled = true)
+  fun onPickupArrow(e: PlayerPickupArrowEvent) {
+    val p = players[e.player.uniqueId]
+    if (p != null && !p.fighting || protected(e.player.location, "PICKUP")) e.isCancelled = true
+  }
+
+  @EventHandler(ignoreCancelled = true)
   fun onClick(e: InventoryClickEvent) {
     val p = players[e.whoClicked.uniqueId] ?: return
     if (
@@ -1358,8 +1568,8 @@ class PvpModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
     val name = e.message.substringBefore(' ').removePrefix("/").substringAfter(':').lowercase()
     if (
         name !in setOf("pa", "pvparena", "ogpa") &&
-            name !in p.arena.config.yaml.getStringList("cmds.whitelist") &&
-            name !in global.getStringList("whitelist")
+            p.arena.config.yaml.getStringList("cmds.whitelist").none { it.equals(name, true) } &&
+            global.getStringList("whitelist").none { it.equals(name, true) }
     )
         e.isCancelled = true
   }

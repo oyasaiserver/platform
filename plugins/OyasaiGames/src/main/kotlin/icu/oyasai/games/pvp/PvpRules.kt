@@ -36,6 +36,22 @@ internal fun resolveName(input: String, names: Collection<String>): String? {
   return null
 }
 
+internal fun isSpawnKeyFor(key: String, prefix: String): Boolean =
+    key == prefix || key.matches(Regex("${Regex.escape(prefix)}[0-9]+"))
+
+internal fun parseAfterMatchTime(setting: String): Int? {
+  val parts = setting.split(':')
+  if (parts.size != 2 || !parts[0].equals("time", true)) return null
+  return parts[1].trim().toIntOrNull()?.takeIf { it >= 0 }
+}
+
+internal fun winRewardEligible(
+    fighterCount: Int,
+    elapsedSeconds: Int,
+    minPlayers: Int,
+    minPlayTime: Int,
+): Boolean = fighterCount >= minPlayers && elapsedSeconds >= minPlayTime
+
 internal fun resolveBetArena(input: String, targets: Map<String, Collection<String>>): String? =
     targets.filterValues { resolveName(input, it) != null }.keys.singleOrNull()
 

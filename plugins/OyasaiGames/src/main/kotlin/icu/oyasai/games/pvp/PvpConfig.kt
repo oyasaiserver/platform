@@ -189,12 +189,7 @@ internal data class ArenaConfig(
 
   fun spawn(team: String, kind: String, index: Int? = null): Point {
     val prefix = if (goal.teams) "${team}_$kind" else kind
-    val choices =
-        spawns
-            .filterKeys { it == prefix || it.matches(Regex("${Regex.escape(prefix)}[0-9]+")) }
-            .toSortedMap()
-            .values
-            .toList()
+    val choices = spawns.filterKeys { isSpawnKeyFor(it, prefix) }.toSortedMap().values.toList()
     check(choices.isNotEmpty()) { "Missing $kind spawn" }
     return if (index == null) choices.random() else choices[index % choices.size]
   }
