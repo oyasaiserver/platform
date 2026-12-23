@@ -28,6 +28,7 @@ object PlayerStateNormalization {
   fun normalize(
       state: PlayerChatState,
       config: ChatConfig,
+      hasTemporaryChannel: Boolean = false,
       canUse: (String?) -> Boolean,
   ): NormalizedPlayerState {
     val joined =
@@ -37,9 +38,13 @@ object PlayerStateNormalization {
             .map { it.id }
             .toSet()
             .toMutableSet()
-    config.channels.autoJoinChannels().filter { canUse(it.permission) }.forEach { joined += it.id }
+    config.channels
+        .autoJoinChannels()
+        .filter { it.id !in state.leftChannels && canUse(it.permission) }
+        .forEach { joined += it.id }
     val default = config.channels.defaultChannel()?.takeIf { canUse(it.permission) }
-    if (joined.isEmpty() && default != null) joined += default.id
+    // どのチャンネルにも参加していない状態は作らない。一時チャンネルがあれば、それで足りる。
+    if (joined.isEmpty() && !hasTemporaryChannel && default != null) joined += default.id
     val active =
         config.channels.find(state.activeChannel)?.id?.takeIf { it in joined }
             ?: joined.firstOrNull()

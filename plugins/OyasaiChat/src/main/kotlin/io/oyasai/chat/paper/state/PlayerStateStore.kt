@@ -19,6 +19,8 @@ class PlayerChatState(
     var privateMessagesEnabled: Boolean = true,
     japanizeEnabled: Boolean = true,
     var languageMode: String = if (japanizeEnabled) "auto" else "off",
+    /** /leave で抜けたチャンネル。auto-join で参加し直さないように保存する。 */
+    val leftChannels: MutableSet<String> = mutableSetOf(),
 ) {
   var japanizeEnabled: Boolean
     get() = languageMode != "off"
@@ -34,6 +36,7 @@ private data class StateSnapshot(
     val privateMessagesEnabled: Boolean,
     val japanizeEnabled: Boolean,
     val languageMode: String,
+    val leftChannels: List<String>,
 )
 
 class PlayerStateStore(
@@ -66,7 +69,7 @@ class PlayerStateStore(
           plugin.tempChannels.isTemporary(it) && it in tempJoined
         }
     val normalized =
-        PlayerStateNormalization.normalize(state, config) { permission ->
+        PlayerStateNormalization.normalize(state, config, tempJoined.isNotEmpty()) { permission ->
           canUse(player, permission)
         }
     val persistentChanged =
@@ -78,6 +81,8 @@ class PlayerStateStore(
       state.joinedChannels.clear()
       state.joinedChannels += normalized.joinedChannels
       state.joinedChannels += tempJoined
+      // 参加中のチャンネルが無くなって default に戻した場合は、抜けた記録も消す。
+      state.leftChannels -= normalized.joinedChannels
       state.activeChannel = tempActive ?: normalized.activeChannel
       save(player)
     }
@@ -140,6 +145,7 @@ class PlayerStateStore(
                     value.privateMessagesEnabled,
                     value.japanizeEnabled,
                     value.languageMode,
+                    value.leftChannels,
                 )
                 changed++
               }
@@ -206,6 +212,7 @@ class PlayerStateStore(
               snapshot.privateMessagesEnabled,
               snapshot.japanizeEnabled,
               snapshot.languageMode,
+              snapshot.leftChannels,
           )
         }
         .onFailure {
@@ -230,6 +237,7 @@ class PlayerStateStore(
         state.privateMessagesEnabled,
         state.japanizeEnabled,
         state.languageMode,
+        state.leftChannels.toList(),
     )
   }
 
