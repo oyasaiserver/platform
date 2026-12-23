@@ -138,6 +138,7 @@ OyasaiEconomyApi、LuckPerms、WorldEdit、Javacord、PlayerDB、floodgateの反
 | `GuidebookTeleportRulesTest` | 未発見案内の待機境界、既いいね例外、0・負の待機時間 |
 | `GuidebookBookRulesTest`・`GuidebookStyleTest` | ページ分割、コメントの先頭と省略、印、Next、削除確認期限、しおり補正、配色フォールバック・置換 |
 | `SLtpYawTest`・`TabCompletionTest` | 16方位のyaw変換、補完の前方一致・空引数だけのヒント |
+| `VacantTeleportSearchTest` | `/vtp` の負座標ボーダー境界・探索半径上限・重複/密集除外・着地地点バイオーム再確認・中心起点フォールバック・33回目成功時の挙動・失敗種別 |
 | `BuildTimestampsTest` | epoch/JST、旧NYの夏冬・重複時刻、旧JST/UTC、正規化・往復 |
 | `BuildLikesNormalizationTest` | 空SQLiteの現行スキーマ、索引・WITHOUT ROWID、2つの外部キーとbuild削除CASCADE。旧スキーマからの移行を検証しない |
 | `SLDatabaseLikeSyncTest` | JDBC実DBのいいね差分追加・削除・日時更新・NULL遷移・重複先頭採用、1000件への1件追加が1行書込 |

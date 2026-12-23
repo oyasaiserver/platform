@@ -57,7 +57,7 @@ object VacantTeleport : CommandExecutor {
     if (raw == null) return default
     return raw.toIntOrNull()
         ?: run {
-          sender.sendMessage(Tools.socialLikesLOGO + "&e引数が間違っています。")
+          sender.sendMessage((Tools.socialLikesLOGO + "&e引数が間違っています。").color())
           null
         }
   }
@@ -82,8 +82,5 @@ object VacantTeleport : CommandExecutor {
     return registry.stream().filter { biomeToken(it) == raw }.findFirst().orElse(null)
   }
 
-  fun checkBiomeString(string: String): Boolean =
-      RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME).stream().anyMatch {
-        biomeToken(it) == string
-      }
+  fun checkBiomeString(string: String): Boolean = parseBiome(string) != null
 }

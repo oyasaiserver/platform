@@ -23,11 +23,11 @@ import kotlin.math.max
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
+import org.bukkit.World
 import org.bukkit.block.BlockFace
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
-import org.bukkit.scheduler.BukkitRunnable
 
 object Data {
 
@@ -751,6 +751,7 @@ object Data {
       return
     }
 
+    val bounds = ChunkBounds(minCX, maxCX, minCZ, maxCZ)
     val r = radius.coerceIn(1, MAX_VACANT_TP_RADIUS)
     val c = maxCount.coerceAtLeast(0)
 
@@ -758,106 +759,82 @@ object Data {
 
     Thread {
           try {
-            var switch = true
-            var totalCount = 0
-            var biomeCount = 0
-            while (switch) {
-              val randomCX = (minCX..maxCX).random()
-              val randomCZ = (minCZ..maxCZ).random()
-
-              if (biome != null) {
-                biomeCount++
-                val x = randomCX * 16 + 8
-                val z = randomCZ * 16 + 8
-                val hitBiome =
-                    Bukkit.getScheduler()
-                        .callSyncMethod(Tools.plugin) { loc.world.getBiome(x, 200, z) }
-                        .get()
-                if (biome.key != hitBiome.key) {
-                  if (biomeCount >= 33) {
-                    object : BukkitRunnable() {
-                          override fun run() {
-                            player.sendMessage(
-                                Tools.socialLikesLOGO + "&eバイオームが見つかりませんでした。".color()
-                            )
+            val outcome =
+                searchVacantSpot(
+                    bounds = bounds,
+                    radius = r,
+                    maxCount = c,
+                    hasBiomeFilter = biome != null,
+                    signData = data,
+                    randomChunk = { (minCX..maxCX).random() to (minCZ..maxCZ).random() },
+                    locateBiomeNear = { originX, originZ, searchRadius ->
+                      val targetBiome = biome ?: return@searchVacantSpot null
+                      val result =
+                          Bukkit.getScheduler()
+                              .callSyncMethod(Tools.plugin) {
+                                loc.world.locateNearestBiome(
+                                    Location(
+                                        loc.world,
+                                        originX.toDouble(),
+                                        64.0,
+                                        originZ.toDouble(),
+                                    ),
+                                    searchRadius,
+                                    BIOME_SEARCH_HORIZONTAL_STEP,
+                                    BIOME_SEARCH_VERTICAL_STEP,
+                                    targetBiome,
+                                )
+                              }
+                              .get()
+                      result?.location?.let { CandidateCoord(it.blockX, it.blockZ) }
+                    },
+                    resolveLandingY = { x, z ->
+                      Bukkit.getScheduler()
+                          .callSyncMethod(Tools.plugin) { findLandingY(loc.world, x, z) }
+                          .get()
+                    },
+                    matchesTargetBiomeAt = { x, y, z ->
+                      val targetBiome = biome ?: return@searchVacantSpot true
+                      Bukkit.getScheduler()
+                          .callSyncMethod(Tools.plugin) {
+                            loc.world.getBiome(x, y, z).key == targetBiome.key
                           }
-                        }
-                        .runTask(Tools.plugin)
-                    switch = false
-                  }
-                  continue
-                }
-              }
+                          .get()
+                    },
+                )
 
-              var count = 0
-              for (x in randomCX - r..randomCX + r) {
-                for (z in randomCZ - r..randomCZ + r) {
-                  val slDataSet = data[x]?.get(z) ?: continue
-                  count += slDataSet.size
-                }
-              }
-
-              if (count <= c) {
-                val x = randomCX * 16 + 8
-                val z = randomCZ * 16 + 8
-                object : BukkitRunnable() {
-                      override fun run() {
-                        try {
-                          var switchY = true
-                          val sLoc =
-                              Location(
-                                  loc.world,
-                                  x.toDouble(),
-                                  321.0,
-                                  z.toDouble(),
-                                  loc.yaw,
-                                  loc.pitch,
+            Bukkit.getScheduler()
+                .runTask(
+                    Tools.plugin,
+                    Runnable {
+                      try {
+                        when (outcome) {
+                          is VacantTpOutcome.Found -> {
+                            if (player.isOnline && player.world == loc.world) {
+                              Bukkit.dispatchCommand(
+                                  Bukkit.getConsoleSender(),
+                                  "tp ${player.name} ${outcome.x} ${outcome.y} ${outcome.z}",
                               )
-                          while (switchY) {
-                            if (sLoc.block.isPassable) {
-                              if (!sLoc.block.getRelative(BlockFace.DOWN).isPassable) {
-                                switchY = false
-                                continue
-                              }
-                              if (
-                                  sLoc.block.getRelative(BlockFace.DOWN).blockData.material ==
-                                      Material.WATER
-                              ) {
-                                switchY = false
-                                continue
-                              }
                             }
-                            sLoc.y -= 1.0
-                            if (sLoc.y <= -64.0) {
+                          }
+                          VacantTpOutcome.BiomeNotFound ->
+                              player.sendMessage(
+                                  Tools.socialLikesLOGO + "&eバイオームが見つかりませんでした。".color()
+                              )
+                          VacantTpOutcome.VacantSpotNotFound ->
+                              player.sendMessage(
+                                  Tools.socialLikesLOGO + "&e空き地が見つかりませんでした。".color()
+                              )
+                          VacantTpOutcome.NoFoothold ->
                               player.sendMessage(
                                   Tools.socialLikesLOGO + "&e足場が無いためテレポートできませんでした".color()
                               )
-                              return
-                            }
-                          }
-                          Bukkit.dispatchCommand(
-                              Bukkit.getConsoleSender(),
-                              "tp ${player.name} $x ${sLoc.y} $z",
-                          )
-                        } catch (e: Exception) {
-                          reportVacantTpFailure(player, e)
                         }
+                      } catch (e: Exception) {
+                        reportVacantTpFailure(player, e)
                       }
-                    }
-                    .runTask(Tools.plugin)
-                switch = false
-              }
-              totalCount++
-              if (totalCount >= 33) {
-                object : BukkitRunnable() {
-                      override fun run() {
-                        player.sendMessage(Tools.socialLikesLOGO + "&e空き地が見つかりませんでした。".color())
-                      }
-                    }
-                    .runTask(Tools.plugin)
-                switch = false
-              }
-            }
+                    },
+                )
           } catch (e: Exception) {
             if (e is InterruptedException) Thread.currentThread().interrupt()
             reportVacantTpFailure(player, e)
@@ -866,6 +843,20 @@ object Data {
           }
         }
         .start()
+  }
+
+  private fun findLandingY(world: World, x: Int, z: Int): Int? {
+    val startY = world.maxHeight - 1
+    val minY = world.minHeight
+    for (y in startY downTo minY) {
+      val block = world.getBlockAt(x, y, z)
+      if (!block.isPassable) continue
+      val down = block.getRelative(BlockFace.DOWN)
+      if (!down.isPassable || down.blockData.material == Material.WATER) {
+        return y
+      }
+    }
+    return null
   }
 
   private fun reportVacantTpFailure(player: Player, exception: Exception) {
