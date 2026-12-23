@@ -2,6 +2,7 @@ package icu.oyasai.games.timer.gui
 
 import icu.oyasai.games.timer.TimerManager
 import icu.oyasai.games.timer.TimerPermissions
+import icu.oyasai.games.timer.display.DisplayManager
 import icu.oyasai.games.timer.group.TimerGroupManager
 import icu.oyasai.games.timer.listener.timerHolder
 import icu.oyasai.games.timer.util.Messages
@@ -46,20 +47,25 @@ class TimerGui(private val groupManager: TimerGroupManager) {
     player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.5f, 1.0f)
     val timer = groupManager.groupFor(player.uniqueId)
 
+    // タイマーを動かす操作のたびに、設置型タイマーを（なければ）目の前に置く
+    if (TimeButtons.at(slot) != null || slot == TimerSlots.POMODORO || slot == TimerSlots.START) {
+      timer.displayManager.ensureWorld(DisplayManager.frontOf(player))
+    }
+
     val timeButton = TimeButtons.at(slot)
     if (timeButton != null) {
       timer.addSetupSeconds(if (isRightClick) -timeButton.seconds else timeButton.seconds)
     } else {
       when (slot) {
         TimerSlots.CLEAR -> timer.clearSetupSeconds()
-        TimerSlots.POMODORO -> timer.startPomodoro()
+        TimerSlots.POMODORO -> preparePomodoro(player, timer)
         TimerSlots.START -> startFromSetup(player, timer)
         TimerSlots.PAUSE_RESUME -> togglePause(timer)
         TimerSlots.STOP -> timer.stop()
         TimerSlots.RESET -> timer.reset()
         TimerSlots.BAR_DIRECTION -> changeSetting(timer) { barDirection = barDirection.toggle() }
         TimerSlots.BLINK_EFFECT -> changeSetting(timer) { blinkEnabled = !blinkEnabled }
-        TimerSlots.WORLD_TIMER -> toggleWorldTimer(player, timer)
+        TimerSlots.WORLD_TIMER -> switchDisplayMode(player, timer)
         TimerSlots.LEAVE -> leaveGroup(player)
         TimerSlots.GLOBAL -> if (isRightClick) toggleGlobalHidden(player) else toggleGlobal(player)
         TimerSlots.GROUP -> {
@@ -117,10 +123,19 @@ class TimerGui(private val groupManager: TimerGroupManager) {
   }
 
   private fun startFromSetup(player: Player, timer: TimerManager) {
-    if (timer.setupSeconds <= 0L) {
-      player.sendMini("<red>上のボタン（1時間/10分/1分/1秒）で時間をセットしてください！</red>")
+    when {
+      timer.isPomodoroReady -> timer.startPomodoro()
+      timer.setupSeconds <= 0L -> player.sendMini("<red>上のボタン（1時間/10分/1分/1秒）で時間をセットしてください！</red>")
+      else -> timer.start(timer.setupSeconds)
+    }
+  }
+
+  /** ポモドーロの準備をする。始まるのは、スタートを押したとき。 */
+  private fun preparePomodoro(player: Player, timer: TimerManager) {
+    if (timer.preparePomodoro()) {
+      player.sendMini("<green>ポモドーロの準備ができました。スタートを押すと始まります。</green>")
     } else {
-      timer.start(timer.setupSeconds)
+      player.sendMini("<red>タイマーが動いている間は準備できません。先に「終了」を押してください。</red>")
     }
   }
 
@@ -135,23 +150,11 @@ class TimerGui(private val groupManager: TimerGroupManager) {
     timer.notifySettingsChanged()
   }
 
-  private fun toggleWorldTimer(player: Player, timer: TimerManager) {
-    val eye = player.eyeLocation
-    val location = eye.clone().add(eye.direction.multiply(WORLD_TIMER_DISTANCE))
-    val enabled = timer.displayManager.world.toggle(location, timer.config.worldScale)
+  /** 表示する場所を、ホットバーの上 → ワールド設置型 → 両方 の順に切り替える。 */
+  private fun switchDisplayMode(player: Player, timer: TimerManager) {
+    val mode = timer.displayManager.mode.next()
+    timer.displayManager.switchMode(mode, DisplayManager.frontOf(player))
     timer.updateDisplay()
-    if (enabled) {
-      player.sendMini(
-          "<green>ワールド設置型タイマーを表示しました！" +
-              " (X: ${location.blockX}, Y: ${location.blockY}, Z: ${location.blockZ})</green>"
-      )
-    } else {
-      player.sendMini("<yellow>ワールド設置型タイマーを非表示にしました。</yellow>")
-    }
-  }
-
-  private companion object {
-    /** 設置型タイマーを、目の前のどれだけ先（ブロック数）に置くか */
-    const val WORLD_TIMER_DISTANCE = 2.5
+    player.sendMini("<green>タイマーの表示場所を「${mode.displayName}」にしました。</green>")
   }
 }

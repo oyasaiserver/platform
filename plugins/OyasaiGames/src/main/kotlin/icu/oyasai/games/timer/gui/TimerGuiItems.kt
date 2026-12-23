@@ -1,9 +1,9 @@
 package icu.oyasai.games.timer.gui
 
+import icu.oyasai.games.timer.model.DisplayMode
 import icu.oyasai.games.timer.util.Messages
 import org.bukkit.Material
 import org.bukkit.block.data.type.Light
-import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
@@ -121,28 +121,29 @@ object TimerGuiItems {
         .withMeta { if (isGlobal) setEnchantmentGlintOverride(true) }
   }
 
-  fun createWorldTimerItem(hasWorld: Boolean): ItemStack {
-    val status = if (hasWorld) "<green><bold>表示中 (ON)</bold></green>" else "<gray>非表示 (OFF)</gray>"
+  /** 「表示場所」ボタン（望遠鏡）。押すたびに [DisplayMode] の順で切り替わる。 */
+  fun createDisplayModeItem(mode: DisplayMode): ItemStack {
+    val choices =
+        DisplayMode.entries.map {
+          if (it == mode) "<green><bold>▶ ${it.displayName}</bold></green>"
+          else "<dark_gray>・ ${it.displayName}</dark_gray>"
+        }
     return createItem(
             Material.SPYGLASS,
-            "<gold><bold>🔭 ワールド設置型タイマー</bold></gold>",
-            listOf(
-                "<gray>ワールド内に立体表示するタイマー（TextDisplay）</gray>",
-                "<gray>表示状態: $status</gray>",
-                DIVIDER,
-                "<yellow>クリック</yellow>: <white>表示 / 非表示を切り替え</white>",
-                DIVIDER,
-                "<aqua>※ グループのメンバーだけに見えます。</aqua>",
-                "<aqua>※ グループごとに1つのみ表示されます。</aqua>",
-                "<gray>※ 時間設定せずに放置した場合、アクションバーと同時に非表示になります。</gray>",
-            ),
+            "<gold><bold>🔭 タイマーの表示場所</bold></gold>",
+            choices +
+                listOf(
+                    DIVIDER,
+                    "<yellow>クリック</yellow>: <white>「${mode.next().displayName}」に切り替え</white>",
+                    DIVIDER,
+                    "<aqua>※ ワールド設置型は、時間をセットするたびに、</aqua>",
+                    "<aqua>　 なければ操作した人の目の前に置きます。</aqua>",
+                    "<aqua>※ グループごとの設定で、1つだけ置けます。</aqua>",
+                    "<gray>※ 再起動すると「ホットバーの上」に戻ります。</gray>",
+                ),
         )
         .withMeta {
-          if (hasWorld) {
-            setEnchantmentGlintOverride(true)
-            addEnchant(Enchantment.UNBREAKING, 1, true)
-            addItemFlags(ItemFlag.HIDE_ENCHANTS)
-          }
+          if (mode.usesWorld) setEnchantmentGlintOverride(true)
           addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
         }
   }

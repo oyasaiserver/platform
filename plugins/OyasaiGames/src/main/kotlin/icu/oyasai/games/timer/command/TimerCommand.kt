@@ -2,9 +2,11 @@ package icu.oyasai.games.timer.command
 
 import icu.oyasai.games.timer.TimerManager
 import icu.oyasai.games.timer.TimerPermissions
+import icu.oyasai.games.timer.display.DisplayManager
 import icu.oyasai.games.timer.group.TimerGroupManager
 import icu.oyasai.games.timer.gui.TimerGui
 import icu.oyasai.games.timer.model.BarDirection
+import icu.oyasai.games.timer.model.DisplayMode
 import icu.oyasai.games.timer.util.TimeText
 import icu.oyasai.games.timer.util.sendMini
 import org.bukkit.command.Command
@@ -82,7 +84,10 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
     }
     val timer = groupManager.groupFor(player.uniqueId)
     when (sub) {
-      "pomodoro" -> timer.startPomodoro()
+      "pomodoro" -> {
+        timer.displayManager.ensureWorld(DisplayManager.frontOf(player))
+        timer.startPomodoro()
+      }
       "start" -> start(player, timer, "/$label $typed", args)
       "pause" ->
           reply(
@@ -110,7 +115,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
       "blink" -> blink(player, timer, "/$label $typed", args)
       "spawn" -> spawn(player, timer, args)
       "remove" -> {
-        timer.displayManager.world.remove()
+        timer.displayManager.switchMode(DisplayMode.ACTIONBAR, player.eyeLocation)
         timer.updateDisplay()
         player.sendMini("<yellow>ワールド設置型タイマーを非表示にしました。</yellow>")
       }
@@ -132,6 +137,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
       player.sendMini("<red>時間の指定が正しくありません: ${args[1]} (例: 5m, 1h30m, 90s, 300)</red>")
       return
     }
+    timer.displayManager.ensureWorld(DisplayManager.frontOf(player))
     timer.start(seconds)
     player.sendMini("<green>タイマーを開始しました: <yellow>${args[1]}</yellow> (${seconds}秒)</green>")
   }
@@ -207,9 +213,9 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
 
   private fun spawn(player: Player, timer: TimerManager, args: Array<out String>) {
     val scale = args.getOrNull(1)?.toFloatOrNull() ?: timer.config.worldScale
-    val eye = player.eyeLocation
-    val location = eye.clone().add(eye.direction.multiply(SPAWN_DISTANCE))
-    timer.displayManager.world.spawn(location, scale)
+    val location = DisplayManager.frontOf(player)
+
+    timer.displayManager.placeWorld(location, scale)
     timer.updateDisplay()
     player.sendMini(
         "<green>目の前にワールド設置型タイマー(TextDisplay)を設置しました！" +
@@ -265,9 +271,6 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
 
   private companion object {
     const val ADMIN_PERMISSION = TimerPermissions.ADMIN
-
-    /** 設置型タイマーを、目の前のどれだけ先（ブロック数）に置くか */
-    const val SPAWN_DISTANCE = 2.5
 
     /** 短縮形 → 正式名 */
     val ALIASES =

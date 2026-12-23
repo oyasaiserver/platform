@@ -61,6 +61,10 @@ class TimerManager(
   var pomodoroSession: PomodoroSession? = null
     private set
 
+  /** ポモドーロの準備ができていて、スタートを待っているか。 */
+  var isPomodoroReady: Boolean = false
+    private set
+
   /** 開始前にセットしている時間（合算タイマー設定用）。 */
   var setupSeconds: Long = 0L
     private set
@@ -104,6 +108,7 @@ class TimerManager(
 
   /** 指定した時間でカウントダウンを始める。 */
   fun start(seconds: Long) {
+    isPomodoroReady = false
     setupSeconds = seconds.coerceAtLeast(1L)
     pomodoroSession = null
     titlePrefix = null
@@ -114,15 +119,41 @@ class TimerManager(
   fun startPomodoro() {
     // stop() は設置型タイマーも撤去するので使わない（カウントダウンの処理は startCountdown が入れ替える）
     cancelIdleDisplayTask()
+    isPomodoroReady = false
     setupSeconds = 0L
     val session = PomodoroSession(config)
     pomodoroSession = session
     startPomodoroPhase(session)
   }
 
+  /**
+   * ポモドーロの準備をする。最初の作業の時間を表示して、スタートを待つ。
+   *
+   * @return 準備できたら true。タイマーが動いている間は準備できない（false）
+   */
+  fun preparePomodoro(): Boolean {
+    if (isRunning) return false
+    cancelFinishClearTask()
+    val session = PomodoroSession(config)
+    isPomodoroReady = true
+    pomodoroSession = null
+    titlePrefix = session.displayPrefix
+    setupSeconds = session.durationSeconds
+    updateDisplay()
+    return true
+  }
+
+  /** ポモドーロの準備を取り消す（時間を足し引きしたとき・クリアしたとき）。 */
+  private fun cancelPomodoroReady() {
+    if (!isPomodoroReady) return
+    isPomodoroReady = false
+    titlePrefix = null
+  }
+
   /** 開始前にセットする時間を増減する。動いている最中なら、残り時間も同じだけ増減する。 */
   fun addSetupSeconds(delta: Long) {
     cancelFinishClearTask()
+    if (!isRunning) cancelPomodoroReady()
     // ポモドーロは、引き算で残りがなくなったら次のフェーズへ進まず、全体を終了する
     if (isRunning && pomodoroSession != null && remainingSeconds + delta <= 0L) {
       notifier.announce(Messages.parse(POMODORO_CANCELLED_MESSAGE))
@@ -142,6 +173,7 @@ class TimerManager(
 
   /** クリア。動いている最中に足し引きした時間があれば取り消して元に戻し、なければセット時間を 0 にする。 */
   fun clearSetupSeconds() {
+    if (!isRunning) cancelPomodoroReady()
     if (isRunning && !adjustments.isEmpty) {
       val reverted = adjustments.revert(currentSeconds())
       totalSeconds = reverted.total
@@ -174,6 +206,7 @@ class TimerManager(
     stopTasks()
     cancelIdleDisplayTask()
     pomodoroSession = null
+    isPomodoroReady = false
     titlePrefix = null
     setupSeconds = 0L
     currentZone = TimerZone.ZONE_4
@@ -184,6 +217,7 @@ class TimerManager(
   /** 最初からやり直す。ポモドーロなら最初の作業から、通常のタイマーなら同じ時間で。 */
   fun reset() {
     when {
+      isPomodoroReady -> preparePomodoro()
       pomodoroSession != null -> startPomodoro()
       totalSeconds > 0L -> start(totalSeconds)
       else -> stop()

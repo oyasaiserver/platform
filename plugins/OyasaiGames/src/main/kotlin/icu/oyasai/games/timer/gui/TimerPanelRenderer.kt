@@ -64,7 +64,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
         TimerSlots.POMODORO,
         TimerGuiItems.createItem(
             Material.APPLE,
-            "<red><bold>🍅 ポモドーロタイマー開始</bold></red>",
+            "<red><bold>🍅 ポモドーロタイマー</bold></red>",
             listOf(
                 TimerGuiItems.DIVIDER,
                 "<yellow>・ 作業: 25分</yellow>",
@@ -72,7 +72,8 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
                 "<gray>上記を <gold>4セット</gold> 繰り返した後、</gray>",
                 "<aqua>・ 長い休憩: 20〜30分</aqua>",
                 TimerGuiItems.DIVIDER,
-                "<green><bold>クリックでポモドーロを開始！</bold></green>",
+                "<green><bold>クリックでポモドーロを準備</bold></green>",
+                "<gray>スタートを押すと始まります。</gray>",
             ),
         ),
     )
@@ -125,7 +126,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
   private fun renderSettingButtons(inv: Inventory, player: Player, timer: TimerManager) {
     inv.setItem(
         TimerSlots.WORLD_TIMER,
-        TimerGuiItems.createWorldTimerItem(hasWorld = timer.displayManager.world.isActive()),
+        TimerGuiItems.createDisplayModeItem(timer.displayManager.mode),
     )
 
     val direction = timer.barDirection
