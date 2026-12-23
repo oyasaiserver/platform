@@ -308,11 +308,11 @@ class BedWarsShop(
                     .sumOf { it.amount }
             val status =
                 when {
+                  view.selecting != null -> "§eクリックでクイックバイに登録"
                   rejection == EquipmentRejection.ALREADY_OWNED -> "§a所持済み"
                   rejection == EquipmentRejection.LOWER_TIER -> "§c下位の装備"
                   rejection == EquipmentRejection.REQUIRES_PREVIOUS_TIER -> "§c前の段階が必要"
                   balance < cost.amount -> "§c資源が足りません"
-                  view.selecting != null -> "§eクリックでクイックバイに登録"
                   else -> "§aクリックで購入"
                 }
             nextLore.add(
@@ -336,6 +336,8 @@ class BedWarsShop(
       next = slot + 1 + original.skip
     }
     if (view.page != "main") {
+      view.entries.remove(53)
+      view.quickbuySlots.remove(53)
       view.menu.setItem(
           53,
           ItemStack(Material.ARROW).also {
@@ -414,6 +416,7 @@ class BedWarsShop(
         return
       }
     }
+    if (event.rawSlot !in 0 until view.menu.size) return
     val entry = view.entries[event.rawSlot] ?: return
     val quickbuyId = view.quickbuySlots[event.rawSlot]
     if (quickbuyId != null && event.isRightClick) {
@@ -600,7 +603,7 @@ class BedWarsShop(
       entry.stack["display-name"]?.let {
         meta.displayName(
             legacy
-                .deserialize(it.toString())
+                .deserialize(it.toString().replace('&', '§'))
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
         )
       }
@@ -609,7 +612,7 @@ class BedWarsShop(
         meta.lore(
             raw.map { line ->
               legacy
-                  .deserialize(line)
+                  .deserialize(line.replace('&', '§'))
                   .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
             }
         )
@@ -630,7 +633,10 @@ class BedWarsShop(
         }
         (entry.stack["effects"] as? List<*>)?.forEach { raw ->
           val effect = raw as? Map<*, *> ?: return@forEach
-          val name = effect["effect"].toString().let { if (it == "jump") "jump_boost" else it }
+          val name =
+              effect["effect"].toString().lowercase(Locale.ROOT).let {
+                if (it == "jump") "jump_boost" else it
+              }
           val type = Registry.EFFECT.get(NamespacedKey.minecraft(name)) ?: return@forEach
           meta.addCustomEffect(
               PotionEffect(
