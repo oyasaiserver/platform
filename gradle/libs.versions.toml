@@ -36,7 +36,7 @@ worldguard-core = { module = "com.sk89q.worldguard:worldguard-core", version.ref
 paperweight-userdev = { id = "io.papermc.paperweight.userdev", version.ref = "paperweight" }
 
 [versions]
-sqlite-jdbc = "3.54.1.0"
+sqlite-jdbc = "3.55.0.0"
 zstd-jni = "1.6.0-1"
 floodgate-api = "2.2.5-SNAPSHOT"
 coreprotect = "22.4"

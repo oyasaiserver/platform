@@ -4511,14 +4511,14 @@
       "hash": "sha256-uE+s5oNduUwT3hFygXy5/8MgA846qgcwTxXens04Sqc="
     }
   },
-  "org.xerial:sqlite-jdbc:3.54.1.0": {
-    "sqlite-jdbc-3.54.1.0.jar": {
-      "url": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.54.1.0/sqlite-jdbc-3.54.1.0.jar",
-      "hash": "sha256-+NzkIKYBYnhJf08FYPZWArnbhY3hQbVBz5GkZE6+Rjk="
+  "org.xerial:sqlite-jdbc:3.55.0.0": {
+    "sqlite-jdbc-3.55.0.0.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.55.0.0/sqlite-jdbc-3.55.0.0.jar",
+      "hash": "sha256-48ZYElpvr2OZuqhLtEGMc59Oq4JmvpZIwMGg35fsLA8="
     },
-    "sqlite-jdbc-3.54.1.0.pom": {
-      "url": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.54.1.0/sqlite-jdbc-3.54.1.0.pom",
-      "hash": "sha256-fGlmsiWu3wEQsRpozL5dBTpFB05PRaouk6SJAeMdZ34="
+    "sqlite-jdbc-3.55.0.0.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.55.0.0/sqlite-jdbc-3.55.0.0.pom",
+      "hash": "sha256-vgBmhL8029qwNMe0y+JAGOmsXWBesoab3rM1M+SBBvE="
     }
   },
   "org.xerial:sqlite-jdbc:3.49.1.0": {
