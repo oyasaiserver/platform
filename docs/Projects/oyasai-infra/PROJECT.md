@@ -147,6 +147,12 @@ source:
 - Discord への POST は応答のステータスを見ない。4xx/5xx でも成功扱いで進む。
 - 検索期間は「その回の開始時刻の 1 時間前から」。起動直後に 1 回実行し、以後 1 時間ごとに実行するので、処理時間の分だけ取りこぼしうる。重複・取りこぼしの補正はない。
 
+### CoreProtect の写し
+
+バックアップ対象のうち CoreProtect がある main では、`coreprotect-backup.ts` のフックから RCON で [OyasaiAdminTools](../oyasai-admin-tools/PROJECT.md#coreprotect-の-duckdb-バックアップ) に作成を依頼する。DuckDB 以外はスキップする。通常は save-off 前に最大約 5 分待ち、restic 直前にジョブ ID・manifest・サイズを照合する。restic 成功後、save-on を経て照合済みの写しだけを解放する。
+
+稼働中の `plugins/CoreProtect/database.duckdb`、同名の WAL と一時ディレクトリは除外する。DB 名を変える場合は除外も更新する。写しの失敗・タイムアウト時もエラーを記録してワールドの保存を続ける。前回分が残る場合や写しがない場合があるため、復元時は `backup-ready/manifest.json` の時刻・サイズを確認し、`snapshot.duckdb` を単独で使う。ワールドと写しの取得時点は異なる。
+
 ## 5. Web（`oyasai-web`）
 
 - `packages/oyasai-web/src/index.ts` は `OYASAI_LISTEN_PORT` で待ち受け、「Hello World!」を返すだけ。
