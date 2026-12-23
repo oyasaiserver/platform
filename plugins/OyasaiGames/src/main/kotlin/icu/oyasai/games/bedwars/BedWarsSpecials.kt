@@ -1,6 +1,7 @@
 package icu.oyasai.games.bedwars
 
 import icu.oyasai.games.resolveSound
+import java.util.Locale
 import java.util.UUID
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Location
@@ -47,6 +48,10 @@ class BedWarsSpecials(
       plugin.logger.warning("BedWars special failed: ${it.javaClass.simpleName}")
     },
     private val teamColorCode: (UUID) -> String = { "" },
+    private val enemiesOfTeam: (String) -> List<Player> = { emptyList() },
+    private val isMatchRunning: () -> Boolean = { true },
+    private val placeByTeam: (String, Location, Material) -> Boolean = { _, _, _ -> false },
+    private val notifyTeam: (String, String) -> Unit = { _, _ -> },
 ) : Listener {
   private val key = NamespacedKey(plugin, "bedwars_special")
   private val entities = mutableListOf<Entity>()
@@ -199,8 +204,9 @@ class BedWarsSpecials(
         golem.isPlayerCreated = true
         val color = team(player.uniqueId) ?: "WHITE"
         val label =
-            config?.getString("golem.name-format", "%teamcolor%%team% Golem")
-                ?: "%teamcolor%%team% Golem"
+            (config?.getString("golem.name-format", "%teamcolor%%team% Golem")
+                    ?: "%teamcolor%%team% Golem")
+                .replace('&', '§')
         golem.customName(
             LegacyComponentSerializer.legacySection()
                 .deserialize(
@@ -211,6 +217,7 @@ class BedWarsSpecials(
         )
         golem.isCustomNameVisible = config?.getBoolean("golem.show-name", true) ?: true
         golem.isCollidable = config?.getBoolean("golem.collidable", false) ?: false
+        golem.removeWhenFarAway = false
         golem.getAttribute(Attribute.MAX_HEALTH)?.baseValue =
             config?.getDouble("golem.health", 100.0) ?: 100.0
         golem.health = golem.getAttribute(Attribute.MAX_HEALTH)?.value ?: 100.0
@@ -233,8 +240,9 @@ class BedWarsSpecials(
         val effects = data.mapNotNull { raw ->
           val effect = (raw as? Map<*, *>)?.get("effect") as? Map<*, *> ?: return@mapNotNull null
           val type =
-              Registry.EFFECT.get(NamespacedKey.minecraft(effect["effect"].toString()))
-                  ?: return@mapNotNull null
+              Registry.EFFECT.get(
+                  NamespacedKey.minecraft(effect["effect"].toString().lowercase(Locale.ROOT))
+              ) ?: return@mapNotNull null
           PotionEffect(
               type,
               (effect["duration"] as? Number)?.toInt() ?: 100,
@@ -325,18 +333,18 @@ class BedWarsSpecials(
     }
     val snowball = event.entity as? Snowball ?: return
     val ownerId = bedbugs.remove(snowball) ?: return
+    if (!isMatchRunning()) return
+    val ownerTeam = team(ownerId) ?: return
     val loc = event.hitBlock?.location?.add(0.5, 1.0, 0.5) ?: snowball.location
-    val player = plugin.server.getPlayer(ownerId) ?: return
-    if (!inArena(player)) return
     val bug = loc.world?.spawn(loc, Silverfish::class.java) ?: return
     entities.add(bug)
     owner(bug, ownerId)
+    bug.removeWhenFarAway = false
     bug.getAttribute(Attribute.MAX_HEALTH)?.baseValue = 8.0
     bug.health = 8.0
-    val color = team(ownerId) ?: "WHITE"
     bug.customName(
         LegacyComponentSerializer.legacySection()
-            .deserialize("${teamColorCode(ownerId)}$color Bedbug")
+            .deserialize("${teamColorCode(ownerId)}$ownerTeam Bedbug")
     )
     bug.isCustomNameVisible = true
     silverfish[bug] = ownerId
@@ -383,6 +391,15 @@ class BedWarsSpecials(
     return plugin.server.onlinePlayers.firstOrNull { team(it.uniqueId) == color && inArena(it) }
   }
 
+  private fun targetCandidates(id: UUID): List<Player> {
+    val ownerTeam = team(id)
+    if (ownerTeam != null) {
+      val byTeam = enemiesOfTeam(ownerTeam)
+      if (byTeam.isNotEmpty()) return byTeam
+    }
+    return representative(id)?.let(enemies).orEmpty()
+  }
+
   private fun tickItems() {
     val now = System.currentTimeMillis()
     golems.entries.toList().forEach { (golem, id) ->
@@ -393,14 +410,9 @@ class BedWarsSpecials(
         golemExpiresAt.remove(golem)
         return@forEach
       }
-      val player = representative(id)
-      if (player == null) {
-        golem.target = null
-        return@forEach
-      }
       val range = golem.getAttribute(Attribute.FOLLOW_RANGE)?.value ?: 10.0
       golem.target =
-          enemies(player)
+          targetCandidates(id)
               .filter {
                 it.world == golem.world &&
                     it.location.distanceSquared(golem.location) <= range * range
@@ -415,13 +427,8 @@ class BedWarsSpecials(
         silverfishExpiresAt.remove(bug)
         return@forEach
       }
-      val player = representative(id)
-      if (player == null) {
-        bug.target = null
-        return@forEach
-      }
       bug.target =
-          enemies(player)
+          targetCandidates(id)
               .filter {
                 it.world == bug.world && it.location.distanceSquared(bug.location) <= 256.0
               }
@@ -432,16 +439,22 @@ class BedWarsSpecials(
         traps.remove(trap)
         return@forEach
       }
-      val player = representative(trap.owner) ?: return@forEach
+      val ownerTeam = team(trap.owner) ?: return@forEach
       val target =
-          enemies(player).firstOrNull {
+          targetCandidates(trap.owner).firstOrNull {
             it.world == trap.location.world &&
                 it.location.block.location == trap.location.block.location
           } ?: return@forEach
       target.addPotionEffects(trap.effects)
       trap.sounds.forEach { target.playSound(trap.location, it, 1f, 1f) }
-      player.sendMessage("罠に敵がかかりました。")
-      placeBlock(player, trap.location, Material.AIR)
+      val rep = representative(trap.owner)
+      if (rep != null) {
+        rep.sendMessage("罠に敵がかかりました。")
+        placeBlock(rep, trap.location, Material.AIR)
+      } else {
+        notifyTeam(ownerTeam, "罠に敵がかかりました。")
+        placeByTeam(ownerTeam, trap.location, Material.AIR)
+      }
       traps.remove(trap)
     }
   }

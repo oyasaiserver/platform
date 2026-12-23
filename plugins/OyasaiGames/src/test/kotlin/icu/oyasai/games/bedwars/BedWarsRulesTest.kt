@@ -159,6 +159,84 @@ class BedWarsRulesTest {
   }
 
   @Test
+  fun `canStartAssigning refuses single-team starts and allows balanced starts`() {
+    val p1 = java.util.UUID(0, 1)
+    val p2 = java.util.UUID(0, 2)
+    val p3 = java.util.UUID(0, 3)
+    val capacities = linkedMapOf("red" to 2, "blue" to 2)
+    // Fewer than minPlayers
+    assertNull(canStartAssigning(capacities, mapOf(p1 to null), emptyList(), 2))
+    // Both selected same team
+    assertNull(canStartAssigning(capacities, mapOf(p1 to "red", p2 to "red"), emptyList(), 2))
+    // Single 2-player party with no opponents
+    assertNull(
+        canStartAssigning(capacities, mapOf(p1 to null, p2 to null), listOf(listOf(p1, p2)), 2)
+    )
+    // Two solo players with no selection split into two teams
+    val soloStart =
+        canStartAssigning(capacities, linkedMapOf(p1 to null, p2 to null), emptyList(), 2)
+    assertNotNull(soloStart)
+    assertEquals(2, soloStart.values.distinct().size)
+    // Same-team pair plus one opponent starts
+    val withOpponent =
+        canStartAssigning(
+            capacities,
+            linkedMapOf(p1 to "red", p2 to "red", p3 to null),
+            emptyList(),
+            2,
+        )
+    assertNotNull(withOpponent)
+    assertEquals(2, withOpponent.values.distinct().size)
+    // One selected red and one unselected starts on two teams
+    val oneSelected =
+        canStartAssigning(capacities, linkedMapOf(p1 to "red", p2 to null), emptyList(), 2)
+    assertNotNull(oneSelected)
+    assertEquals(2, oneSelected.values.distinct().size)
+  }
+
+  @Test
+  fun `shouldReturnToLobby permits walking outside arena bounds and catches void or wrong world`() {
+    // Separate lobby world at normal height -> free to move
+    assertFalse(shouldReturnToLobby("lobby", 100.0, false, "lobby", 100.0, -64))
+    // Same world outside arena bounds (sky lobby) -> free to move
+    assertFalse(shouldReturnToLobby("arena", 150.0, false, "arena", 150.0, -64))
+    assertFalse(shouldReturnToLobby("arena", 110.0, false, "arena", 150.0, -64))
+    // Fell far below sky lobby outside arena -> return
+    assertTrue(shouldReturnToLobby("arena", 109.9, false, "arena", 150.0, -64))
+    // Wrong world -> return
+    assertTrue(shouldReturnToLobby("other", 100.0, false, "lobby", 100.0, -64))
+    // Below world min height -> return
+    assertTrue(shouldReturnToLobby("lobby", -65.0, false, "lobby", 100.0, -64))
+    // Inside arena at normal height -> stay
+    assertFalse(shouldReturnToLobby("arena", 50.0, true, "arena", 100.0, -64))
+  }
+
+  @Test
+  fun `delayed kills credit respawning and eliminated enemies but never teammates`() {
+    val r =
+        BwRules().apply {
+          add("a", "red")
+          add("b", "red")
+          add("c", "blue")
+          add("d", "blue")
+        }
+    r.die("a", null)
+    assertTrue(r.fighters.getValue("a").respawning)
+    r.die("c", "a")
+    assertEquals(1, r.fighters.getValue("a").kills)
+    r.destroyBed("red", "blue")
+    r.destroyBed("blue", "red")
+    r.eliminate("a")
+    r.die("d", "a")
+    assertEquals(2, r.fighters.getValue("a").kills)
+    assertEquals(1, r.fighters.getValue("a").finalKills)
+    // Teammate credit stays zero
+    r.die("b", "a")
+    assertEquals(2, r.fighters.getValue("a").kills)
+    assertEquals(1, r.fighters.getValue("a").finalKills)
+  }
+
+  @Test
   fun `rejoin with respawning keeps player in respawn state`() {
     val r =
         BwRules().apply {

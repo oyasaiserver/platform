@@ -56,7 +56,7 @@ internal class BwRules {
     victim.active = !final
     victim.respawning = !final
     fighters[killer]
-        ?.takeIf { it.active && !it.respawning && it.team != victim.team }
+        ?.takeIf { it.team != victim.team }
         ?.let {
           it.kills++
           if (final) it.finalKills++
@@ -154,6 +154,32 @@ internal fun assignLobbyTeams(
     }
   }
   return assigned
+}
+
+internal fun canStartAssigning(
+    capacities: Map<String, Int>,
+    selections: Map<java.util.UUID, String?>,
+    partyGroups: List<List<java.util.UUID>>,
+    minPlayers: Int,
+): Map<java.util.UUID, String>? {
+  if (selections.size < minPlayers) return null
+  val assigned = assignLobbyTeams(capacities, selections, partyGroups)
+  if (assigned.size != selections.size) return null
+  if (assigned.values.distinct().size < 2) return null
+  return assigned
+}
+
+internal fun shouldReturnToLobby(
+    playerWorld: String,
+    playerY: Double,
+    playerInArena: Boolean,
+    lobbyWorld: String,
+    lobbyY: Double,
+    worldMinHeight: Int,
+): Boolean {
+  if (playerWorld != lobbyWorld) return true
+  if (!playerY.isFinite() || playerY < worldMinHeight) return true
+  return !playerInArena && playerY < lobbyY - 40.0
 }
 
 internal fun trapPrice(queueSize: Int, resource: String = "diamond"): BedWarsPrice? {

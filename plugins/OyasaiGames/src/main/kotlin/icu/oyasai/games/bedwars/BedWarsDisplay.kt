@@ -179,8 +179,12 @@ internal class BedWarsDisplay(
       }
       inventory.setItem(slot, icon)
       actions[slot] = { who ->
-        who.closeInventory()
-        onSelect(who, t.name)
+        if (full) {
+          who.sendMessage("§cそのチームは満員です。")
+        } else {
+          who.closeInventory()
+          onSelect(who, t.name)
+        }
       }
     }
     val autoSlot = rows * 9 - 1
@@ -229,10 +233,14 @@ internal class BedWarsDisplay(
       head.itemMeta = meta
       inventory.setItem(slot, head)
       actions[slot] = { who ->
-        check(target.isOnline && !target.isDead) { "観戦先が利用できません" }
-        who.closeInventory()
-        // The module must revalidate match membership/spectator state on selection.
-        teleport(who, target)
+        if (!target.isOnline || target.isDead) {
+          who.sendMessage("§c観戦先が利用できません。")
+          who.closeInventory()
+        } else {
+          who.closeInventory()
+          // The module must revalidate match membership/spectator state on selection.
+          teleport(who, target)
+        }
       }
     }
     if (active.isEmpty()) inventory.setItem(22, item(Material.BARRIER, "観戦先がいません"))
@@ -326,10 +334,8 @@ internal class BedWarsDisplay(
     val board = boards[player.uniqueId] ?: return
     val legacy = LegacyComponentSerializer.legacySection()
     val activeTeamNames = mutableSetOf<String>()
-    visuals.forEach { visual ->
-      val safeKey =
-          visual.key.lowercase(java.util.Locale.ROOT).replace(Regex("[^a-z0-9_]"), "_").take(11)
-      val teamName = "bw_t_$safeKey"
+    visuals.forEachIndexed { index, visual ->
+      val teamName = "bw_t_$index"
       activeTeamNames.add(teamName)
       val team = board.getTeam(teamName) ?: board.registerNewTeam(teamName)
       team.color(visual.color)

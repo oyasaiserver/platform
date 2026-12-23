@@ -76,6 +76,7 @@ internal class BwMatch(val config: BwArena, folder: File) {
   var elapsed = 0.0
   var countdown = config.countdown.toDouble()
   var lastCountdownSecond = -1
+  var waitingForTeams = false
   var ending = 0.0
   var rules = BwRules()
   var chatSession: BedWarsChatBridge.MatchChatSession? = null
@@ -164,14 +165,31 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
 
         @EventHandler
         fun respawn(e: PlayerRespawnEvent) {
+          val member = members[e.player.uniqueId]
+          if (member != null && member.match.phase == BwPhase.RUNNING && enabled) {
+            e.respawnLocation = member.match.config.spec.location()
+          }
           Bukkit.getScheduler()
               .runTask(
                   plugin,
                   Runnable {
                     members[e.player.uniqueId]?.let { p ->
                       guarded(p.match) {
-                        if (p.match.phase == BwPhase.RUNNING && enabled) afterDeath(p)
-                        else leave(p, false)
+                        if (p.match.phase == BwPhase.RUNNING && enabled) {
+                          if (p.spectator || (p.respawnAt > 0 && p.match.elapsed < p.respawnAt)) {
+                            p.player.gameMode = GameMode.SPECTATOR
+                            p.player.teleport(p.match.config.spec.location())
+                            if (p.spectator) {
+                              equipSpectator(p)
+                              p.match.chatSession?.moveToSpectator(p.player)
+                            }
+                          } else if (p.respawnAt > 0) {
+                            afterDeath(p)
+                          } else {
+                            p.player.teleport(team(p.match, p.team).spawn.location())
+                            equip(p)
+                          }
+                        } else leave(p, false)
                       }
                     } ?: recover(e.player)
                   },
@@ -314,9 +332,16 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                             .get(ownerKey, PersistentDataType.STRING)
                             ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
                     val ownerMember = ownerId?.let { members[it] }
-                    ownerMember == null ||
+                    val ownerTeam =
+                        ownerMember
+                            ?.takeIf { it.match === victim.match }
+                            ?.team
+                            ?.takeIf {
+                              it.isNotEmpty()
+                            } ?: ownerId?.let { victim.match.roster[it] }
+                    ownerTeam == null ||
                         ownerMember === victim ||
-                        ownerMember.team != victim.team ||
+                        ownerTeam != victim.team ||
                         setting(victim.match, "friendlyfire")
                   } == true
                 },
@@ -448,7 +473,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
             "upgrades" -> openShop(player, true)
             "team" -> {
               val p = members[player.uniqueId] ?: error("試合に参加してください")
-              check(p.match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)) {
+              check(!p.spectator && p.match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)) {
                 "試合開始後はチームを変更できません"
               }
               if (args.size > 1) selectLobbyTeam(p, args[1]) else openTeamSelector(p)
@@ -523,6 +548,9 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
 
   private fun commandJoin(player: Player, name: String) {
     val match = matchName(name)
+    check(match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN, BwPhase.RUNNING)) {
+      "このアリーナは利用できません"
+    }
     val followers =
         party.autoMembers(player.uniqueId).map {
           Bukkit.getPlayer(it) ?: error("パーティーメンバーがオフラインです")
@@ -548,10 +576,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           "パーティー全員分の空きがありません"
         }
     val preferredTeam =
-        if (match.phase != BwPhase.RUNNING)
+        if (match.phase != BwPhase.RUNNING && group.size > 1)
             chooseTeamForGroup(
                 match.config.teams.associate { it.name to it.maxPlayers },
-                match.members.filterValues { !it.spectator }.mapValues { it.value.team },
+                match.members.values
+                    .filter { !it.spectator && it.selectedTeam != null }
+                    .associate { it.player.uniqueId to it.selectedTeam!! },
                 group.size,
             )
         else null
@@ -696,7 +726,19 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     ) {
       "この試合には再参加できません"
     }
+    check(
+        player.uniqueId !in members &&
+            !player.isDead &&
+            !player.isInsideVehicle &&
+            player.itemOnCursor.type.isAir
+    ) {
+      "今は再参加できません"
+    }
+    recover(player)
+    check(!store.pending(player))
+    requireExclusiveSnapshot(File(folder, "players"), "${player.uniqueId}.yml")
     join(player, match, previous.third)
+    rejoin.remove(player.uniqueId)
   }
 
   private fun join(
@@ -769,13 +811,14 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         sendTitle(player, "§e再参加しました", "§f${kotlin.math.ceil(respawnSec).toInt()}秒後に復活します", 1500L)
       } else {
         equipLobby(p)
+        player.inventory.heldItemSlot = 0
         session?.joinLobby(player)
         val count = match.members.values.count { !it.spectator }
         broadcast(match, "§a${player.name} §eが参加しました (§a$count§e/§a${match.config.maxPlayers}§e)")
       }
       player.sendMessage("${match.config.name} に参加しました。/bw leave で戻ります。")
     } catch (e: Exception) {
-      runCatching { leave(p) }
+      runCatching { leave(p, false) }
       throw e
     }
   }
@@ -793,8 +836,10 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     player.saturation = 10f
     player.fireTicks = 0
     player.fallDistance = 0f
+    player.velocity = org.bukkit.util.Vector(0, 0, 0)
     player.arrowsInBody = 0
     player.allowFlight = false
+    player.isFlying = false
   }
 
   private fun clearEffects(player: Player) {
@@ -931,28 +976,73 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     )
   }
 
+  private fun evaluateLobbyStart(match: BwMatch): Map<UUID, String>? {
+    val activeMembers =
+        match.members.values.filter { !it.spectator && it.player.isOnline && !it.player.isDead }
+    val capacities = match.config.teams.associate { it.name to it.maxPlayers }
+    val selections = activeMembers.associate { it.player.uniqueId to it.selectedTeam }
+    val partyGroups =
+        activeMembers
+            .mapNotNull { party.view(it.player.uniqueId) }
+            .distinctBy { it.leader }
+            .map { it.members }
+    return canStartAssigning(capacities, selections, partyGroups, match.config.minPlayers)
+  }
+
   private fun tick(match: BwMatch) {
     when (match.phase) {
       BwPhase.WAITING,
       BwPhase.COUNTDOWN -> {
-        match.members.values.forEach { p ->
-          if (!match.config.contains(p.player.location) || p.player.location.y < -64) {
+        val lobbyLoc = match.config.lobby.location()
+        match.members.values.toList().forEach { p ->
+          val loc = p.player.location
+          if (
+              shouldReturnToLobby(
+                  loc.world?.name.orEmpty(),
+                  loc.y,
+                  match.config.contains(loc),
+                  lobbyLoc.world?.name.orEmpty(),
+                  lobbyLoc.y,
+                  loc.world?.minHeight ?: -64,
+              )
+          ) {
             p.player.fallDistance = 0f
-            p.player.teleport(match.config.lobby.location())
+            p.player.velocity = org.bukkit.util.Vector(0, 0, 0)
+            p.player.teleport(lobbyLoc)
           }
         }
-        val activePlayers = match.members.values.count { !it.spectator }
+        val activePlayers =
+            match.members.values.count { !it.spectator && it.player.isOnline && !it.player.isDead }
         if (activePlayers < match.config.minPlayers) {
           if (match.phase == BwPhase.COUNTDOWN) {
             broadcast(match, "§c人数不足のためカウントダウンを中止しました。")
           }
           match.phase = BwPhase.WAITING
+          match.waitingForTeams = false
+          match.countdown = match.config.countdown.toDouble()
+          match.lastCountdownSecond = -1
+        } else if (evaluateLobbyStart(match) == null) {
+          if (match.phase == BwPhase.COUNTDOWN) {
+            broadcast(match, "§c全員が同じチームのためカウントダウンを中止しました。別のチームを選択してください。")
+          } else if (!match.waitingForTeams) {
+            broadcast(match, "§e2チーム以上に分かれると試合を開始します。チーム選択アイテムまたは /bw team で変更できます。")
+          }
+          match.phase = BwPhase.WAITING
+          match.waitingForTeams = true
           match.countdown = match.config.countdown.toDouble()
           match.lastCountdownSecond = -1
         } else {
+          val wasWaiting = match.phase == BwPhase.WAITING
           match.phase = BwPhase.COUNTDOWN
+          match.waitingForTeams = false
           if (activePlayers >= match.config.maxPlayers && match.countdown > 10.0) {
             match.countdown = 10.0
+          }
+          if (wasWaiting) {
+            val initialSec = kotlin.math.ceil(match.countdown).toInt()
+            if (initialSec !in setOf(30, 15, 10, 5, 4, 3, 2, 1)) {
+              broadcast(match, "§eまもなく試合を開始します (§a${initialSec}§e秒)...")
+            }
           }
           match.countdown -= .25
           val sec = kotlin.math.ceil(match.countdown).toInt()
@@ -1101,6 +1191,21 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   }
 
   private fun start(match: BwMatch) {
+    val activeMembers =
+        match.members.values.filter { !it.spectator && it.player.isOnline && !it.player.isDead }
+    val assigned = evaluateLobbyStart(match)
+    if (assigned == null) {
+      match.phase = BwPhase.WAITING
+      match.waitingForTeams = activeMembers.size >= match.config.minPlayers
+      match.countdown = match.config.countdown.toDouble()
+      match.lastCountdownSecond = -1
+      broadcast(
+          match,
+          if (match.waitingForTeams) "§c全員が同じチームのため開始を中止しました。別のチームを選択してください。"
+          else "§c人数不足のため開始を中止しました。",
+      )
+      return
+    }
     match.dirty = true
     Bukkit.getOnlinePlayers()
         .filter { it.openInventory.topInventory.location?.let(match.config::contains) == true }
@@ -1110,21 +1215,23 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     match.elapsed = 0.0
     match.rules = BwRules()
     match.roster.clear()
-    val activeMembers = match.members.values.filter { !it.spectator }
-    val capacities = match.config.teams.associate { it.name to it.maxPlayers }
-    val selections = activeMembers.associate { it.player.uniqueId to it.selectedTeam }
-    val partyGroups =
-        activeMembers
-            .mapNotNull { party.view(it.player.uniqueId) }
-            .distinctBy { it.leader }
-            .map { it.members }
-    val assigned = assignLobbyTeams(capacities, selections, partyGroups)
+    match.placed.clear()
+    match.upgrades.clear()
+    match.traps.clear()
+    match.waitingForTeams = false
     activeMembers.forEach { p ->
       val finalTeam = assigned[p.player.uniqueId] ?: return@forEach
       p.team = finalTeam
+      p.respawnAt = 0.0
+      p.lastRespawnSecond = -1
+      p.attacker = null
+      p.attackedAt = 0L
+      p.deaths = 0
+      p.trapImmuneUntil = 0.0
       match.rules.add(p.player.uniqueId.toString(), finalTeam)
       match.roster[p.player.uniqueId] = finalTeam
     }
+    acquireTickets(match)
     match.chatSession?.close()
     match.chatSession = null
     val session = ensureChatSession(match)
@@ -1148,22 +1255,19 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           if (files.config.getBoolean("spawn-resources-on-game-start")) 0.0
           else resourceInterval(match, i)
     }
-    match.members.values
-        .filter { !it.spectator }
-        .forEach { p ->
-          check(p.player.teleport(team(match, p.team).spawn.location()))
-          equip(p)
-          session?.moveToTeam(p.player, p.team)
-          sendTitle(p.player, "§a試合開始！", "§e相手のベッドを破壊してください", 2000L)
-          p.player.playSound(p.player.location, Sound.ENTITY_ENDER_DRAGON_GROWL, 0.7f, 1.0f)
-          stats.record(
-              p.player.uniqueId,
-              "${match.id}:start:${p.player.uniqueId}",
-              mapOf(BedWarsStat.GAMES to 1),
-              p.player.name,
-          )
-        }
-    acquireTickets(match)
+    activeMembers.forEach { p ->
+      check(p.player.teleport(team(match, p.team).spawn.location()))
+      equip(p)
+      session?.moveToTeam(p.player, p.team)
+      sendTitle(p.player, "§a試合開始！", "§e相手のベッドを破壊してください", 2000L)
+      p.player.playSound(p.player.location, Sound.ENTITY_ENDER_DRAGON_GROWL, 0.7f, 1.0f)
+      stats.record(
+          p.player.uniqueId,
+          "${match.id}:start:${p.player.uniqueId}",
+          mapOf(BedWarsStat.GAMES to 1),
+          p.player.name,
+      )
+    }
     spawnStores(match)
     createDisplays(match)
     broadcast(match, "§a§l試合開始！§e相手のベッドを破壊してください。")
@@ -1172,15 +1276,14 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   private fun death(p: BwMember, killerId: UUID?, voidDeath: Boolean = false) {
     val match = p.match
     if (match.phase != BwPhase.RUNNING || p.spectator || p.respawnAt > 0) return
+    val killerTeam = killerId?.let { id ->
+      members[id]?.takeIf { it.match === match }?.team?.takeIf { it.isNotEmpty() }
+          ?: match.roster[id]
+    }
+    val validKillerId = killerId?.takeIf { killerTeam != null && killerTeam != p.team }
     val killer =
-        killerId
-            ?.let { members[it] }
-            ?.takeIf {
-              it.match === match && !it.spectator && it.team != p.team && it.respawnAt == 0.0
-            }
-    val final =
-        match.rules.die(p.player.uniqueId.toString(), killer?.player?.uniqueId?.toString())
-            ?: return
+        validKillerId?.let { members[it] }?.takeIf { it.match === match && it.team != p.team }
+    val final = match.rules.die(p.player.uniqueId.toString(), validKillerId?.toString()) ?: return
     p.deaths++
     if (!final) {
       match.gear[p.player.uniqueId]?.onDeath()
@@ -1200,7 +1303,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     p.spectator = final
     stats.record(p.player.uniqueId, event, mapOf(BedWarsStat.DEATHS to 1), p.player.name)
     if (killer != null) {
-      if (!voidDeath && files.sba.getBoolean("give-killer-resources", true))
+      if (!voidDeath && combatReady(killer) && files.sba.getBoolean("give-killer-resources", true))
           giveResources(p, killer)
       killer.player.playSound(killer.player.location, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f)
       stats.record(
@@ -1223,13 +1326,15 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     p.player.closeInventory()
     p.player.inventory.clear()
     p.player.setItemOnCursor(null)
+    if (final) {
+      match.chatSession?.moveToSpectator(p.player)
+    }
     if (!p.player.isDead) {
       resetHealth(p.player)
       p.player.gameMode = GameMode.SPECTATOR
       check(p.player.teleport(match.config.spec.location()))
       if (final) {
         equipSpectator(p)
-        match.chatSession?.moveToSpectator(p.player)
         sendTitle(p.player, "§c脱落しました！", "§7観戦モードになりました", 2500L)
       } else {
         val sec = kotlin.math.ceil(p.respawnAt - match.elapsed).toInt().coerceAtLeast(1)
@@ -1241,9 +1346,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         deathLocation.world!!.strikeLightningEffect(deathLocation)
     val victimLabel = "${teamColor(match, p.team)}${p.player.name}"
     val finalTag = if (final) " §b§lFINAL KILL!" else ""
+    val killerName =
+        killer?.player?.name
+            ?: validKillerId?.let { runCatching { Bukkit.getOfflinePlayer(it).name }.getOrNull() }
     val message =
-        if (killer != null) {
-          val killerLabel = "${teamColor(match, killer.team)}${killer.player.name}"
+        if (killerTeam != null && validKillerId != null && killerName != null) {
+          val killerLabel = "${teamColor(match, killerTeam)}$killerName"
           "$victimLabel §7は $killerLabel §7に倒されました。$finalTag"
         } else {
           "$victimLabel §7は倒れました。$finalTag"
@@ -1257,6 +1365,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     if (match.phase != BwPhase.RUNNING || teamName.isEmpty()) return
     val hasActive = match.rules.fighters.values.any { it.team == teamName && it.active }
     if (hasActive) return
+    match.traps.remove(teamName)
     if (match.rules.bed(teamName)) {
       runCatching { removeBed(match, team(match, teamName)) }
       match.rules.beds[teamName] = false
@@ -1302,6 +1411,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     p.respawnAt = 0.0
     p.lastRespawnSecond = -1
     p.attacker = null
+    p.attackedAt = 0L
     check(p.player.teleport(team(p.match, p.team).spawn.location()))
     equip(p)
     sendTitle(p.player, "§aリスポーン！", "", 1000L)
@@ -1351,7 +1461,10 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     match.phase = BwPhase.ENDING
     match.ending = match.config.postGameWaiting.toDouble()
     for ((id, team) in match.roster) {
-      val win = team == winner && match.rules.fighters[id.toString()]?.active == true
+      val win =
+          winner != null &&
+              team == winner &&
+              (id in match.members || match.rules.fighters[id.toString()]?.active == true)
       stats.record(
           id,
           "${match.id}:finish:$id",
@@ -1369,7 +1482,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     match.members.values.forEach { p ->
       if (winner == null) {
         sendTitle(p.player, "§e引き分け", "", 3000L)
-      } else if (p.team == winner && !p.spectator) {
+      } else if (match.roster[p.player.uniqueId] == winner) {
         sendTitle(p.player, "§6§lVICTORY!", "§eおめでとうございます！", 3000L)
         p.player.playSound(p.player.location, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f)
       } else {
@@ -1417,7 +1530,6 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         p.armorHidden = false
         sendArmorVisibility(p, false)
       }
-      match.chatSession?.removePlayer(p.player)
       removeEnderPearls(match, p.player)
       if (
           !store.restore(
@@ -1426,19 +1538,20 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           )
       )
           return
+      match.chatSession?.removePlayer(p.player)
       match.members.remove(p.player.uniqueId)
       members.remove(p.player.uniqueId)
       chatPlayers.remove(p.player.uniqueId)
       explosion?.forget(p.player.uniqueId)
       runCatching { display.restore(p.player) }
-      if (match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)) {
+      if (remember && match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)) {
         val remaining = match.members.values.count { !it.spectator }
         broadcast(
             match,
             "§c${p.player.name} §eが退出しました (§a$remaining§e/§a${match.config.maxPlayers}§e)",
         )
       }
-      if (remember && match.phase == BwPhase.RUNNING && !p.spectator)
+      if (remember && match.phase == BwPhase.RUNNING && !p.spectator && match.rules.bed(p.team))
           rejoin[p.player.uniqueId] = Triple(match.config.name, match.id, p.team)
       match.rules.eliminate(p.player.uniqueId.toString())
       if (match.phase == BwPhase.RUNNING) {
@@ -1512,10 +1625,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       match.generatorFull[it] = false
     }
     match.phase = BwPhase.WAITING
+    rejoin.entries.removeIf { it.value.second == match.id }
     match.id = UUID.randomUUID().toString()
     match.elapsed = 0.0
     match.countdown = match.config.countdown.toDouble()
     match.lastCountdownSecond = -1
+    match.waitingForTeams = false
     match.rules = BwRules()
     match.dirty = false
   }
@@ -1739,9 +1854,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         var drops = 0
         var curNearby = nearby
         while (match.elapsed >= match.generatorNext[index] && drops < 4) {
-          val baseCount = generator.startLevel.toInt().coerceAtLeast(1)
-          val spawn =
-              if (cap >= 0) minOf(baseCount, (cap - curNearby).coerceAtLeast(0)) else baseCount
+          val spawn = if (cap >= 0) minOf(1, (cap - curNearby).coerceAtLeast(0)) else 1
           if (spawn > 0) {
             drop(match, location, ItemStack(material, spawn), true)
             curNearby += spawn
@@ -1802,9 +1915,14 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     match.config.teams.forEach { t ->
       val forgeLevel = match.upgrades[t.name]?.get("forge") ?: 0
       if (forgeLevel < 3) return@forEach
+      if (match.rules.fighters.values.none { it.team == t.name && it.active }) return@forEach
       val interval = if (forgeLevel >= 4) 40.0 else 60.0
       val cap = if (forgeLevel >= 4) 4 else 2
-      val next = match.baseEmeraldNext.getOrPut(t.name) { match.elapsed + interval }
+      val next =
+          match.baseEmeraldNext
+              .getOrPut(t.name) { match.elapsed + interval }
+              .let { minOf(it, match.elapsed + interval) }
+      match.baseEmeraldNext[t.name] = next
       if (match.elapsed >= next) {
         val baseGen =
             match.config.generators
@@ -1897,9 +2015,10 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         BedWarsSpecials(
             plugin,
             { id ->
-              members[id]
-                  ?.takeIf { it.match === match && !it.spectator }
-                  ?.let { team(match, it.team).color }
+              val teamName =
+                  members[id]?.takeIf { it.match === match }?.team?.takeIf { it.isNotEmpty() }
+                      ?: match.roster[id]
+              teamName?.let { team(match, it).color }
             },
             { player ->
               members[player.uniqueId]
@@ -1919,9 +2038,43 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
             { _, loc -> match.config.contains(loc) && !protectedArea(match, loc) },
             { error -> guarded(match) { throw error } },
             { id ->
-              members[id]
-                  ?.takeIf { it.match === match && !it.spectator }
-                  ?.let { teamColor(match, it.team) } ?: "§f"
+              val teamName =
+                  members[id]?.takeIf { it.match === match }?.team?.takeIf { it.isNotEmpty() }
+                      ?: match.roster[id]
+              teamName?.let { teamColor(match, it) } ?: "§f"
+            },
+            { dyeColor ->
+              val teamName = match.config.teams.firstOrNull { it.color == dyeColor }?.name
+              if (teamName == null) emptyList()
+              else
+                  match.members.values
+                      .filter { combatReady(it) && it.team != teamName }
+                      .map { it.player }
+            },
+            { match.phase == BwPhase.RUNNING },
+            { _, location, material ->
+              if (
+                  match.phase != BwPhase.RUNNING ||
+                      !match.config.contains(location) ||
+                      protectedArea(match, location) ||
+                      (material == Material.AIR && key(location.block) !in match.placed)
+              )
+                  false
+              else {
+                match.terrain.beforeChange(location.block)
+                location.block.setType(material, false)
+                if (material == Material.AIR) match.placed.remove(key(location.block))
+                else match.placed.add(key(location.block))
+                true
+              }
+            },
+            { dyeColor, message ->
+              val teamName = match.config.teams.firstOrNull { it.color == dyeColor }?.name
+              if (teamName != null) {
+                match.members.values
+                    .filter { it.team == teamName }
+                    .forEach { it.player.sendMessage(message) }
+              }
             },
         )
     match.specials = specials
@@ -1934,7 +2087,10 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       val storeLoc = store.point.location()
       val villager = storeLoc.world!!.spawn(storeLoc, Villager::class.java)
       villager.setRotation(storeLoc.yaw, storeLoc.pitch)
+      villager.setAdult()
       villager.setAI(false)
+      villager.setAware(false)
+      villager.removeWhenFarAway = false
       villager.isInvulnerable = true
       villager.isSilent = true
       villager.isCollidable = false
@@ -1943,11 +2099,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
               files.sba.getBoolean("replace-stores-with-npc", true)
       val label = if (store.shop == "upgradeShop.yml") "upgrade-shop" else "normal-shop"
       val storeName =
-          if (npc)
-              files.sba.getStringList("shop.$label.entity-name").joinToString(" ").ifBlank {
-                if (store.shop == "upgradeShop.yml") "TEAM UPGRADES" else "ITEM SHOP"
-              }
-          else store.name
+          (if (npc)
+                  files.sba.getStringList("shop.$label.entity-name").joinToString(" ").ifBlank {
+                    if (store.shop == "upgradeShop.yml") "TEAM UPGRADES" else "ITEM SHOP"
+                  }
+              else store.name)
+              .replace('&', '§')
       villager.customName(LegacyComponentSerializer.legacySection().deserialize(storeName))
       villager.isCustomNameVisible = true
       villager.persistentDataContainer.set(
@@ -2076,7 +2233,9 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       item.editMeta { meta ->
         meta.displayName(
             LegacyComponentSerializer.legacySection()
-                .deserialize(files.sba.getString("spectator.$name.name", "Players")!!)
+                .deserialize(
+                    files.sba.getString("spectator.$name.name", "Players")!!.replace('&', '§')
+                )
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
         )
         meta.persistentDataContainer.set(
@@ -2108,6 +2267,13 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       return trapPrice(p.match.traps[p.team]?.size ?: 0, entry.price?.resource ?: "diamond")
     }
     val current = p.match.upgrades[p.team]?.get(kind) ?: 0
+    if (kind == "healpool" && current > 0) return null
+    if (kind == "forge") {
+      val property = entry.properties.firstOrNull().orEmpty()
+      val increment = (property["add-levels"] as? Number)?.toDouble() ?: 0.5
+      val max = (property["max-level"] as? Number)?.toDouble() ?: 3.0
+      if (!forgeAvailable(current, increment, max)) return null
+    }
     return upgradePrice(kind, current, entry.price, files.sba)
   }
 
@@ -2210,8 +2376,9 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     return raw.map { effect ->
       val data = effect as? Map<*, *> ?: error("Invalid trap effect")
       val type =
-          Registry.EFFECT.get(NamespacedKey.minecraft(data["type"].toString()))
-              ?: error("Invalid trap potion")
+          Registry.EFFECT.get(
+              NamespacedKey.minecraft(data["type"].toString().lowercase(java.util.Locale.ROOT))
+          ) ?: error("Invalid trap potion")
       PotionEffect(
           type,
           (data["duration"] as? Number)?.toInt() ?: error("Trap duration missing"),
@@ -2224,6 +2391,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     val range = files.sba.getDouble("upgrades.trap-detection-range", 7.0)
     for ((teamName, queue) in match.traps) {
       if (match.elapsed < (match.trapCooldownUntil[teamName] ?: 0.0)) continue
+      if (match.rules.fighters.values.none { it.team == teamName && it.active }) continue
       val trap = queue.firstOrNull() ?: continue
       val intruder =
           match.members.values.firstOrNull {
@@ -2310,25 +2478,41 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     display.tabHealth = files.sba.getBoolean("show-health-in-tablist", true)
     display.nameHealth = files.sba.getBoolean("show-health-under-player-name", true)
     val baseLines = mutableListOf<String>()
-    if (active) {
-      val nextEvent = nextGeneratorEvent(match.elapsed.toInt(), configuredSchedule())
-      if (nextEvent != null) {
-        val label = nextEvent.first.replace("Diamond-", "§bダイヤ ").replace("Emerald-", "§2エメ ")
-        baseLines.add("$label: §a${formatTime(nextEvent.second)}")
-      } else {
-        baseLines.add("§7経過時間: §f${formatTime(match.elapsed.toInt())}")
+    when (match.phase) {
+      BwPhase.RUNNING -> {
+        val nextEvent = nextGeneratorEvent(match.elapsed.toInt(), configuredSchedule())
+        if (nextEvent != null) {
+          val label = nextEvent.first.replace("Diamond-", "§bダイヤ ").replace("Emerald-", "§2エメ ")
+          baseLines.add("$label: §a${formatTime(nextEvent.second)}")
+        } else {
+          baseLines.add("§7経過時間: §f${formatTime(match.elapsed.toInt())}")
+        }
+        baseLines.add("§8 ")
       }
-      baseLines.add("§8 ")
-    } else {
-      baseLines.add("§fマップ: §a${match.config.name}")
-      baseLines.add(
-          "§f人数: §a${match.members.values.count { !it.spectator }}/${match.config.maxPlayers}"
-      )
-      baseLines.add(
-          if (match.phase == BwPhase.COUNTDOWN)
-              "§f開始まで: §a${kotlin.math.ceil(match.countdown).toInt()}秒"
-          else "§e待機中..."
-      )
+      BwPhase.ENDING -> {
+        baseLines.add("§fマップ: §a${match.config.name}")
+        baseLines.add("§6§l試合終了！")
+        baseLines.add("§f復帰まで: §a${kotlin.math.ceil(match.ending.coerceAtLeast(0.0)).toInt()}秒")
+      }
+      BwPhase.FAILED -> {
+        baseLines.add("§fマップ: §a${match.config.name}")
+        baseLines.add("§c試合を中断しました")
+      }
+      BwPhase.WAITING,
+      BwPhase.COUNTDOWN -> {
+        baseLines.add("§fマップ: §a${match.config.name}")
+        baseLines.add(
+            "§f人数: §a${match.members.values.count { !it.spectator }}/${match.config.maxPlayers}"
+        )
+        baseLines.add(
+            when {
+              match.phase == BwPhase.COUNTDOWN ->
+                  "§f開始まで: §a${kotlin.math.ceil(match.countdown).toInt()}秒"
+              match.waitingForTeams -> "§c2チーム以上が必要"
+              else -> "§e待機中..."
+            }
+        )
+      }
     }
     val visuals =
         match.config.teams.map { t ->
@@ -2446,7 +2630,10 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         "LIGHT_GRAY" -> "§7"
         "GRAY" -> "§8"
         "ORANGE" -> "§6"
+        "MAGENTA" -> "§d"
+        "BROWN" -> "§6"
         "PURPLE" -> "§5"
+        "BLACK" -> "§0"
         else -> "§f"
       }
 
@@ -2464,7 +2651,10 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         "LIGHT_GRAY" -> NamedTextColor.GRAY
         "GRAY" -> NamedTextColor.DARK_GRAY
         "ORANGE" -> NamedTextColor.GOLD
+        "MAGENTA" -> NamedTextColor.LIGHT_PURPLE
+        "BROWN" -> NamedTextColor.GOLD
         "PURPLE" -> NamedTextColor.DARK_PURPLE
+        "BLACK" -> NamedTextColor.BLACK
         else -> NamedTextColor.WHITE
       }
 
@@ -2479,7 +2669,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   @EventHandler
   fun quit(event: PlayerQuitEvent) {
     val p = members[event.player.uniqueId] ?: return
-    commandLeave(event.player)
+    guarded(p.match) { leave(p) }
     // A disconnected death screen cannot block everyone else's terrain recovery.
     if (members.remove(event.player.uniqueId) != null) {
       p.match.chatSession?.removePlayer(event.player)
@@ -2487,9 +2677,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       explosion?.forget(event.player.uniqueId)
       p.match.members.remove(event.player.uniqueId)
       p.match.rules.eliminate(event.player.uniqueId.toString())
-      if (p.match.phase == BwPhase.RUNNING) handleTeamEliminationCheck(p.match, p.team)
-      if (!p.spectator && p.match.phase == BwPhase.RUNNING)
-          rejoin[event.player.uniqueId] = Triple(p.match.config.name, p.match.id, p.team)
+      if (p.match.phase == BwPhase.RUNNING) {
+        handleTeamEliminationCheck(p.match, p.team)
+        if (!p.spectator && p.match.rules.bed(p.team))
+            rejoin[event.player.uniqueId] = Triple(p.match.config.name, p.match.id, p.team)
+        if (p.match.rules.canFinish()) finish(p.match, p.match.rules.winner())
+      }
     }
   }
 
@@ -2501,16 +2694,19 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     val attackId =
         when (damager) {
           is Player -> damager.uniqueId
+          is Fireball ->
+              damager.persistentDataContainer.get(ownerKey, PersistentDataType.STRING)?.let {
+                runCatching { UUID.fromString(it) }.getOrNull()
+              } ?: (damager.shooter as? Player)?.uniqueId
           is Projectile ->
               (damager.shooter as? Player)?.uniqueId
-                  ?: damager.persistentDataContainer
-                      .get(ownerKey, PersistentDataType.STRING)
-                      ?.let(UUID::fromString)
+                  ?: damager.persistentDataContainer.get(ownerKey, PersistentDataType.STRING)?.let {
+                    runCatching { UUID.fromString(it) }.getOrNull()
+                  }
           else ->
-              damager
-                  ?.persistentDataContainer
-                  ?.get(ownerKey, PersistentDataType.STRING)
-                  ?.let(UUID::fromString)
+              damager?.persistentDataContainer?.get(ownerKey, PersistentDataType.STRING)?.let {
+                runCatching { UUID.fromString(it) }.getOrNull()
+              }
         }
     val attacker = attackId?.let { members[it] }
     if (p == null) {
@@ -2528,21 +2724,35 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
             PersistentDataType.STRING,
             attacker.player.uniqueId.toString(),
         )
+        (event.entity as Fireball).shooter = attacker.player
         return
       }
       if (
           (event.entity is IronGolem || event.entity is Silverfish) &&
               event.entity.persistentDataContainer.has(entityKey, PersistentDataType.STRING)
       ) {
-        val owner =
+        val mobMatchId =
+            event.entity.persistentDataContainer.get(entityKey, PersistentDataType.STRING)
+        val ownerId =
             event.entity.persistentDataContainer.get(ownerKey, PersistentDataType.STRING)?.let {
-              members[UUID.fromString(it)]
+              runCatching { UUID.fromString(it) }.getOrNull()
             }
+        val ownerTeam =
+            if (attacker != null && mobMatchId == attacker.match.id) {
+              ownerId?.let { id ->
+                members[id]
+                    ?.takeIf { it.match === attacker.match }
+                    ?.team
+                    ?.takeIf {
+                      it.isNotEmpty()
+                    } ?: attacker.match.roster[id]
+              }
+            } else null
         if (
             attacker == null ||
-                owner == null ||
-                attacker.match !== owner.match ||
-                attacker.team == owner.team ||
+                mobMatchId != attacker.match.id ||
+                ownerTeam == null ||
+                attacker.team == ownerTeam ||
                 !combatReady(attacker)
         )
             event.isCancelled = true
@@ -2554,14 +2764,20 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       return
     }
     val directPlayerAttack = damager is Player
+    val damagerMatchId = damager?.persistentDataContainer?.get(entityKey, PersistentDataType.STRING)
+    val attackerTeam =
+        attacker?.takeIf { it.match === p.match }?.team?.takeIf { it.isNotEmpty() }
+            ?: if (damagerMatchId == p.match.id) attackId?.let { p.match.roster[it] } else null
     if (
         !combatReady(p) ||
             p.protectedUntil > System.currentTimeMillis() ||
             damager != null &&
-                (attacker == null ||
-                    attacker.match !== p.match ||
-                    (directPlayerAttack && !combatReady(attacker)) ||
-                    attacker !== p && attacker.team == p.team && !setting(p.match, "friendlyfire"))
+                (attackerTeam == null ||
+                    (directPlayerAttack &&
+                        (attacker == null ||
+                            attacker.match !== p.match ||
+                            !combatReady(attacker))) ||
+                    attacker !== p && attackerTeam == p.team && !setting(p.match, "friendlyfire"))
     ) {
       event.isCancelled = true
       return
@@ -2576,16 +2792,21 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       event.isCancelled = true
       return
     }
-    if (attacker != null && attacker !== p && attacker.team != p.team) {
-      attacker.protectedUntil = 0L
-      p.attacker = attacker.player.uniqueId
+    if (
+        attackId != null &&
+            attackId != p.player.uniqueId &&
+            attackerTeam != null &&
+            attackerTeam != p.team
+    ) {
+      if (attacker != null) attacker.protectedUntil = 0L
+      p.attacker = attackId
       p.attackedAt = System.currentTimeMillis()
       if (p.player.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
         p.player.removePotionEffect(PotionEffectType.INVISIBILITY)
         updateInvisibilityArmor(p)
         p.player.sendMessage("§c攻撃を受けたため透明化が解除されました！")
       }
-      if (damager is Arrow && event.finalDamage < victim.health) {
+      if (attacker != null && damager is Arrow && event.finalDamage < victim.health) {
         val remainingHp =
             kotlin.math.ceil((victim.health - event.finalDamage).coerceAtLeast(0.0)).toInt()
         attacker.player.sendMessage(
@@ -2604,8 +2825,10 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       val isVoid = event.cause == EntityDamageEvent.DamageCause.VOID
       val credited =
           attackId?.takeIf { id ->
-            val a = members[id]
-            a != null && a !== p && a.team != p.team
+            val teamOfId =
+                members[id]?.takeIf { it.match === p.match }?.team?.takeIf { it.isNotEmpty() }
+                    ?: p.match.roster[id]
+            id != p.player.uniqueId && teamOfId != null && teamOfId != p.team
           } ?: p.attacker?.takeIf { System.currentTimeMillis() - p.attackedAt <= 10_000 }
       guarded(p.match) { death(p, credited, voidDeath = isVoid) }
     }
@@ -2639,8 +2862,21 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     val p = members[event.player.uniqueId] ?: return
     if (p.recovering || event is PlayerTeleportEvent) return
     if (p.match.phase == BwPhase.RUNNING && !p.match.config.contains(event.to)) {
-      if (p.spectator || p.respawnAt > 0) event.to = p.match.config.spec.location()
-      else
+      if (p.spectator || p.respawnAt > 0) {
+        val specLoc = p.match.config.spec.location()
+        if (
+            shouldReturnToLobby(
+                event.to.world?.name.orEmpty(),
+                event.to.y,
+                p.match.config.contains(specLoc),
+                specLoc.world?.name.orEmpty(),
+                specLoc.y,
+                event.to.world?.minHeight ?: -64,
+            )
+        ) {
+          event.to = specLoc
+        }
+      } else
           guarded(p.match) {
             death(
                 p,
@@ -2705,9 +2941,11 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     val p = members[event.player.uniqueId] ?: return
     if (!combatReady(p)) return
     val block = event.block
+    if (block.type.isAir) return
     p.match.placed.add(key(block))
     if (block.type == Material.SPONGE) {
       val world = block.world
+      val matchId = p.match.id
       var soaked = false
       for (dx in -3..3) for (dy in -3..3) for (dz in -3..3) {
         val target = world.getBlockAt(block.x + dx, block.y + dy, block.z + dz)
@@ -2734,7 +2972,11 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           .runTaskLater(
               plugin,
               Runnable {
-                if (p.match.phase == BwPhase.RUNNING && block.type == Material.SPONGE) {
+                if (
+                    p.match.id == matchId &&
+                        p.match.phase == BwPhase.RUNNING &&
+                        block.type == Material.SPONGE
+                ) {
                   block.setType(Material.AIR, false)
                   p.match.placed.remove(key(block))
                 }
@@ -2753,15 +2995,18 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       return
     }
     val bed =
-        match.config.teams.firstOrNull { t ->
-          val original = t.bed.location().block
-          original == event.block ||
-              (original.blockData as? Bed)?.let { data ->
-                original.getRelative(
-                    if (data.part == Bed.Part.FOOT) data.facing else data.facing.oppositeFace
-                ) == event.block
-              } == true
-        }
+        if (event.block.blockData is Bed) {
+          match.config.teams.firstOrNull { t ->
+            if (!match.rules.bed(t.name)) return@firstOrNull false
+            val original = t.bed.location().block
+            original == event.block ||
+                (original.blockData as? Bed)?.let { data ->
+                  original.getRelative(
+                      if (data.part == Bed.Part.FOOT) data.facing else data.facing.oppositeFace
+                  ) == event.block
+                } == true
+          }
+        } else null
     if (bed != null) {
       event.isCancelled = true
       guarded(match) {
@@ -2861,6 +3106,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       val name = it.type.name
       val blastProof =
           name == "OBSIDIAN" ||
+              name == "WATER" ||
               name == "GLASS" ||
               name.endsWith("_STAINED_GLASS") ||
               (isFireball && name == "END_STONE")
@@ -3011,6 +3257,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                 if (p.player.inventory.itemInOffHand.type == Material.WOODEN_SWORD) {
                   p.player.inventory.setItemInOffHand(null)
                 }
+                applyUpgrades(p)
               }
             },
         )
@@ -3039,24 +3286,32 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         )
   }
 
-  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+  @EventHandler(priority = EventPriority.HIGHEST)
   fun interact(event: PlayerInteractEvent) {
     val p = members[event.player.uniqueId]
     val block = event.clickedBlock
     if (p == null) {
       if (
           block != null &&
-              event.action == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK &&
+              event.action == Action.RIGHT_CLICK_BLOCK &&
+              event.hand == EquipmentSlot.HAND &&
+              event.useInteractedBlock() != Event.Result.DENY &&
               block.state is org.bukkit.block.Sign
       ) {
         val signsFile = File(folder, "sign.yml")
         if (signsFile.isFile) {
-          val yaml = YamlConfiguration().also { it.load(signsFile) }
-          yaml
-              .getMapList("sign")
-              .firstOrNull { (it["location"] as? Location)?.block == block }
-              ?.get("name")
-              ?.toString()
+          runCatching {
+                val yaml = YamlConfiguration().also { it.load(signsFile) }
+                yaml
+                    .getMapList("sign")
+                    .firstOrNull { (it["location"] as? Location)?.block == block }
+                    ?.get("name")
+                    ?.toString()
+              }
+              .onFailure {
+                plugin.logger.warning("BedWars sign.yml load failed (${it.javaClass.simpleName})")
+              }
+              .getOrNull()
               ?.let { name ->
                 event.isCancelled = true
                 runCatching { commandJoin(event.player, name) }
@@ -3064,23 +3319,34 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
               }
         }
       }
-      if (block != null && arenaAt(block.location) != null) event.isCancelled = true
+      if (
+          block != null &&
+              arenaAt(block.location) != null &&
+              event.useInteractedBlock() != Event.Result.DENY
+      )
+          event.isCancelled = true
       return
     }
     if (p.recovering) return
     if (!combatReady(p)) {
       event.isCancelled = true
+      val isRightClick =
+          event.action in setOf(Action.RIGHT_CLICK_AIR, Action.RIGHT_CLICK_BLOCK) &&
+              (event.hand == null || event.hand == EquipmentSlot.HAND)
+      if (!isRightClick) return
       val lobbyAction =
           event.item
               ?.itemMeta
               ?.persistentDataContainer
               ?.get(lobbyItemKey, PersistentDataType.STRING)
-      if (lobbyAction != null && p.match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)) {
-        if (event.hand == null || event.hand == EquipmentSlot.HAND) {
-          when (lobbyAction) {
-            "team" -> openTeamSelector(p)
-            "leave" -> commandLeave(event.player)
-          }
+      if (
+          lobbyAction != null &&
+              !p.spectator &&
+              p.match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)
+      ) {
+        when (lobbyAction) {
+          "team" -> openTeamSelector(p)
+          "leave" -> commandLeave(event.player)
         }
         return
       }
@@ -3108,7 +3374,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       }
       return
     }
-    if (event.hand != null && event.hand != EquipmentSlot.HAND && block != null) return
+    if (
+        event.action != Action.RIGHT_CLICK_BLOCK ||
+            event.useInteractedBlock() == Event.Result.DENY ||
+            (event.hand != null && event.hand != EquipmentSlot.HAND)
+    )
+        return
     if (block?.type == Material.ENDER_CHEST) {
       event.isCancelled = true
       if (!p.match.config.contains(block.location)) return
@@ -3175,7 +3446,8 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     if (store != null) {
       event.isCancelled = true
       if (
-          !combatReady(p) ||
+          event.hand != EquipmentSlot.HAND ||
+              !combatReady(p) ||
               event.rightClicked.persistentDataContainer.get(
                   entityKey,
                   PersistentDataType.STRING,
@@ -3362,6 +3634,8 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
               isRestrictedContainerItem(event.oldCursor.type)
       ) {
         event.isCancelled = true
+      } else if (event.oldCursor.type.name.endsWith("_SWORD")) {
+        ensureWoodenSword(p)
       }
     } else {
       event.isCancelled = true
@@ -3379,7 +3653,10 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun consume(event: PlayerItemConsumeEvent) {
     val p = members[event.player.uniqueId] ?: return
-    if (p.match.phase != BwPhase.RUNNING) return
+    if (!combatReady(p)) {
+      event.isCancelled = true
+      return
+    }
     if (event.item.type == Material.MILK_BUCKET) {
       event.isCancelled = true
       val hand = event.hand
@@ -3495,7 +3772,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       if (arenaAt(event.block.location) != null) event.isCancelled = true
       return
     }
-    if (!combatReady(p) || !p.match.config.contains(event.block.location)) event.isCancelled = true
+    if (
+        !combatReady(p) ||
+            !p.match.config.contains(event.block.location) ||
+            protectedArea(p.match, event.block.location)
+    )
+        event.isCancelled = true
     else {
       guarded(p.match) {
         p.match.terrain.beforeChange(event.block)
@@ -3537,7 +3819,8 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     val match = arenaAt(event.toBlock.location) ?: arenaAt(event.block.location) ?: return
     if (
         !match.config.contains(event.toBlock.location) ||
-            protectedArea(match, event.toBlock.location)
+            protectedArea(match, event.toBlock.location) ||
+            event.toBlock.blockData is Bed
     ) {
       event.isCancelled = true
       return

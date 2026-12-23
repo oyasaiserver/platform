@@ -95,17 +95,17 @@ internal class BedWarsChatBridge(private val plugin: Plugin) {
         } else null
     val teamHandles = linkedMapOf<String, TemporaryChannelHandle>()
     if (!solo) {
-      teams.forEach { (name, colorCode) ->
-        val safeName =
-            name.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9_-]"), "_").take(24).ifBlank {
-              "t${teamHandles.size}"
-            }
+      val usedSlugs = hashSetOf<String>()
+      teams.forEachIndexed { index, (name, colorCode) ->
+        val rawSlug =
+            name.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9_-]"), "_").trim('_').take(24)
+        val slug = if (rawSlug.isNotBlank() && usedSlugs.add(rawSlug)) rawSlug else "t$index"
         val legacyPrefix = colorCode.replace('§', '&')
         runCatching {
               api.createTemporaryChannel(
                   plugin,
                   TemporaryChannelSpec(
-                      id = "bw_${shortId}_$safeName",
+                      id = "bw_${shortId}_$slug",
                       displayName = "BW-$name",
                       prefix = "$legacyPrefix[$name]",
                       aliases = setOf("bw", "team"),
