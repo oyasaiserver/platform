@@ -135,20 +135,20 @@ internal class BedWarsChatBridge(private val plugin: Plugin) {
     }
 
     fun joinLobby(player: Player) {
-      removeFromOthers(player, lobby)
       lobby.addMember(player, switchActive = true)
+      removeFromOthers(player, lobby)
     }
 
     fun moveToTeam(player: Player, teamName: String) {
       val target = shared ?: teams[teamName] ?: lobby
-      removeFromOthers(player, target)
       target.addMember(player, switchActive = true)
+      removeFromOthers(player, target)
     }
 
     fun moveToSpectator(player: Player) {
       val target = spectator ?: return
-      removeFromOthers(player, target)
       target.addMember(player, switchActive = true)
+      removeFromOthers(player, target)
     }
 
     fun removePlayer(player: Player) {

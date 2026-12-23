@@ -50,6 +50,17 @@ internal class ManagedTemporaryChannel(
   }
 }
 
+internal fun resolveRestoredChannel(
+    previous: String?,
+    joinedChannels: Collection<String>,
+    defaultChannelId: String?,
+    isValidPersistent: (String) -> Boolean,
+): String =
+    previous?.takeIf { it in joinedChannels && isValidPersistent(it) }
+        ?: defaultChannelId?.takeIf { it in joinedChannels && isValidPersistent(it) }
+        ?: joinedChannels.firstOrNull { isValidPersistent(it) }
+        ?: defaultChannelId.orEmpty()
+
 internal class TemporaryChannelManager(val plugin: OyasaiChatPlugin) {
   private val channels = linkedMapOf<String, ManagedTemporaryChannel>()
 
@@ -125,8 +136,13 @@ internal class TemporaryChannelManager(val plugin: OyasaiChatPlugin) {
 
   fun addMember(channel: ManagedTemporaryChannel, player: Player, switchActive: Boolean) {
     val state = plugin.runtime.states.initialize(player)
-    if (switchActive && !isTemporary(state.activeChannel)) {
-      channel.previousChannels[player.uniqueId] = state.activeChannel
+    if (switchActive) {
+      val previous =
+          if (!isTemporary(state.activeChannel)) state.activeChannel
+          else persistentFallbackChannel(player.uniqueId)
+      if (previous != null) {
+        channel.previousChannels[player.uniqueId] = previous
+      }
     }
     channel.memberIds.add(player.uniqueId)
     state.joinedChannels.add(channel.id)
@@ -149,11 +165,12 @@ internal class TemporaryChannelManager(val plugin: OyasaiChatPlugin) {
     if (restorePreviousChannel && state.activeChannel == channel.id) {
       val config = plugin.runtime.config
       state.activeChannel =
-          previous?.takeIf { it in state.joinedChannels && config.channels.find(it) != null }
-              ?: state.joinedChannels.firstOrNull {
-                !isTemporary(it) && config.channels.find(it) != null
-              }
-              ?: config.channels.defaultChannel()?.id.orEmpty()
+          resolveRestoredChannel(
+              previous = previous,
+              joinedChannels = state.joinedChannels,
+              defaultChannelId = config.channels.defaultChannel()?.id,
+              isValidPersistent = { !isTemporary(it) && config.channels.find(it) != null },
+          )
     }
   }
 
