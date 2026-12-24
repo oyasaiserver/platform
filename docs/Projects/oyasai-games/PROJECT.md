@@ -289,6 +289,7 @@ ESO の写真は、見る人全員に出典を示すことが条件なので、�
 - 設定は `config.yml` の `games.bar`。`/games reload` で作り直すため、酔いの状態は消える。
 - 酔いの状態はメモリだけに持つ。ログアウトと再起動で消える。
 - 酒瓶と落とし物は、アイテムの PDC で見分ける。
+- 影響を受ける・受けないは、本人が `/bar on`・`/bar off` で選び、プレイヤーの PDC（`bar_participation`）に保存する。未選択は `default-participation`（標準 `true`）。
 - お金は OyasaiEconomy の `yen`。倒れたときに所持金の一部を落とし、誰にも拾われず消えた分は持ち主へ払い戻す。
 - `splash.affect-mobs` は標準で `false`。`true` にすると、投げた瓶を浴びたモブも見た目だけ酔う。
 

@@ -34,6 +34,8 @@ games:
   # マジカルドリンク（お酒）。詳しい設定は、この下にまとめる
   bar:
     enabled: true
+    # まだ選んでいないプレイヤーが、お酒の影響を受けるか（/bar on・/bar off で本人が切り替える）
+    default-participation: true
 
     # 体内魔力の自然浄化（代謝）設定
     metabolism:

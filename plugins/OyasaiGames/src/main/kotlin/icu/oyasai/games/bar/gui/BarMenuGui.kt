@@ -3,6 +3,7 @@ package icu.oyasai.games.bar.gui
 import icu.oyasai.games.bar.item.DrinkItems
 import icu.oyasai.games.bar.model.AlcoholType
 import icu.oyasai.games.bar.service.BarEconomy
+import icu.oyasai.games.bar.service.ParticipationService
 import icu.oyasai.games.bar.util.mini
 import icu.oyasai.games.bar.util.sendMini
 import net.kyori.adventure.text.Component
@@ -33,6 +34,7 @@ class BarMenuHolder : InventoryHolder {
 class BarMenuGui(
     private val economy: BarEconomy,
     private val items: DrinkItems,
+    private val participation: ParticipationService,
 ) : Listener {
 
   companion object {
@@ -40,6 +42,9 @@ class BarMenuGui(
 
     /** ドリンクを並べ始める位置（AlcoholType の順に並ぶ） */
     private const val FIRST_DRINK_SLOT = 10
+
+    /** 影響を受ける・受けないを切り替えるボタンの位置 */
+    private const val PARTICIPATION_SLOT = 22
   }
 
   fun open(player: Player) {
@@ -80,8 +85,33 @@ class BarMenuGui(
       inv.setItem(FIRST_DRINK_SLOT + index, item)
     }
 
+    inv.setItem(PARTICIPATION_SLOT, participationButton(player))
+
     player.openInventory(inv)
     player.playSound(player.location, Sound.BLOCK_CHEST_OPEN, 0.6f, 1.2f)
+  }
+
+  /** 今の設定を表示し、押すと切り替わるボタン */
+  private fun participationButton(player: Player): ItemStack {
+    val participating = participation.isParticipating(player)
+    val button = ItemStack(if (participating) Material.LIME_DYE else Material.GRAY_DYE)
+    button.editMeta { meta ->
+      meta.displayName(
+          Component.text(
+                  if (participating) "お酒の影響: 受ける" else "お酒の影響: 受けない",
+                  if (participating) NamedTextColor.GREEN else NamedTextColor.GRAY,
+                  TextDecoration.BOLD,
+              )
+              .decoration(TextDecoration.ITALIC, false)
+      )
+      meta.lore(
+          listOf(
+              Component.text("▶ クリックで切り替え", NamedTextColor.YELLOW)
+                  .decoration(TextDecoration.ITALIC, false)
+          )
+      )
+    }
+    return button
   }
 
   @EventHandler
@@ -92,6 +122,13 @@ class BarMenuGui(
     val player = event.whoClicked as? Player ?: return
     // 下側の自分の持ち物をクリックしても、購入しない
     if (event.rawSlot !in 0 until SIZE) return
+
+    if (event.rawSlot == PARTICIPATION_SLOT) {
+      participation.change(player, !participation.isParticipating(player))
+      event.inventory.setItem(PARTICIPATION_SLOT, participationButton(player))
+      player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.6f, 1.0f)
+      return
+    }
 
     val alcohol = items.drinkOf(event.currentItem) ?: return
     if (economy.sell(player, alcohol)) {

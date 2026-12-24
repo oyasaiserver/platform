@@ -26,6 +26,8 @@ data class BarSettings(
     val teleportMessage: String,
     /** true なら、投げた酒瓶がモブにも効く（見た目だけ酔う）。標準は false */
     val splashAffectsMobs: Boolean,
+    /** まだ選んでいないプレイヤーが、お酒の影響を受けるか */
+    val defaultParticipation: Boolean,
     /** false ならドリンクは無料で、お金も落とさない */
     val economyEnabled: Boolean,
     /** 倒れたときに落とす所持金の割合 */
@@ -71,6 +73,7 @@ data class BarSettings(
                   "<gold>🧚 <gray>魔力暴走で倒れていたところを森の妖精に介抱され、自宅のベッドへ運ばれました… (ほんのり状態に回復)</gray>",
               ),
           splashAffectsMobs = config.getBoolean("splash.affect-mobs", false),
+          defaultParticipation = config.getBoolean("default-participation", true),
           economyEnabled = config.getBoolean("economy.enabled", true),
           moneyDropRate = config.getDouble("economy.drop-rate", 0.01).coerceIn(0.0, 1.0),
           prices =

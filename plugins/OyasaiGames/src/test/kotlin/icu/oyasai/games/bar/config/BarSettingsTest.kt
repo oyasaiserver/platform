@@ -22,6 +22,7 @@ class BarSettingsTest {
     assertEquals(0.20, settings.deathChance)
     assertEquals(0.01, settings.moneyDropRate)
     assertEquals(false, settings.splashAffectsMobs)
+    assertEquals(true, settings.defaultParticipation)
     AlcoholType.entries.forEach { assertEquals(it.price, settings.price(it)) }
   }
 
@@ -68,6 +69,11 @@ class BarSettingsTest {
   @Test
   fun mobEffectCanBeTurnedBackOn() {
     assertEquals(true, load("splash:\n  affect-mobs: true\n").splashAffectsMobs)
+  }
+
+  @Test
+  fun participationDefaultCanBeChanged() {
+    assertEquals(false, load("default-participation: false\n").defaultParticipation)
   }
 
   @Test

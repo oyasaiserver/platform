@@ -37,6 +37,9 @@ class DrunkManager(
   fun isIncapacitated(player: Player): Boolean =
       drunkPlayers[player.uniqueId]?.isIncapacitated == true
 
+  /** 酔いや昏倒など、何か影響が残っているか（記録は作らない） */
+  fun hasEffects(player: Player): Boolean = drunkPlayers[player.uniqueId]?.hasEffects == true
+
   fun drink(player: Player, alcohol: AlcoholType) =
       changeBac(player) { drunk ->
         if (alcohol.bacIncrease >= 0) {

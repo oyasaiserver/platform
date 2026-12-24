@@ -3,8 +3,10 @@ package icu.oyasai.games.bar.listener
 import icu.oyasai.games.bar.item.DrinkItems
 import icu.oyasai.games.bar.model.AlcoholType
 import icu.oyasai.games.bar.service.DrunkManager
+import icu.oyasai.games.bar.service.ParticipationService
 import icu.oyasai.games.bar.util.mini
 import icu.oyasai.games.bar.util.mouthLocation
+import icu.oyasai.games.bar.util.sendMini
 import java.util.UUID
 import org.bukkit.GameMode
 import org.bukkit.Material
@@ -33,6 +35,7 @@ class DrinkListener(
     private val plugin: Plugin,
     private val drunkManager: DrunkManager,
     private val items: DrinkItems,
+    private val participation: ParticipationService,
 ) : Listener {
 
   companion object {
@@ -54,6 +57,7 @@ class DrinkListener(
     val alcohol = items.drinkOf(player.inventory.getItem(hand)) ?: return
     // しゃがんでいる間は「投げる」操作（SplashDrinkListener）。昏倒中は飲めない
     if (player.isSneaking || drunkManager.isIncapacitated(player)) return
+    if (!participation.isParticipating(player)) return
 
     startMotion(player, alcohol)
   }
@@ -77,6 +81,11 @@ class DrinkListener(
     stopMotion(player.uniqueId)
     if (drunkManager.isIncapacitated(player)) {
       event.isCancelled = true
+      return
+    }
+    if (!participation.isParticipating(player)) {
+      event.isCancelled = true
+      player.sendMini("<gray>お酒の影響を受けない設定のため、飲めません。（<yellow>/bar on</yellow> で切り替え）")
       return
     }
 

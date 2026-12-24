@@ -39,7 +39,7 @@ commands:
   bar:
     description: マジカルドリンクのメニューを開く・ドリンクを買う
     aliases: [magicaldrink, md]
-    usage: "/bar [get <id>|list|set <0-100> [player]|reset [player]]"
+    usage: "/bar [get <id>|list|on|off|set <0-100> [player]|reset [player]]"
     permission: oyasaigames.bar.use
   oyasaigames:
     description: おやさいゲームズのメニューを開きます

@@ -17,6 +17,7 @@ import icu.oyasai.games.bar.service.BlackoutService
 import icu.oyasai.games.bar.service.DrunkManager
 import icu.oyasai.games.bar.service.GlowService
 import icu.oyasai.games.bar.service.LevelChangeEffects
+import icu.oyasai.games.bar.service.ParticipationService
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
@@ -40,8 +41,9 @@ class BarModule(private val plugin: OyasaiGamesPlugin) {
     val glow = GlowService()
     val blackout = BlackoutService(settings, economy, glow)
     val manager = DrunkManager(settings, glow, LevelChangeEffects(glow, blackout))
-    val menu = BarMenuGui(economy, items)
-    val drinks = DrinkListener(plugin, manager, items)
+    val participation = ParticipationService(plugin, manager, settings.defaultParticipation)
+    val menu = BarMenuGui(economy, items, participation)
+    val drinks = DrinkListener(plugin, manager, items, participation)
     val mobs = MobDrunkEffect(plugin)
     drunkManager = manager
     drinkListener = drinks
@@ -54,11 +56,11 @@ class BarModule(private val plugin: OyasaiGamesPlugin) {
             DrunkMovementListener(manager, settings),
             DrunkChatListener(manager),
             MoneyPickupListener(economy, manager),
-            SplashDrinkListener(manager, items, mobs, settings),
+            SplashDrinkListener(manager, items, mobs, settings, participation),
         )
     listeners.forEach { plugin.server.pluginManager.registerEvents(it, plugin) }
 
-    val barCommand = BarCommand(manager, economy, menu)
+    val barCommand = BarCommand(manager, economy, menu, participation)
     val command = plugin.getCommand("bar")
     if (command != null) {
       command.setExecutor(barCommand)

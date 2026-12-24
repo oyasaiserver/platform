@@ -4,6 +4,8 @@ import icu.oyasai.games.bar.config.BarSettings
 import icu.oyasai.games.bar.effect.MobDrunkEffect
 import icu.oyasai.games.bar.item.DrinkItems
 import icu.oyasai.games.bar.service.DrunkManager
+import icu.oyasai.games.bar.service.ParticipationService
+import icu.oyasai.games.bar.util.sendMini
 import java.util.UUID
 import kotlin.math.abs
 import org.bukkit.GameMode
@@ -25,6 +27,7 @@ class SplashDrinkListener(
     private val items: DrinkItems,
     private val mobDrunkEffect: MobDrunkEffect,
     private val settings: BarSettings,
+    private val participation: ParticipationService,
 ) : Listener {
 
   companion object {
@@ -59,6 +62,10 @@ class SplashDrinkListener(
     val alcohol = items.drinkOf(event.item) ?: return
     if (drunkManager.isIncapacitated(player)) return
     event.isCancelled = true
+    if (!participation.isParticipating(player)) {
+      player.sendMini("<gray>お酒の影響を受けない設定のため、投げられません。（<yellow>/bar on</yellow> で切り替え）")
+      return
+    }
 
     val now = System.currentTimeMillis()
     if (now - (lastThrown[player.uniqueId] ?: 0L) < THROW_COOLDOWN_MS) return
@@ -92,7 +99,7 @@ class SplashDrinkListener(
 
     targets
         .filterIsInstance<Player>()
-        .filter { it.gameMode != GameMode.SPECTATOR }
+        .filter { it.gameMode != GameMode.SPECTATOR && participation.isParticipating(it) }
         .forEach { drunkManager.splash(it, alcohol) }
     // モブは見た目だけ酔う（設定で止められる）
     if (!settings.splashAffectsMobs) return

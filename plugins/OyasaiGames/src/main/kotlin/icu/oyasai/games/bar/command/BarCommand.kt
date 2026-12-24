@@ -4,6 +4,7 @@ import icu.oyasai.games.bar.gui.BarMenuGui
 import icu.oyasai.games.bar.model.AlcoholType
 import icu.oyasai.games.bar.service.BarEconomy
 import icu.oyasai.games.bar.service.DrunkManager
+import icu.oyasai.games.bar.service.ParticipationService
 import icu.oyasai.games.bar.util.mini
 import org.bukkit.Bukkit
 import org.bukkit.command.Command
@@ -17,6 +18,7 @@ class BarCommand(
     private val drunkManager: DrunkManager,
     private val economy: BarEconomy,
     private val menu: BarMenuGui,
+    private val participation: ParticipationService,
 ) : CommandExecutor, TabCompleter {
 
   companion object {
@@ -55,6 +57,8 @@ class BarCommand(
       in GET -> get(sender, args.getOrNull(1))
       in SET -> set(sender, args)
       in RESET -> reset(sender, args.getOrNull(1))
+      "on" -> participate(sender, true)
+      "off" -> participate(sender, false)
       else -> sendHelp(sender)
     }
     return true
@@ -66,6 +70,14 @@ class BarCommand(
       return
     }
     menu.open(sender)
+  }
+
+  private fun participate(sender: CommandSender, participate: Boolean) {
+    if (sender !is Player) {
+      sender.send("<red>このコマンドはプレイヤーのみ実行できます。")
+      return
+    }
+    participation.change(sender, participate)
   }
 
   private fun list(sender: CommandSender) {
@@ -112,6 +124,10 @@ class BarCommand(
 
   private fun setBac(sender: CommandSender, bac: Double, targetName: String?) {
     val target = findTarget(sender, targetName) ?: return
+    if (!participation.isParticipating(target)) {
+      sender.send("<red>${target.name} は、お酒の影響を受けない設定です。")
+      return
+    }
     drunkManager.setBac(target, bac)
     sender.send("<green>✔ <yellow>${target.name}</yellow> の魔力濃度を <gold>${bac}%</gold> に設定しました。")
   }
@@ -142,6 +158,7 @@ class BarCommand(
     sender.send("<yellow>/bar</yellow> <gray>(別名: /magicaldrink, /md) - ドリンクメニューGUIを開く</gray>")
     sender.send("<yellow>/bar list</yellow> <gray>(短縮: /bar l) - ドリンク一覧を表示</gray>")
     sender.send("<yellow>/bar get <id></yellow> <gray>(短縮: /bar g <id>) - 指定したドリンクを入手</gray>")
+    sender.send("<yellow>/bar off</yellow> <gray>- お酒の影響を受けない（<white>/bar on</white> で元に戻す）</gray>")
     if (sender.hasPermission(ADMIN_PERMISSION)) {
       sender.send(
           "<yellow>/bar set <0-100> [player]</yellow> <gray>(短縮: /bar s <値> または /bar <値>) - 魔力濃度を設定</gray>"
@@ -171,7 +188,7 @@ class BarCommand(
   }
 
   private fun subCommands(sender: CommandSender): List<String> {
-    val basic = listOf("list", "get", "l", "g")
+    val basic = listOf("list", "get", "on", "off", "l", "g")
     if (!sender.hasPermission(ADMIN_PERMISSION)) return basic
     return basic + listOf("set", "reset", "help", "s", "r", "h") + BAC_EXAMPLES
   }
