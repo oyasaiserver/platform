@@ -18,14 +18,23 @@ sealed interface RollbackResult {
   data object NothingToChange : RollbackResult
 }
 
+data class PendingSaveSnapshot(
+    val areas: List<ParticleArea>?,
+    val history: Pair<List<HistoryEntry>, Long>?,
+    val disabledPlayers: Set<UUID>?,
+)
+
 class AreaService(
     private val repository: AreaRepository,
     private val maxHistoryEntries: Int = 500,
+    private val onDirty: (() -> Unit)? = null,
 ) {
   private val areas = LinkedHashMap<String, ParticleArea>()
   private val history = ArrayDeque<HistoryEntry>()
   private val disabledPlayers = ConcurrentHashMap.newKeySet<UUID>()
   private var nextHistoryId: Long = 1L
+  private var areasAndHistoryDirty = false
+  private var preferencesDirty = false
 
   fun load() {
     val state = repository.load()
@@ -44,9 +53,39 @@ class AreaService(
   }
 
   fun saveAll() {
-    repository.saveAreas(areas.values.toList())
-    repository.saveHistory(history.toList(), nextHistoryId)
-    repository.savePreferences(disabledPlayers.toSet())
+    areasAndHistoryDirty = false
+    preferencesDirty = false
+    writeSnapshot(
+        PendingSaveSnapshot(
+            areas = areas.values.toList(),
+            history = history.toList() to nextHistoryId,
+            disabledPlayers = disabledPlayers.toSet(),
+        )
+    )
+  }
+
+  fun takePendingSnapshot(): PendingSaveSnapshot? {
+    if (!areasAndHistoryDirty && !preferencesDirty) return null
+    val areasSnapshot = if (areasAndHistoryDirty) areas.values.toList() else null
+    val historySnapshot = if (areasAndHistoryDirty) history.toList() to nextHistoryId else null
+    val preferencesSnapshot = if (preferencesDirty) disabledPlayers.toSet() else null
+    areasAndHistoryDirty = false
+    preferencesDirty = false
+    return PendingSaveSnapshot(
+        areas = areasSnapshot,
+        history = historySnapshot,
+        disabledPlayers = preferencesSnapshot,
+    )
+  }
+
+  fun writeSnapshot(snapshot: PendingSaveSnapshot) {
+    snapshot.areas?.let { repository.saveAreas(it) }
+    snapshot.history?.let { (entries, nextId) -> repository.saveHistory(entries, nextId) }
+    snapshot.disabledPlayers?.let { repository.savePreferences(it) }
+  }
+
+  fun flushPendingSaves() {
+    takePendingSnapshot()?.let { writeSnapshot(it) }
   }
 
   fun isVisualEnabled(playerUuid: UUID): Boolean = !disabledPlayers.contains(playerUuid)
@@ -59,7 +98,8 @@ class AreaService(
           disabledPlayers.add(playerUuid)
           false
         }
-    repository.savePreferences(disabledPlayers.toSet())
+    preferencesDirty = true
+    notifyDirty()
     return nowEnabled
   }
 
@@ -288,7 +328,15 @@ class AreaService(
   }
 
   private fun persistAreasAndHistory() {
-    repository.saveAreas(areas.values.toList())
-    repository.saveHistory(history.toList(), nextHistoryId)
+    areasAndHistoryDirty = true
+    notifyDirty()
+  }
+
+  private fun notifyDirty() {
+    if (onDirty != null) {
+      onDirty.invoke()
+    } else {
+      flushPendingSaves()
+    }
   }
 }
