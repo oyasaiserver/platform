@@ -1,5 +1,6 @@
 package icu.oyasai.games;
 
+import icu.oyasai.games.bar.BarModule;
 import icu.oyasai.games.command.GamesCommand;
 import icu.oyasai.games.dice.DiceModule;
 import icu.oyasai.games.gui.GamesHubListener;
@@ -44,6 +45,7 @@ public class OyasaiGamesPlugin extends JavaPlugin {
     private TankModule tankModule;
     private TimerModule timerModule;
     private PlanetariumModule planetariumModule;
+    private BarModule barModule;
 
     @Override
     public void onEnable() {
@@ -173,6 +175,18 @@ public class OyasaiGamesPlugin extends JavaPlugin {
             }
         }
 
+        // マジカルドリンク（お酒）モジュールの初期化
+        if (getConfig().getBoolean("games.bar.enabled", true)) {
+            barModule = new BarModule(this);
+            try {
+                barModule.enable();
+            } catch (Exception | LinkageError exception) {
+                shutdownModule("マジカルドリンク", barModule::disable);
+                getLogger().log(java.util.logging.Level.SEVERE, "マジカルドリンクの初期化に失敗しました。", exception);
+                barModule = null;
+            }
+        }
+
         // 2. おやさいゲームズ共通ハブコマンド & リスナーの登録
         registerGamesHub();
 
@@ -229,6 +243,10 @@ public class OyasaiGamesPlugin extends JavaPlugin {
         }
         if (planetariumModule != null) {
             shutdownModule("プラネタリウム", planetariumModule::disable);
+        }
+
+        if (barModule != null) {
+            shutdownModule("マジカルドリンク", barModule::disable);
         }
 
         getLogger().info("OyasaiGames を安全に停止しました。");
@@ -319,6 +337,13 @@ public class OyasaiGamesPlugin extends JavaPlugin {
         if (timerModule != null) {
             try { timerModule.reload(); }
             catch (Exception | LinkageError exception) { getLogger().log(java.util.logging.Level.SEVERE, "おやさいタイマーの再設定に失敗しました。", exception); }
+        }
+        if (barModule != null) {
+            try { barModule.disable(); barModule.enable(); }
+            catch (Exception | LinkageError exception) {
+                shutdownModule("マジカルドリンク", barModule::disable);
+                getLogger().log(java.util.logging.Level.SEVERE, "マジカルドリンクの再設定に失敗しました。", exception);
+            }
         }
         if (blockClassifier != null) {
             blockClassifier.initialize();
