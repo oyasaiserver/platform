@@ -176,7 +176,7 @@ public class OyasaiGamesPlugin extends JavaPlugin {
         }
 
         // マジカルドリンク（お酒）モジュールの初期化
-        if (getConfig().getBoolean("games.bar.enabled", true)) {
+        if (getConfig().getBoolean("games.bar.enabled", false)) {
             barModule = new BarModule(this);
             try {
                 barModule.enable();
