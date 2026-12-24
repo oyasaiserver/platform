@@ -14,14 +14,21 @@ let
     let
       inherit (scopeSelf) callPackage;
 
+      terraformProvidersBin = inputs.nixpkgs-terraform-providers-bin.legacyPackages.${system};
+
       oyasaiTerraformProviders =
-        with (inputs.nixpkgs-terraform-providers-bin.legacyPackages.${system}.providers); [
+        with terraformProvidersBin.providers;
+        [
           # keep-sorted start
           cloudflare.cloudflare
           hashicorp.random
           integrations.github
           kreuzwerker.docker
           # keep-sorted end
+        ]
+        ++ [
+          # Not in nixpkgs-terraform-providers-bin.
+          (terraformProvidersBin.mkTerraformProvider (lib.importJSON ./terraform-providers/uptimerobot.json))
         ];
 
       pl2nixOverlay = final: prev: {

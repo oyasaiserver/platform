@@ -54,6 +54,7 @@ wrapWithSops {
     "TLS_CERT_PEM"
     "TLS_KEY_PEM"
     "TWITTERAPIIO_API_KEY"
+    "UPTIMEROBOT_API_KEY"
   ];
   # The S3 backend (Cloudflare R2) reads the standard AWS env vars.
   preExec = ''

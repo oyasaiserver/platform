@@ -1,6 +1,10 @@
 import { DnsRecord } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/dns-record";
 import { CloudflareProvider } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/provider";
 import { R2Bucket } from "@oyasaiserver/cdktf-bindings/providers/cloudflare/r2-bucket";
+import { DataUptimerobotAllAlertContacts } from "@oyasaiserver/cdktf-bindings/providers/uptimerobot/data-uptimerobot-all-alert-contacts";
+import { Monitor } from "@oyasaiserver/cdktf-bindings/providers/uptimerobot/monitor";
+import { UptimerobotProvider } from "@oyasaiserver/cdktf-bindings/providers/uptimerobot/provider";
+import { TerraformIterator } from "cdktf";
 import type { Construct } from "constructs";
 import type { CommonInfra } from "./common-infra.ts";
 import { OyasaiPlatformTerraformStack } from "./oyasai-terraform-stack.ts";
@@ -60,6 +64,52 @@ export class PlatformInfra extends OyasaiPlatformTerraformStack {
         proxied: true,
         content: "wiki-01.seesaawiki.jp",
       });
+
+      this.createUptimeMonitors(oyasaiIoRegistrarDomain);
     }
+  }
+
+  private createUptimeMonitors(domain: string): void {
+    new UptimerobotProvider(this, "uptimerobot-provider");
+
+    const alertContacts = new DataUptimerobotAllAlertContacts(
+      this,
+      "uptimerobot-alert-contacts",
+      { status: "active" },
+    );
+
+    const monitorDefaults = {
+      // Free plan minimum
+      interval: 5 * 60,
+      // Free plan only allows an immediate, single notification.
+      assignedAlertContacts: TerraformIterator.fromList(
+        alertContacts.ids,
+      ).forExpressionForList(
+        "{ alert_contact_id = val, threshold = 0, recurrence = 0 }",
+      ),
+    } as const;
+
+    new Monitor(this, "on-prem-ping-monitor", {
+      ...monitorDefaults,
+      name: "On-prem ping",
+      type: "PING",
+      url: this.ipv4,
+    });
+
+    new Monitor(this, "minecraft-java-monitor", {
+      ...monitorDefaults,
+      name: "Minecraft Java",
+      type: "PORT",
+      url: domain,
+      port: 25565,
+    });
+
+    new Monitor(this, "oyasai-web-monitor", {
+      ...monitorDefaults,
+      name: "oyasai.io",
+      type: "HTTP",
+      url: `https://${domain}`,
+      sslExpirationReminder: true,
+    });
   }
 }
