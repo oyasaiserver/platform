@@ -65,6 +65,7 @@ class TimerStorage(
               blinkEnabled = timer.blinkEnabled,
               defaultBarDirection = config.defaultBarDirection,
               defaultBlinkEnabled = config.defaultBlinkEnabled,
+              hasName = timer.name != null,
           )
       ) {
         continue
@@ -73,6 +74,7 @@ class TimerStorage(
       yaml.set("$path.members", timer.members().map { it.toString() })
       yaml.set("$path.bar-direction", timer.barDirection.name)
       yaml.set("$path.blink-enabled", timer.blinkEnabled)
+      timer.name?.let { yaml.set("$path.name", it) }
     }
 
     try {
@@ -105,6 +107,7 @@ class TimerStorage(
     if (section.contains("blink-enabled")) {
       timer.blinkEnabled = section.getBoolean("blink-enabled", true)
     }
+    timer.restoreName(section.getString("name"))
   }
 
   /** 読めない保存ファイルを、日時付きの別名で残す。 */
@@ -153,9 +156,11 @@ class TimerStorage(
         blinkEnabled: Boolean,
         defaultBarDirection: BarDirection,
         defaultBlinkEnabled: Boolean,
+        hasName: Boolean = false,
     ): Boolean =
         memberCount > 1 ||
             barDirection != defaultBarDirection ||
-            blinkEnabled != defaultBlinkEnabled
+            blinkEnabled != defaultBlinkEnabled ||
+            hasName
   }
 }

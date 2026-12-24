@@ -13,6 +13,7 @@ class TimerStorageTest {
       memberCount: Int,
       direction: BarDirection = defaultDirection,
       blink: Boolean = true,
+      hasName: Boolean = false,
   ) =
       TimerStorage.shouldPersist(
           memberCount = memberCount,
@@ -20,6 +21,7 @@ class TimerStorageTest {
           blinkEnabled = blink,
           defaultBarDirection = defaultDirection,
           defaultBlinkEnabled = true,
+          hasName = hasName,
       )
 
   @Test
@@ -40,5 +42,10 @@ class TimerStorageTest {
   @Test
   fun soloGroupWithChangedBlinkIsSaved() {
     assertTrue(shouldPersist(memberCount = 1, blink = false))
+  }
+
+  @Test
+  fun soloGroupWithNameIsSaved() {
+    assertTrue(shouldPersist(memberCount = 1, hasName = true))
   }
 }

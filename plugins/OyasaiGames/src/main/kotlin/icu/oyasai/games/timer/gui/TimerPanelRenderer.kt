@@ -2,6 +2,7 @@ package icu.oyasai.games.timer.gui
 
 import icu.oyasai.games.timer.TimerManager
 import icu.oyasai.games.timer.group.TimerGroupManager
+import icu.oyasai.games.timer.util.Messages
 import icu.oyasai.games.timer.util.TimeText
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -163,6 +164,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
         ),
     )
 
+    inv.setItem(TimerSlots.NAME, TimerGuiItems.createNameItem(timer.name))
     inv.setItem(TimerSlots.GROUP, TimerGuiItems.createGroupItem(player, memberNames(timer)))
     inv.setItem(TimerSlots.LEAVE, TimerGuiItems.createLeaveItem(timer.members().size > 1))
     inv.setItem(
@@ -223,6 +225,7 @@ class TimerPanelRenderer(private val groupManager: TimerGroupManager) {
           else -> "<gray>停止中</gray>"
         }
     lore.add("<gray>状態: $status</gray>")
+    timer.name?.let { lore.add("<gray>名前: <yellow>${Messages.escape(it)}</yellow></gray>") }
 
     timer.pomodoroSession?.let { pomodoro ->
       lore.add(

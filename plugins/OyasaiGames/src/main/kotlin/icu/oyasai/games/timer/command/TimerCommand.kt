@@ -52,6 +52,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
     when (sub) {
       "gui" -> timerGui.open(sender)
       "leave" -> timerGui.leaveGroup(sender)
+      "name" -> timerGui.nameCommand(sender, args.drop(1).joinToString(" "))
       "global" -> {
         timerGui.toggleGlobal(sender)
         timerGui.refreshOpenGuis()
@@ -303,10 +304,10 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
             "remove",
         )
 
-    val PUBLIC_TAB_COMPLETIONS = listOf("gui", "leave", "hide", "help")
+    val PUBLIC_TAB_COMPLETIONS = listOf("gui", "leave", "name", "hide", "help")
 
     val ADMIN_TAB_COMPLETIONS =
-        listOf("gui", "leave", "hide", "global") +
+        listOf("gui", "leave", "name", "hide", "global") +
             listOf("pomodoro", "pomo", "start", "s", "pause", "p", "resume", "r", "stop", "reset") +
             listOf("direction", "dir", "blink", "b", "spawn", "remove", "rm", "help")
 
@@ -315,6 +316,7 @@ class TimerCommand(private val groupManager: TimerGroupManager, private val time
         listOf(
             "" to "- GUIコントロールパネルを開く",
             " leave" to "- タイマーのグループから抜ける",
+            " name [名前]" to "- タイマーに名前を付ける (「なし」で消す)",
             " global" to "- 全体表示の切り替え (OPのみ)",
             " hide" to "- 全体表示を自分の画面で隠す/戻す",
             " pomodoro" to "(短縮: /{label} pomo) - ポモドーロタイマー開始",
