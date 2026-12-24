@@ -9,6 +9,9 @@ object Messages {
   private val miniMessage = MiniMessage.miniMessage()
 
   fun parse(text: String): Component = miniMessage.deserialize(text)
+
+  /** プレイヤーが入力した文字を、MiniMessage のタグとして読まれないようにする。 */
+  fun escape(text: String): String = miniMessage.escapeTags(text)
 }
 
 /** MiniMessage 形式の文字列を、この相手（プレイヤーやコンソール）に送る。 */

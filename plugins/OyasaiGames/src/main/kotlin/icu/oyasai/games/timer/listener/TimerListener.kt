@@ -5,22 +5,46 @@ import icu.oyasai.games.timer.gui.TimerGui
 import icu.oyasai.games.timer.gui.TimerGuiHolder
 import icu.oyasai.games.timer.gui.TimerMemberGuiHolder
 import icu.oyasai.games.timer.gui.TimerSlots
+import io.papermc.paper.event.player.AsyncChatEvent
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
+import org.bukkit.plugin.java.JavaPlugin
 
 class TimerListener(
+    private val plugin: JavaPlugin,
     private val groupManager: TimerGroupManager,
     private val timerGui: TimerGui,
 ) : Listener {
   @EventHandler
   fun onPlayerJoin(event: PlayerJoinEvent) {
     groupManager.onPlayerJoin(event.player)
+  }
+
+  @EventHandler
+  fun onPlayerQuit(event: PlayerQuitEvent) {
+    timerGui.cancelNamePrompt(event.player.uniqueId)
+  }
+
+  /** 名前の入力待ちの人が書いたチャットを、名前として受け取る（チャットには流さない）。 */
+  @EventHandler(priority = EventPriority.LOWEST)
+  fun onChat(event: AsyncChatEvent) {
+    val player = event.player
+    if (!timerGui.consumeNamePrompt(player.uniqueId)) return
+
+    event.isCancelled = true
+    val text = PlainTextComponentSerializer.plainText().serialize(event.message())
+    // チャットは別スレッドで届くので、タイマーの操作はサーバーのメインの流れに戻して行う
+    Bukkit.getScheduler().runTask(plugin, Runnable { timerGui.applyNameInput(player, text) })
   }
 
   /** GUI にアイテムをドラッグで置けないようにする（置いたアイテムは再描画で消えてしまうため） */

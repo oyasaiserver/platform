@@ -44,7 +44,7 @@ class TimerModule(private val plugin: OyasaiGamesPlugin) {
       plugin.logger.warning("timer command is missing from plugin.yml")
     }
 
-    val timerListener = TimerListener(groups, gui)
+    val timerListener = TimerListener(plugin, groups, gui)
     plugin.server.pluginManager.registerEvents(timerListener, plugin)
     listener = timerListener
 

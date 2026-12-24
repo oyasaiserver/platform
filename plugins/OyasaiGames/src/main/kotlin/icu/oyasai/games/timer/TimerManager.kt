@@ -3,6 +3,7 @@ package icu.oyasai.games.timer
 import icu.oyasai.games.timer.config.TimerConfig
 import icu.oyasai.games.timer.display.DisplayManager
 import icu.oyasai.games.timer.model.BarDirection
+import icu.oyasai.games.timer.model.TimerName
 import icu.oyasai.games.timer.model.TimerZone
 import icu.oyasai.games.timer.notification.TimerNotifier
 import icu.oyasai.games.timer.pomodoro.PomodoroPhase
@@ -73,6 +74,10 @@ class TimerManager(
   var barDirection: BarDirection = config.defaultBarDirection
   var blinkEnabled: Boolean = config.defaultBlinkEnabled
 
+  /** このグループのタイマーの名前。付けていなければ null。 */
+  var name: String? = null
+    private set
+
   private var titlePrefix: String? = null
   private val adjustments = TimeAdjustments()
   private var lastNotifiedZone: TimerZone? = null
@@ -99,6 +104,26 @@ class TimerManager(
 
   /** グループのメンバー（オンラインの人）全員にメッセージを送る */
   fun broadcastMessage(message: String) = onlineMembers().sendMini(message)
+
+  /**
+   * タイマーに名前を付ける（空なら名前を消す）。
+   *
+   * @return 付いた名前。名前なしなら null
+   */
+  fun rename(raw: String): String? {
+    name = TimerName.normalize(raw)
+    updateDisplay()
+    notifySettingsChanged()
+    return name
+  }
+
+  /** 保存から読み込んだ名前をそのまま入れる（画面の更新や保存はしない）。 */
+  fun restoreName(saved: String?) {
+    name = saved?.let { TimerName.normalize(it) }
+  }
+
+  /** 表示やお知らせの頭に付ける「[名前] 」。名前がなければ空。 */
+  private fun nameTag(): String = name?.let { "<yellow>[${Messages.escape(it)}]</yellow> " } ?: ""
 
   fun notifySettingsChanged() {
     onSettingsChanged?.invoke()
@@ -316,7 +341,9 @@ class TimerManager(
 
     stopTasks()
     notifier.announce(
-        Messages.parse(if (session != null) POMODORO_DONE_MESSAGE else TIMER_DONE_MESSAGE)
+        Messages.parse(
+            nameTag() + if (session != null) POMODORO_DONE_MESSAGE else TIMER_DONE_MESSAGE
+        )
     )
     notifier.playFinishSound()
     scheduleClearAfterFinish()
@@ -376,8 +403,17 @@ class TimerManager(
           currentZone == TimerZone.FINISHED -> TimerZone.FINISHED
           else -> TimerZone.ZONE_4
         }
+    val prefix = nameTag() + (titlePrefix ?: "")
     val component =
-        renderer.render(seconds, total, zone, isBlinkDark, titlePrefix, barDirection, blinkEnabled)
+        renderer.render(
+            seconds,
+            total,
+            zone,
+            isBlinkDark,
+            prefix.ifBlank { null },
+            barDirection,
+            blinkEnabled,
+        )
     val shouldDisplay = isRunning || currentZone == TimerZone.FINISHED || setupSeconds > 0L
     displayManager.update(component, shouldDisplay)
     checkIdleDisplay()

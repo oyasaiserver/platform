@@ -1,6 +1,7 @@
 package icu.oyasai.games.timer.gui
 
 import icu.oyasai.games.timer.model.DisplayMode
+import icu.oyasai.games.timer.model.TimerName
 import icu.oyasai.games.timer.util.Messages
 import org.bukkit.Material
 import org.bukkit.block.data.type.Light
@@ -119,6 +120,23 @@ object TimerGuiItems {
             ),
         )
         .withMeta { if (isGlobal) setEnchantmentGlintOverride(true) }
+  }
+
+  /** 「名前」ボタン。クリックすると、チャットで名前を入力する。 */
+  fun createNameItem(name: String?): ItemStack {
+    val current = name?.let { "<yellow>${Messages.escape(it)}</yellow>" } ?: "<gray>なし</gray>"
+    return createItem(
+            Material.NAME_TAG,
+            "<gold><bold>🏷 タイマーの名前</bold></gold>",
+            listOf(
+                "<gray>現在: $current</gray>",
+                "<gray>名前は、タイマーの表示とお知らせの頭に付きます。</gray>",
+                DIVIDER,
+                "<yellow>クリック</yellow>: <white>チャットで名前を入力</white>",
+                "<gray>（${TimerName.MAX_LENGTH}文字まで。コマンドなら /timer name 名前）</gray>",
+            ),
+        )
+        .withMeta { if (name != null) setEnchantmentGlintOverride(true) }
   }
 
   /** 「表示場所」ボタン（望遠鏡）。押すたびに [DisplayMode] の順で切り替わる。 */
