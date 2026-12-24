@@ -30,12 +30,13 @@ data class PlayerSelection(
       ShapeMode.CYLINDER -> {
         val minY = cylinderMinY ?: p1.y
         val maxY = cylinderMaxY ?: max(p1.y + 8, minY)
+        val safeRadius = if (cylinderRadius.isFinite()) cylinderRadius.coerceAtLeast(1.0) else 1.0
         AreaShape.Cylinder.of(
             centerX = p1.x + 0.5,
             centerZ = p1.z + 0.5,
             y1 = minY,
             y2 = maxY,
-            radius = cylinderRadius.coerceAtLeast(1.0),
+            radius = safeRadius,
         )
       }
     }
@@ -133,11 +134,12 @@ class SelectionManager {
   }
 
   fun setCylinderRadius(playerUuid: UUID, worldName: String, radius: Double): PlayerSelection {
+    val safeRadius = if (radius.isFinite()) radius.coerceAtLeast(1.0) else 1.0
     val current = selections[playerUuid]?.takeIf { it.worldName == worldName }
     val updated =
         (current ?: PlayerSelection(worldName = worldName, mode = ShapeMode.CYLINDER)).copy(
             mode = ShapeMode.CYLINDER,
-            cylinderRadius = radius.coerceAtLeast(1.0),
+            cylinderRadius = safeRadius,
         )
     selections[playerUuid] = updated
     return updated
