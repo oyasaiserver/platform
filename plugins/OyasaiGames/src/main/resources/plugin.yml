@@ -36,6 +36,11 @@ commands:
     description: プラネタリウムの操作パネルを開く・ドームを管理する
     aliases: [pla]
     permission: oyasaigames.planetarium.use
+  bar:
+    description: マジカルドリンクのメニューを開く・ドリンクを買う
+    aliases: [magicaldrink, md]
+    usage: "/bar [get <id>|list|on|off|set <0-100> [player]|reset [player]]"
+    permission: oyasaigames.bar.use
   oyasaigames:
     description: おやさいゲームズのメニューを開きます
     aliases: [games, og]
@@ -135,6 +140,12 @@ permissions:
   oyasaigames.pvp.admin:
     default: op
   op:
+    default: op
+  oyasaigames.bar.use:
+    description: マジカルドリンクを使用できます
+    default: true
+  oyasaigames.bar.admin:
+    description: 魔力濃度の設定とリセット
     default: op
   oyasaigames.use:
     description: おやさいゲームズを使用する権限

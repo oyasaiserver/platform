@@ -28,6 +28,72 @@ games:
     # 試作。有効にしても operator 権限のみ（oyasaigames.tank.use）。
     enabled: false
 
+  # マジカルドリンク（お酒）。詳しい設定は、この下にまとめる
+  bar:
+    # 最初は無効。true にしてサーバーを再起動すると使える（/games reload では切り替わらない）
+    enabled: false
+    # まだ選んでいないプレイヤーが、お酒の影響を受けるか（/bar on・/bar off で本人が切り替える）
+    default-participation: true
+
+    # 体内魔力の自然浄化（代謝）設定
+    metabolism:
+      # 何秒ごとに体内魔力濃度を減衰させるか
+      decay-interval-seconds: 64
+      # 1回の減衰で減少する魔力値
+      decay-amount: 1.0
+
+    # 投げた酒瓶の設定
+    splash:
+      # true にすると、浴びたモブも見た目だけ酔う（標準は false）
+      affect-mobs: false
+
+    # お金（OyasaiEconomy の円）との連携設定
+    economy:
+      # false にすると、ドリンクは無料になり、お金も落とさない
+      enabled: true
+      # 倒れたときに落とす所持金の割合 (0.01 = 1%)
+      drop-rate: 0.01
+      # ドリンクの値段
+      prices:
+        beer: 100
+        wine: 200
+        sake: 300
+        whisky: 500
+        tequila: 700
+        spirytus: 1000
+        detox_water: 50
+
+    # 冷却アイテム（水・牛乳）の効果設定
+    cooling:
+      # バニラの水入り瓶を飲んだときに下がる魔力濃度 (%)
+      water-bottle-reduction: 10.0
+      # 過負荷（青）・臨界猶予中に牛乳を1杯飲んだときの魔力濃度 (%)（2杯目で完全解毒）
+      milk-first-cure-bac: 65.0
+
+    # 魔力暴走（オーバーヒート・蒸気泡吹き）設定
+    blackout:
+      # 魔力臨界（白）に達してから魔力暴走するまでの猶予秒数（この間に水を飲めば回避できる）
+      white-warning-seconds: 10.0
+      # 暴走時のメッセージ
+      message-collapse: "<red><bold>【魔力暴走】</bold> <gray>視界が真っ白になり、プシューッと蒸気泡を吹いてオーバーヒートしてしまった！"
+
+    # 暴走後の自動救護（リスポーン地点へのテレポート）設定
+    respawn-teleport:
+      enabled: true
+      # 倒れこんでから送還されるまでの待機秒数（周囲に蒸気泡吹き演出を見せる時間）
+      delay-seconds: 6
+      # ベッドで休む演出の秒数（6秒）
+      bed-sleep-seconds: 6
+      # 救護・起床後の魔力濃度（ほんのり状態: 25.0%）
+      post-teleport-bac: 25.0
+      # 暴走後、過剰魔力で力尽きる確率 (0.2 = 5回に1回)
+      death-chance: 0.20
+      # 過剰魔力死亡時のメッセージ
+      death-message: "<red>☠ <white><player></white> は過剰な魔力摂取に耐えきれず、魔力回路がショートして力尽きてしまった…！ <gray>(暴走状態で1/5の確率)</gray></red>"
+      title: "<gold><bold>🌅 目が覚めた！</bold></gold>"
+      subtitle: "<gray>気がつくと見慣れた天井… しばらくベッドで休んでいたようだ</gray>"
+      message: "<gold>🚑 <gray>魔力暴走で倒れていたところを親切な妖精たちに運ばれ、自宅のベッドでしばらく休んでいたようです… (ほんのり状態に回復)</gray>"
+
 # ------------------------------------------------------------------------------
 # 建築用アイテム抽選ルーレット設定
 # ------------------------------------------------------------------------------
