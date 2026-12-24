@@ -1,10 +1,16 @@
 package io.oyasai.particles.model
 
+import io.oyasai.particles.selection.SelectionManager
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import org.bukkit.Location
+import org.bukkit.World
+import org.mockito.Mockito
 
 class AreaShapeTest {
 
@@ -88,5 +94,49 @@ class AreaShapeTest {
     // 中心(0.5, 0.5)から最も近い点(5.0, 5.0)までの距離^2 = 4.5^2 + 4.5^2 = 40.5 > 25.0
     assertFalse(boxOutsideCorner.intersects(cylA))
     assertFalse(cylA.intersects(boxOutsideCorner))
+  }
+
+  @Test
+  fun `cylinder rejects non-finite radius and factories sanitize safely`() {
+    assertFailsWith<IllegalArgumentException> {
+      AreaShape.Cylinder(centerX = 0.5, centerZ = 0.5, minY = 64, maxY = 70, radius = Double.NaN)
+    }
+    assertFailsWith<IllegalArgumentException> {
+      AreaShape.Cylinder(
+          centerX = 0.5,
+          centerZ = 0.5,
+          minY = 64,
+          maxY = 70,
+          radius = Double.POSITIVE_INFINITY,
+      )
+    }
+    assertFailsWith<IllegalArgumentException> {
+      AreaShape.Cylinder(
+          centerX = 0.5,
+          centerZ = 0.5,
+          minY = 64,
+          maxY = 70,
+          radius = Double.NEGATIVE_INFINITY,
+      )
+    }
+
+    assertEquals(0.5, AreaShape.Cylinder.of(0.5, 0.5, 64, 70, Double.NaN).radius)
+    assertEquals(0.5, AreaShape.Cylinder.of(0.5, 0.5, 64, 70, Double.POSITIVE_INFINITY).radius)
+
+    val world = Mockito.mock(World::class.java)
+    Mockito.`when`(world.name).thenReturn("lifeworld")
+    val playerUuid = UUID.randomUUID()
+    val selectionManager = SelectionManager()
+    selectionManager.setPos1(playerUuid, Location(world, 0.0, 64.0, 0.0))
+
+    selectionManager.setCylinderRadius(playerUuid, "lifeworld", Double.NaN)
+    val nanShape = selectionManager.buildShape(playerUuid, "lifeworld")
+    assertIs<AreaShape.Cylinder>(nanShape)
+    assertEquals(1.0, nanShape.radius)
+
+    selectionManager.setCylinderRadius(playerUuid, "lifeworld", Double.POSITIVE_INFINITY)
+    val infShape = selectionManager.buildShape(playerUuid, "lifeworld")
+    assertIs<AreaShape.Cylinder>(infShape)
+    assertEquals(1.0, infShape.radius)
   }
 }
