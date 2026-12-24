@@ -5,6 +5,7 @@ import icu.oyasai.games.dice.DiceModule;
 import icu.oyasai.games.gui.GamesHubListener;
 import icu.oyasai.games.headhunt.HeadHuntModule;
 import icu.oyasai.games.weapons.WeaponsModule;
+import icu.oyasai.games.planetarium.PlanetariumModule;
 import icu.oyasai.games.pvp.PvpModule;
 import icu.oyasai.games.tank.TankModule;
 import icu.oyasai.games.timer.TimerModule;
@@ -42,6 +43,7 @@ public class OyasaiGamesPlugin extends JavaPlugin {
     private DiceModule diceModule;
     private TankModule tankModule;
     private TimerModule timerModule;
+    private PlanetariumModule planetariumModule;
 
     @Override
     public void onEnable() {
@@ -160,6 +162,17 @@ public class OyasaiGamesPlugin extends JavaPlugin {
             }
         }
 
+        // プラネタリウムモジュールの初期化
+        if (getConfig().getBoolean("games.planetarium.enabled", true)) {
+            planetariumModule = new PlanetariumModule(this);
+            try {
+                planetariumModule.enable();
+            } catch (Exception | LinkageError exception) {
+                shutdownModule("プラネタリウム", planetariumModule::disable);
+                getLogger().log(java.util.logging.Level.SEVERE, "プラネタリウムの初期化に失敗しました。", exception);
+            }
+        }
+
         // 2. おやさいゲームズ共通ハブコマンド & リスナーの登録
         registerGamesHub();
 
@@ -213,6 +226,9 @@ public class OyasaiGamesPlugin extends JavaPlugin {
         }
         if (timerModule != null) {
             shutdownModule("おやさいタイマー", timerModule::disable);
+        }
+        if (planetariumModule != null) {
+            shutdownModule("プラネタリウム", planetariumModule::disable);
         }
 
         getLogger().info("OyasaiGames を安全に停止しました。");

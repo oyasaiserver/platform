@@ -52,6 +52,15 @@ PvPArena の既存 YAML を使う対戦モジュールです。TeamDeathMatch、
 
 参照した挙動仕様: [PvPArena v2.1.1](https://github.com/Eredrim/pvparena/tree/2.1.1)、[公開モジュール](https://github.com/Eredrim/pvparena_modules)。実装は OyasaiGames 用に書き直しています。
 
+### プラネタリウム
+
+運営が決めた場所のドームに、実際の星・星座・天の川を映します。`games.planetarium.enabled` で切り替えます。
+
+- `/planetarium`（`/pla`）: ドームの中で操作パネルを開く（`oyasaigames.planetarium.use`、デフォルト: 全員）
+- `/pla help`: ドームの登録・建築・取り壊しなどの一覧（`oyasaigames.planetarium.admin`、デフォルト: OP）
+
+仕様は [PROJECT.md](../../docs/Projects/oyasai-games/PROJECT.md)、同梱した星の表の出典と利用条件は [CREDITS.txt](src/main/resources/planetarium/CREDITS.txt) にあります。
+
 ---
 
 ## 📋 コマンド一覧

@@ -35,10 +35,10 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 
 ### 構成と起動
 
-- Java はプラグイン本体、共通メニュー、ルーレットを実装します。Kotlin は BedWars、Dice、HeadHunt、肝試し、PvP、Slot、Tank、Timer、TNTRun、Toys、Weapons の機能を実装します。
-- 起動時に `config.yml` を保存・読み込み、機能を初期化します。`games.headhunt.enabled`・`games.slot.enabled`・`games.weapons.enabled`・`games.pvp.enabled`・`games.tntrun.enabled`・`games.roulette.enabled`・`games.timer.enabled` は同梱既定で有効、`games.bedwars.enabled` と `games.tank.enabled` は無効です。Dice・肝試し・Toys には同様の有効化スイッチがありません。
+- Java はプラグイン本体、共通メニュー、ルーレットを実装します。Kotlin は BedWars、Dice、HeadHunt、肝試し、PvP、Slot、Planetarium、Tank、Timer、TNTRun、Toys、Weapons の機能を実装します。
+- 起動時に `config.yml` を保存・読み込み、機能を初期化します。`games.headhunt.enabled`・`games.slot.enabled`・`games.weapons.enabled`・`games.pvp.enabled`・`games.tntrun.enabled`・`games.roulette.enabled`・`games.timer.enabled`・`games.planetarium.enabled` は同梱既定で有効、`games.bedwars.enabled` と `games.tank.enabled` は無効です。Dice・肝試し・Toys には同様の有効化スイッチがありません。
 - 初期化順は `OyasaiGamesPlugin.onEnable` が正本です。各機能は外部プラグインとの競合や依存を個別に確認します。肝試し・Toys の初期化には個別の try/catch がなく、SQLite 接続・対象 Skript CSV の解析などの例外が onEnable へ伝播すると起動処理が途中で失敗します。後続の Dice・ハブ登録は実行されず、初期化済み機能の最終状態はサーバー側依存で未確認です。
-- `/games reload` はルート設定を読み直します。Slot と Weapons を再設定し、PvP・BedWars・TNTRun を停止して再初期化し、ルーレット設定と候補を再読込します。HeadHunt・Dice・肝試し・Toys は再初期化しません。起動時に無効だったルーレットを再有効化する用途にも使えません。Timer は動いているカウントダウンを止めずに `timer:` の設定だけ読み直します。
+- `/games reload` はルート設定を読み直します。Slot と Weapons を再設定し、PvP・BedWars・TNTRun を停止して再初期化し、ルーレット設定と候補を再読込します。HeadHunt・Dice・肝試し・Toys・プラネタリウムは再初期化しません。起動時に無効だったルーレットを再有効化する用途にも使えません。Timer は動いているカウントダウンを止めずに `timer:` の設定だけ読み直します。
 
 ### 主要処理の流れ
 
@@ -67,6 +67,7 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 | BedWars | `bedwars/arenas/`、ショップ YAML、`bedwars/players/`、`bedwars/terrain/`、`bedwars/payments.yml`、`bedwars/statistics.yml`、`bedwars/SBA/` | チーム・試合・パーティーはメモリのみ。マッチ所有エンティティは PDC で識別し、再起動時に掃除する |
 | TNTRun | `tntrun/arenas/`、各設定 YAML、`tntrun/records.yml`、`players/`、`terrain/`、`payments.yml`、`purchases/`、`results/` | ジャンプ・統計、状態復旧、床復元、購入・結果処理記録。パーティー・試合進行はメモリのみ |
 | 肝試し | `kimodameshi.db`（SQLite） | `kimodameshi_players`, `kimodameshi_recovery`, `kimodameshi_metadata`, `kimodameshi_runtime` の各テーブルを使う。進行 YAML は文字列として格納 |
+| プラネタリウム | `planetarium/theaters.yml`（登録したドーム）、`planetarium/originals/`（建てる前と後のブロック） | 上映の進行はメモリのみ。星の表示エンティティは保存しない |
 | Toys | なし | 着火中の線香花火はメモリ上の残tickだけを持つ |
 
 共通 PlayerStore のスナップショットは PvP・BedWars・TNTRun 間の重複を拒否します。他プラグインや肝試しとの包括的な排他制御ではありません。スナップショット復元はファイルを残した状態で Bukkit のプレイヤーデータ保存を行い、その後に復旧ファイルを削除します。
@@ -207,3 +208,68 @@ Purpur 26.3 build 2658 の一時サーバーに自動クライアント3人を�
 - `TimerGroupManager` がグループごとに `TimerManager` を持つ。名簿（`GroupMembership`）と全体表示の状態（`GlobalDisplay`）は Bukkit に依存せず、単体テストで確認する。
 - 表示は ActionBar と、任意で `TextDisplay`（`isPersistent=false`。起動時にタグ付きの残りを消す）。ボスバーは使わない。ActionBar は1行のため、全体表示を見ているだけの人は、自分のグループのタイマーが動いている間はそちらが優先される。
 - テストが確認するのは、時間の解釈と表示、ゾーンの判定、ポモドーロの進行、グループ名簿、全体表示の対象。複数人での画面表示は自動テストの対象外。
+
+## プラネタリウム（`planetarium/`）
+
+運営が決めた場所にドームを置き、実際の星・星座・天の川を映して上映する。クライアントの MOD やリソースパックは要らない。統合版には表示されない。
+
+- 主なコード: `Projector.kt`（表示エンティティ）、`Screening.kt`（上映・観客・送る量）、`Show.kt`（番組の時刻表と字幕）、`Sky.kt`（天球計算）、`DomePlan.kt`（ドームの設計図）、`DomeBuilder.kt`（建築・取り壊し・照明）、`Theater.kt`（登録と保存）、`StarCatalog.kt`（星の表と、照準に合う星の選び方）、`StarCard.kt`（星の説明）、`Panel.kt`（チェスト画面）、`Controls.kt`（押すブロックと星のクリック）
+- テスト: `SkyTest`・`ShowTest`・`StarTest`・`DomePlanTest`
+- 有効化は `games.planetarium.enabled`（既定で有効）。`/games reload` では再初期化しない。ドームを登録するまでは何も表示しない。
+
+### 星の映し方
+
+- 星1つ・線1本・文字1つが、それぞれ `text_display` 1体。星と線は、空白1文字の背景板を色つきの四角として使う。全部で3,520体（星921、天の川1,600、星座線743、88星座の名前など）。同時に見えるのは本編で約1,350体、全88星座の場面で約2,630体。
+- エンティティはすべてドームの中心（床に立った目の高さ）に置く。天井での位置・向き・大きさは `Transformation` だけで決め、エンティティ自体は動かさない。
+- 位置は赤経・赤緯に、番組の時刻ごとの恒星時と緯度から作った1つの回転を掛けて求める（`Sky.rotation`）。東西南北はワールドの方角と一致する。
+- サーバーは2秒ごと（早回しでは約0.65秒ごと）に「次に着く姿」を送り、間はクライアントの補間に任せる。
+- 天の川は、全天写真を色の変わり目で大小の長方形に分けた板。半透明にすると重なりが筋になるため、不透明のまま色の明るさで濃淡とフェードを付ける。夕焼け・朝焼けの板を隠さないよう、その間は出さない（`Show.milkyWay`）。
+- 濃さ26未満（0..255）の板はクライアントが描かないため、0として扱う。
+
+### 軽くするための決まり
+
+- **床より下のものは描かせない**: 床の下に隠れて見えない星・線・文字は濃さ0として扱い、`viewRange` を0にして更新も送らない。急に現れないよう、床の2ブロック下から出し始める（`Projector.isBelowFloor`）。位置の計算はもともと全部に必要なので、増えるのは比較だけ。
+- **中にいる人にだけ送る**: `isVisibleByDefault = false` で出し、中心から30ブロック以内の人にだけ `showEntity` する。34ブロックより離れたら隠す。
+- **一度に送らない**: 出現も、人ごとの表示・非表示も、1 tick に250体まで。
+- 誰もいなくなって10秒たつと全部消す。エンティティはワールドに保存しない。
+- 統合版の人（表示エンティティがない）には送らない。
+
+### 上映
+
+- 選べるのは本編（約10分）・早回し（3倍速）・冬の星座（止めた空に全部の星座線、5分）。
+- 上映中は始め直せない。止められるのは始めた人と運営で、始めた人が中にいなければ誰でも止められる。
+- 上映していない間は、照明をつけて日没前の空で待つ。
+
+### 星の説明
+
+- 上映中に空を左クリックすると、照準から3度以内でいちばん合う星（明るい星を少し優先）の名前・星座と符号・等級・距離・色と表面温度を、その人にだけ8秒出す。
+- 説明はその場に0.5秒かけて浮かび、同じく薄れて消える。出ている間は星と一緒に動く。位置が変わらないときは送り直さない（補間を始め直す指示だけが届くと、クライアントが直前の動きを最初から再生するため）。
+- 当たり判定用のエンティティは置かない。目の位置と向きから、サーバーが各星の今の位置との角度を計算する。中心から離れた席でも、その席から見える向きで選ぶ。
+- 右クリックにしないのは、素手で空を右クリックしてもクライアントが何も送らないため。
+- 距離は測定の確かさに合わせて丸め、誤差が2割を超えるものはそう表示する。
+
+### 登録と建築
+
+- 登録（`/pla create`）と建築（`/pla build`）は別の操作。登録だけでも投影は動くので、自作の建物でも使える（内側の半径24ブロックが必要）。
+- 建てる場所の床より上に、空気と草花以外のブロックが1つでもあれば建てない。地形は自動で削らない。床の高さにチェストなどがある場合も建てない。
+- 建てる前と後のブロックを `originals/<ID>.txt` に控える。取り壊しは、建てたときと同じ種類のままのブロックだけを元へ戻す。あとから人が変えた所には触らない。控えだけを見るので、設計図（`DomePlan`）を変えたあとの版でも、前の版で建てたドームを元へ戻せる。
+- 出入り口には折れ曲がった前室を付ける。外の光は1ブロック進むごとに1ずつ弱まるので、道のりを15ブロック以上にすると客席に届かない。`DomePlanTest` が光の広がりを計算して確かめる。
+- 標準のドームどうしが重なる距離には登録できない。
+
+### データ
+
+- `plugins/OyasaiGames/planetarium/theaters.yml`: 登録したドーム。読めない登録があれば、上書きで失わないようプラネタリウムだけ起動しない。
+- `plugins/OyasaiGames/planetarium/originals/`: 建てる前と後のブロック
+
+### 星のデータ
+
+`src/main/resources/planetarium/` の表の出典と利用条件は、同じフォルダの `CREDITS.txt` にある。
+
+| 表 | 内容 | 出典 | 利用条件 |
+|---|---|---|---|
+| `stars.csv`・`lines.csv`・`names.csv` | 4.5等までの星、星座線、名前 | [d3-celestial](https://github.com/ofrohn/d3-celestial) | BSD 3-Clause |
+| `details.csv` | 距離とスペクトル型 | [HYG Database](https://github.com/astronexus/HYG-Database) | CC BY-SA 4.0 |
+| `milkyway.csv` | 天の川 | [ESO/S. Brunier](https://www.eso.org/public/images/eso0932a/) | CC BY 4.0 |
+| `notes.csv` | 有名な星の一言 | 自作 | — |
+
+ESO の写真は、見る人全員に出典を示すことが条件なので、操作パネルの右下に出典を出している。消さないこと。

@@ -1,0 +1,15 @@
+このフォルダの表の出典と利用条件
+
+stars.csv, lines.csv, names.csv
+  d3-celestial（Copyright (c) 2015, Olaf Frohn）から作成。BSD 3-Clause（LICENSE-d3-celestial.txt）
+  https://github.com/ofrohn/d3-celestial
+
+details.csv（ヒッパルコス番号, 距離（光年）, 距離の確かさ, スペクトル型の1文字目）
+  HYG Database v4.1（David Nash / astronexus）から作成。CC BY-SA 4.0。この表も同じ条件で使える
+  https://github.com/astronexus/HYG-Database
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+milkyway.csv（銀経, 銀緯, 幅, 高さ, 色）
+  ESO/S. Brunier の「The Milky Way panorama」を長方形に分け、色と明るさを調整して作成。CC BY 4.0
+  https://www.eso.org/public/images/eso0932a/
+  https://creativecommons.org/licenses/by/4.0/
