@@ -65,19 +65,13 @@ class BarCommand(
   }
 
   private fun openMenu(sender: CommandSender) {
-    if (sender !is Player) {
-      sender.send("<red>コンソールからは GUI を開けません。/bar help を参照してください。")
-      return
-    }
-    menu.open(sender)
+    val player = requirePlayer(sender) ?: return
+    menu.open(player)
   }
 
   private fun participate(sender: CommandSender, participate: Boolean) {
-    if (sender !is Player) {
-      sender.send("<red>このコマンドはプレイヤーのみ実行できます。")
-      return
-    }
-    participation.change(sender, participate)
+    val player = requirePlayer(sender) ?: return
+    participation.change(player, participate)
   }
 
   private fun list(sender: CommandSender) {
@@ -90,10 +84,7 @@ class BarCommand(
   }
 
   private fun get(sender: CommandSender, id: String?) {
-    if (sender !is Player) {
-      sender.send("<red>このコマンドはプレイヤーのみ実行できます。")
-      return
-    }
+    val player = requirePlayer(sender) ?: return
     if (id == null) {
       sender.send("<red>使用法: /bar get <ドリンクID> (短縮: /bar g <ID>)")
       return
@@ -103,7 +94,7 @@ class BarCommand(
       sender.send("<red>指定されたドリンク '$id' は見つかりません。/bar list で確認してください。")
       return
     }
-    if (economy.sell(sender, alcohol)) {
+    if (economy.sell(player, alcohol)) {
       sender.send("<green>✔ <yellow>${alcohol.displayName}</yellow> を入手しました！")
     }
   }
@@ -137,6 +128,13 @@ class BarCommand(
     val target = findTarget(sender, targetName) ?: return
     drunkManager.reset(target)
     sender.send("<green>✔ <yellow>${target.name}</yellow> の体内魔力を完全にリセットしました。")
+  }
+
+  /** プレイヤーでなければ理由を伝えて null */
+  private fun requirePlayer(sender: CommandSender): Player? {
+    if (sender is Player) return sender
+    sender.send("<red>このコマンドはプレイヤーのみ実行できます。（/bar help で一覧表示）")
+    return null
   }
 
   private fun requireAdmin(sender: CommandSender): Boolean {

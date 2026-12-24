@@ -31,4 +31,14 @@ class ParticipationService(
         else "<yellow>✔ お酒の影響を<bold>受けない</bold>設定にしました。飲むことと投げることもできなくなります。"
     )
   }
+
+  /** 影響を受ける設定なら true。受けない設定なら、[action]（「飲め」「投げられ」など）ないことを伝えて false */
+  fun requireParticipating(player: Player, action: String): Boolean {
+    if (isParticipating(player)) return true
+    player.sendMini("<gray>お酒の影響を受けない設定のため、${action}ません。（<yellow>/bar on</yellow> で切り替え）")
+    return false
+  }
+
+  /** 今と逆の設定にする（メニューのボタン用） */
+  fun toggle(player: Player) = change(player, !isParticipating(player))
 }

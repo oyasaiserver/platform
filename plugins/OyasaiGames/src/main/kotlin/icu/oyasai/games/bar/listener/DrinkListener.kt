@@ -6,7 +6,6 @@ import icu.oyasai.games.bar.service.DrunkManager
 import icu.oyasai.games.bar.service.ParticipationService
 import icu.oyasai.games.bar.util.mini
 import icu.oyasai.games.bar.util.mouthLocation
-import icu.oyasai.games.bar.util.sendMini
 import java.util.UUID
 import org.bukkit.GameMode
 import org.bukkit.Material
@@ -83,9 +82,8 @@ class DrinkListener(
       event.isCancelled = true
       return
     }
-    if (!participation.isParticipating(player)) {
+    if (!participation.requireParticipating(player, "飲め")) {
       event.isCancelled = true
-      player.sendMini("<gray>お酒の影響を受けない設定のため、飲めません。（<yellow>/bar on</yellow> で切り替え）")
       return
     }
 
