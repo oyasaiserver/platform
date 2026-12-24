@@ -111,8 +111,9 @@ class DomePlanTest {
 
   private val theater = Theater("a", "A", "w", 100, 64, -200, Entrance.WEST)
 
+  // ログを出すテストは、名前がそのまま報告書のファイル名になる。日本語だと CI の Linux で書けずに落ちる
   @Test
-  fun `登録は保存して読み直しても変わらない`(@TempDir folder: File) {
+  fun `theaters survive a save and reload`(@TempDir folder: File) {
     val file = File(folder, "theaters.yml")
     val saved = theater.copy(built = true, controls = setOf(Cell(1, -2, 3)))
     TheaterStore(file, Logger.getAnonymousLogger()).put(saved)
