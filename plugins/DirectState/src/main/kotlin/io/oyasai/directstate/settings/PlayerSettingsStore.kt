@@ -50,6 +50,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
             "keep_state" to "INTEGER NOT NULL DEFAULT 1",
             "embed_cushion_in_non_full_block" to "INTEGER NOT NULL DEFAULT 0",
             "place_through_self" to "INTEGER NOT NULL DEFAULT 0",
+            "connect_adjacent_on_place" to "INTEGER NOT NULL DEFAULT 0",
             "edit_sound" to "INTEGER NOT NULL DEFAULT 1",
             "pick_block_state" to "INTEGER NOT NULL DEFAULT 1",
             "pick_relative_direction" to "INTEGER NOT NULL DEFAULT 0",
@@ -94,7 +95,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     connection
         .prepareStatement(
             "SELECT uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, " +
-                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_big_step, whisk_explicit_bind, player_name " +
+                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, connect_adjacent_on_place, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_big_step, whisk_explicit_bind, player_name " +
                 "FROM player_settings"
         )
         .use { statement ->
@@ -125,6 +126,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                       embedCushionInNonFullBlock =
                           rows.getInt("embed_cushion_in_non_full_block") != 0,
                       placeThroughSelf = rows.getInt("place_through_self") != 0,
+                      connectAdjacentOnPlace = rows.getInt("connect_adjacent_on_place") != 0,
                       editSound = rows.getInt("edit_sound") != 0,
                       pickBlockState = rows.getInt("pick_block_state") != 0,
                       pickRelativeDirection = rows.getInt("pick_relative_direction") != 0,
@@ -192,21 +194,106 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
 
   /** 設定のコピーを保存してからメモリへ反映する。保存失敗時は現在値を保つ。 */
   fun update(uuid: UUID, change: (PlayerSettings) -> Unit) {
-    val changed = get(uuid).copy()
+    val before = get(uuid).copy()
+    val changed = before.copy()
     change(changed)
     persist(uuid, changed)
     persisted += uuid
     users[uuid] = changed
+    logChanges(uuid, before, changed)
   }
 
-  /** 1人分の設定をDBとメモリから削除し、全項目を初期値へ戻す。削除失敗時は現在値を保つ。 */
+  /** 1人分の設定行を残したまま、設定値だけを初期値へ戻す。保存失敗時は現在値を保つ。 */
   fun reset(uuid: UUID) {
-    connection.prepareStatement("DELETE FROM player_settings WHERE uuid = ?").use { statement ->
-      statement.setString(1, uuid.toString())
-      statement.executeUpdate()
+    val current = users[uuid]
+    val defaults = PlayerSettings(playerName = current?.playerName)
+    if (uuid in persisted) {
+      persist(uuid, defaults)
     }
-    persisted.remove(uuid)
-    users.remove(uuid)
+    users[uuid] = defaults
+    val target = defaults.playerName ?: uuid.toString()
+    logger.info("Settings reset for $target")
+  }
+
+  /** 変更された設定項目だけを簡潔にコンソールへ出力する。 */
+  private fun logChanges(uuid: UUID, before: PlayerSettings, after: PlayerSettings) {
+    if (before == after) return
+    val target = after.playerName ?: before.playerName ?: uuid.toString()
+    fun logToggle(label: String, old: Boolean, new: Boolean) {
+      if (old != new) logger.info("$label turned ${if (new) "on" else "off"} for $target")
+    }
+    fun <T> logValue(label: String, old: T, new: T) {
+      if (old != new) logger.info("$label changed from $old to $new for $target")
+    }
+    logToggle("DSH", before.handEnabled, after.handEnabled)
+    logToggle("DSU", before.updateEnabled, after.updateEnabled)
+    logToggle("DSR", before.replacementEnabled, after.replacementEnabled)
+    logValue("Type replacement", before.typeReplacementMode, after.typeReplacementMode)
+    if (before.itemlessModesDisabled != after.itemlessModesDisabled) {
+      logger.info("DS ${if (after.itemlessModesDisabled) "disabled" else "enabled"} for $target")
+    }
+    logToggle("Inverse rotate on shift", before.inverseRotateOnShift, after.inverseRotateOnShift)
+    logValue("Adjustment unit", "1/${before.adjustmentDivisor}", "1/${after.adjustmentDivisor}")
+    logValue("Hand debounce", "${before.handDebounceMs}ms", "${after.handDebounceMs}ms")
+    logToggle("Force placement", before.forcePlacement, after.forcePlacement)
+    logToggle("Keep state", before.keepState, after.keepState)
+    logToggle(
+        "Embed cushion in non-full block",
+        before.embedCushionInNonFullBlock,
+        after.embedCushionInNonFullBlock,
+    )
+    logToggle("Place through self", before.placeThroughSelf, after.placeThroughSelf)
+    logToggle(
+        "Connect adjacent on place",
+        before.connectAdjacentOnPlace,
+        after.connectAdjacentOnPlace,
+    )
+    logToggle("Edit sound", before.editSound, after.editSound)
+    logToggle("Pick block state", before.pickBlockState, after.pickBlockState)
+    logToggle("Pick relative direction", before.pickRelativeDirection, after.pickRelativeDirection)
+    logValue("Phase scale", before.phaseScale, after.phaseScale)
+    logValue("Phase margin", before.phaseMargin, after.phaseMargin)
+    logToggle("Phase ghost", before.phaseGhost, after.phaseGhost)
+    logToggle("Replace placement guard", before.replacePlacementGuard, after.replacePlacementGuard)
+    logToggle("Replace preview", before.replacePreview, after.replacePreview)
+    logToggle("Item state preview", before.itemStatePreview, after.itemStatePreview)
+    logToggle("FastPlace", before.fastPlaceEnabled, after.fastPlaceEnabled)
+    logToggle("FastBreak", before.fastBreakEnabled, after.fastBreakEnabled)
+    logValue(
+        "FastPlace cooldown",
+        "${before.fastPlaceCooldownTicks}t",
+        "${after.fastPlaceCooldownTicks}t",
+    )
+    logValue(
+        "FastPlace ramp-up",
+        "${before.fastPlaceRampUpTicks}t",
+        "${after.fastPlaceRampUpTicks}t",
+    )
+    logValue(
+        "FastBreak cooldown",
+        "${before.fastBreakCooldownTicks}t",
+        "${after.fastBreakCooldownTicks}t",
+    )
+    logValue(
+        "FastBreak ramp-up",
+        "${before.fastBreakRampUpTicks}t",
+        "${after.fastBreakRampUpTicks}t",
+    )
+    logValue("Whisk tool", before.whiskToolType, after.whiskToolType)
+    logValue("Whisk preview", before.whiskPreviewMode, after.whiskPreviewMode)
+    logValue("Whisk outline material", before.whiskOutlineMaterial, after.whiskOutlineMaterial)
+    logToggle("Whisk ignore air", before.whiskIgnoreAir, after.whiskIgnoreAir)
+    logToggle("Whisk copy entities", before.whiskCopyEntities, after.whiskCopyEntities)
+    logToggle("Whisk copy biomes", before.whiskCopyBiomes, after.whiskCopyBiomes)
+    logToggle("Whisk selection box", before.whiskShowSelectionBox, after.whiskShowSelectionBox)
+    logToggle("Whisk keep existing", before.whiskKeepExisting, after.whiskKeepExisting)
+    logValue(
+        "Whisk magic radius",
+        before.whiskMagicRadius ?: "default",
+        after.whiskMagicRadius ?: "default",
+    )
+    logValue("Whisk big step", before.whiskBigStep ?: "default", after.whiskBigStep ?: "default")
+    logToggle("Whisk explicit bind", before.whiskExplicitBind, after.whiskExplicitBind)
   }
 
   /** 開いているSQLite接続を安全に閉じる。未初期化なら何もしない。 */
@@ -226,8 +313,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         .prepareStatement(
             """
             INSERT INTO player_settings
-                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_big_step, whisk_explicit_bind, player_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, connect_adjacent_on_place, edit_sound, pick_block_state, pick_relative_direction, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, item_state_preview, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_big_step, whisk_explicit_bind, player_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 hand_enabled = excluded.hand_enabled,
                 update_enabled = excluded.update_enabled,
@@ -241,6 +328,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                 keep_state = excluded.keep_state,
                 embed_cushion_in_non_full_block = excluded.embed_cushion_in_non_full_block,
                 place_through_self = excluded.place_through_self,
+                connect_adjacent_on_place = excluded.connect_adjacent_on_place,
                 edit_sound = excluded.edit_sound,
                 pick_block_state = excluded.pick_block_state,
                 pick_relative_direction = excluded.pick_relative_direction,
@@ -285,33 +373,34 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
           statement.setInt(11, if (settings.keepState) 1 else 0)
           statement.setInt(12, if (settings.embedCushionInNonFullBlock) 1 else 0)
           statement.setInt(13, if (settings.placeThroughSelf) 1 else 0)
-          statement.setInt(14, if (settings.editSound) 1 else 0)
-          statement.setInt(15, if (settings.pickBlockState) 1 else 0)
-          statement.setInt(16, if (settings.pickRelativeDirection) 1 else 0)
-          statement.setDouble(17, settings.phaseScale)
-          statement.setDouble(18, settings.phaseMargin)
-          statement.setInt(19, if (settings.phaseGhost) 1 else 0)
-          statement.setInt(20, if (settings.replacePlacementGuard) 1 else 0)
-          statement.setInt(21, if (settings.replacePreview) 1 else 0)
-          statement.setInt(22, if (settings.itemStatePreview) 1 else 0)
-          statement.setInt(23, if (settings.fastPlaceEnabled) 1 else 0)
-          statement.setInt(24, if (settings.fastBreakEnabled) 1 else 0)
-          statement.setInt(25, settings.fastPlaceCooldownTicks)
-          statement.setInt(26, settings.fastPlaceRampUpTicks)
-          statement.setInt(27, settings.fastBreakCooldownTicks)
-          statement.setInt(28, settings.fastBreakRampUpTicks)
-          statement.setString(29, settings.whiskToolType.name)
-          statement.setString(30, settings.whiskPreviewMode.name)
-          statement.setString(31, settings.whiskOutlineMaterial)
-          statement.setInt(32, if (settings.whiskIgnoreAir) 1 else 0)
-          statement.setInt(33, if (settings.whiskCopyEntities) 1 else 0)
-          statement.setInt(34, if (settings.whiskCopyBiomes) 1 else 0)
-          statement.setInt(35, if (settings.whiskShowSelectionBox) 1 else 0)
-          statement.setInt(36, if (settings.whiskKeepExisting) 1 else 0)
-          statement.setObject(37, settings.whiskMagicRadius)
-          statement.setObject(38, settings.whiskBigStep)
-          statement.setInt(39, if (settings.whiskExplicitBind) 1 else 0)
-          statement.setString(40, settings.playerName)
+          statement.setInt(14, if (settings.connectAdjacentOnPlace) 1 else 0)
+          statement.setInt(15, if (settings.editSound) 1 else 0)
+          statement.setInt(16, if (settings.pickBlockState) 1 else 0)
+          statement.setInt(17, if (settings.pickRelativeDirection) 1 else 0)
+          statement.setDouble(18, settings.phaseScale)
+          statement.setDouble(19, settings.phaseMargin)
+          statement.setInt(20, if (settings.phaseGhost) 1 else 0)
+          statement.setInt(21, if (settings.replacePlacementGuard) 1 else 0)
+          statement.setInt(22, if (settings.replacePreview) 1 else 0)
+          statement.setInt(23, if (settings.itemStatePreview) 1 else 0)
+          statement.setInt(24, if (settings.fastPlaceEnabled) 1 else 0)
+          statement.setInt(25, if (settings.fastBreakEnabled) 1 else 0)
+          statement.setInt(26, settings.fastPlaceCooldownTicks)
+          statement.setInt(27, settings.fastPlaceRampUpTicks)
+          statement.setInt(28, settings.fastBreakCooldownTicks)
+          statement.setInt(29, settings.fastBreakRampUpTicks)
+          statement.setString(30, settings.whiskToolType.name)
+          statement.setString(31, settings.whiskPreviewMode.name)
+          statement.setString(32, settings.whiskOutlineMaterial)
+          statement.setInt(33, if (settings.whiskIgnoreAir) 1 else 0)
+          statement.setInt(34, if (settings.whiskCopyEntities) 1 else 0)
+          statement.setInt(35, if (settings.whiskCopyBiomes) 1 else 0)
+          statement.setInt(36, if (settings.whiskShowSelectionBox) 1 else 0)
+          statement.setInt(37, if (settings.whiskKeepExisting) 1 else 0)
+          statement.setObject(38, settings.whiskMagicRadius)
+          statement.setObject(39, settings.whiskBigStep)
+          statement.setInt(40, if (settings.whiskExplicitBind) 1 else 0)
+          statement.setString(41, settings.playerName)
           statement.executeUpdate()
         }
   }

@@ -3,6 +3,7 @@ package io.oyasai.directstate.update
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import io.oyasai.directstate.Permissions
 import io.oyasai.directstate.integration.BlockEntityAccess
+import io.oyasai.directstate.integration.ConnectorUpdateAccess
 import io.oyasai.directstate.phase.PhaseManager
 import io.papermc.paper.event.player.PlayerOpenSignEvent
 import java.util.UUID
@@ -47,10 +48,14 @@ internal class UpdateMode(
     private val adjustmentDivisor: (Player) -> Int = { 8 },
     private val embedCushionInNonFullBlock: (Player) -> Boolean = { false },
     private val placeThroughSelfSetting: (Player) -> Boolean = { false },
+    private val connectAdjacentOnPlaceSetting: (Player) -> Boolean = { false },
     private val resolveCopiedData: (ItemStack, Player) -> BlockData? = { _, _ -> null },
     private val resolveCopiedBodyPresent: (ItemStack) -> Boolean? = { null },
     private val hasBody: (Block) -> Boolean = BlockEntityAccess::hasBody,
     private val setBody: (Block, BlockData, Boolean) -> Unit = BlockEntityAccess::setBody,
+    private val isConnector: (BlockData) -> Boolean = ConnectorUpdateAccess::isConnector,
+    private val updateAdjacentConnector: (Block, BlockData, BlockFace, Block) -> BlockData? =
+        ConnectorUpdateAccess::updateNeighbor,
 ) : Listener {
   /** UpdateGuardのキーに使う、ワールドとブロック座標。 */
   private data class Position(val world: UUID, val x: Int, val y: Int, val z: Int)
@@ -128,6 +133,9 @@ internal class UpdateMode(
 
   private fun placeThroughSelfEnabled(player: Player) =
       forcePlacementEnabled(player) && placeThroughSelfSetting(player)
+
+  private fun connectAdjacentOnPlaceEnabled(player: Player) =
+      enabled(player) && connectAdjacentOnPlaceSetting(player)
 
   fun isPlaceThroughSelfEnabled(player: Player): Boolean = placeThroughSelfEnabled(player)
 
@@ -309,6 +317,9 @@ internal class UpdateMode(
         else listOf(event.blockPlaced)
     beforeEdit(event.player, blocks)
     afterEdit(event.player, blocks)
+    if (connectAdjacentOnPlaceEnabled(event.player)) {
+      updateAdjacentConnectors(blocks)
+    }
     if (enabled(event.player) && resolveCopiedBodyPresent(event.itemInHand) == false) {
       val placed = event.blockPlaced
       guard.retain(
@@ -316,6 +327,35 @@ internal class UpdateMode(
           Saved(placed, placed.blockData.clone(), bodyPresent = false),
           tick,
       )
+    }
+  }
+
+  /** 壁・フェンス・板ガラス設置時、直接隣接する接続対象だけを1段階だけ更新し、その隣へは波及させない。 */
+  private fun updateAdjacentConnectors(placedBlocks: List<Block>) {
+    val placedPositions = placedBlocks.map(::position).toSet()
+    val snapshots = guard.snapshots(tick)
+    val faces =
+        arrayOf(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.DOWN)
+    for (placed in placedBlocks) {
+      if (!isConnector(placed.blockData)) continue
+      for (face in faces) {
+        val y = placed.y + face.modY
+        if (y !in placed.world.minHeight until placed.world.maxHeight) continue
+        if (!placed.world.isChunkLoaded((placed.x + face.modX) shr 4, (placed.z + face.modZ) shr 4))
+            continue
+        val neighbor = placed.getRelative(face)
+        val neighborPos = position(neighbor)
+        if (neighborPos in placedPositions) continue
+        val base =
+            snapshots[neighborPos]?.data?.takeIf { it.material == neighbor.type }
+                ?: neighbor.blockData
+        if (!isConnector(base)) continue
+        val updated = updateAdjacentConnector(neighbor, base, face.oppositeFace, placed) ?: continue
+        if (neighbor.blockData.asString != updated.asString) {
+          neighbor.setBlockData(updated, false)
+        }
+        guard.retain(neighborPos, Saved(neighbor, updated.clone()), tick)
+      }
     }
   }
 
