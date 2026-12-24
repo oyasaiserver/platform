@@ -1,6 +1,7 @@
 package io.oyasai.directstate.edit.hold
 
 import io.oyasai.directstate.Permissions
+import io.oyasai.directstate.edit.shape.ShapeEditor
 import io.oyasai.directstate.edit.shape.SlabGesture
 import io.oyasai.directstate.edit.shape.StairGeometry
 import io.oyasai.directstate.edit.shape.WallGesture
@@ -222,6 +223,7 @@ internal class HoldEditor(
             )
         data.setHeight(side, Wall.Height.entries[result.height])
         data.isUp = result.post
+        if (ShapeEditor.isWallEmpty(data)) return drag.original.clone()
       }
       is Stairs ->
           if (drag.vertical == true) {

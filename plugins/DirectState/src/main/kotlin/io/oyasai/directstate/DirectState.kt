@@ -161,6 +161,9 @@ class DirectState : JavaPlugin(), Listener {
               playerSettings.get(it.uniqueId).embedCushionInNonFullBlock
             },
             placeThroughSelfSetting = { playerSettings.get(it.uniqueId).placeThroughSelf },
+            connectAdjacentOnPlaceSetting = {
+              playerSettings.get(it.uniqueId).connectAdjacentOnPlace
+            },
             resolveCopiedData = pickBlockCopy::resolveCopiedData,
             resolveCopiedBodyPresent = pickBlockCopy::resolveCopiedBodyPresent,
         )

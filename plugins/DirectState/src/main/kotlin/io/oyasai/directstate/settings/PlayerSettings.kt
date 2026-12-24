@@ -19,6 +19,7 @@ internal data class PlayerSettings(
     var keepState: Boolean = true,
     var embedCushionInNonFullBlock: Boolean = false,
     var placeThroughSelf: Boolean = false,
+    var connectAdjacentOnPlace: Boolean = false,
     var editSound: Boolean = true,
     var pickBlockState: Boolean = true,
     var pickRelativeDirection: Boolean = false,

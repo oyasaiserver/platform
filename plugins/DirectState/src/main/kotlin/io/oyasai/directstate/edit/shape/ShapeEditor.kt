@@ -12,7 +12,7 @@ import org.bukkit.util.Vector
 internal class ShapeEditor(
     private val families: ShapeFamilies = ShapeFamilies(defaultBlockNames()),
 ) {
-  private val faces = listOf(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)
+  private val faces = horizontalFaces
   private val shapes =
       listOf(
           Stairs.Shape.STRAIGHT,
@@ -52,6 +52,7 @@ internal class ShapeEditor(
                 Wall.Height.entries[
                         (data.getHeight(side).ordinal + if (add) 1 else -1).coerceIn(0, 2)],
             )
+        if (isWallEmpty(data)) return original.clone()
         return data
       }
     }
@@ -129,6 +130,13 @@ internal class ShapeEditor(
   }
 
   companion object {
+    internal val horizontalFaces =
+        listOf(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)
+
+    /** 支柱も全方向の腕も無い空の壁状態は当たり判定が消えるため防ぐ。 */
+    internal fun isWallEmpty(data: Wall): Boolean =
+        !data.isUp && horizontalFaces.all { data.getHeight(it) == Wall.Height.NONE }
+
     /** 現在のPaperが扱うブロック名の集合。テストではコンストラクタから指定できる。 */
     fun defaultBlockNames(): Set<String> =
         Material.entries.filter { it.isBlock }.map { it.name }.toSet()
@@ -167,6 +175,7 @@ internal class ShapeEditor(
                       (data.getHeight(side).ordinal + step).mod(Wall.Height.entries.size)],
           )
         }
+        if (isWallEmpty(data)) return original.clone()
         return data
       }
     }

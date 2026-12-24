@@ -277,6 +277,14 @@ internal class SettingsMenu(
             "強制設置中のみ有効",
             "自分の体と重なる位置にも設置",
         )
+        boolean(
+            22,
+            Material.COBBLESTONE_WALL,
+            "隣接ブロック更新",
+            configured.connectAdjacentOnPlace,
+            "更新抑制中のみ有効",
+            "設置時に隣接したフェンス類のみ更新",
+        )
       }
       Page.REPLACE -> {
         boolean(
@@ -697,6 +705,7 @@ internal class SettingsMenu(
             12 -> save(player) { it.keepState = !it.keepState }
             14 -> save(player) { it.embedCushionInNonFullBlock = !it.embedCushionInNonFullBlock }
             16 -> save(player) { it.placeThroughSelf = !it.placeThroughSelf }
+            22 -> save(player) { it.connectAdjacentOnPlace = !it.connectAdjacentOnPlace }
             else -> return
           }
       Page.GENERAL ->
