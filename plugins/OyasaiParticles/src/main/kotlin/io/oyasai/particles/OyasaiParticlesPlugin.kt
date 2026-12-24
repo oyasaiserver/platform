@@ -15,6 +15,9 @@ import io.oyasai.particles.selection.AreaLimitsConfig
 import io.oyasai.particles.selection.SelectionManager
 import io.oyasai.particles.service.AreaService
 import io.oyasai.particles.storage.YamlAreaRepository
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scheduler.BukkitTask
 
@@ -24,6 +27,8 @@ class OyasaiParticlesPlugin : JavaPlugin() {
   private lateinit var renderEngine: ParticleRenderEngine
   private var renderTask: BukkitTask? = null
   private var visualizeTask: BukkitTask? = null
+  private var saveDebounceTask: BukkitTask? = null
+  private var ioExecutor: ExecutorService? = null
 
   override fun onLoad() {
     worldGuardHook = WorldGuardHook(this)
@@ -34,8 +39,11 @@ class OyasaiParticlesPlugin : JavaPlugin() {
     saveDefaultConfig()
 
     val maxHistory = config.getInt("history.max-entries", 500).coerceAtLeast(1)
+    ioExecutor = Executors.newSingleThreadExecutor { r ->
+      Thread(r, "OyasaiParticles-IO").apply { isDaemon = true }
+    }
     val repository = YamlAreaRepository(dataFolder, logger)
-    areaService = AreaService(repository, maxHistory)
+    areaService = AreaService(repository, maxHistory, onDirty = ::scheduleDebouncedSave)
     areaService.load()
 
     val limits = AreaLimitsConfig.fromConfig(config)
@@ -99,11 +107,32 @@ class OyasaiParticlesPlugin : JavaPlugin() {
   override fun onDisable() {
     renderTask?.cancel()
     visualizeTask?.cancel()
+    saveDebounceTask?.cancel()
+    saveDebounceTask = null
     if (::renderEngine.isInitialized) {
       renderEngine.resetAllOnlinePlayers()
     }
+    ioExecutor?.let { exec ->
+      exec.shutdown()
+      runCatching { exec.awaitTermination(5, TimeUnit.SECONDS) }
+    }
+    ioExecutor = null
     if (::areaService.isInitialized) {
       areaService.saveAll()
     }
+  }
+
+  private fun scheduleDebouncedSave() {
+    if (saveDebounceTask != null) return
+    saveDebounceTask =
+        server.scheduler.runTaskLater(
+            this,
+            Runnable {
+              saveDebounceTask = null
+              val snapshot = areaService.takePendingSnapshot() ?: return@Runnable
+              ioExecutor?.execute { areaService.writeSnapshot(snapshot) }
+            },
+            40L,
+        )
   }
 }

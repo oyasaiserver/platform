@@ -3,10 +3,14 @@ package io.oyasai.particles.service
 import io.oyasai.particles.model.AmbientSoundPreset
 import io.oyasai.particles.model.AreaShape
 import io.oyasai.particles.model.HistoryAction
+import io.oyasai.particles.model.HistoryEntry
+import io.oyasai.particles.model.ParticleArea
 import io.oyasai.particles.model.ParticleEffectConfig
 import io.oyasai.particles.model.ParticlePreset
 import io.oyasai.particles.model.PseudoWeather
 import io.oyasai.particles.model.TimePreset
+import io.oyasai.particles.storage.AreaRepository
+import io.oyasai.particles.storage.PersistedState
 import io.oyasai.particles.storage.YamlAreaRepository
 import java.nio.file.Path
 import java.util.UUID
@@ -200,5 +204,82 @@ class AreaServiceAndHistoryTest {
             shape = AreaShape.Box.of(0, 64, 0, 10, 70, 10),
         )
     )
+  }
+
+  @Test
+  fun `debounced save batches writes until flushed and reloads latest state`() {
+    val delegate = YamlAreaRepository(tempDir.toFile())
+    var saveAreasCalls = 0
+    var saveHistoryCalls = 0
+    var savePreferencesCalls = 0
+    var dirtyNotifications = 0
+
+    val countingRepo =
+        object : AreaRepository {
+          override fun load(): PersistedState = delegate.load()
+
+          override fun saveAreas(areas: List<ParticleArea>) {
+            saveAreasCalls++
+            delegate.saveAreas(areas)
+          }
+
+          override fun saveHistory(history: List<HistoryEntry>, nextHistoryId: Long) {
+            saveHistoryCalls++
+            delegate.saveHistory(history, nextHistoryId)
+          }
+
+          override fun savePreferences(disabledPlayers: Set<UUID>) {
+            savePreferencesCalls++
+            delegate.savePreferences(disabledPlayers)
+          }
+        }
+
+    val ownerUuid = UUID.randomUUID()
+    val service =
+        AreaService(
+            repository = countingRepo,
+            maxHistoryEntries = 20,
+            onDirty = { dirtyNotifications++ },
+        )
+    service.load()
+
+    val created =
+        service.createArea(
+            id = "batch_test",
+            name = "batch_test",
+            worldName = "lifeworld",
+            ownerUuid = ownerUuid,
+            ownerName = "PlayerA",
+            shape = AreaShape.Box.of(0, 64, 0, 5, 70, 5),
+            effect = ParticleEffectConfig(particle = ParticlePreset.CHERRY_LEAVES),
+            createdFromItem = false,
+        )
+    service.updateArea(created.id, ownerUuid, "PlayerA") {
+      it.copy(effect = it.effect.copy(weather = PseudoWeather.RAIN))
+    }
+    service.toggleVisual(ownerUuid)
+
+    assertEquals(3, dirtyNotifications)
+    assertEquals(0, saveAreasCalls)
+    assertEquals(0, saveHistoryCalls)
+    assertEquals(0, savePreferencesCalls)
+
+    service.flushPendingSaves()
+    assertEquals(1, saveAreasCalls)
+    assertEquals(1, saveHistoryCalls)
+    assertEquals(1, savePreferencesCalls)
+
+    service.flushPendingSaves()
+    assertEquals(1, saveAreasCalls)
+    assertEquals(1, saveHistoryCalls)
+    assertEquals(1, savePreferencesCalls)
+
+    val reloaded = AreaService(YamlAreaRepository(tempDir.toFile()), maxHistoryEntries = 20)
+    reloaded.load()
+    val loadedArea = reloaded.findById("batch_test")
+    assertNotNull(loadedArea)
+    assertEquals(PseudoWeather.RAIN, loadedArea.effect.weather)
+    assertEquals(2, reloaded.listHistory().size)
+    assertFalse(reloaded.isVisualEnabled(ownerUuid))
   }
 }

@@ -23,6 +23,7 @@ class YamlAreaRepository(
     private val dataFolder: File,
     private val logger: Logger? = null,
 ) : AreaRepository {
+  private val writeLock = Any()
 
   private val areasFile: File
     get() = File(dataFolder, "areas.yml")
@@ -241,22 +242,24 @@ class YamlAreaRepository(
   }
 
   private fun atomicWrite(target: File, content: String) {
-    try {
-      dataFolder.mkdirs()
-      val temp = File(dataFolder, "${target.name}.tmp")
-      temp.writeText(content, Charsets.UTF_8)
+    synchronized(writeLock) {
       try {
-        Files.move(
-            temp.toPath(),
-            target.toPath(),
-            StandardCopyOption.REPLACE_EXISTING,
-            StandardCopyOption.ATOMIC_MOVE,
-        )
-      } catch (_: Exception) {
-        Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        dataFolder.mkdirs()
+        val temp = File(dataFolder, "${target.name}.tmp")
+        temp.writeText(content, Charsets.UTF_8)
+        try {
+          Files.move(
+              temp.toPath(),
+              target.toPath(),
+              StandardCopyOption.REPLACE_EXISTING,
+              StandardCopyOption.ATOMIC_MOVE,
+          )
+        } catch (_: Exception) {
+          Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+      } catch (e: Exception) {
+        logger?.log(Level.SEVERE, "ファイルの保存に失敗しました: ${target.name}", e)
       }
-    } catch (e: Exception) {
-      logger?.log(Level.SEVERE, "ファイルの保存に失敗しました: ${target.name}", e)
     }
   }
 }
