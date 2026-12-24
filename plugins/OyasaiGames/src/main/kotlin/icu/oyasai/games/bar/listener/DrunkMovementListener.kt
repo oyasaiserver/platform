@@ -95,10 +95,22 @@ class DrunkMovementListener(
     val player = event.player
     val drunk = drunkManager.getDrunkPlayer(player.uniqueId)
 
+    // お酒で死ぬ・倒れている間に死ぬ場合は、どのワールドでも持ち物と経験値を失わせない
+    if (drunk.isDoomed || drunk.isIncapacitated) keepBelongings(event)
     if (drunk.isDoomed) {
       event.deathMessage(mini(settings.deathMessage.replace("<player>", player.name)))
     }
     drunkManager.reset(player)
+  }
+
+  private fun keepBelongings(event: PlayerDeathEvent) {
+    if (!event.keepInventory) {
+      // 持ち物は手元に残すので、落ちる側からは取り除く（二重に増えないように）。ほかが足した落とし物は残す
+      event.player.inventory.contents.filterNotNull().forEach { event.drops.remove(it) }
+      event.keepInventory = true
+    }
+    event.keepLevel = true
+    event.droppedExp = 0
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)
