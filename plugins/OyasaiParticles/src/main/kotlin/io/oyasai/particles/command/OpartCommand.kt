@@ -139,7 +139,7 @@ class OpartCommand(
     val maxRadius =
         if (ParticlePermissions.isAdmin(player)) 128.0 else limitValidator.maxCylinderRadius
     val radius = args.getOrNull(1)?.toDoubleOrNull()
-    if (radius == null || radius < 1.0 || radius > maxRadius) {
+    if (radius == null || !radius.isFinite() || radius < 1.0 || radius > maxRadius) {
       player.sendMessage(
           Component.text("使い方: /opart radius <1..${maxRadius.toInt()}>", NamedTextColor.YELLOW)
       )

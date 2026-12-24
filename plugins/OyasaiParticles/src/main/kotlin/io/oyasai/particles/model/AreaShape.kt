@@ -132,7 +132,7 @@ sealed interface AreaShape {
     override val mode: ShapeMode = ShapeMode.CYLINDER
 
     init {
-      require(radius > 0.0) { "radius must be positive" }
+      require(radius.isFinite() && radius > 0.0) { "radius must be finite and positive" }
       require(minY <= maxY) { "minY must be <= maxY" }
     }
 
@@ -206,7 +206,7 @@ sealed interface AreaShape {
               centerZ = centerZ,
               minY = min(y1, y2),
               maxY = max(y1, y2),
-              radius = radius.coerceAtLeast(0.5),
+              radius = if (radius.isFinite()) radius.coerceAtLeast(0.5) else 0.5,
           )
     }
   }
