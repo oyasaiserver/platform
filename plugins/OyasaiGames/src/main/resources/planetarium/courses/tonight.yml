@@ -1,0 +1,17 @@
+title: 今夜の空
+description: [現実の日付から計算した東京の星空, 夜は今の時刻・それ以外は今夜20時から]
+icon: RECOVERY_COMPASS
+order: 50
+minutes: 6
+sky:
+  - {at: 0, tonight: 0, latitude: 35.7}
+  - {at: 3.6, tonight: 0, latitude: 35.7}
+  - {at: 4.8, tonight: 2, latitude: 35.7}
+star-names: [シリウス, ベテルギウス, リゲル, プロキオン, アルデバラン, 北極星, カペラ, フォーマルハウト, カノープス, ポルックス, レグルス, スピカ, アルクトゥルス, アンタレス, ベガ, アルタイル, デネブ]
+all-figures: {from: 1.6, to: 3.6, fade: 0.2}
+captions:
+  - {at: 0.1, text: "{date} {time}　東京の空"}
+  - {at: 0.8, text: "いちばん明るい恒星は{brightest}"}
+  - {at: 1.6, text: 今見えている星座}
+  - {at: 3.7, text: 2時間後の空へ}
+  - {at: 4.85, text: "{time}の空"}

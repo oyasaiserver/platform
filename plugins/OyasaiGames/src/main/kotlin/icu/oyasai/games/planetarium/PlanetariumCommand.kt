@@ -16,6 +16,7 @@ class PlanetariumCommand(
     private val controls: Controls,
     private val save: (Theater) -> Unit,
     private val delete: (Theater) -> Unit,
+    private val reload: () -> List<String>,
 ) : TabExecutor {
   private fun CommandSender.say(m: String) = sendMessage(Component.text(m, NamedTextColor.AQUA))
 
@@ -39,6 +40,12 @@ class PlanetariumCommand(
     if (sub == "list") {
       if (store.all.isEmpty()) sender.say("ドームはまだありません。/pla create <ID> で登録します")
       store.all.forEach { sender.say(describe(it)) }
+      return true
+    }
+    if (sub == "reload") {
+      val problems = reload()
+      sender.say("コースを読み直しました。上映中のドームには、終わってから反映します")
+      problems.forEach { sender.fail(it) }
       return true
     }
     if (sub !in WITH_ID) {
@@ -173,7 +180,7 @@ class PlanetariumCommand(
     val s = screenings.getValue(t.id)
     sender.say(describe(t))
     sender.say(
-        "上映: ${s.program?.title ?: "なし"}、観客 ${s.audience.size}人、" +
+        "上映: ${s.course?.title ?: "なし"}、観客 ${s.audience.size}人、" +
             "表示 ${s.visibleEntities}/${s.entities}、" +
             "直近の更新 ${s.lastUpdated}（最長 ${"%.1f".format(s.worstMillis)}ms）"
     )
@@ -192,7 +199,7 @@ class PlanetariumCommand(
     if (!sender.hasPermission(Screening.ADMIN)) return emptyList()
     val candidates =
         when {
-          args.size == 1 -> WITH_ID + "list" + "help"
+          args.size == 1 -> WITH_ID + "list" + "reload" + "help"
           args.size == 2 && args[0] in WITH_ID && args[0] != "create" -> store.all.map { it.id }
           else -> emptyList()
         }
@@ -211,6 +218,7 @@ class PlanetariumCommand(
             "/pla button <ID> — 操作パネルを開くブロックを選ぶ",
             "/pla demolish <ID> — 取り壊して元へ戻す",
             "/pla delete <ID> — 登録を消す",
+            "/pla reload — コースの設定を読み直す",
             "/pla list | info <ID> | tp <ID> | stop <ID>",
         )
   }

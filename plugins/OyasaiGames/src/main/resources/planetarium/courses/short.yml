@@ -1,0 +1,6 @@
+base: main
+title: 早回し
+description: [本編を3倍の速さで]
+icon: SPYGLASS
+order: 20
+speed: 3

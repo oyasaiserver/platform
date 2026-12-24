@@ -1,0 +1,41 @@
+title: 夏の星空
+description: [さそり座と夏の大三角, 8月はじめの日没から夜明けまで]
+icon: SUNFLOWER
+order: 40
+minutes: 9
+sunset: 292
+sunrise: 68
+sky:
+  - {at: 0, hour: 16.0, latitude: 35}
+  - {at: 1.2, hour: 16.3, latitude: 35}
+  - {at: 2.2, hour: 17.0, latitude: 35}
+  - {at: 3.0, hour: 17.1, latitude: 35}
+  - {at: 3.6, hour: 18.3, latitude: 35}
+  - {at: 4.4, hour: 19.4, latitude: 35}
+  - {at: 6.2, hour: 19.8, latitude: 35}
+  - {at: 7.1, hour: 23.4, latitude: 35}
+  - {at: 7.9, hour: 23.6, latitude: 35}
+  - {at: 8.6, hour: 25.6, latitude: 35}
+  - {at: 9, hour: 25.8, latitude: 35}
+star-names: [アンタレス, ベガ, アルタイル, デネブ, アルクトゥルス, スピカ, 北極星, フォーマルハウト, カペラ]
+figures:
+  - {constellations: [さそり座], from: 2.2, to: 4.2}
+  - {constellations: [いて座], from: 3.4, to: 4.6}
+  - {constellations: [こと座], from: 4.3, to: 6.4}
+  - {constellations: [わし座], from: 4.7, to: 6.4}
+  - {constellations: [はくちょう座], from: 5.0, to: 6.4}
+  - {constellations: [ペガスス座], from: 6.8, to: 8.4}
+  - {constellations: [アンドロメダ座], from: 7.3, to: 8.4}
+guides:
+  - {stars: [ベガ, アルタイル, デネブ], from: 5.5, to: 6.7}
+captions:
+  - {at: 0, text: 西の空　日没}
+  - {at: 0.7, text: 明るい星から見えてくる}
+  - {at: 2.2, text: 南の空　さそり座}
+  - {at: 2.8, text: 赤い星　アンタレス}
+  - {at: 3.5, text: 南の空　いて座　天の川の中心の方向}
+  - {at: 4.4, text: ほぼ真上　こと座のベガ（織姫星）}
+  - {at: 4.9, text: 南の空　わし座のアルタイル（彦星）}
+  - {at: 5.5, text: ベガ・アルタイル・デネブ　夏の大三角}
+  - {at: 6.9, text: 夜が更けて　ペガスス座}
+  - {at: 8.45, text: 東の空　夜明け}

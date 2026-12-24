@@ -1,0 +1,47 @@
+title: 本編
+description: [日没から夜明けまで]
+icon: CLOCK
+order: 10
+minutes: 10
+sunset: 245
+sunrise: 115
+sky:
+  - {at: 0, hour: 0.3, latitude: 35}
+  - {at: 1.2, hour: 0.9, latitude: 35}
+  - {at: 2.2, hour: 4.6, latitude: 35}
+  - {at: 4.2, hour: 4.8, latitude: 35}
+  - {at: 4.6, hour: 5.0, latitude: 35}
+  - {at: 5.7, hour: 10.8, latitude: 35}
+  - {at: 6.9, hour: 11.1, latitude: 35}
+  - {at: 7.7, hour: 12.6, latitude: -35}
+  - {at: 8.5, hour: 12.8, latitude: -35}
+  - {at: 9.4, hour: 19.0, latitude: 35}
+  - {at: 10, hour: 19.3, latitude: 35}
+star-names: [シリウス, ベテルギウス, リゲル, プロキオン, アルデバラン, 北極星, カペラ, フォーマルハウト, カノープス]
+figures:
+  - {constellations: [オリオン座], from: 2.4, to: 4.3}
+  - {constellations: [おおいぬ座], from: 2.8, to: 4.3}
+  - {constellations: [こいぬ座], from: 3.1, to: 4.3}
+  - {constellations: [おうし座], from: 3.6, to: 4.3}
+  - {constellations: [ふたご座], from: 3.8, to: 4.3}
+  - {constellations: [こぐま座], from: 4.7, to: 6.9}
+  - {constellations: [カシオペヤ座], from: 5.0, to: 5.9}
+  - {constellations: [おおぐま座], from: 5.8, to: 6.9}
+  - {constellations: [みなみじゅうじ座], from: 7.6, to: 8.6}
+  - {constellations: [ケンタウルス座], from: 7.8, to: 8.6}
+  - {constellations: [りゅうこつ座], from: 8.0, to: 8.6}
+all-figures: {from: 8.6, to: 9.5}
+guides:
+  - {stars: [シリウス, プロキオン, ベテルギウス], from: 3.3, to: 4.35}
+captions:
+  - {at: 0, text: 西の空　日没}
+  - {at: 0.7, text: 明るい星から見えてくる}
+  - {at: 2.35, text: 南東の空　オリオン座}
+  - {at: 3.3, text: シリウス・プロキオン・ベテルギウス　冬の大三角}
+  - {at: 4.4, text: 北の空}
+  - {at: 5.0, text: 北極星を中心に回る}
+  - {at: 5.8, text: 北の空　北斗七星}
+  - {at: 6.95, text: 北緯35度から南緯35度へ}
+  - {at: 7.7, text: 南の空　南十字星}
+  - {at: 8.6, text: 全88星座}
+  - {at: 9.45, text: 東の空　夜明け}
