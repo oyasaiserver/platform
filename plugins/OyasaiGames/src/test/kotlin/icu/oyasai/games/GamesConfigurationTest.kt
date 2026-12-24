@@ -19,7 +19,8 @@ class GamesConfigurationTest {
         config.getBoolean("games.bedwars.enabled"),
         "Legacy replacement must be explicitly enabled",
     )
-    for (module in listOf("slot", "weapons", "pvp", "tntrun", "headhunt", "roulette")) {
+    for (module in
+        listOf("slot", "weapons", "pvp", "tntrun", "headhunt", "roulette", "planetarium")) {
       assertTrue(config.getBoolean("games.$module.enabled"), module)
     }
   }
@@ -39,6 +40,7 @@ class GamesConfigurationTest {
             "bw",
             "bwparty",
             "shout",
+            "planetarium",
         )) {
       assertTrue(plugin.isConfigurationSection("commands.$command"), command)
     }

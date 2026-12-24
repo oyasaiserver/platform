@@ -32,6 +32,10 @@ commands:
   tank:
     description: 戦車（試作）。spawn [light|medium|heavy|pz3|chiha|hago|type90|type10|sherman|t34|tiger] で乗る、dummy [種類] で標的、clear で片付ける、rpm [数] で転輪の回転数
     permission: oyasaigames.tank.use
+  planetarium:
+    description: プラネタリウムの操作パネルを開く・ドームを管理する
+    aliases: [pla]
+    permission: oyasaigames.planetarium.use
   oyasaigames:
     description: おやさいゲームズのメニューを開きます
     aliases: [games, og]
@@ -118,6 +122,14 @@ permissions:
   oyasaigames.tank.use:
     description: 戦車（試作）を使用できます
     default: op
+  oyasaigames.planetarium.use:
+    description: プラネタリウムの操作パネルを開いて上映を始める
+    default: true
+  oyasaigames.planetarium.admin:
+    description: ドームの登録・建築・取り壊し、ほかの人の上映の停止
+    default: op
+    children:
+      oyasaigames.planetarium.use: true
   oyasaigames.pvp.use:
     default: true
   oyasaigames.pvp.admin:
