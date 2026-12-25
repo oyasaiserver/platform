@@ -1,20 +1,16 @@
 # OyasaiTab
 
-OyasaiTab replaces the production parts of TAB with native Paper/Bukkit APIs:
-header/footer, tab names, tab sorting, nametag prefixes, and the ping objective.
+TAB プラグインの本番で使っている機能（ヘッダー・フッター、タブ名、並び順、名前タグの接頭辞、ping 表示）を Paper / Bukkit API で置き換えるプラグインです。Velocity 側では、別サーバーのプレイヤーをタブリストに表示します。
 
-Before enabling it alongside TAB, disable TAB's overlapping features in
-`plugins/TAB/config.yml`:
+## ドキュメント
 
-```yaml
-header-footer:
-  enabled: false
-tablist-name-formatting:
-  enabled: false
-scoreboard-teams:
-  enabled: false
-playerlist-objective:
-  enabled: false
+- [技術仕様（PROJECT.md）](../../docs/Projects/oyasai-tab/PROJECT.md)
+- [プレイヤー向けの使い方（player.md）](../../docs/Projects/oyasai-tab/player.md)
+
+仕様・既知の制限・導入時の注意点（TAB 側で無効化する項目など）は上記 `docs/Projects/oyasai-tab/` を正本とします。
+
+## ビルド
+
+```sh
+nix develop --command gradle :plugins:OyasaiTab:build
 ```
-
-Leave TAB installed until the Velocity/global player list replacement is ready.
