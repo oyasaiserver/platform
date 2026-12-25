@@ -25,13 +25,13 @@ last_validated: "2026-10-13"
 | 主要コード | `DirectState.kt`（ライフサイクルと結線）、`command/DirectStateCommand.kt`（コマンド・権限分岐）、`edit/EditInteractionListener.kt`（クリック操作）、`edit/BlockEditService.kt`（変更適用・ログ集約）、`edit/hand/BlockStateEditor.kt`（ブロック固有状態）、`edit/shape/ShapeEditor.kt` と `edit/hold/HoldEditor.kt`（形状編集）、`edit/replace/BlockReplacement.kt`（素材置換）、`update/UpdateMode.kt` と `update/ForcePlacement.kt`（更新抑制・強制配置）、`settings/PlayerSettingsStore.kt`（SQLite）、`integration/`（CoreProtect・WorldGuard・ブロックエンティティ） |
 | テスト | `plugins/DirectState/src/test/` は存在せず、自動テストはない。コマンド、権限、イベント、SQLite、編集、連携の挙動を保証するテストはない |
 | ビルド | `nix develop --command gradle :plugins:DirectState:build`（Gradle サブプロジェクト `:plugins:DirectState`） |
-| Nix package | `packages/oyasai-plugins.nix` が `plugins/` の各サブプロジェクト JAR を収集し、ディレクトリ名の小文字化による `directstate` 属性を公開する。`packages/oyasai-minecraft-main.nix` の Paper 26.2 構成に含まれる |
+| Nix package | `packages/oyasai-plugins.nix` が `plugins/` の各サブプロジェクト JAR を収集し、ディレクトリ名の小文字化による `directstate` 属性を公開する。`packages/oyasai-minecraft-main.nix` の Paper 26.3 構成に含まれる |
 
 ## 技術仕様
 
 ### 構成と起動
 
-- `plugin.yml` が `DirectState` と `/directstate`（別名 `/ds`、`/dsh`、`/dsr`、`/dsu`）を宣言する。`paper-plugin.yml` はない。API version は `26.2`。
+- `plugin.yml` が `DirectState` と `/directstate`（別名 `/ds`、`/dsh`、`/dsr`、`/dsu`）を宣言する。`paper-plugin.yml` はない。API version は `26.3`。
 - `onLoad` で WorldGuard があれば領域 StateFlag を登録する。`onEnable` では `users.db` を読み、各編集器・更新抑制器・任意ログ連携を組み立ててイベントとコマンドを登録し、毎tickの編集ログ・ホールド編集処理を開始する。
 - イベント登録は編集操作リスナーを UpdateMode より先に行う。UpdateMode は強制配置リスナーも登録する。
 - `onDisable` では編集ログ、保留中のブロックエンティティ変更、ホールド状態、更新ガード、ボタン復帰予約を処理し、設定 DB を閉じる。

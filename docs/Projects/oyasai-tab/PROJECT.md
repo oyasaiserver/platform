@@ -38,7 +38,7 @@ TAB プラグインの本番で使っている部分（ヘッダー・フッタ�
 ### 構成
 
 - **1 つの jar に 2 つのエントリポイント**を持つ。Paper 側は `io.oyasai.oyasaitab.OyasaiTabPlugin`（`plugin.yml`）、Velocity 側は `io.oyasai.oyasaitab.velocity.OyasaiVelocityPlugin`（`velocity-plugin.json` と `@Plugin` 注釈）。
-- Paper 側の `plugin.yml` は `api-version: "26.2"`、`softdepend` に SocialLikes3・OyasaiEconomy・OyasaiEconomy・LuckPerms・OyasaiUtilities・DynamicProfile を宣言する。`depend` はないので、どれが欠けても読み込みは止まらない。
+- Paper 側の `plugin.yml` は `api-version: "26.3"`、`softdepend` に SocialLikes3・OyasaiEconomy・LuckPerms・OyasaiUtilities・DynamicProfile を宣言する。`depend` はないので、どれが欠けても読み込みは止まらない。
 - ビルド依存は Purpur API、LuckPerms API、Velocity API（`net.kyori` を除外）、DynamicProfile・OyasaiEconomy・SocialLikes3 のプロジェクト依存（すべて compileOnly）、Kotlin stdlib（implementation）。ShadowJar をルートの Gradle 設定で使う。
 - 別プラグインの API は**実行時にだけ**使う。サービスの取得（`ServicesManager`）が失敗すると、表示を止めて送信だけ続ける（後述の起動の分岐）。
 
