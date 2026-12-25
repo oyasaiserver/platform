@@ -64,7 +64,7 @@ public class GamesCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        GamesHubGui.open(player);
+        GamesHubGui.open(player, plugin.isBarEnabled());
         return true;
     }
 
