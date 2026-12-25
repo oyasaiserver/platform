@@ -20,11 +20,13 @@ public class GamesHubListener implements Listener {
     private final RouletteManager rouletteManager;
     private final DiceModule diceModule;
     private final boolean timerEnabled;
+    private final boolean barEnabled;
 
-    public GamesHubListener(RouletteManager rouletteManager, DiceModule diceModule, boolean timerEnabled) {
+    public GamesHubListener(RouletteManager rouletteManager, DiceModule diceModule, boolean timerEnabled, boolean barEnabled) {
         this.rouletteManager = rouletteManager;
         this.diceModule = diceModule;
         this.timerEnabled = timerEnabled;
+        this.barEnabled = barEnabled;
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -88,6 +90,15 @@ public class GamesHubListener implements Listener {
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.2f);
                 player.closeInventory();
                 player.performCommand("headhunt");
+            }
+            case GamesHubGui.SLOT_BAR -> {
+                // 無効なときは背景のガラスなので、何もしない
+                if (!barEnabled) {
+                    return;
+                }
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.2f);
+                player.closeInventory();
+                player.performCommand("bar");
             }
             case GamesHubGui.SLOT_CLOSE -> {
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 0.8f);

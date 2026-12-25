@@ -27,19 +27,20 @@ public class GamesHubGui {
     public static final int SLOT_DICE = 13;
     public static final int SLOT_HEADHUNT = 15;
     public static final int SLOT_BEDWARS = 17;
+    public static final int SLOT_BAR = 20;
     public static final int SLOT_CLOSE = 22;
 
-    public static void open(Player player) {
+    public static void open(Player player, boolean barEnabled) {
         GamesHubHolder holder = new GamesHubHolder();
         Component title = Component.text("🥬 おやさいゲームズ", NamedTextColor.DARK_GREEN, TextDecoration.BOLD);
         Inventory inv = Bukkit.createInventory(holder, INVENTORY_SIZE, title);
         holder.setInventory(inv);
 
-        render(inv);
+        render(inv, barEnabled);
         player.openInventory(inv);
     }
 
-    public static void render(Inventory inv) {
+    public static void render(Inventory inv, boolean barEnabled) {
         // 背景の装飾ガラス
         ItemStack filler = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
         ItemMeta fillerMeta = filler.getItemMeta();
@@ -143,6 +144,22 @@ public class GamesHubGui {
             timerItem.setItemMeta(tMeta);
         }
         inv.setItem(SLOT_TIMER, timerItem);
+
+        // スロット 20: マジカルドリンク（無効なサーバーでは出さない）
+        if (barEnabled) {
+            ItemStack barItem = new ItemStack(Material.HONEY_BOTTLE);
+            barItem.editMeta(meta -> {
+                meta.displayName(Component.text("🍹 マジカルドリンク", NamedTextColor.GOLD, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
+                meta.lore(List.of(
+                        Component.text("飲むと光ったり、ふらついたりする不思議なお酒", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false),
+                        Component.empty(),
+                        Component.text("・右クリックで飲む、しゃがみ＋右クリックで投げる", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
+                        Component.text("・影響を受けたくない人は /bar off", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
+                        Component.empty(),
+                        Component.text("▶ クリックしてメニューを開く！", NamedTextColor.GREEN, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false)));
+            });
+            inv.setItem(SLOT_BAR, barItem);
+        }
 
         // スロット 22: 閉じる
         ItemStack closeItem = new ItemStack(Material.BARRIER);

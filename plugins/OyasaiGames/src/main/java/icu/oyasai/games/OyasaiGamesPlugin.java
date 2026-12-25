@@ -290,7 +290,7 @@ public class OyasaiGamesPlugin extends JavaPlugin {
             gamesCmd.setTabCompleter(cmd);
         }
 
-        getServer().getPluginManager().registerEvents(new GamesHubListener(rouletteManager, diceModule, timerModule != null), this);
+        getServer().getPluginManager().registerEvents(new GamesHubListener(rouletteManager, diceModule, timerModule != null, barModule != null), this);
     }
 
     /**
@@ -352,6 +352,10 @@ public class OyasaiGamesPlugin extends JavaPlugin {
 
     public static OyasaiGamesPlugin getInstance() {
         return instance;
+    }
+
+    public boolean isBarEnabled() {
+        return barModule != null;
     }
 
     public RouletteManager getRouletteManager() {
