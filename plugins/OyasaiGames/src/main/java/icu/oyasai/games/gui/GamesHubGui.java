@@ -154,7 +154,7 @@ public class GamesHubGui {
                         Component.text("飲むと光ったり、ふらついたりする不思議なお酒", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false),
                         Component.empty(),
                         Component.text("・右クリックで飲む、しゃがみ＋右クリックで投げる", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
-                        Component.text("・影響を受けたくない人は /bar off", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
+                        Component.text("・飲む前に /bar on（ログインするたびに off）", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
                         Component.empty(),
                         Component.text("▶ クリックしてメニューを開く！", NamedTextColor.GREEN, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false)));
             });
