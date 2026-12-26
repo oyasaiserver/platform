@@ -1,5 +1,6 @@
 package icu.oyasai.games.planetarium
 
+import java.time.ZonedDateTime
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
@@ -13,6 +14,7 @@ import org.bukkit.plugin.Plugin
 class Screening(
     private val plugin: Plugin,
     private val builder: DomeBuilder,
+    private val library: CourseLibrary,
     var theater: Theater,
 ) {
   private class Viewer(val player: Player) {
@@ -35,8 +37,13 @@ class Screening(
   private var dirty = false
   private var lamps = 1.0
 
-  var program: Program? = null
-    private set
+  private var playing: Show? = null
+
+  /** 上映中にコースが読み直された。終わったら新しいコースに合わせて作り直す。 */
+  private var stale = false
+
+  val course
+    get() = playing?.course
 
   private var elapsed = 0
   private var starter: UUID? = null
@@ -56,19 +63,18 @@ class Screening(
   val visibleEntities
     get() = projector?.visible ?: 0
 
-  /** 上映していなければ、日没前の空で待つ。 */
-  private val time
-    get() = program?.timeAt(elapsed) ?: 0.0
+  /** 今から [ahead] tick 後の空。上映していなければ、日没前の空で待つ。 */
+  private fun scene(ahead: Int = 0) =
+      playing?.let { it.Scene(it.course.timeAt(elapsed + ahead)) } ?: Show.IDLE
 
   val remainingSeconds
-    get() = program?.let { (it.ticks - elapsed) / 20 } ?: 0
+    get() = course?.let { (it.ticks - elapsed) / 20 } ?: 0
 
-  fun start(player: Player, chosen: Program): Boolean {
-    if (program != null) return false
-    program = chosen
+  fun start(player: Player, chosen: Course): Boolean {
+    if (playing != null) return false
+    playing = Show(chosen, ZonedDateTime.now())
     starter = player.uniqueId
     elapsed = 0
-    projector?.allFigures = chosen.allFigures
     dirty = true
     announce("${player.name} さんが「${chosen.title}」を始めました")
     announce("星に照準を合わせて左クリックすると、名前や距離が出ます")
@@ -79,41 +85,48 @@ class Screening(
   fun inspect(player: Player) {
     val viewer = viewers[player.uniqueId]?.takeIf { it.inside } ?: return
     val world = theater.bukkitWorld() ?: return
-    if (program == null || projector?.ready != true) return
+    if (playing == null || projector?.ready != true) return
     if (tick - viewer.lastClick < CLICK_INTERVAL) return
     viewer.lastClick = tick
     val eye = player.eyeLocation
     val center = theater.center(world)
     val from = eye.toVector().subtract(center.toVector()).toVector3f()
-    val star = Projector.starAt(time, from, eye.direction.toVector3f()) ?: return
+    val star = Projector.starAt(scene(), from, eye.direction.toVector3f()) ?: return
     viewer.close()
-    viewer.card = StarCard(plugin, center, player, star, sky(time))
+    viewer.card = StarCard(plugin, center, player, star, scene().rotation)
   }
-
-  private fun sky(t: Double) = Sky.rotation(Show.sidereal(t), Show.latitude(t))
 
   /** 始めた人と運営は止められる。始めた人が中にいなければ誰でも止められる。 */
   fun canStop(player: Player) =
       mayStop(player.uniqueId, starter, audience.map { it.uniqueId }) || player.hasPermission(ADMIN)
 
   fun stop(message: String?) {
-    if (program == null) return
-    program = null
+    if (playing == null) return
+    playing = null
     starter = null
     elapsed = 0
     viewers.values.forEach(Viewer::close)
-    projector?.allFigures = false
     dirty = true
+    if (stale) discard()
     message?.let(::announce)
+  }
+
+  /** コースが変わったので、星の名前や図形を作り直す。上映中なら終わるまで待つ。 */
+  fun reloaded() = if (playing == null) discard() else stale = true
+
+  private fun discard() {
+    stale = false
+    projector?.remove()
+    projector = null
+    viewers.values.forEach { it.sent = 0 }
   }
 
   /** 星を消し、照明を戻す。 */
   fun close() {
-    projector?.remove()
-    projector = null
+    discard()
     viewers.values.forEach(Viewer::close)
     viewers.clear()
-    program = null
+    playing = null
     if (lamps < 1) light(1.0)
   }
 
@@ -133,7 +146,7 @@ class Screening(
     }
     emptyFor = 0
     val p = projector()
-    if (!p.ready) p.spawnSome(time, SPAWN_PER_TICK)
+    if (!p.ready) p.spawnSome(scene(), SPAWN_PER_TICK)
     send(p)
     fadeLamps()
     if (!p.ready) return
@@ -147,8 +160,7 @@ class Screening(
       viewers.values.forEach { v -> v.sent = 0 }
     }
     val world = checkNotNull(theater.bukkitWorld())
-    return (projector ?: Projector(plugin, theater.center(world))).also {
-      it.allFigures = program?.allFigures ?: false
+    return (projector ?: Projector(plugin, theater.center(world), library.all)).also {
       projector = it
     }
   }
@@ -189,7 +201,7 @@ class Screening(
 
   private fun fadeLamps() {
     if (tick % 2 != 0) return
-    val target = if (program == null) 1.0 else 0.0
+    val target = if (playing == null) 1.0 else 0.0
     if (lamps == target) return
     light(if (target > lamps) min(target, lamps + .05) else max(target, lamps - .05))
   }
@@ -203,28 +215,27 @@ class Screening(
   }
 
   private fun advance(p: Projector) {
-    val current = program
+    val current = course
     if (current != null) {
       elapsed++
       if (tick % 20 == 0) {
-        val line = if (current.speed > 0) Show.caption(time) else null
-        line?.let { l -> audience.forEach { it.sendActionBar(Component.text(l)) } }
+        playing?.caption(current.timeAt(elapsed))?.let { l ->
+          audience.forEach { it.sendActionBar(Component.text(l)) }
+        }
       }
     }
-    val step =
-        if (current == null || current.speed == 0.0) 40 else (40 / current.speed).roundToInt()
+    val step = (40 / (current?.speed ?: 1.0)).roundToInt()
     val update = dirty || tick % step == 0
     // 星は次の更新の時刻へ向けて動いている途中なので、カードも同じ所を目指す
     val rest = if (update) step else step - tick % step
     for (v in viewers.values) {
       val card = v.card ?: continue
-      if (!card.tick(rest, update) { sky(current?.timeAt(elapsed + it) ?: 0.0) }) v.close()
+      if (!card.tick(rest, update) { scene(it).rotation }) v.close()
     }
     if (update) {
       val from = System.nanoTime()
       // 着くころの姿を送り、間はクライアントに補わせる。少し長めにして、次が遅れても止まって見えないようにする
-      val target = current?.timeAt(elapsed + step) ?: 0.0
-      lastUpdated = p.update(target, if (dirty) 10 else step + 2)
+      lastUpdated = p.update(scene(step), if (dirty) 10 else step + 2)
       worstMillis = max(worstMillis, (System.nanoTime() - from) / 1e6)
       dirty = false
     }

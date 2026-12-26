@@ -11,6 +11,16 @@ object Catalog {
           .bufferedReader()
           .useLines { l -> l.filter(String::isNotBlank).map { it.split(",") }.toList() }
 
+  /** 星座の日本語名から略号。 */
+  val constellations: Map<String, String> by lazy {
+    rows("names.csv").associate { it[1] to it[0] }
+  }
+
+  /** 名前のある星。 */
+  val named: Map<String, Star> by lazy {
+    stars.filter { it.name != null }.associateBy { it.name!! }
+  }
+
   val stars: List<Star> by lazy {
     val constellations = rows("names.csv").associate { it[0] to it[1] }
     val details = rows("details.csv").associateBy { it[0] }

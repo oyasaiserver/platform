@@ -22,15 +22,19 @@ import org.joml.Vector3f
 /**
  * 星・線・文字の表示エンティティ。すべてドームの中心に置き、表示の平行移動で天井へ飛ばす。
  *
- * 既定では誰にも見せず、[show] した相手にだけ送る。ワールドには保存しない。
+ * 既定では誰にも見せず、[show] した相手にだけ送る。ワールドには保存しない。[courses] で使う星の名前と図形も用意しておく。
  */
-class Projector(private val plugin: Plugin, private val center: Location) {
+class Projector(
+    private val plugin: Plugin,
+    private val center: Location,
+    private val courses: List<Course>,
+) {
   /** 1枚の板または1つの文字。 */
   private class Item(
       val position: Vector3f,
       val turnsWithSky: Boolean,
-      val color: (Double) -> Int,
-      val alpha: (Double) -> Double,
+      val color: (Show.Scene) -> Int,
+      val alpha: (Show.Scene) -> Double,
       /** 板の向き・幅・高さ。文字なら使わない。 */
       val rotation: Quaternionf? = null,
       val width: Float = 0f,
@@ -48,9 +52,6 @@ class Projector(private val plugin: Plugin, private val center: Location) {
   private val items = ArrayList<Item>()
   private var spawned = 0
   private var lastRotation: Quaternionf? = null
-
-  /** 番組に関係なく全星座の線を出す。 */
-  var allFigures = false
 
   val size
     get() = items.size
@@ -98,25 +99,23 @@ class Projector(private val plugin: Plugin, private val center: Location) {
     for ((id, segments) in lines) for ((k, s) in segments.withIndex()) {
       val (ra1, dec1, ra2, dec2) = s.drop(1).map(String::toDouble)
       val (a, b) = Sky.equatorial(ra1, dec1) to Sky.equatorial(ra2, dec2)
-      line(a, b, LINE, .055f, 0x4A78B4) { t ->
-        if (allFigures) .8
-        else
-            Show.constellation(id, t).let {
-              .8 * it.alpha * Show.clamp(it.progress * segments.size - k)
-            }
+      line(a, b, LINE, .055f, 0x4A78B4) { scene ->
+        scene.show.constellation(id, scene.t).let {
+          .8 * it.alpha * Show.clamp(it.progress * segments.size - k)
+        }
       }
     }
-    val corners = listOf("シリウス", "プロキオン", "ベテルギウス").map { NAMED_STARS.getValue(it) }
-    for (k in 0..2) {
-      val (a, b) = corners[k] to corners[(k + 1) % 3]
-      line(
-          Sky.equatorial(a.first, a.second),
-          Sky.equatorial(b.first, b.second),
-          LINE - .1f,
-          .09f,
-          0xFFCD6E,
-      ) { t ->
-        Show.winterTriangle(t).let { .9 * it.alpha * Show.clamp(it.progress * 3 - k) }
+    for (guide in courses.flatMap { it.guides }.map { it.stars }.distinct()) {
+      val corners = guide.map { Catalog.named.getValue(it).direction }
+      // 2つなら線1本、3つ以上なら閉じた図形
+      val sides = if (corners.size == 2) 1 else corners.size
+      for (k in 0 until sides) {
+        val (a, b) = corners[k] to corners[(k + 1) % corners.size]
+        line(a, b, LINE - .1f, .09f, 0xFFCD6E) { scene ->
+          scene.show.guide(guide, scene.t).let {
+            .9 * it.alpha * Show.clamp(it.progress * sides - k)
+          }
+        }
       }
     }
   }
@@ -124,16 +123,17 @@ class Projector(private val plugin: Plugin, private val center: Location) {
   private fun names() {
     for ((id, name, ra, dec) in Catalog.rows("names.csv")) {
       val at = Sky.equatorial(ra.toDouble(), dec.toDouble()).mul(LABEL)
-      val alpha = { t: Double ->
-        if (allFigures) 1.0
-        else Show.constellation(id, t).let { it.alpha * Show.clamp(it.progress * 2 - 1) }
+      val alpha = { scene: Show.Scene ->
+        scene.show.constellation(id, scene.t).let { it.alpha * Show.clamp(it.progress * 2 - 1) }
       }
       items += Item(at, true, { 0xAACDFA }, alpha, label = name, scale = 3.2f)
     }
-    for ((name, at) in NAMED_STARS) {
-      val pos = Sky.equatorial(at.first, at.second).mul(LABEL)
-      items +=
-          Item(pos, true, { 0xEBE1C8 }, Show::starNames, label = name, scale = 2.6f, drop = -.75f)
+    for (name in courses.flatMap { it.starNames }.distinct()) {
+      val at = Vector3f(Catalog.named.getValue(name).direction).mul(LABEL)
+      val alpha = { scene: Show.Scene ->
+        if (name in scene.show.course.starNames) scene.starNames else 0.0
+      }
+      items += Item(at, true, { 0xEBE1C8 }, alpha, label = name, scale = 2.6f, drop = -.75f)
     }
   }
 
@@ -153,9 +153,9 @@ class Projector(private val plugin: Plugin, private val center: Location) {
       val near = Math.toRadians(max(0.0, abs(b) - h / 2)) // 板の中で、いちばん幅の広い所
       val width = 2 * tan(Math.toRadians(w / 2)) * cos(near) * radius + .06
       val height = 2 * tan(Math.toRadians(h / 2)) * radius + .06
-      val color = { t: Double -> dim(rgb, MILKY_WAY_LIGHT * Show.milkyWay(t)) }
+      val color = { scene: Show.Scene -> dim(rgb, MILKY_WAY_LIGHT * scene.milkyWay) }
       plate(p, along, radius, width.toFloat(), height.toFloat(), true, color) {
-        if (Show.milkyWay(it) > .02) 1.0 else 0.0
+        if (it.milkyWay > .02) 1.0 else 0.0
       }
     }
   }
@@ -173,12 +173,11 @@ class Projector(private val plugin: Plugin, private val center: Location) {
         val az = 360.0 * i / n
         val p = Sky.horizontal(az, (low + high) / 2)
         val along = Sky.horizontal(az + 1, (low + high) / 2).sub(p)
-        val color = { t: Double ->
-          val sun = if (t < 5) 245 else 115 // 日没は西南西、日の出は東南東
-          dim(colors[k], Show.daylight(t) * (.55 + .45 * cos(Math.toRadians(az - sun))))
+        val color = { scene: Show.Scene ->
+          dim(colors[k], scene.daylight * (.55 + .45 * cos(Math.toRadians(az - scene.sun))))
         }
         plate(p, along, TWILIGHT, w.toFloat(), h.toFloat(), false, color) {
-          if (Show.daylight(it) > .01) 1.0 else 0.0
+          if (it.daylight > .01) 1.0 else 0.0
         }
       }
     }
@@ -191,8 +190,8 @@ class Projector(private val plugin: Plugin, private val center: Location) {
       width: Float,
       height: Float,
       turnsWithSky: Boolean,
-      color: (Double) -> Int,
-      alpha: (Double) -> Double,
+      color: (Show.Scene) -> Int,
+      alpha: (Show.Scene) -> Double,
   ) {
     items +=
         Item(
@@ -212,7 +211,7 @@ class Projector(private val plugin: Plugin, private val center: Location) {
       radius: Float,
       width: Float,
       rgb: Int,
-      alpha: (Double) -> Double,
+      alpha: (Show.Scene) -> Double,
   ) {
     // 弦の中点は球面より内側。端が星の位置へ来るよう、正規化せずに置く
     val middle = Vector3f(a).add(b).mul(.5f)
@@ -221,12 +220,12 @@ class Projector(private val plugin: Plugin, private val center: Location) {
   }
 
   /** まだ出していないものを [limit] 体まで出す。 */
-  fun spawnSome(t: Double, limit: Int) {
-    val rotation = Sky.rotation(Show.sidereal(t), Show.latitude(t))
+  fun spawnSome(scene: Show.Scene, limit: Int) {
+    val rotation = scene.rotation
     val end = min(items.size, spawned + limit)
     while (spawned < end) {
       val item = items[spawned++]
-      item.argb = argb(item, t, rotation)
+      item.argb = argb(item, scene)
       item.shown = item.argb ushr 24 != 0
       item.entity =
           center.world.spawn(center, TextDisplay::class.java) { e ->
@@ -237,7 +236,7 @@ class Projector(private val plugin: Plugin, private val center: Location) {
             e.billboard = Display.Billboard.FIXED
             e.lineWidth = 1000
             if (item.label != null) {
-              e.text(Component.text(item.label, TextColor.color(item.color(t))))
+              e.text(Component.text(item.label, TextColor.color(item.color(scene))))
               e.backgroundColor = Color.fromARGB(0)
             } else {
               e.text(Component.text(" "))
@@ -272,15 +271,15 @@ class Projector(private val plugin: Plugin, private val center: Location) {
   /** チャンクの読み込み解除などで消えていないか。 */
   fun intact() = spawned == 0 || items[0].entity?.isValid == true
 
-  /** 番組内の時刻 [t] の姿へ [ticks] かけて動かす。更新した数を返す。 */
-  fun update(t: Double, ticks: Int): Int {
-    val rotation = Sky.rotation(Show.sidereal(t), Show.latitude(t))
+  /** [scene] の姿へ [ticks] かけて動かす。更新した数を返す。 */
+  fun update(scene: Show.Scene, ticks: Int): Int {
+    val rotation = scene.rotation
     val moved = lastRotation?.let { abs(rotation.dot(it)) < 1 - 1e-9f } ?: true
     var updated = 0
     for (i in items) {
       val e = i.entity ?: continue
       val before = i.argb
-      i.argb = argb(i, t, rotation)
+      i.argb = argb(i, scene)
       val visible = i.argb ushr 24 != 0 || before ushr 24 != 0
       if (i.argb == before && !(moved && i.turnsWithSky && visible)) {
         if (!visible && i.shown) {
@@ -307,9 +306,10 @@ class Projector(private val plugin: Plugin, private val center: Location) {
   }
 
   /** 床より下にあるものは濃さ0として扱い、送らず描かせない。 */
-  private fun argb(i: Item, t: Double, sky: Quaternionf): Int {
-    val a = if (i.turnsWithSky && belowFloor(i, sky)) 0 else (255 * i.alpha(t)).roundToInt()
-    return (if (a < MIN_ALPHA) 0 else a) shl 24 or i.color(t)
+  private fun argb(i: Item, scene: Show.Scene): Int {
+    val hidden = i.turnsWithSky && belowFloor(i, scene.rotation)
+    val a = if (hidden) 0 else (255 * i.alpha(scene)).roundToInt()
+    return (if (a < MIN_ALPHA) 0 else a) shl 24 or i.color(scene)
   }
 
   private fun belowFloor(i: Item, sky: Quaternionf): Boolean {
@@ -344,19 +344,16 @@ class Projector(private val plugin: Plugin, private val center: Location) {
   }
 
   companion object {
-    /** 時刻 [t] の星の濃さ。 */
-    private fun starAlpha(s: Star, t: Double) =
-        Show.clamp((Show.limitingMagnitude(t) - s.magnitude) / 1.2)
+    private fun starAlpha(s: Star, scene: Show.Scene) =
+        Show.clamp((scene.limitingMagnitude - s.magnitude) / 1.2)
 
-    /** 時刻 [t] に [eye]（中心からの位置）から [look] の方向を見て、照準に合う星。 */
-    fun starAt(t: Double, eye: Vector3f, look: Vector3f): Star? {
-      val sky = Sky.rotation(Show.sidereal(t), Show.latitude(t))
-      return Star.pick(Catalog.stars, eye, look) { s ->
-        sky.transform(Vector3f(s.direction)).mul(STAR).takeIf {
-          it.y > HORIZON && 255 * starAlpha(s, t) >= MIN_ALPHA
+    /** [eye]（中心からの位置）から [look] の方向を見て、照準に合う星。 */
+    fun starAt(scene: Show.Scene, eye: Vector3f, look: Vector3f): Star? =
+        Star.pick(Catalog.stars, eye, look) { s ->
+          scene.rotation.transform(Vector3f(s.direction)).mul(STAR).takeIf {
+            it.y > HORIZON && 255 * starAlpha(s, scene) >= MIN_ALPHA
+          }
         }
-      }
-    }
 
     /** 空白1文字の背景板を、中心が [at] にある幅 [width]・高さ [height] の板にする。 */
     fun plateAt(at: Vector3f, rotation: Quaternionf, width: Float, height: Float): Transformation {
@@ -389,19 +386,6 @@ class Projector(private val plugin: Plugin, private val center: Location) {
 
     /** 空白1文字の text_display の背景板は幅1/8・高さ1/4で、中心がここにある。 */
     private val PLATE_CENTER = Vector3f(.0125f, .125f, 0f)
-
-    private val NAMED_STARS =
-        linkedMapOf(
-            "シリウス" to (101.29 to -16.72),
-            "ベテルギウス" to (88.79 to 7.41),
-            "リゲル" to (78.63 to -8.2),
-            "プロキオン" to (114.83 to 5.22),
-            "アルデバラン" to (68.98 to 16.51),
-            "北極星" to (37.95 to 89.26),
-            "カペラ" to (79.17 to 46.0),
-            "フォーマルハウト" to (344.41 to -29.62),
-            "カノープス" to (95.99 to -52.7),
-        )
 
     private fun dim(rgb: Int, k: Double): Int {
       val c = Show.clamp(k)

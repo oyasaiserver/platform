@@ -1,0 +1,11 @@
+title: 冬の星座
+description: [空を止めて全部の星座線を表示]
+icon: NETHER_STAR
+order: 30
+minutes: 5
+sky:
+  - {at: 0, hour: 4.8, latitude: 35}
+star-names: [シリウス, ベテルギウス, リゲル, プロキオン, アルデバラン, 北極星, カペラ, フォーマルハウト, カノープス]
+all-figures: {from: 0, to: 5, fade: 0.1}
+guides:
+  - {stars: [シリウス, プロキオン, ベテルギウス], from: 0, to: 5}

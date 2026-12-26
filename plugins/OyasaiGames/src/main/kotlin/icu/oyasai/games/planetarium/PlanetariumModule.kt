@@ -2,6 +2,7 @@ package icu.oyasai.games.planetarium
 
 import icu.oyasai.games.OyasaiGamesPlugin
 import java.io.File
+import org.bukkit.Material
 import org.bukkit.scheduler.BukkitTask
 
 /** 運営が決めた場所のドームに、実際の星・星座・天の川を映すプラネタリウム。 */
@@ -15,22 +16,31 @@ class PlanetariumModule(private val plugin: OyasaiGamesPlugin) {
     val store = TheaterStore(File(folder, "theaters.yml"), plugin.logger)
     store.load()
     val builder = DomeBuilder(plugin, File(folder, "originals"))
-    store.all.forEach { screenings[it.id] = Screening(plugin, builder, it) }
+    val courses = File(folder, "courses").apply { mkdirs() }
+    val library = CourseLibrary(courses, plugin.logger) { Material.getMaterial(it)?.isItem == true }
+    library.load()
+    store.all.forEach { screenings[it.id] = Screening(plugin, builder, library, it) }
 
     val save = { t: Theater ->
       store.put(t)
-      screenings.getOrPut(t.id) { Screening(plugin, builder, t) }.theater = t
+      screenings.getOrPut(t.id) { Screening(plugin, builder, library, t) }.theater = t
     }
     val delete = { t: Theater ->
       screenings.remove(t.id)?.close()
       store.remove(t.id)
     }
-    val panel = Panel(screenings)
+    val panel = Panel(screenings, library)
+    val reload = {
+      library.load().also {
+        panel.closeAll()
+        screenings.values.forEach(Screening::reloaded)
+      }
+    }
     val controls = Controls(store, screenings, panel, save)
     plugin.server.pluginManager.registerEvents(panel, plugin)
     plugin.server.pluginManager.registerEvents(controls, plugin)
     command.setExecutor(
-        PlanetariumCommand(store, screenings, builder, panel, controls, save, delete)
+        PlanetariumCommand(store, screenings, builder, panel, controls, save, delete, reload)
     )
 
     val scheduler = plugin.server.scheduler

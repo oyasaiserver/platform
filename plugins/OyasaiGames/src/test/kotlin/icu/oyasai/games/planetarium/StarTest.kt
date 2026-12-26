@@ -1,5 +1,6 @@
 package icu.oyasai.games.planetarium
 
+import java.time.ZonedDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -8,6 +9,9 @@ import kotlin.test.assertTrue
 import org.joml.Vector3f
 
 class StarTest {
+  private val main =
+      Show(TestCourses.library.all.first { it.id == "main" }, ZonedDateTime.now(Show.JAPAN))
+
   private fun star(name: String) = Catalog.stars.first { it.name == name }
 
   @Test
@@ -39,36 +43,36 @@ class StarTest {
   /** 中心から離れた席でも、その席から見える向きの星を選ぶ。 */
   @Test
   fun `見ている方向の星を選ぶ`() {
-    val t = 3.95
-    val sky = Sky.rotation(Show.sidereal(t), Show.latitude(t))
+    val scene = main.Scene(3.95)
+    val sky = scene.rotation
     for (name in listOf("シリウス", "ベテルギウス", "カペラ", "北極星")) {
       for (eye in listOf(Vector3f(), Vector3f(8f, 0f, -3f), Vector3f(-15f, 1f, 6f))) {
         val look = sky.transform(Vector3f(star(name).direction)).mul(21.4f).sub(eye).normalize()
-        assertEquals(name, assertNotNull(Projector.starAt(t, eye, look)).name)
+        assertEquals(name, assertNotNull(Projector.starAt(scene, eye, look)).name)
       }
     }
   }
 
   @Test
   fun `見えていない星は選ばない`() {
-    val t = 3.95
-    val sky = Sky.rotation(Show.sidereal(t), Show.latitude(t))
+    val scene = main.Scene(3.95)
+    val sky = scene.rotation
     val vega = sky.transform(Vector3f(star("ベガ").direction))
     assertTrue(vega.y < 0, "この時刻のベガは地平線の下")
-    assertNull(Projector.starAt(t, Vector3f(), vega))
+    assertNull(Projector.starAt(scene, Vector3f(), vega))
     // 日没直後は、まだどの星も出ていない
-    val dusk = Sky.rotation(Show.sidereal(0.0), Show.latitude(0.0))
-    val deneb = dusk.transform(Vector3f(star("デネブ").direction))
+    val dusk = main.Scene(0.0)
+    val deneb = dusk.rotation.transform(Vector3f(star("デネブ").direction))
     assertTrue(deneb.y > 0)
-    assertNull(Projector.starAt(0.0, Vector3f(), deneb))
+    assertNull(Projector.starAt(dusk, Vector3f(), deneb))
   }
 
   @Test
   fun `天の川は夕焼けと朝焼けに重ならない`() {
-    for (i in 0..1000) {
-      val t = i / 100.0
-      if (Show.daylight(t) > .01) assertEquals(0.0, Show.milkyWay(t), 1e-9, "$t")
+    for (course in TestCourses.library.all) for (i in 0..1000) {
+      val scene = Show(course, ZonedDateTime.now(Show.JAPAN)).Scene(course.minutes * i / 1000)
+      if (scene.daylight > .01) assertEquals(0.0, scene.milkyWay, 1e-9, "${course.id} ${scene.t}")
     }
-    assertEquals(1.0, Show.milkyWay(4.0))
+    assertEquals(1.0, main.Scene(4.0).milkyWay)
   }
 }

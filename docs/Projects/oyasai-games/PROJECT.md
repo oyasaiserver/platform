@@ -67,7 +67,7 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 | BedWars | `bedwars/arenas/`、ショップ YAML、`bedwars/players/`、`bedwars/terrain/`、`bedwars/payments.yml`、`bedwars/statistics.yml`、`bedwars/SBA/` | チーム・試合・パーティーはメモリのみ。マッチ所有エンティティは PDC で識別し、再起動時に掃除する |
 | TNTRun | `tntrun/arenas/`、各設定 YAML、`tntrun/records.yml`、`players/`、`terrain/`、`payments.yml`、`purchases/`、`results/` | ジャンプ・統計、状態復旧、床復元、購入・結果処理記録。パーティー・試合進行はメモリのみ |
 | 肝試し | `kimodameshi.db`（SQLite） | `kimodameshi_players`, `kimodameshi_recovery`, `kimodameshi_metadata`, `kimodameshi_runtime` の各テーブルを使う。進行 YAML は文字列として格納 |
-| プラネタリウム | `planetarium/theaters.yml`（登録したドーム）、`planetarium/originals/`（建てる前と後のブロック） | 上映の進行はメモリのみ。星の表示エンティティは保存しない |
+| プラネタリウム | `planetarium/theaters.yml`（登録したドーム）、`planetarium/courses/`（足したコース）、`planetarium/originals/`（建てる前と後のブロック） | 上映の進行はメモリのみ。星の表示エンティティは保存しない |
 | Toys | なし | 着火中の線香花火はメモリ上の残tickだけを持つ |
 
 共通 PlayerStore のスナップショットは PvP・BedWars・TNTRun 間の重複を拒否します。他プラグインや肝試しとの包括的な排他制御ではありません。スナップショット復元はファイルを残した状態で Bukkit のプレイヤーデータ保存を行い、その後に復旧ファイルを削除します。
@@ -213,17 +213,17 @@ Purpur 26.3 build 2658 の一時サーバーに自動クライアント3人を�
 
 運営が決めた場所にドームを置き、実際の星・星座・天の川を映して上映する。クライアントの MOD やリソースパックは要らない。統合版には表示されない。
 
-- 主なコード: `Projector.kt`（表示エンティティ）、`Screening.kt`（上映・観客・送る量）、`Show.kt`（番組の時刻表と字幕）、`Sky.kt`（天球計算）、`DomePlan.kt`（ドームの設計図）、`DomeBuilder.kt`（建築・取り壊し・照明）、`Theater.kt`（登録と保存）、`StarCatalog.kt`（星の表と、照準に合う星の選び方）、`StarCard.kt`（星の説明）、`Panel.kt`（チェスト画面）、`Controls.kt`（押すブロックと星のクリック）
-- テスト: `SkyTest`・`ShowTest`・`StarTest`・`DomePlanTest`
+- 主なコード: `Projector.kt`（表示エンティティ）、`Screening.kt`（上映・観客・送る量）、`Course.kt`（コースの設定の読み取り）、`Show.kt`（1回の上映の空・線・字幕）、`Sky.kt`（天球計算）、`DomePlan.kt`（ドームの設計図）、`DomeBuilder.kt`（建築・取り壊し・照明）、`Theater.kt`（登録と保存）、`StarCatalog.kt`（星の表と、照準に合う星の選び方）、`StarCard.kt`（星の説明）、`Panel.kt`（チェスト画面）、`Controls.kt`（押すブロックと星のクリック）
+- テスト: `SkyTest`・`CourseTest`・`ShowTest`・`StarTest`・`DomePlanTest`
 - 有効化は `games.planetarium.enabled`（既定で有効）。`/games reload` では再初期化しない。ドームを登録するまでは何も表示しない。
 
 ### 星の映し方
 
-- 星1つ・線1本・文字1つが、それぞれ `text_display` 1体。星と線は、空白1文字の背景板を色つきの四角として使う。全部で3,520体（星921、天の川1,600、星座線743、88星座の名前など）。同時に見えるのは本編で約1,350体、全88星座の場面で約2,630体。
+- 星1つ・線1本・文字1つが、それぞれ `text_display` 1体。星と線は、空白1文字の背景板を色つきの四角として使う。全部で約3,530体（星921、天の川1,600、星座線743、88星座の名前など。コースで使う星の名前と図形の数だけ増える）。同時に見えるのは本編で約1,350体、全88星座の場面で約2,630体。
 - エンティティはすべてドームの中心（床に立った目の高さ）に置く。天井での位置・向き・大きさは `Transformation` だけで決め、エンティティ自体は動かさない。
-- 位置は赤経・赤緯に、番組の時刻ごとの恒星時と緯度から作った1つの回転を掛けて求める（`Sky.rotation`）。東西南北はワールドの方角と一致する。
+- 位置は赤経・赤緯に、コースの時刻ごとの恒星時と緯度から作った1つの回転を掛けて求める（`Sky.rotation`）。東西南北はワールドの方角と一致する。
 - サーバーは2秒ごと（早回しでは約0.65秒ごと）に「次に着く姿」を送り、間はクライアントの補間に任せる。
-- 天の川は、全天写真を色の変わり目で大小の長方形に分けた板。半透明にすると重なりが筋になるため、不透明のまま色の明るさで濃淡とフェードを付ける。夕焼け・朝焼けの板を隠さないよう、その間は出さない（`Show.milkyWay`）。
+- 天の川は、全天写真を色の変わり目で大小の長方形に分けた板。半透明にすると重なりが筋になるため、不透明のまま色の明るさで濃淡とフェードを付ける。夕焼け・朝焼けの板を隠さないよう、その間は出さない（`Show`）。
 - 濃さ26未満（0..255）の板はクライアントが描かないため、0として扱う。
 
 ### 軽くするための決まり
@@ -236,9 +236,42 @@ Purpur 26.3 build 2658 の一時サーバーに自動クライアント3人を�
 
 ### 上映
 
-- 選べるのは本編（約10分）・早回し（3倍速）・冬の星座（止めた空に全部の星座線、5分）。
+- 同梱のコースは本編（約10分）・早回し（本編の3倍速）・冬の星座（止めた空に全部の星座線、5分）・夏の星空（9分）・今夜の空（6分）。
 - 上映中は始め直せない。止められるのは始めた人と運営で、始めた人が中にいなければ誰でも止められる。
 - 上映していない間は、照明をつけて日没前の空で待つ。
+
+### コース
+
+1本が YAML 1ファイル。同梱は `src/main/resources/planetarium/courses/`、サーバーで足すものは `plugins/OyasaiGames/planetarium/courses/<ID>.yml` に置き、`/pla reload` で読み直す。同じ ID なら同梱のものを置き換え、`enabled: false` だけのファイルなら隠す。上映中のドームには、終わってから反映する。
+
+```yaml
+title: 夏の星空
+description: [さそり座と夏の大三角]
+icon: SUNFLOWER # 操作パネルのアイテム
+order: 40 # 小さいほど左
+minutes: 9
+sunset: 292 # 日没の方位（北0、東90）。書かなければ夜から始まる
+sunrise: 68 # 日の出の方位。書かなければ夜のまま終わる
+sky: # at 分に見せる空。間は滑らかに動かす
+  - { at: 0, hour: 16.0, latitude: 35 }
+  - { at: 9, hour: 25.8, latitude: 35 }
+star-names: [ベガ, アルタイル, デネブ] # 名前を出す星
+figures: # 線と名前を出す星座
+  - { constellations: [さそり座], from: 2.2, to: 4.2 }
+all-figures: { from: 7, to: 8, fade: 0.4 } # 全88星座。fade は出きるまでの分
+guides: # 星座とは別に結ぶ図形
+  - { stars: [ベガ, アルタイル, デネブ], from: 5.5, to: 6.7 }
+captions:
+  - { at: 2.2, text: 南の空　さそり座 }
+```
+
+- 必須は `title`・`icon`・`minutes`・`sky`。ほかに `milky-way: false`（天の川を出さない）、`speed`（速さ）、`base: <ID>`（別のコースを土台にして、書いた項目だけ置き換える）がある。
+- `hour` は恒星時で、真南に来る赤経と同じ。1時間で1、1か月で約2増える。24を超えて書くと、そのまま回り続ける。目安は、東京の20時で1月1日が3、4月1日が9、7月1日が15、10月1日が21。
+- `hour` の代わりに `tonight` を書くと、現実の日付から東京の空を計算する。値は、始まりの時刻から何時間後か。始まりは、19時〜翌3時ならその時刻、それ以外は次の20時。この場合だけ、字幕に `{date}`・`{time}` を使える。
+- 字幕の `{brightest}` は、そのとき見えているいちばん明るい恒星の名前と方角になる。
+- 星座と星は日本語の名前で書く。名前は `names.csv` と `stars.csv` にあるものだけ使える。月と惑星はデータにない。
+- 書き間違いのあるコースだけを外し、場所と理由をログと `/pla reload` の返事に出す。知らない項目も書き間違いとして扱う。
+- 操作パネルに出せるのは21本まで。
 
 ### 星の説明
 
@@ -259,6 +292,7 @@ Purpur 26.3 build 2658 の一時サーバーに自動クライアント3人を�
 ### データ
 
 - `plugins/OyasaiGames/planetarium/theaters.yml`: 登録したドーム。読めない登録があれば、上書きで失わないようプラネタリウムだけ起動しない。
+- `plugins/OyasaiGames/planetarium/courses/`: サーバーで足したコース
 - `plugins/OyasaiGames/planetarium/originals/`: 建てる前と後のブロック
 
 ### 星のデータ

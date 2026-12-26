@@ -1,5 +1,6 @@
 package icu.oyasai.games.planetarium
 
+import java.time.Instant
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -15,6 +16,12 @@ object Sky {
     val r = Math.toRadians(ra)
     val d = Math.toRadians(dec)
     return Vector3f((cos(d) * cos(r)).toFloat(), (cos(d) * sin(r)).toFloat(), sin(d).toFloat())
+  }
+
+  /** 時刻 [at]・東経 [longitude] 度の恒星時（時）。 */
+  fun sidereal(at: Instant, longitude: Double): Double {
+    val days = at.toEpochMilli() / 86_400_000.0 - 10_957.5 // 2000年1月1日 12:00 UTC から
+    return (18.697374558 + 24.06570982441908 * days + longitude / 15).mod(24.0)
   }
 
   /** 恒星時（時）と緯度から、赤道座標→ゲーム内の向きへの回転。 */
