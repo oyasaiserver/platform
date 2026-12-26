@@ -16,7 +16,6 @@ import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
-import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
 
 /**
@@ -258,13 +257,5 @@ class SellEngine(private val plugin: OyasaiMenu) : Listener {
     }
   }
 
-  private class SellMenuHolder : InventoryHolder {
-    private lateinit var holderInventory: Inventory
-
-    fun attach(inventory: Inventory) {
-      holderInventory = inventory
-    }
-
-    override fun getInventory(): Inventory = holderInventory
-  }
+  private class SellMenuHolder : MenuInventoryHolder()
 }

@@ -10,11 +10,9 @@ import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
-import org.bukkit.inventory.InventoryHolder
 
 class AdminEngine(private val plugin: OyasaiMenu) : Listener {
 
@@ -79,13 +77,7 @@ class AdminEngine(private val plugin: OyasaiMenu) : Listener {
   fun onInventoryClick(event: InventoryClickEvent) {
     event.view.topInventory.holder as? AdminMenuHolder ?: return
     val player = event.whoClicked as? Player ?: return
-    if (event.clickedInventory == player.inventory) {
-      if (event.isShiftClick || event.action == InventoryAction.COLLECT_TO_CURSOR) {
-        event.isCancelled = true
-      }
-      return
-    }
-    event.isCancelled = true
+    if (!event.routeMenuClick(player)) return
     if (!player.hasPermission("oyasaimenu.admin")) {
       player.sendMessage(c("&c管理者権限がありません。"))
       player.closeInventory()
@@ -121,20 +113,8 @@ class AdminEngine(private val plugin: OyasaiMenu) : Listener {
 
   @EventHandler
   fun onInventoryDrag(event: InventoryDragEvent) {
-    val top = event.view.topInventory
-    if (top.holder !is AdminMenuHolder) return
-    if (event.rawSlots.any { it < top.size }) {
-      event.isCancelled = true
-    }
+    event.blockMenuDrag<AdminMenuHolder>()
   }
 
-  private class AdminMenuHolder : InventoryHolder {
-    private lateinit var holderInventory: Inventory
-
-    fun attach(inventory: Inventory) {
-      holderInventory = inventory
-    }
-
-    override fun getInventory(): Inventory = holderInventory
-  }
+  private class AdminMenuHolder : MenuInventoryHolder()
 }

@@ -26,7 +26,7 @@ YAML で定義したメニュー、Popup、通常ショップ、ポイントシ�
 |---|---|
 | 実装の正本 | `plugins/OyasaiMenu/` |
 | 主要コード | `src/main/kotlin/com/github/sahyuya/oyasaiMenu/OyasaiMenu.kt`、`command/`、`engine/`、`loader/`、`manager/`、`item/` |
-| テスト | `src/test/kotlin/com/github/sahyuya/oyasaiMenu/item/`。`MenuItemTest` は初回参加者への付与、レシピクラフトのキャンセル文言、同じ tick の二重起動抑止、次 tick での起動、テンプレート不一致を確認します。`loader/PointShopLoaderTest` は cost の0・正値・負値・省略・不正型と enabled、`engine/PointShopCommandsTest` は失敗位置と後続中断を確認します。GUI、権限、経済・ポイント連携、Paper イベント実動作、保存失敗は保証しません。2026-10-26 に OyasaiMenu の build と全9テストの成功を確認しました。 |
+| テスト | `src/test/kotlin/com/github/sahyuya/oyasaiMenu/` の `item/MenuItemTest` は初回参加時の付与、クラフト拒否文言、同一 tick の二重起動抑止、次 tick の起動、テンプレート不一致を確認します。`loader/PointShopLoaderTest` は cost と enabled、`engine/PointShopCommandsTest` は失敗位置と後続中断、`engine/PointShopPurchaseTest` は購入クリックから画面を閉じるタイミング、途中切断、コマンド失敗時の返金判断、`engine/MenuInventoryTest` は表示用メニューのクリック・ドラッグの振り分けを確認します。実サーバーでの操作、権限、経済・ポイント連携、保存失敗は対象外です。 |
 | ビルド | `nix develop --command gradle :plugins:OyasaiMenu:build`。成果物は `plugins/OyasaiMenu/build/libs/OyasaiMenu.jar`。ルート Gradle の build は shadowJar に依存します。 |
 | Nix package | `packages/oyasai-plugins.nix` が `plugins/OyasaiMenu/` から `oyasaimenu` 属性を公開します。`packages/oyasai-minecraft-main.nix` のプラグイン一覧から参照されています。 |
 
@@ -212,7 +212,7 @@ items:
 
 `MenuItemTest` は Bukkit object を proxy し、初回参加者だけに配ること、レシピ contents に一致アイテムがあると指定文言でキャンセルすること、1 tick 内の複数 activation を1回にすること、次 tick で再実行すること、テンプレート不一致では起動しないことを確認します。activation テストの item matcher はテストから注入され、本番の ItemStack.isSimilar や実イベント dispatch を検証していません。
 
-GUI 配置、コマンド権限、YAML の異常系、Economy/OyasaiEconomy/LuckPerms/DynamicProfile API、入金失敗時の実動作、drag、SQLite 破損・書込失敗、Paper 上の統合動作はテスト範囲外です。
+`PointShopPurchaseTest` は Bukkit のスケジューラー、コマンドと経済サービスを模擬し、`openShop` から `onInventoryClick` を経由します。GUI 配置、コマンド権限、YAML の異常系、外部プラグインとの実接続、SQLite 破損・書込失敗、Paper 上の統合動作はテスト範囲外です。
 
 この資料作成時点ではビルド・テストを実行していません。上記はテストコードから読める検証範囲です。
 

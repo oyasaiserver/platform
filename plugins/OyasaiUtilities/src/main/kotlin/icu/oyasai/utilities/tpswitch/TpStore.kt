@@ -1,5 +1,6 @@
 package icu.oyasai.utilities.tpswitch
 
+import icu.oyasai.utilities.storage.configureSqlite
 import icu.oyasai.utilities.storage.transaction
 import java.io.File
 import java.sql.Connection
@@ -33,11 +34,7 @@ internal class TpStore(private val file: File) : AutoCloseable {
     Class.forName("org.sqlite.JDBC")
     file.parentFile?.mkdirs()
     connection = DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}")
-    connection.createStatement().use {
-      it.execute("PRAGMA journal_mode=WAL")
-      it.execute("PRAGMA synchronous=FULL")
-      it.execute("PRAGMA busy_timeout=5000")
-    }
+    connection.configureSqlite()
     val version =
         connection.createStatement().use { statement ->
           statement.executeQuery("PRAGMA user_version").use { rows ->

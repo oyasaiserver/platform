@@ -61,15 +61,7 @@ let
         "$@"
     '';
 
-    passthru = lib.optionalAttrs stdenv.hostPlatform.isLinux {
-      docker = oyasaiDockerTools.buildLayeredImage {
-        inherit name;
-        config = {
-          Cmd = [ (lib.getExe result) ];
-          WorkingDir = "/data";
-        };
-      };
-    };
+    passthru = oyasaiDockerTools.serviceImage result { };
   };
 in
 result

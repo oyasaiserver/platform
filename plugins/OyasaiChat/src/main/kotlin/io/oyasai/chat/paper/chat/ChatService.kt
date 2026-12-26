@@ -102,11 +102,8 @@ class ChatService(
     if (plan !is LocalChatPlan.Rejected && plugin.rejectMuted(player)) return
     when (plan) {
       is LocalChatPlan.Public -> {
-        deliverPublicChat(player, plan, message)
-        plugin.server.consoleSender.sendMessage(
-            formatter.chat(plan.channel, plan.presentation, formatter.body(message))
-        )
-        commitPublicChat(player, plan.channel, message)
+        val recipients = plan.recipientIds.mapNotNull(plugin.server::getPlayer)
+        deliverPublicChat(player, plan.channel, plan.presentation, recipients, message)
       }
       is LocalChatPlan.Private -> {
         privateMessages.commitConversationMessage(
@@ -149,18 +146,19 @@ class ChatService(
     }
 
     plugin.sourceMessages.enqueue(player, message) { prepared ->
-      sendPreparedChannel(player, channel, prepared)
+      deliverPublicChat(player, channel, formatter.snapshot(player), recipients(channel), prepared)
     }
     return true
   }
 
-  private fun sendPreparedChannel(
+  // Standard chat uses the planned viewers. One-shot commands resolve listeners at send time.
+  private fun deliverPublicChat(
       player: Player,
       channel: ChannelDefinition,
+      presentation: ChatPresentationSnapshot,
+      recipients: List<Player>,
       message: ChatMessage,
   ) {
-    val presentation = formatter.snapshot(player)
-    val recipients = recipients(channel)
     val indicator = plugin.sourceMessages.indicator(message, recipients)
     delivery.dispatch(
         messageId = UUID.randomUUID(),
@@ -341,28 +339,6 @@ class ChatService(
         originalBody = formatter.body(message),
         recipients = recipients,
         render = render,
-    )
-  }
-
-  private fun deliverPublicChat(player: Player, plan: LocalChatPlan.Public, message: ChatMessage) {
-    val recipients = plan.recipientIds.mapNotNull(plugin.server::getPlayer)
-    val indicator = plugin.sourceMessages.indicator(message, recipients)
-    delivery.dispatch(
-        messageId = UUID.randomUUID(),
-        surface = ChatTextSurface.PUBLIC_CHAT,
-        sender = senderSnapshot(player),
-        originalText = formatter.plain(formatter.body(message)),
-        originalBody = formatter.body(message),
-        recipients = recipients,
-        render = { _, body ->
-          formatter
-              .chat(
-                  plan.channel,
-                  plan.presentation,
-                  body,
-              )
-              .append(indicator)
-        },
     )
   }
 

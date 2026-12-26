@@ -9,7 +9,6 @@ import com.github.srain3.sociallikes.datas.BuildTimestamps
 import com.github.stefvanschie.inventoryframework.gui.GuiItem
 import com.github.stefvanschie.inventoryframework.gui.type.ChestGui
 import com.github.stefvanschie.inventoryframework.pane.PaginatedPane
-import com.github.stefvanschie.inventoryframework.pane.StaticPane
 import com.github.stefvanschie.inventoryframework.pane.util.Slot
 import java.time.LocalDateTime
 import java.util.*
@@ -56,67 +55,11 @@ object FollowBuild : Listener {
     pane.populateWithItemStacks(itemListNew)
     gui.addPane(Slot.fromXY(0, 0), pane)
 
-    val navigation = StaticPane(9, 1)
-    navigation.addItem(
-        GuiItem(
-            ItemStack(Material.RED_WOOL).apply {
-              allFlag()
-              addText("&f前のページへ", mutableListOf())
-            }
-        ) { _: InventoryClickEvent? ->
-          if (filterSwitch) {
-            if (pane.page > 0) {
-              pane.setPage(pane.page - 1)
-              gui.title = Tools.socialLikesLOGOShort + "&r フォロー中の新着建築 p${pane.page + 1}".color()
-              gui.update()
-            }
-          } else {
-            if (pane.page > 0) {
-              pane.setPage(pane.page - 1)
-              gui.title = Tools.socialLikesLOGOShort + "&r フォロー中の全建築 p${pane.page + 1}".color()
-              gui.update()
-            }
-          }
-        },
-        0,
-        0,
-    )
-    navigation.addItem(
-        GuiItem(
-            ItemStack(Material.GREEN_WOOL).apply {
-              allFlag()
-              addText("&f次のページへ", mutableListOf())
-            }
-        ) { _: InventoryClickEvent? ->
-          if (filterSwitch) {
-            if (pane.page < pane.pages - 1) {
-              pane.setPage(pane.page + 1)
-              gui.title = Tools.socialLikesLOGOShort + "&r フォロー中の新着建築 p${pane.page + 1}".color()
-              gui.update()
-            }
-          } else {
-            if (pane.page < pane.pages - 1) {
-              pane.setPage(pane.page + 1)
-              gui.title = Tools.socialLikesLOGOShort + "&r フォロー中の全建築 p${pane.page + 1}".color()
-              gui.update()
-            }
-          }
-        },
-        8,
-        0,
-    )
-    navigation.addItem(
-        GuiItem(
-            ItemStack(Material.BARRIER).apply {
-              allFlag()
-              addText("&c閉じる", mutableListOf())
-            }
-        ) { event: InventoryClickEvent ->
-          event.whoClicked.closeInventory()
-        },
-        4,
-        0,
-    )
+    fun pageTitle(page: Int): String {
+      val title = if (filterSwitch) "新着建築" else "全建築"
+      return Tools.socialLikesLOGOShort + "&r フォロー中の$title p$page".color()
+    }
+    val navigation = gui.createPageNav(pane) { pageTitle(pane.page + 1) }
     navigation.addItem(
         GuiItem(
             ItemStack(Material.TOTEM_OF_UNDYING).apply {
@@ -138,21 +81,10 @@ object FollowBuild : Listener {
             }
         ) { _: InventoryClickEvent ->
           filterSwitch = !filterSwitch
-          if (filterSwitch) {
-            if (pane.pages != 0) {
-              pane.page = 0
-            }
-            pane.clear()
-            pane.populateWithItemStacks(itemListNew)
-            gui.title = Tools.socialLikesLOGOShort + "&r フォロー中の新着建築 p1".color()
-          } else {
-            if (pane.pages != 0) {
-              pane.page = 0
-            }
-            pane.clear()
-            pane.populateWithItemStacks(itemListALL)
-            gui.title = Tools.socialLikesLOGOShort + "&r フォロー中の全建築 p1".color()
-          }
+          if (pane.pages != 0) pane.page = 0
+          pane.clear()
+          pane.populateWithItemStacks(if (filterSwitch) itemListNew else itemListALL)
+          gui.title = pageTitle(1)
           gui.update()
         },
         6,
@@ -178,31 +110,20 @@ object FollowBuild : Listener {
 
   @EventHandler
   fun joinEvent(e: PlayerJoinEvent) {
-    val yml = CustomYaml("UserFollowData/${e.player.uniqueId}.yml")
-    val timeStr = yml.getString("Logout")
-    val ldt =
-        timeStr?.let(BuildTimestamps::parseStored) ?: LocalDateTime.now(BuildTimestamps.ZONE_JST)
-    logoutTimeList[e.player.uniqueId] = ldt
-
-    val uuidStrList = yml.getStringList("FollowList")
-    val uuidList = mutableSetOf<UUID>()
-    uuidStrList.forEach { uuidStr -> uuidList.add(UUID.fromString(uuidStr)) }
-    followBuilderUUIDList[e.player.uniqueId] = uuidList
+    loadFollows(e.player.uniqueId)
   }
 
   fun reloadJoinFix(onlinePlayer: Collection<Player>) {
-    onlinePlayer.forEach { player ->
-      val yml = CustomYaml("UserFollowData/${player.uniqueId}.yml")
-      val timeStr = yml.getString("Logout")
-      val ldt =
-          timeStr?.let(BuildTimestamps::parseStored) ?: LocalDateTime.now(BuildTimestamps.ZONE_JST)
-      logoutTimeList[player.uniqueId] = ldt
+    onlinePlayer.forEach { loadFollows(it.uniqueId) }
+  }
 
-      val uuidStrList = yml.getStringList("FollowList")
-      val uuidList = mutableSetOf<UUID>()
-      uuidStrList.forEach { uuidStr -> uuidList.add(UUID.fromString(uuidStr)) }
-      followBuilderUUIDList[player.uniqueId] = uuidList
-    }
+  private fun loadFollows(uuid: UUID) {
+    val yml = CustomYaml("UserFollowData/$uuid.yml")
+    logoutTimeList[uuid] =
+        yml.getString("Logout")?.let(BuildTimestamps::parseStored)
+            ?: LocalDateTime.now(BuildTimestamps.ZONE_JST)
+    followBuilderUUIDList[uuid] =
+        yml.getStringList("FollowList").mapTo(mutableSetOf()) { UUID.fromString(it) }
   }
 
   @EventHandler

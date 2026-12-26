@@ -27,7 +27,7 @@ last_validated: "2026-11-11"
 | 主要コード | `OyasaiMusic.kt`（初期化・reload）、`command/`、`gui/core/`・`gui/screen/`（アクセス・操作・再生制御）、`audio/recording/`・`audio/playback/`、`db/`、`item/` |
 | 連携 | `importing/`（OYMI変換）、`interop/`（OMMT通信）、`resourcepack/`（Paperパック）、`velocity/`（中継・Geyser）、`economy/EconomyService.kt` |
 | 定義・既定値 | `src/main/resources/plugin.yml`・`velocity-plugin.json`・`config.yml`・`sound-catalog.json`・`soundeffect/`。`paper-plugin.yml` はない |
-| テスト | `src/test/` に経済API、SQLite取引復旧、音源準備、OYPBの共通fixture、切り替え位置の境界を確認する自動テストがある。クライアント実接続での試験は別途必要 |
+| テスト | `src/test/` に経済API、SQLite取引復旧、購入・宣伝の支払後に曲が変わった場合の返金と売上保存失敗時の処理、音源準備、OYPBの共通fixture、切り替え位置の境界を確認する自動テストがある。クライアント実接続での試験は別途必要 |
 | ビルド | `nix develop --command gradle :plugins:OyasaiMusic:build`。ルート設定により `shadowJar` を実行し `plugins/OyasaiMusic/build/libs/OyasaiMusic.jar` を出力 |
 | Nix package | `packages/oyasai-plugins.nix` がプラグインディレクトリを検出し `oyasaimusic` を公開する |
 | 既存説明 | [実装側README](../../../plugins/OyasaiMusic/README.md)。現行仕様と食い違う箇所があるため、この資料とコードを優先 |

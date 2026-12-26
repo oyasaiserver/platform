@@ -114,11 +114,7 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
       }
       PlaybackBuffer.TYPE_READY -> {
         if (message.body.size != 32 || !isCapable(player.uniqueId)) return
-        acceptReady(
-            player,
-            message.id,
-            Base64.getUrlEncoder().withoutPadding().encodeToString(message.body),
-        )
+        acceptReady(player, message.id, playbackHashKey(message.body))
       }
       PlaybackBuffer.TYPE_CLIENT_CAPABILITIES -> {
         if (message.id != UUID(0L, 0L)) return
@@ -296,15 +292,7 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
 
   fun supportsV2(playerId: UUID): Boolean =
       isCapable(playerId) &&
-          (clientCapabilities[playerId] ?: 0) and
-              (PlaybackBuffer.CLIENT_CAP_OYPB_V2 or
-                  PlaybackBuffer.CLIENT_CAP_STARTED_ACK or
-                  PlaybackBuffer.CLIENT_CAP_FIXED_CUSTOM_PATTERN or
-                  PlaybackBuffer.CLIENT_CAP_POSITIONAL_PAN) ==
-              (PlaybackBuffer.CLIENT_CAP_OYPB_V2 or
-                  PlaybackBuffer.CLIENT_CAP_STARTED_ACK or
-                  PlaybackBuffer.CLIENT_CAP_FIXED_CUSTOM_PATTERN or
-                  PlaybackBuffer.CLIENT_CAP_POSITIONAL_PAN)
+          PlaybackBuffer.hasRequiredV2Capabilities(clientCapabilities[playerId] ?: 0)
 
   fun supportsBankManifest(playerId: UUID): Boolean =
       supportsV2(playerId) &&
@@ -325,7 +313,7 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
     if (values.size < 8 || values.containsKey(session))
         values[session] =
             Expected(
-                Base64.getUrlEncoder().withoutPadding().encodeToString(hash),
+                playbackHashKey(hash),
                 generation,
                 deadlineMillis,
             )
@@ -350,8 +338,7 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
             !isCapable(playerId)
     )
         return false
-    return ready[playerId]?.remove(session) ==
-        Base64.getUrlEncoder().withoutPadding().encodeToString(hash)
+    return ready[playerId]?.remove(session) == playbackHashKey(hash)
   }
 
   fun markAckPending(
@@ -365,7 +352,7 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
         wanted.awaitingStart ||
             wanted.expiresAt < System.currentTimeMillis() ||
             wanted.generation != generations[playerId] ||
-            wanted.hash != Base64.getUrlEncoder().withoutPadding().encodeToString(hash) ||
+            wanted.hash != playbackHashKey(hash) ||
             !isCapable(playerId)
     )
         return false
@@ -380,7 +367,7 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
     return value.takeIf {
       it.generation == generations[playerId] &&
           expectedValue.generation == value.generation &&
-          expectedValue.hash == Base64.getUrlEncoder().withoutPadding().encodeToString(hash)
+          expectedValue.hash == playbackHashKey(hash)
     }
   }
 
@@ -406,7 +393,7 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
         wanted.awaitingStart &&
             wanted.expiresAt >= System.currentTimeMillis() &&
             wanted.generation == generations[player.uniqueId] &&
-            wanted.hash == Base64.getUrlEncoder().withoutPadding().encodeToString(hash)
+            wanted.hash == playbackHashKey(hash)
     )
         started
             .computeIfAbsent(player.uniqueId) { ConcurrentHashMap() }
@@ -445,17 +432,7 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
     check(plugin.server.isPrimaryThread)
     val fallbacks = pending.values.toList()
     fallbacks.forEach { it.timeoutTask?.cancel() }
-    pending.clear()
-    presence.clear()
-    generations.clear()
-    ready.clear()
-    expected.clear()
-    clientCapabilities.clear()
-    bankManifests.clear()
-    acceptedNonces.clear()
-    started.clear()
-    failed.clear()
-    confirmed.clear()
+    clearClientState()
     // Runtime reload invalidates the probe generation, but an already requested playback must not
     // disappear with it. Resolve each pending start exactly once through the ordinary Paper route.
     fallbacks.forEach { it.callback(false) }
@@ -463,6 +440,10 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
 
   fun clear() {
     pending.values.forEach { it.timeoutTask?.cancel() }
+    clearClientState()
+  }
+
+  private fun clearClientState() {
     pending.clear()
     presence.clear()
     generations.clear()
@@ -499,6 +480,9 @@ class OmmtPlaybackClientRegistry(private val plugin: Plugin) : Listener {
     failed.remove(id)
     confirmed.remove(id)
   }
+
+  private fun playbackHashKey(hash: ByteArray): String =
+      Base64.getUrlEncoder().withoutPadding().encodeToString(hash)
 
   private companion object {
     const val PROBE_TIMEOUT_NANOS = 3_000_000_000L

@@ -197,14 +197,7 @@ class EntityClick : Listener {
       player.sendMessage("§6[EntityPose] §cこのエンティティはAIが有効です")
       return
     }
-    val selected = activeselection[player.uniqueId]
-    if (selected != null && selected.contains(target)) {
-      val targets = selected.filter { it.isValid }
-      ChooseGUi.openAllSettingGUI(player, targets, target.uniqueId)
-    } else {
-      ChooseGUi.openSettingGUI(player, target)
-      return
-    }
+    ChooseGUi.openSelectionSettings(player, target)
   }
 
   @EventHandler

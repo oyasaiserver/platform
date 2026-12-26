@@ -4,7 +4,6 @@ dependencies {
   compileOnly(project(":plugins:OyasaiEconomy"))
   compileOnly(project(":plugins:DynamicProfile"))
   testImplementation(libs.purpur.api)
+  testImplementation(libs.mockito.core)
   testImplementation(project(":plugins:OyasaiEconomy"))
 }
-
-tasks.test { dependsOn(":plugins:OyasaiEconomy:shadowJar") }

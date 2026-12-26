@@ -49,24 +49,29 @@ internal class VoteRewards(
       return
     }
     val player = resolveVoter(vote)
-    val party = config.party
-    val partyVote = recordPartyVote(progress, party.votesNeeded)
+    val partyVote = recordPartyVote(progress, config.party.votesNeeded)
     progress = partyVote.nextProgress
     save()
     deliver(player, vote, config.individual.pick(nextInt), partyVote.recordedProgress)
-    config.messages
-        .voteBroadcastChat(vote.username, partyVote.recordedProgress, party.votesNeeded)
-        ?.let(broadcast)
-    config.messages
-        .voteBroadcastActionBar(vote.username, partyVote.recordedProgress, party.votesNeeded)
-        ?.let { message ->
-          val component = LegacyComponentSerializer.legacySection().deserialize(message)
-          onlinePlayers().forEach { it.sendActionBar(component) }
-        }
+    announceVote(vote, partyVote.recordedProgress)
+    if (partyVote.reached) startParty(vote)
+  }
+
+  private fun announceVote(vote: Vote, recordedProgress: Int) {
+    val votesNeeded = config.party.votesNeeded
+    config.messages.voteBroadcastChat(vote.username, recordedProgress, votesNeeded)?.let(broadcast)
+    config.messages.voteBroadcastActionBar(vote.username, recordedProgress, votesNeeded)?.let {
+        message ->
+      val component = LegacyComponentSerializer.legacySection().deserialize(message)
+      onlinePlayers().forEach { it.sendActionBar(component) }
+    }
     resolveOnlinePlayer(vote.username)?.let { online ->
       config.messages.voteThankYou()?.let(online::sendMessage)
     }
-    if (!partyVote.reached) return
+  }
+
+  private fun startParty(vote: Vote) {
+    val party = config.party
     config.messages.partyStart(party.votesNeeded).forEach(broadcast)
     onlinePlayers().forEach { recipient ->
       deliver(recipient, vote, party.rewards.pick(nextInt), party.votesNeeded)

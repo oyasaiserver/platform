@@ -131,60 +131,74 @@ internal class EconomyDatabase(
 
   private fun work() {
     while (!closing || queue.isNotEmpty()) {
-      val first = queue.poll(10, TimeUnit.MILLISECONDS) ?: continue
-      if (first is Work.Task) {
-        if (!healthy && !first.runAfterFailure) {
-          continue
+      when (val first = queue.poll(10, TimeUnit.MILLISECONDS) ?: continue) {
+        is Work.Task -> {
+          if (healthy || first.runAfterFailure) runCatching(first.task).onFailure(::fail)
         }
-        runCatching { first.task() }.onFailure(::fail)
-        continue
-      }
-      val jobs = mutableListOf(first as Work.Writes)
-      // Briefly collect FIFO writes; tasks/barriers never cross a batch boundary.
-      Thread.sleep(2)
-      while (jobs.size < 256 && queue.peek() is Work.Writes) jobs += queue.poll() as Work.Writes
-      if (!healthy) {
-        jobs.forEach { it.completion?.complete(false) }
-        continue
-      }
-      val result = runCatching {
-        transaction {
-          val pending = mutableListOf<PendingNotification>()
-          jobs.forEach { job ->
-            val checkpoint = meta("last_applied_tx_id")?.toLongOrNull() ?: 0L
-            val existing = job.entries.count { it.id <= checkpoint }
-            if (existing == job.entries.size) return@forEach
-            check(existing == 0) { "Partially duplicated economy job" }
-            job.entries.forEach { entry ->
-              write(entry.id, entry.write)
-              entry.write.notificationType?.let { type ->
-                pending +=
-                    PendingNotification(
-                        entry.id,
-                        entry.write.uuid,
-                        type,
-                        entry.write.delta,
-                        entry.write.balance,
-                        entry.write.currency,
-                        entry.write.senderName,
-                    )
-              }
-            }
-            setMeta("last_applied_tx_id", job.entries.last().id.toString())
-          }
-          pending
+        is Work.Writes -> {
+          val jobs = collectBatch(first)
+          val saved = healthy && persistBatch(jobs)
+          jobs.forEach { it.completion?.complete(saved) }
         }
       }
-      result.onFailure(::fail)
-      if (result.isSuccess)
-          runCatching { onNotifications(result.getOrThrow()) }
-              .onFailure { runCatching { onFailure(it) } }
-      jobs.forEach { it.completion?.complete(result.isSuccess) }
     }
+  }
+
+  private fun collectBatch(first: Work.Writes): List<Work.Writes> {
+    val jobs = mutableListOf(first)
+    // Briefly collect FIFO writes; tasks/barriers never cross a batch boundary.
+    Thread.sleep(2)
+    while (jobs.size < 256 && queue.peek() is Work.Writes) jobs += queue.poll() as Work.Writes
+    return jobs
+  }
+
+  private fun persistBatch(jobs: List<Work.Writes>): Boolean {
+    val pending =
+        try {
+          transaction {
+            val notifications = mutableListOf<PendingNotification>()
+            jobs.forEach { applyJob(it, notifications) }
+            notifications
+          }
+        } catch (error: Throwable) {
+          fail(error)
+          return false
+        }
+
+    // The outbox is already committed. Dispatch failure must not invalidate the saved balances.
+    runCatching { onNotifications(pending) }.onFailure(::reportFailure)
+    return true
+  }
+
+  private fun applyJob(job: Work.Writes, pending: MutableList<PendingNotification>) {
+    val checkpoint = meta("last_applied_tx_id")?.toLongOrNull() ?: 0L
+    val existing = job.entries.count { it.id <= checkpoint }
+    if (existing == job.entries.size) return
+    check(existing == 0) { "Partially duplicated economy job" }
+    for ((id, change) in job.entries) {
+      write(id, change)
+      change.notificationType?.let { type ->
+        pending +=
+            PendingNotification(
+                id,
+                change.uuid,
+                type,
+                change.delta,
+                change.balance,
+                change.currency,
+                change.senderName,
+            )
+      }
+    }
+    setMeta("last_applied_tx_id", job.entries.last().id.toString())
   }
 
   private fun fail(error: Throwable) {
     healthy = false
+    reportFailure(error)
+  }
+
+  private fun reportFailure(error: Throwable) {
     runCatching { onFailure(error) }
   }
 

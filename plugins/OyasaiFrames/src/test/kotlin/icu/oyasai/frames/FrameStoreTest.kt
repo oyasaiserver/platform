@@ -3,14 +3,44 @@ package icu.oyasai.frames
 import com.github.srain3.painttools.tools.configs.PaintRenderGate
 import icu.oyasai.imageonmap.FrameRecord
 import java.nio.file.Files
+import java.sql.DriverManager
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FrameStoreTest {
+  @Test
+  fun storeConfigurationIsLocalAndFailedWritesRollBack() {
+    DriverManager.getConnection("jdbc:sqlite::memory:").use { db ->
+      db.createStatement().use { statement ->
+        statement.execute("PRAGMA foreign_keys=OFF")
+        db.configureStore()
+        fun foreignKeys() =
+            statement.executeQuery("PRAGMA foreign_keys").use {
+              it.next()
+              it.getInt(1)
+            }
+        assertEquals(0, foreignKeys())
+        db.configureStore(enableForeignKeys = true)
+        assertEquals(1, foreignKeys())
+        assertFailsWith<IllegalStateException> {
+          db.transaction {
+            statement.execute("CREATE TABLE test (id INTEGER)")
+            statement.execute("PRAGMA user_version = 2")
+            error("rollback")
+          }
+        }
+        assertTrue(db.autoCommit)
+        assertTrue(db.isEmptyDatabase())
+        assertEquals(0, db.schemaVersion())
+      }
+    }
+  }
+
   @Test
   fun lockAndPosterCanBeRemovedIndependently() {
     val file = Files.createTempDirectory("frames-shared").resolve("frames.db").toFile()

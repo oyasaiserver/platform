@@ -10,6 +10,7 @@ import java.io.StringWriter
 import java.util.Properties
 import java.util.UUID
 import java.util.concurrent.*
+import java.util.concurrent.atomic.AtomicBoolean
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.format.NamedTextColor
@@ -233,101 +234,115 @@ class MusicTransactions(private val plugin: OyasaiMusic) {
     "取引を完了できませんでした。"
   }
 
-  private fun effects(e: EconomyJournal.Entry): CompletableFuture<String> {
-    if (e.kind in setOf("CLAIM", "LIKE"))
-        return async {
-          journal.completeReward(e)
-          "${e.amount}${if(e.currency=="yen") "円" else "P"}を受け取りました。"
-        }
-    val data = decode(e.effect)
-    val songId = data.getProperty("song").toLong()
-    val guarded = java.util.concurrent.atomic.AtomicBoolean()
-    return async {
-          plugin.databaseManager.transaction {
-            val song = plugin.songRepository.findById(songId)
-            val reason =
-                when {
-                  song == null -> "Song was deleted"
-                  song.recordIdentity != data.getProperty("identity") -> "Song identity changed"
-                  e.kind == "ADVERTISE" && (!song.published || song.limitedPublication) ->
-                      "Song is no longer publicly listed"
-                  else -> null
-                }
-            if (reason != null) {
-              journal.transition(e.id, "PAID", "REFUNDING", note = reason)
-              return@transaction reason
+  private fun effects(e: EconomyJournal.Entry): CompletableFuture<String> =
+      when (e.kind) {
+        "CLAIM",
+        "LIKE" ->
+            async {
+              journal.completeReward(e)
+              "${e.amount}${if(e.currency=="yen") "円" else "P"}を受け取りました。"
             }
-            plugin.songRepository.beginDeliveryGuard(songId)
-            guarded.set(true)
-            journal.beginDelivery(e) {
-              plugin.recordSaleRepository.recordSale(
-                  data.getProperty("song").toLong(),
-                  e.owner,
-                  UUID.fromString(data.getProperty("author")),
-                  e.amount,
-                  data.getProperty("share").toLong(),
-                  data.getProperty("eligible").toBoolean(),
-              )
+        else -> PaidSongDelivery(e).run()
+      }
+
+  /** One paid operation, from the last target check through delivery or refund. */
+  private inner class PaidSongDelivery(private val entry: EconomyJournal.Entry) {
+    private val data = decode(entry.effect)
+    private val songId = data.getProperty("song").toLong()
+    private val guarded = AtomicBoolean()
+
+    fun run(): CompletableFuture<String> =
+        async { prepareDelivery() }
+            .thenCompose { reason ->
+              if (reason != null) refund(entry, reason) else deliver()
             }
-            null
+            .whenComplete { _, _ ->
+              if (guarded.get()) plugin.songRepository.endDeliveryGuard(songId)
+            }
+
+    // Only a stale target before EFFECTING permits a refund. The check, delivery intent
+    // and any author credit must commit together before scheduling game-thread effects.
+    private fun prepareDelivery(): String? =
+        plugin.databaseManager.transaction {
+          val song = plugin.songRepository.findById(songId)
+          val reason =
+              when {
+                song == null -> "Song was deleted"
+                song.recordIdentity != data.getProperty("identity") -> "Song identity changed"
+                entry.kind == "ADVERTISE" && (!song.published || song.limitedPublication) ->
+                    "Song is no longer publicly listed"
+                else -> null
+              }
+          if (reason != null) {
+            journal.transition(entry.id, "PAID", "REFUNDING", note = reason)
+            return@transaction reason
           }
+          plugin.songRepository.beginDeliveryGuard(songId)
+          guarded.set(true)
+          journal.beginDelivery(entry) {
+            plugin.recordSaleRepository.recordSale(
+                songId,
+                entry.owner,
+                UUID.fromString(data.getProperty("author")),
+                entry.amount,
+                data.getProperty("share").toLong(),
+                data.getProperty("eligible").toBoolean(),
+            )
+          }
+          null
         }
-        .thenCompose { reason ->
-          if (reason != null) return@thenCompose refund(e, reason)
-          main {
-                if (e.kind == "PURCHASE") {
-                  val player =
-                      requireNotNull(Bukkit.getPlayer(e.owner)?.takeIf { it.isOnline }) {
-                        "購入者が切断しました"
-                      }
-                  val material =
-                      Material.matchMaterial(data.getProperty("material")) ?: Material.MUSIC_DISC_13
-                  val author =
-                      Bukkit.getOfflinePlayer(UUID.fromString(data.getProperty("author"))).name
-                          ?: "不明"
-                  val item =
-                      PhysicalRecordItem.create(
-                          plugin,
-                          material,
-                          data.getProperty("song").toLong(),
-                          data.getProperty("title"),
-                          author,
-                          data.getProperty("identity"),
-                      )
-                  player.inventory.addItem(item).values.forEach {
-                    player.world.dropItemNaturally(player.location, it)
-                  }
-                } else {
-                  val name = Bukkit.getOfflinePlayer(e.owner).name ?: "プレイヤー"
-                  val message =
-                      Component.text("[OyasaiMusic] $name がリポスト: ", NamedTextColor.GRAY)
-                          .append(
-                              Component.text("「", NamedTextColor.AQUA)
-                                  .append(
-                                      MusicText.display(
-                                          data.getProperty("title"),
-                                          NamedTextColor.AQUA,
-                                      )
-                                  )
-                                  .append(Component.text("」 [クリックで開く]"))
-                                  .clickEvent(
-                                      ClickEvent.runCommand("/mm open ${data.getProperty("song")}")
-                                  )
+
+    private fun deliver(): CompletableFuture<String> =
+        main {
+              if (entry.kind == "PURCHASE") giveRecord() else broadcastAdvertisement()
+            }
+            .thenCompose {
+              async {
+                journal.transition(entry.id, "EFFECTING", "DONE")
+                if (entry.kind == "PURCHASE") "レコードを受け取りました。" else "10Pを消費して宣伝しました。"
+              }
+            }
+
+    private fun giveRecord() {
+      val player =
+          requireNotNull(Bukkit.getPlayer(entry.owner)?.takeIf { it.isOnline }) {
+            "購入者が切断しました"
+          }
+      val material = Material.matchMaterial(data.getProperty("material")) ?: Material.MUSIC_DISC_13
+      val author = Bukkit.getOfflinePlayer(UUID.fromString(data.getProperty("author"))).name ?: "不明"
+      val item =
+          PhysicalRecordItem.create(
+              plugin,
+              material,
+              songId,
+              data.getProperty("title"),
+              author,
+              data.getProperty("identity"),
+          )
+      player.inventory.addItem(item).values.forEach {
+        player.world.dropItemNaturally(player.location, it)
+      }
+    }
+
+    private fun broadcastAdvertisement() {
+      val name = Bukkit.getOfflinePlayer(entry.owner).name ?: "プレイヤー"
+      val message =
+          Component.text("[OyasaiMusic] $name がリポスト: ", NamedTextColor.GRAY)
+              .append(
+                  Component.text("「", NamedTextColor.AQUA)
+                      .append(
+                          MusicText.display(
+                              data.getProperty("title"),
+                              NamedTextColor.AQUA,
                           )
-                  val recipients =
-                      Bukkit.getOnlinePlayers().filter { it.hasPermission("oyasaimusic.notify") }
-                  recipients.forEach { it.sendMessage(message) }
-                  plugin.soundEffectService.play(PluginSoundEffect.ADVERTISE, recipients)
-                }
-              }
-              .thenCompose {
-                async {
-                  journal.transition(e.id, "EFFECTING", "DONE")
-                  if (e.kind == "PURCHASE") "レコードを受け取りました。" else "10Pを消費して宣伝しました。"
-                }
-              }
-        }
-        .whenComplete { _, _ -> if (guarded.get()) plugin.songRepository.endDeliveryGuard(songId) }
+                      )
+                      .append(Component.text("」 [クリックで開く]"))
+                      .clickEvent(ClickEvent.runCommand("/mm open ${data.getProperty("song")}"))
+              )
+      val recipients = Bukkit.getOnlinePlayers().filter { it.hasPermission("oyasaimusic.notify") }
+      recipients.forEach { it.sendMessage(message) }
+      plugin.soundEffectService.play(PluginSoundEffect.ADVERTISE, recipients)
+    }
   }
 
   private fun refund(e: EconomyJournal.Entry, reason: String): CompletableFuture<String> =

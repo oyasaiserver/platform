@@ -6,7 +6,6 @@ dependencies {
   implementation(libs.sqlite.jdbc)
 
   testImplementation(libs.purpur.api)
+  testImplementation(libs.mockito.core)
   testImplementation(project(":plugins:OyasaiEconomy"))
 }
-
-tasks.test { dependsOn(":plugins:OyasaiEconomy:shadowJar") }

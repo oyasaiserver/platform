@@ -3,6 +3,7 @@ package io.oyasai.particles.gui
 import io.oyasai.particles.item.ParticleItemFactory
 import io.oyasai.particles.model.AmbientSoundPreset
 import io.oyasai.particles.model.ParticleArea
+import io.oyasai.particles.model.ParticleEffectConfig
 import io.oyasai.particles.model.ParticlePreset
 import io.oyasai.particles.model.PseudoWeather
 import io.oyasai.particles.model.TimePreset
@@ -21,6 +22,18 @@ import org.bukkit.entity.Player
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
+
+/** null is the editor's right-click reset for the selected category. */
+internal fun ParticleEffectConfig.withOption(
+    category: EffectSelectionCategory,
+    key: String?,
+): ParticleEffectConfig =
+    when (category) {
+      EffectSelectionCategory.PARTICLE -> copy(particle = ParticlePreset.fromKey(key))
+      EffectSelectionCategory.WEATHER -> copy(weather = PseudoWeather.fromKey(key))
+      EffectSelectionCategory.TIME -> copy(time = TimePreset.fromKey(key))
+      EffectSelectionCategory.SOUND -> copy(sound = AmbientSoundPreset.fromKey(key))
+    }
 
 class AreaGuiManager(
     private val areaService: AreaService,
@@ -48,6 +61,7 @@ class AreaGuiManager(
     const val SLOT_DELETE = 33
 
     const val OPTION_SIZE = 36
+    private const val OPTION_SLOTS = 27
     const val SLOT_OPTION_BACK = 31
   }
 
@@ -165,67 +179,27 @@ class AreaGuiManager(
       slot: Int,
       isRightClick: Boolean,
   ) {
-    val area = areaService.findById(holder.areaId)
-    if (area == null) {
-      player.closeInventory()
-      player.sendMessage(Component.text("対象のエリアは既に存在しません。", NamedTextColor.RED))
-      return
-    }
-    if (!canEdit(player, area)) {
-      player.closeInventory()
-      player.sendMessage(Component.text("このエリアを編集する権限がありません。", NamedTextColor.RED))
+    val area = editableAreaOrClose(player, holder.areaId) ?: return
+    val category =
+        when (slot) {
+          SLOT_PARTICLE -> EffectSelectionCategory.PARTICLE
+          SLOT_WEATHER -> EffectSelectionCategory.WEATHER
+          SLOT_TIME -> EffectSelectionCategory.TIME
+          SLOT_SOUND -> EffectSelectionCategory.SOUND
+          else -> null
+        }
+    if (category != null) {
+      if (isRightClick) {
+        resetConfirmFlags(holder)
+        val updated = updateOption(player, area, category, null) ?: return
+        renderEditorInventory(inv, holder, updated)
+      } else {
+        openOptionSelector(player, area, category, holder.returnShowAll)
+      }
       return
     }
 
     when (slot) {
-      SLOT_PARTICLE -> {
-        if (isRightClick) {
-          resetConfirmFlags(holder)
-          val updated =
-              areaService.updateArea(area.id, player.uniqueId, player.name) {
-                it.copy(effect = it.effect.copy(particle = ParticlePreset.NONE))
-              } ?: return
-          renderEditorInventory(inv, holder, updated)
-        } else {
-          openOptionSelector(player, area, EffectSelectionCategory.PARTICLE, holder.returnShowAll)
-        }
-      }
-      SLOT_WEATHER -> {
-        if (isRightClick) {
-          resetConfirmFlags(holder)
-          val updated =
-              areaService.updateArea(area.id, player.uniqueId, player.name) {
-                it.copy(effect = it.effect.copy(weather = PseudoWeather.NONE))
-              } ?: return
-          renderEditorInventory(inv, holder, updated)
-        } else {
-          openOptionSelector(player, area, EffectSelectionCategory.WEATHER, holder.returnShowAll)
-        }
-      }
-      SLOT_TIME -> {
-        if (isRightClick) {
-          resetConfirmFlags(holder)
-          val updated =
-              areaService.updateArea(area.id, player.uniqueId, player.name) {
-                it.copy(effect = it.effect.copy(time = TimePreset.DEFAULT))
-              } ?: return
-          renderEditorInventory(inv, holder, updated)
-        } else {
-          openOptionSelector(player, area, EffectSelectionCategory.TIME, holder.returnShowAll)
-        }
-      }
-      SLOT_SOUND -> {
-        if (isRightClick) {
-          resetConfirmFlags(holder)
-          val updated =
-              areaService.updateArea(area.id, player.uniqueId, player.name) {
-                it.copy(effect = it.effect.copy(sound = AmbientSoundPreset.NONE))
-              } ?: return
-          renderEditorInventory(inv, holder, updated)
-        } else {
-          openOptionSelector(player, area, EffectSelectionCategory.SOUND, holder.returnShowAll)
-        }
-      }
       SLOT_DENSITY -> {
         resetConfirmFlags(holder)
         val nextDensity =
@@ -330,6 +304,31 @@ class AreaGuiManager(
       }
     }
   }
+
+  private fun editableAreaOrClose(player: Player, areaId: String): ParticleArea? {
+    val area = areaService.findById(areaId)
+    if (area == null) {
+      player.closeInventory()
+      player.sendMessage(Component.text("対象のエリアは既に存在しません。", NamedTextColor.RED))
+      return null
+    }
+    if (!canEdit(player, area)) {
+      player.closeInventory()
+      player.sendMessage(Component.text("このエリアを編集する権限がありません。", NamedTextColor.RED))
+      return null
+    }
+    return area
+  }
+
+  private fun updateOption(
+      player: Player,
+      area: ParticleArea,
+      category: EffectSelectionCategory,
+      key: String?,
+  ): ParticleArea? =
+      areaService.updateArea(area.id, player.uniqueId, player.name) { current ->
+        current.copy(effect = current.effect.withOption(category, key))
+      }
 
   private fun canEdit(player: Player, area: ParticleArea): Boolean =
       ParticlePermissions.isAdmin(player) ||
@@ -474,7 +473,7 @@ class AreaGuiManager(
     holder.backingInventory = inv
 
     val bg = createButton(Material.BLACK_STAINED_GLASS_PANE, " ", emptyList(), NamedTextColor.GRAY)
-    for (slot in 27 until OPTION_SIZE) {
+    for (slot in OPTION_SLOTS until OPTION_SIZE) {
       inv.setItem(slot, bg)
     }
     inv.setItem(
@@ -482,88 +481,63 @@ class AreaGuiManager(
         createButton(Material.ARROW, "設定画面へ戻る", listOf("変更せずに戻ります"), NamedTextColor.WHITE),
     )
 
+    fun <T : Enum<T>> showOptions(
+        presets: List<T>,
+        current: T,
+        color: NamedTextColor,
+        icon: (T) -> Material,
+        label: (T) -> String,
+    ) {
+      presets.forEachIndexed { index, preset ->
+        if (index >= OPTION_SLOTS) return@forEachIndexed
+        holder.slotOptionKeys[index] = preset.name
+        inv.setItem(
+            index,
+            createSelectableButton(icon(preset), label(preset), current == preset, color),
+        )
+      }
+    }
+
     when (category) {
-      EffectSelectionCategory.PARTICLE -> {
-        ParticlePreset.entries.forEachIndexed { idx, preset ->
-          if (idx >= 27) return@forEachIndexed
-          val selected = area.effect.particle == preset
-          holder.slotOptionKeys[idx] = preset.name
-          inv.setItem(
-              idx,
-              createSelectableButton(
-                  preset.resolveIconMaterial(),
-                  preset.displayName,
-                  selected,
-                  NamedTextColor.LIGHT_PURPLE,
-              ),
+      EffectSelectionCategory.PARTICLE ->
+          showOptions(
+              ParticlePreset.entries,
+              area.effect.particle,
+              NamedTextColor.LIGHT_PURPLE,
+              ParticlePreset::resolveIconMaterial,
+              ParticlePreset::displayName,
           )
-        }
-      }
-      EffectSelectionCategory.WEATHER -> {
-        PseudoWeather.entries.forEachIndexed { idx, preset ->
-          if (idx >= 27) return@forEachIndexed
-          val selected = area.effect.weather == preset
-          holder.slotOptionKeys[idx] = preset.name
-          inv.setItem(
-              idx,
-              createSelectableButton(
-                  preset.resolveIconMaterial(),
-                  preset.displayName,
-                  selected,
-                  NamedTextColor.AQUA,
-              ),
+      EffectSelectionCategory.WEATHER ->
+          showOptions(
+              PseudoWeather.entries,
+              area.effect.weather,
+              NamedTextColor.AQUA,
+              PseudoWeather::resolveIconMaterial,
+              PseudoWeather::displayName,
           )
-        }
-      }
-      EffectSelectionCategory.TIME -> {
-        TimePreset.entries.forEachIndexed { idx, preset ->
-          if (idx >= 27) return@forEachIndexed
-          val selected = area.effect.time == preset
-          holder.slotOptionKeys[idx] = preset.name
-          inv.setItem(
-              idx,
-              createSelectableButton(
-                  preset.resolveIconMaterial(),
-                  preset.displayName,
-                  selected,
-                  NamedTextColor.YELLOW,
-              ),
+      EffectSelectionCategory.TIME ->
+          showOptions(
+              TimePreset.entries,
+              area.effect.time,
+              NamedTextColor.YELLOW,
+              TimePreset::resolveIconMaterial,
+              TimePreset::displayName,
           )
-        }
-      }
-      EffectSelectionCategory.SOUND -> {
-        AmbientSoundPreset.entries.forEachIndexed { idx, preset ->
-          if (idx >= 27) return@forEachIndexed
-          val selected = area.effect.sound == preset
-          holder.slotOptionKeys[idx] = preset.name
-          inv.setItem(
-              idx,
-              createSelectableButton(
-                  preset.resolveIconMaterial(),
-                  preset.displayName,
-                  selected,
-                  NamedTextColor.GREEN,
-              ),
+      EffectSelectionCategory.SOUND ->
+          showOptions(
+              AmbientSoundPreset.entries,
+              area.effect.sound,
+              NamedTextColor.GREEN,
+              AmbientSoundPreset::resolveIconMaterial,
+              AmbientSoundPreset::displayName,
           )
-        }
-      }
     }
 
     player.openInventory(inv)
   }
 
   fun handleOptionSelectClick(player: Player, holder: AreaOptionSelectHolder, slot: Int) {
-    val area = areaService.findById(holder.areaId)
-    if (area == null) {
-      player.closeInventory()
-      player.sendMessage(Component.text("対象のエリアは既に存在しません。", NamedTextColor.RED))
-      return
-    }
-    if (!canEdit(player, area)) {
-      player.closeInventory()
-      player.sendMessage(Component.text("このエリアを編集する権限がありません。", NamedTextColor.RED))
-      return
-    }
+    val area = editableAreaOrClose(player, holder.areaId) ?: return
 
     if (slot == SLOT_OPTION_BACK) {
       openEditor(player, area, holder.returnShowAll)
@@ -571,19 +545,7 @@ class AreaGuiManager(
     }
 
     val key = holder.slotOptionKeys[slot] ?: return
-    val updated =
-        areaService.updateArea(area.id, player.uniqueId, player.name) { current ->
-          when (holder.category) {
-            EffectSelectionCategory.PARTICLE ->
-                current.copy(effect = current.effect.copy(particle = ParticlePreset.fromKey(key)))
-            EffectSelectionCategory.WEATHER ->
-                current.copy(effect = current.effect.copy(weather = PseudoWeather.fromKey(key)))
-            EffectSelectionCategory.TIME ->
-                current.copy(effect = current.effect.copy(time = TimePreset.fromKey(key)))
-            EffectSelectionCategory.SOUND ->
-                current.copy(effect = current.effect.copy(sound = AmbientSoundPreset.fromKey(key)))
-          }
-        } ?: return
+    val updated = updateOption(player, area, holder.category, key) ?: return
 
     openEditor(player, updated, holder.returnShowAll)
   }

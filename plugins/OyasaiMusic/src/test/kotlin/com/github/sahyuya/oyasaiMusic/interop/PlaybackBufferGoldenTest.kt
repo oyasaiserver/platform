@@ -5,9 +5,19 @@ import java.util.HexFormat
 import java.util.zip.InflaterInputStream
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 class PlaybackBufferGoldenTest {
+  @Test
+  fun onlyTheFourBaseClientFlagsAreRequiredForV2() {
+    for (flags in 0..63) {
+      val supported = flags in listOf(15, 31, 47, 63)
+      assertEquals(supported, PlaybackBuffer.hasRequiredV2Capabilities(flags), "flags=$flags")
+      assertEquals(supported, PlaybackBuffer.hasRequiredV2Capabilities(flags or Int.MIN_VALUE))
+    }
+  }
+
   @Test
   fun `v2 encoder produces the shared OYPB fixture`() {
     val fixture =

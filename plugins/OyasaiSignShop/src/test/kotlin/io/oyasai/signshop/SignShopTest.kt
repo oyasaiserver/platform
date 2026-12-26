@@ -48,13 +48,14 @@ class SignShopTest {
     }
   }
 
-  private class Journal : TradeJournal {
+  private class Journal(private val failFinish: Boolean = false) : TradeJournal {
     var status = ""
     var halt = false
 
     override fun begin() = 1L
 
     override fun finish(id: Long, status: String, detail: String, halt: String?) {
+      if (failFinish) error("終状態を書き込めない")
       this.status = status
       this.halt = halt != null
     }
@@ -64,20 +65,63 @@ class SignShopTest {
     }
   }
 
-  private class Funds : TradeFunds {
+  private class Funds : AsyncTradeFunds {
     val balances = mutableMapOf("buyer" to 100L, "owner" to 100L)
     var calls = 0
     var failAt = -1
+    var failure = MoneyResult.FAILED
 
-    override fun withdraw(account: String, yen: Long): MoneyResult = move(account, -yen)
+    override fun withdraw(account: String, yen: Long, onResult: (MoneyResult) -> Unit) =
+        onResult(move(account, -yen))
 
-    override fun deposit(account: String, yen: Long): MoneyResult = move(account, yen)
+    override fun deposit(account: String, yen: Long, onResult: (MoneyResult) -> Unit) =
+        onResult(move(account, yen))
 
     private fun move(account: String, amount: Long): MoneyResult {
       calls++
-      if (calls == failAt) return MoneyResult.FAILED
+      if (calls == failAt) return failure
       balances[account] = balances.getValue(account) + amount
       return MoneyResult.OK
+    }
+  }
+
+  // Funds answers inline. A missing or duplicate completion must fail the test.
+  private fun AsyncTrade.runImmediately(kind: String, yen: Long): TradeResult {
+    val outcomes = mutableListOf<TradeResult>()
+    execute(kind, "buyer", "owner", yen) { outcomes += it }
+    return outcomes.single()
+  }
+
+  @Test
+  fun successfulTradeMovesThePriceInTheExpectedDirection() {
+    val expected =
+        mapOf(
+            "Buy" to (90L to 110L),
+            "Device" to (90L to 110L),
+            "Sell" to (110L to 90L),
+            "iBuy" to (90L to 100L),
+            "iSell" to (110L to 100L),
+        )
+    for ((kind, balances) in expected) {
+      val journal = Journal()
+      val funds = Funds()
+      val result = AsyncTrade(journal, funds) { StockResult.OK }.runImmediately(kind, 10)
+      assertEquals(TradeResult.SUCCESS, result, kind)
+      assertEquals(balances, funds.balances["buyer"] to funds.balances["owner"], kind)
+      assertEquals("success", journal.status)
+    }
+  }
+
+  @Test
+  fun failedJournalWriteHaltsWithoutMovingMoneyAgain() {
+    for (stock in listOf(StockResult.OK, StockResult.RESTORED)) {
+      val journal = Journal(failFinish = true)
+      val funds = Funds()
+      val result = AsyncTrade(journal, funds) { stock }.runImmediately("Buy", 10)
+      assertEquals(TradeResult.HALTED, result)
+      assertTrue(journal.halt)
+      assertEquals("", journal.status)
+      assertEquals(if (stock == StockResult.OK) 2 else 4, funds.calls)
     }
   }
 
@@ -90,22 +134,56 @@ class SignShopTest {
         val funds = Funds()
         if (failure <= count) funds.failAt = failure
         var stock = 0
-        var itemDelta = 0
         val result =
-            Trade(journal, funds) {
+            AsyncTrade(journal, funds) {
                   stock++
-                  itemDelta++
-                  itemDelta--
                   StockResult.RESTORED
                 }
-                .execute(kind, "buyer", "owner", 10)
+                .runImmediately(kind, 10)
         assertEquals(TradeResult.FAILED, result, "$kind / $failure")
         assertEquals(mapOf("buyer" to 100L, "owner" to 100L), funds.balances)
         assertEquals(if (failure <= count) 0 else 1, stock)
-        assertEquals(0, itemDelta)
-        assertTrue(journal.status in setOf("failed", "compensated"))
+        assertEquals(if (failure == 1) "failed" else "compensated", journal.status)
+        assertEquals(false, journal.halt)
       }
     }
+  }
+
+  @Test
+  fun asyncTradeWaitsForEachLegAndReversesInOrderBeforeStopping() {
+    val journal = Journal()
+    val calls = mutableListOf<String>()
+    val pending = ArrayDeque<(MoneyResult) -> Unit>()
+    val funds =
+        object : AsyncTradeFunds {
+          override fun withdraw(account: String, yen: Long, onResult: (MoneyResult) -> Unit) {
+            calls += "-$account:$yen"
+            pending.addLast(onResult)
+          }
+
+          override fun deposit(account: String, yen: Long, onResult: (MoneyResult) -> Unit) {
+            calls += "+$account:$yen"
+            pending.addLast(onResult)
+          }
+        }
+    val outcomes = mutableListOf<TradeResult>()
+    AsyncTrade(journal, funds) {
+          calls += "stock"
+          StockResult.RESTORED_HALT
+        }
+        .execute("Device", "buyer", "owner", 10) { outcomes += it }
+
+    for (step in listOf("-buyer:10", "+owner:10", "-owner:10", "+buyer:10")) {
+      assertEquals(step, calls.last())
+      assertEquals(1, pending.size)
+      assertEquals("", journal.status)
+      assertTrue(outcomes.isEmpty())
+      pending.removeFirst()(MoneyResult.OK)
+    }
+    assertEquals(listOf("-buyer:10", "+owner:10", "stock", "-owner:10", "+buyer:10"), calls)
+    assertEquals("compensated", journal.status)
+    assertTrue(journal.halt)
+    assertEquals(listOf(TradeResult.HALTED), outcomes)
   }
 
   @Test
@@ -113,14 +191,14 @@ class SignShopTest {
     val journal = Journal()
     val funds = Funds()
     funds.failAt = 3
-    val result = Trade(journal, funds) { StockResult.RESTORED }.execute("Buy", "buyer", "owner", 10)
+    val result = AsyncTrade(journal, funds) { StockResult.RESTORED }.runImmediately("Buy", 10)
     assertEquals(TradeResult.HALTED, result)
     assertTrue(journal.halt)
     assertEquals("compensation_failed", journal.status)
     val other = Journal()
     assertEquals(
         TradeResult.SUCCESS,
-        Trade(other, Funds()) { StockResult.OK }.execute("Buy", "buyer", "owner", 10),
+        AsyncTrade(other, Funds()) { StockResult.OK }.runImmediately("Buy", 10),
     )
   }
 
@@ -130,26 +208,26 @@ class SignShopTest {
     val journal = Journal()
     assertEquals(
         TradeResult.SUCCESS,
-        Trade(journal, funds) { StockResult.OK }.execute("Buy", "buyer", "owner", 0),
+        AsyncTrade(journal, funds) { StockResult.OK }.runImmediately("Buy", 0),
     )
     assertEquals(0, funds.calls)
   }
 
   @Test
   fun unknownMoneyLeavesPendingAndHalts() {
-    val journal = Journal()
-    val funds =
-        object : TradeFunds {
-          override fun withdraw(account: String, yen: Long) = MoneyResult.UNKNOWN
-
-          override fun deposit(account: String, yen: Long) = MoneyResult.OK
-        }
-    assertEquals(
-        TradeResult.HALTED,
-        Trade(journal, funds) { StockResult.OK }.execute("Buy", "buyer", "owner", 10),
-    )
-    assertTrue(journal.halt)
-    assertEquals("", journal.status)
+    for (step in 1..2) {
+      val journal = Journal()
+      val funds =
+          Funds().apply {
+            failAt = step
+            failure = MoneyResult.UNKNOWN
+          }
+      val trade = AsyncTrade(journal, funds) { throw AssertionError("Stock must remain untouched") }
+      assertEquals(TradeResult.HALTED, trade.runImmediately("Buy", 10))
+      assertEquals(step, funds.calls)
+      assertTrue(journal.halt)
+      assertEquals("", journal.status)
+    }
   }
 
   private val sample =

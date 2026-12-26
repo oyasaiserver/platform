@@ -861,6 +861,16 @@ object BigWolfKeys {
 }
 
 // ===== File: PetDataManager.kt =====
+/** 購入・交配は元オーナーの連番を使い、譲り受けたペットの番号も空き番号から除く。 */
+internal fun nextPetNumber(ownerUuid: UUID, pets: Collection<PetData>): Int {
+  val ownerId = ownerUuid.toString()
+  val used = pets.mapTo(mutableSetOf()) { it.petNumber }
+  val ownMax = pets.filter { it.originalOwner == ownerId }.maxOfOrNull { it.petNumber } ?: 0
+  var next = ownMax + 1
+  while (next in used) next++
+  return next
+}
+
 /** ペットデータの永続化管理クラス 各プレイヤーごとにフォルダを作成し、各ペットのJSONファイルを管理 */
 object PetDataManager {
   private lateinit var plugin: JavaPlugin
@@ -878,6 +888,37 @@ object PetDataManager {
     }
   }
 
+  private fun newPetData(
+      ownerUuid: UUID,
+      petId: String,
+      type: EntityType,
+      variant: String?,
+      customName: String?,
+      breedInfo: BreedInfo? = null,
+  ): PetData {
+    val nextNumber = nextPetNumber(ownerUuid, loadPlayerPets(ownerUuid).values)
+    val ownerName = Bukkit.getOfflinePlayer(ownerUuid).name ?: "Unknown"
+    val defaultName = buildDefaultPetName(ownerName, type, variant, nextNumber)
+
+    return PetData(
+        petId = petId,
+        petNumber = nextNumber,
+        type = type.name,
+        variant = variant,
+        customName = customName ?: defaultName,
+        purchasedAt = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
+        status = PetStatus.ALIVE,
+        lastLocation = null,
+        deathData = null,
+        stats = PetStats(),
+        skillType = 0,
+        skillUnlockedLevel = 0,
+        foodLevel = 0,
+        originalOwner = if (breedInfo != null) ownerUuid.toString() else null,
+        breedInfo = breedInfo,
+    )
+  }
+
   /** ペット購入時にデータを記録 */
   fun recordPurchase(
       ownerUuid: UUID,
@@ -886,42 +927,16 @@ object PetDataManager {
       variant: String?,
       customName: String?,
   ): PetData {
-    val existingPets = loadPlayerPets(ownerUuid)
-
-    // 次のペット番号を決定（自分が元オーナーのペットの最大番号+1、全番号と衝突しない値を保証）
-    val ownerUuidStr = ownerUuid.toString()
-    val allNumbers = existingPets.values.map { it.petNumber }.toSet()
-    val ownMax =
-        existingPets.values.filter { it.originalOwner == ownerUuidStr }.maxOfOrNull { it.petNumber }
-            ?: 0
-    var nextNumber = ownMax + 1
-    while (nextNumber in allNumbers) nextNumber++
-    val ownerName = Bukkit.getOfflinePlayer(ownerUuid).name ?: "Unknown"
-    val defaultName = buildDefaultPetName(ownerName, type, variant, nextNumber)
-
-    val petData =
-        PetData(
-            petId = petId,
-            petNumber = nextNumber,
-            type = type.name,
-            variant = variant,
-            customName = customName ?: defaultName,
-            purchasedAt = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
-            status = PetStatus.ALIVE,
-            lastLocation = null,
-            deathData = null,
-            stats = PetStats(),
-            skillType = 0,
-            skillUnlockedLevel = 0,
-            foodLevel = 0,
-        )
+    val petData = newPetData(ownerUuid, petId, type, variant, customName)
 
     savePetData(ownerUuid, petData)
 
     // キャッシュ更新
     cache.getOrPut(ownerUuid.toString()) { ConcurrentHashMap() }[petId] = petData
 
-    plugin.logger.info("Pet purchased: Player=${ownerUuid}, PetNumber=$nextNumber, Type=$type")
+    plugin.logger.info(
+        "Pet purchased: Player=${ownerUuid}, PetNumber=${petData.petNumber}, Type=$type"
+    )
     return petData
   }
 
@@ -1190,44 +1205,21 @@ object PetDataManager {
       parent2Id: String,
       generation: Int,
   ): PetData {
-    val existingPets = loadPlayerPets(ownerUuid)
-    // 自分が元オーナーのペットの最大番号+1、全番号と衝突しない値を保証
-    val ownerUuidStr = ownerUuid.toString()
-    val allNumbers = existingPets.values.map { it.petNumber }.toSet()
-    val ownMax =
-        existingPets.values.filter { it.originalOwner == ownerUuidStr }.maxOfOrNull { it.petNumber }
-            ?: 0
-    var nextNumber = ownMax + 1
-    while (nextNumber in allNumbers) nextNumber++
-    val ownerName = Bukkit.getOfflinePlayer(ownerUuid).name ?: "Unknown"
-    val defaultName = buildDefaultPetName(ownerName, type, variant, nextNumber)
-
     val petData =
-        PetData(
-            petId = petId,
-            petNumber = nextNumber,
-            type = type.name,
-            variant = variant,
-            customName = customName ?: defaultName,
-            purchasedAt = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
-            status = PetStatus.ALIVE,
-            lastLocation = null,
-            deathData = null,
-            stats = PetStats(),
-            skillType = 0,
-            skillUnlockedLevel = 0,
-            foodLevel = 0,
-            originalOwner = ownerUuid.toString(),
-            breedInfo = BreedInfo(parent1Id, parent2Id, generation),
-            breedCount = 0,
-            particleUnlocked = "0,1,2,3,4",
+        newPetData(
+            ownerUuid,
+            petId,
+            type,
+            variant,
+            customName,
+            BreedInfo(parent1Id, parent2Id, generation),
         )
 
     savePetData(ownerUuid, petData)
     cache.getOrPut(ownerUuid.toString()) { mutableMapOf() }[petId] = petData
 
     plugin.logger.info(
-        "Pet bred: Player=$ownerUuid, PetNumber=$nextNumber, Type=$type, Gen=$generation"
+        "Pet bred: Player=$ownerUuid, PetNumber=${petData.petNumber}, Type=$type, Gen=$generation"
     )
     return petData
   }

@@ -10,6 +10,7 @@ import com.github.stefvanschie.inventoryframework.pane.PaginatedPane
 import com.github.stefvanschie.inventoryframework.pane.StaticPane
 import com.github.stefvanschie.inventoryframework.pane.util.Slot
 import java.time.format.DateTimeFormatter
+import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.Sound
@@ -20,6 +21,12 @@ import org.bukkit.persistence.PersistentDataType
 
 /** 赤/緑ウールの前後と閉じる。title はページ変更後に評価する。 */
 fun ChestGui.addPageNav(pane: PaginatedPane, title: () -> String): StaticPane {
+  val navigation = createPageNav(pane, title)
+  addPane(Slot.fromXY(0, 5), navigation)
+  return navigation
+}
+
+internal fun ChestGui.createPageNav(pane: PaginatedPane, title: () -> String): StaticPane {
   val gui = this
   val navigation = StaticPane(9, 1)
   navigation.addItem(
@@ -66,8 +73,17 @@ fun ChestGui.addPageNav(pane: PaginatedPane, title: () -> String): StaticPane {
       4,
       0,
   )
-  addPane(Slot.fromXY(0, 5), navigation)
   return navigation
+}
+
+internal fun PaginatedPane.teleportOnBuildClick(idKey: NamespacedKey) {
+  setOnClick {
+    val id =
+        it.currentItem?.itemMeta?.persistentDataContainer?.get(idKey, PersistentDataType.INTEGER)
+            ?: return@setOnClick
+    it.whoClicked.closeInventory()
+    Bukkit.dispatchCommand(it.whoClicked, "sociallikes3:sltp $id")
+  }
 }
 
 fun Gui.cancelClickWithSound() {

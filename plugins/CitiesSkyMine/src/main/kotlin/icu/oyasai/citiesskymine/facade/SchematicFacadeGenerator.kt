@@ -197,13 +197,4 @@ object SchematicFacadeGenerator {
       null
     }
   }
-
-  private fun faceVectors(face: BlockFace): Pair<BlockVector3, BlockVector3> =
-      when (face) {
-        BlockFace.SOUTH -> Pair(BlockVector3.at(1, 0, 0), BlockVector3.at(0, 0, -1))
-        BlockFace.NORTH -> Pair(BlockVector3.at(-1, 0, 0), BlockVector3.at(0, 0, 1))
-        BlockFace.EAST -> Pair(BlockVector3.at(0, 0, -1), BlockVector3.at(-1, 0, 0))
-        BlockFace.WEST -> Pair(BlockVector3.at(0, 0, 1), BlockVector3.at(1, 0, 0))
-        else -> Pair(BlockVector3.at(1, 0, 0), BlockVector3.at(0, 0, -1))
-      }
 }

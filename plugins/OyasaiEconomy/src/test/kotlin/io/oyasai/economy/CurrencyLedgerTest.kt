@@ -28,6 +28,19 @@ class CurrencyLedgerTest {
   private val a = UUID(0, 1)
   private val b = UUID(0, 2)
 
+  @Test
+  fun giveAllConfirmationsArePlayerSpecificAndSingleUse() {
+    val confirmations = GiveAllConfirmations()
+    confirmations.request(a, 10, silent = true, now = 0)
+    confirmations.request(b, 20, silent = false, now = 1)
+    assertFalse(confirmations.consume(a, 10, silent = false, now = 2))
+    assertFalse(confirmations.consume(a, 10, silent = true, now = 3))
+    assertTrue(confirmations.consume(b, 20, silent = false, now = 30_000_000_001L))
+    assertFalse(confirmations.consume(b, 20, silent = false, now = 30_000_000_001L))
+    confirmations.request(a, 10, silent = true, now = 40_000_000_000L)
+    assertFalse(confirmations.consume(a, 10, silent = true, now = 70_000_000_001L))
+  }
+
   private fun database() =
       EconomyDatabase(Files.createTempFile("economy-test", ".db").toString(), testPolicies())
 

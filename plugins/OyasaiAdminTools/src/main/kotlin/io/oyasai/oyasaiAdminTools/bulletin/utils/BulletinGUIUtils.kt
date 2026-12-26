@@ -25,6 +25,27 @@ object BulletinGUIUtils {
       onReload: () -> Unit,
       onRefresh: () -> Unit,
   ): StaticPane {
+    val navigation = pageButtons(gui, pane, nextSlot = 8)
+
+    navigation.addItem(
+        GuiItem(
+            ItemStack(Material.SUNFLOWER).apply {
+              itemMeta = itemMeta.apply { displayName("<green>リロード</green>".mm()) }
+            }
+        ) {
+          onReload()
+          player.msg("<green>設定をリロードしました。</green>")
+          player.playSound(player.location, Sound.BLOCK_NOTE_BLOCK_CHIME, 1.0f, 1.2f)
+          Bukkit.getScheduler().runTask(plugin, Runnable { onRefresh() })
+        },
+        4,
+        0,
+    )
+
+    return navigation
+  }
+
+  private fun pageButtons(gui: ChestGui, pane: PaginatedPane, nextSlot: Int): StaticPane {
     val navigation = StaticPane(9, 1)
 
     navigation.addItem(
@@ -53,27 +74,61 @@ object BulletinGUIUtils {
             gui.update()
           }
         },
-        8,
-        0,
-    )
-
-    navigation.addItem(
-        GuiItem(
-            ItemStack(Material.SUNFLOWER).apply {
-              itemMeta = itemMeta.apply { displayName("<green>リロード</green>".mm()) }
-            }
-        ) {
-          onReload()
-          player.msg("<green>設定をリロードしました。</green>")
-          player.playSound(player.location, Sound.BLOCK_NOTE_BLOCK_CHIME, 1.0f, 1.2f)
-          Bukkit.getScheduler().runTask(plugin, Runnable { onRefresh() })
-        },
-        4,
+        nextSlot,
         0,
     )
 
     return navigation
   }
+
+  internal fun expirationItem(
+      player: Player,
+      target: String,
+      expiresAt: Long?,
+      sessionId: String,
+      onUpdate: (Long?) -> Unit,
+  ): GuiItem =
+      createSettingItem(
+          player,
+          Material.COMPASS,
+          "期限設定 (UNIXミリ秒)",
+          expiresAt?.toString() ?: "",
+          target,
+          "期限設定",
+          "自動停止する期限をUNIXタイムスタンプ(ミリ秒)で入力してください。",
+          sessionId,
+      ) { input ->
+        val cleaned = input.trim()
+        val time = cleaned.toLongOrNull()
+        if (cleaned.isNotEmpty() && time == null) {
+          player.msg("<red>無効なUNIXタイムスタンプです。</red>")
+          return@createSettingItem
+        }
+        onUpdate(time)
+      }
+
+  internal fun targetGroupsItem(
+      player: Player,
+      id: String,
+      groups: List<String>,
+      onUpdate: (List<String>) -> Unit,
+      onBack: () -> Unit,
+  ): GuiItem =
+      GuiItem(
+          ItemStack(Material.WHITE_BANNER).apply {
+            itemMeta = itemMeta.apply {
+              displayName("<yellow>ターゲットグループ設定</yellow>".mm())
+              lore(
+                  listOf(
+                      "<gray>現在: ${groups.joinToString(", ").ifEmpty { "全員" }}</gray>".mm(),
+                      "<gray>クリックしてGUIで選択</gray>".mm(),
+                  )
+              )
+            }
+          }
+      ) {
+        openTargetGroupsEditor(player, id, groups, onUpdate, onBack)
+      }
 
   fun openTargetGroupsEditor(
       player: Player,
@@ -125,37 +180,7 @@ object BulletinGUIUtils {
     pane.populateWithGuiItems(items)
     gui.addPane(Slot.fromXY(0, 0), pane)
 
-    val actions = StaticPane(9, 1)
-    actions.addItem(
-        GuiItem(
-            ItemStack(Material.ARROW).apply {
-              itemMeta = itemMeta.apply { displayName("前のページ".mm()) }
-            }
-        ) {
-          if (pane.page > 0) {
-            pane.page--
-            gui.update()
-          }
-        },
-        0,
-        0,
-    )
-
-    actions.addItem(
-        GuiItem(
-            ItemStack(Material.ARROW).apply {
-              itemMeta = itemMeta.apply { displayName("次のページ".mm()) }
-            }
-        ) {
-          if (pane.page < pane.pages - 1) {
-            pane.page++
-            gui.update()
-          }
-        },
-        1,
-        0,
-    )
-
+    val actions = pageButtons(gui, pane, nextSlot = 1)
     actions.addItem(
         GuiItem(
             ItemStack(Material.ARROW).apply {

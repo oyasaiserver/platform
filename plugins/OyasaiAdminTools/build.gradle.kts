@@ -36,5 +36,3 @@ tasks.shadowJar {
 }
 
 tasks.test { dependsOn(tasks.shadowJar) }
-
-tasks.test { dependsOn(":plugins:OyasaiEconomy:shadowJar") }

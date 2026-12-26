@@ -1,5 +1,7 @@
 package icu.oyasai.utilities.backpack
 
+import icu.oyasai.utilities.storage.configureSqlite
+import icu.oyasai.utilities.storage.transaction
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
@@ -12,11 +14,7 @@ internal class BackpackStore(private val databaseFile: File) : AutoCloseable {
     Class.forName("org.sqlite.JDBC")
     databaseFile.parentFile?.mkdirs()
     connection = DriverManager.getConnection("jdbc:sqlite:${databaseFile.absolutePath}")
-    connection.createStatement().use { statement ->
-      statement.execute("PRAGMA journal_mode=WAL")
-      statement.execute("PRAGMA synchronous=FULL")
-      statement.execute("PRAGMA busy_timeout=5000")
-    }
+    connection.configureSqlite()
 
     val version = schemaVersion()
     when (version) {
@@ -44,8 +42,7 @@ internal class BackpackStore(private val databaseFile: File) : AutoCloseable {
   }
 
   fun save(playerUuid: UUID, contents: ByteArray) {
-    connection.autoCommit = false
-    try {
+    connection.transaction {
       connection
           .prepareStatement(
               """
@@ -65,12 +62,6 @@ internal class BackpackStore(private val databaseFile: File) : AutoCloseable {
             statement.setLong(4, System.currentTimeMillis())
             statement.executeUpdate()
           }
-      connection.commit()
-    } catch (failure: Exception) {
-      connection.rollback()
-      throw failure
-    } finally {
-      connection.autoCommit = true
     }
   }
 
@@ -90,8 +81,7 @@ internal class BackpackStore(private val databaseFile: File) : AutoCloseable {
     check(!tableExists()) {
       "backpacks table exists without a supported schema version; refusing to claim it"
     }
-    connection.autoCommit = false
-    try {
+    connection.transaction {
       connection.createStatement().use { statement ->
         statement.execute(
             """
@@ -106,12 +96,6 @@ internal class BackpackStore(private val databaseFile: File) : AutoCloseable {
         )
         statement.execute("PRAGMA user_version = $SCHEMA_VERSION")
       }
-      connection.commit()
-    } catch (failure: Exception) {
-      connection.rollback()
-      throw failure
-    } finally {
-      connection.autoCommit = true
     }
   }
 

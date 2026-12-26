@@ -1,5 +1,8 @@
 package com.github.srain3.painttools.tools.configs
 
+import icu.oyasai.frames.configureStore
+import icu.oyasai.frames.schemaVersion
+import icu.oyasai.frames.transaction
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
@@ -29,18 +32,8 @@ internal class CanvasStore(private val file: File, private val blank: ByteArray)
   fun open(): CanvasMetadata {
     Class.forName("org.sqlite.JDBC")
     db = DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}")
-    db.createStatement().use {
-      it.execute("PRAGMA journal_mode=WAL")
-      it.execute("PRAGMA synchronous=FULL")
-      it.execute("PRAGMA busy_timeout=5000")
-    }
-    val version =
-        db.createStatement().use { s ->
-          s.executeQuery("PRAGMA user_version").use { r ->
-            r.next()
-            r.getInt(1)
-          }
-        }
+    db.configureStore()
+    val version = db.schemaVersion()
     // v2 の animations 表と v3 の blobs 表・maps.blob_hash は canvases を変えない
     check(version in 1..3) { "unsupported pictures database version $version" }
     val ids = mutableSetOf<Int>()
@@ -66,8 +59,7 @@ internal class CanvasStore(private val file: File, private val blank: ByteArray)
   }
 
   fun register(id: Int, lastId: Int) {
-    db.autoCommit = false
-    try {
+    db.transaction {
       db.prepareStatement(
               "INSERT INTO canvases(id,registered) VALUES(?,1) ON CONFLICT(id) DO UPDATE SET registered=1"
           )
@@ -79,12 +71,6 @@ internal class CanvasStore(private val file: File, private val blank: ByteArray)
         s.setInt(1, lastId)
         s.executeUpdate()
       }
-      db.commit()
-    } catch (e: Exception) {
-      db.rollback()
-      throw e
-    } finally {
-      db.autoCommit = true
     }
   }
 

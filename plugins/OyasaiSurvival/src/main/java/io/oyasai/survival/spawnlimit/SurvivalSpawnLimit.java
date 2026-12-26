@@ -21,6 +21,10 @@ public final class SurvivalSpawnLimit extends SurvivalFeature implements Listene
 
     private static final List<String> DISTANCES = List.of("view", "simulation");
 
+    private static boolean validDistance(int distance) {
+        return distance >= 2 && distance <= 32;
+    }
+
     @Override
     public void onEnable() {
         saveDefaultConfig();
@@ -51,7 +55,7 @@ public final class SurvivalSpawnLimit extends SurvivalFeature implements Listene
                 continue;
             }
             int distance = getConfig().getInt(key);
-            if (!getConfig().isInt(key) || distance < 2 || distance > 32) {
+            if (!getConfig().isInt(key) || !validDistance(distance)) {
                 getLogger().warning("Ignoring invalid distance: " + key);
                 continue;
             }
@@ -65,71 +69,59 @@ public final class SurvivalSpawnLimit extends SurvivalFeature implements Listene
             sender.sendMessage("権限がありません。");
             return true;
         }
-        if ("distance".equals(command.getName())) {
-            return distanceCommand(sender, args);
-        }
+        boolean distance = "distance".equals(command.getName());
         if (args.length == 0) {
+            displaySettings(sender, distance);
+            return true;
+        }
+        if (args.length != 2) {
+            return false;
+        }
+        int value;
+        try {
+            value = Integer.parseInt(args[1]);
+        } catch (NumberFormatException exception) {
+            return false;
+        }
+
+        String name = distance && args[0].equals("sim") ? "simulation" : args[0];
+        if (distance) {
+            if (!DISTANCES.contains(name) || !validDistance(value)) {
+                return false;
+            }
             for (World world : getServer().getWorlds()) {
+                applyDistance(world, name, value);
+            }
+        } else {
+            SpawnCategory category = CATEGORIES.stream()
+                    .filter(candidate -> candidate.name().toLowerCase(Locale.ROOT).equals(name))
+                    .findFirst().orElse(null);
+            if (category == null || value < 0) {
+                return false;
+            }
+            for (World world : getServer().getWorlds()) {
+                world.setSpawnLimit(category, value);
+            }
+        }
+        getConfig().set(distance ? "distance." + name : name, value);
+        saveConfig();
+        sender.sendMessage(name + ": " + value + "（全ワールドに適用・保存）");
+        return true;
+    }
+
+    private void displaySettings(CommandSender sender, boolean distance) {
+        for (World world : getServer().getWorlds()) {
+            if (distance) {
+                sender.sendMessage("[" + world.getName() + "] view: " + world.getViewDistance()
+                        + ", simulation: " + world.getSimulationDistance());
+            } else {
                 sender.sendMessage("[" + world.getName() + "]");
                 for (SpawnCategory category : CATEGORIES) {
                     sender.sendMessage(category.name().toLowerCase(Locale.ROOT)
                             + ": " + world.getSpawnLimit(category));
                 }
             }
-            return true;
         }
-        if (args.length != 2) {
-            return false;
-        }
-        SpawnCategory category = CATEGORIES.stream()
-                .filter(value -> value.name().toLowerCase(Locale.ROOT).equals(args[0]))
-                .findFirst().orElse(null);
-        int limit;
-        try {
-            limit = Integer.parseInt(args[1]);
-        } catch (NumberFormatException exception) {
-            return false;
-        }
-        if (category == null || limit < 0) {
-            return false;
-        }
-        for (World world : getServer().getWorlds()) {
-            world.setSpawnLimit(category, limit);
-        }
-        getConfig().set(args[0], limit);
-        saveConfig();
-        sender.sendMessage(args[0] + ": " + limit + "（全ワールドに適用・保存）");
-        return true;
-    }
-
-    private boolean distanceCommand(CommandSender sender, String[] args) {
-        if (args.length == 0) {
-            for (World world : getServer().getWorlds()) {
-                sender.sendMessage("[" + world.getName() + "] view: " + world.getViewDistance()
-                        + ", simulation: " + world.getSimulationDistance());
-            }
-            return true;
-        }
-        if (args.length != 2) {
-            return false;
-        }
-        String type = args[0].equals("sim") ? "simulation" : args[0];
-        int distance;
-        try {
-            distance = Integer.parseInt(args[1]);
-        } catch (NumberFormatException exception) {
-            return false;
-        }
-        if (!DISTANCES.contains(type) || distance < 2 || distance > 32) {
-            return false;
-        }
-        for (World world : getServer().getWorlds()) {
-            applyDistance(world, type, distance);
-        }
-        getConfig().set("distance." + type, distance);
-        saveConfig();
-        sender.sendMessage(type + ": " + distance + "（全ワールドに適用・保存）");
-        return true;
     }
 
     private void applyDistance(World world, String type, int distance) {

@@ -20,5 +20,3 @@ dependencies {
   testImplementation(libs.purpur.api)
   testImplementation(project(":plugins:OyasaiEconomy"))
 }
-
-tasks.test { dependsOn(":plugins:OyasaiEconomy:shadowJar") }

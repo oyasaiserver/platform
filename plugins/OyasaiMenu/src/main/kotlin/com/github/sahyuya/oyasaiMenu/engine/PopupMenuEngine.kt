@@ -16,11 +16,9 @@ import org.bukkit.Registry
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
-import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BlockDataMeta
@@ -307,13 +305,7 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
   fun onInventoryClick(event: InventoryClickEvent) {
     val player = event.whoClicked as? Player ?: return
     val popupId = (event.view.topInventory.holder as? PopupMenuHolder)?.popupId ?: return
-    if (event.clickedInventory == player.inventory) {
-      if (event.isShiftClick || event.action == InventoryAction.COLLECT_TO_CURSOR) {
-        event.isCancelled = true
-      }
-      return
-    }
-    event.isCancelled = true
+    if (!event.routeMenuClick(player)) return
     if (CooldownManager.isClickOnCooldown(player.uniqueId)) return
     val slot = event.rawSlot
     when {
@@ -342,22 +334,10 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
 
   @EventHandler
   fun onInventoryDrag(event: InventoryDragEvent) {
-    val top = event.view.topInventory
-    if (top.holder !is PopupMenuHolder) return
-    if (event.rawSlots.any { it < top.size }) {
-      event.isCancelled = true
-    }
+    event.blockMenuDrag<PopupMenuHolder>()
   }
 
-  private class PopupMenuHolder(val popupId: String) : InventoryHolder {
-    private lateinit var holderInventory: Inventory
-
-    fun attach(inventory: Inventory) {
-      holderInventory = inventory
-    }
-
-    override fun getInventory(): Inventory = holderInventory
-  }
+  private class PopupMenuHolder(val popupId: String) : MenuInventoryHolder()
 
   private fun executeActions(player: Player, actions: List<PopupAction>) {
     for (action in actions) {

@@ -11,9 +11,7 @@ import org.bukkit.block.BlockState
 import org.bukkit.block.data.*
 import org.bukkit.block.data.type.*
 import org.bukkit.entity.Cushion
-import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
-import org.bukkit.entity.Vehicle
 import org.bukkit.event.*
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockCanBuildEvent
@@ -116,7 +114,7 @@ internal class ForcePlacement(
       return true
     }
     val target = placementTarget(clicked, material, face)
-    if (!withinBounds(player, target) || !target.isReplaceable) return false
+    if (!withinPlacementBounds(plugin, player, target) || !target.isReplaceable) return false
     val point =
         event.interactionPoint?.toVector()?.subtract(target.location.toVector()) ?: return false
     val state =
@@ -161,7 +159,11 @@ internal class ForcePlacement(
           if (!onCushion && (clicked.isReplaceable || embed)) BlockFace.SELF else event.blockFace
       val target =
           clicked.world.getBlockAt(clicked.x + offset.modX, point.blockY, clicked.z + offset.modZ)
-      if (!withinBounds(player, clicked) || !withinBounds(player, target)) return false
+      if (
+          !withinPlacementBounds(plugin, player, clicked) ||
+              !withinPlacementBounds(plugin, player, target)
+      )
+          return false
       event.isCancelled = true
       handled[player.uniqueId] = HandledClick(Bukkit.getCurrentTick(), hand)
       place(event, target, onCushion)
@@ -188,7 +190,7 @@ internal class ForcePlacement(
       }
       return false
     }
-    if (!withinBounds(player, target) || !target.isReplaceable) return abort()
+    if (!withinPlacementBounds(plugin, player, target) || !target.isReplaceable) return abort()
     if (protectClicked && target.type == clicked.type && target.blockData is Bisected)
         return abort()
     val point =
@@ -210,9 +212,9 @@ internal class ForcePlacement(
     val ignoreSelf = placeThroughSelf(player)
     if (
         parts.any {
-          !withinBounds(player, it.block) ||
+          !withinPlacementBounds(plugin, player, it.block) ||
               !it.block.isReplaceable ||
-              collides(it, player, ignoreSelf)
+              collidesWithEntity(it.block, it.data, player, ignoreSelf)
         }
     )
         return abort()
@@ -320,52 +322,6 @@ internal class ForcePlacement(
       )
           clicked.getRelative(face)
       else clicked
-
-  /** 高さ・読込チャンク・ワールド境界・スポーン保護の内側か確認する。 */
-  private fun withinBounds(player: Player, block: Block): Boolean {
-    val world = block.world
-    if (
-        block.y !in world.minHeight until world.maxHeight ||
-            !world.isChunkLoaded(block.x shr 4, block.z shr 4) ||
-            !world.worldBorder.isInside(block.location.add(0.5, 0.5, 0.5))
-    )
-        return false
-    // 合成イベントでサーバー自身のスポーン保護確認を迂回してはならない。
-    if (
-        !player.isOp &&
-            plugin.server.operators.isNotEmpty() &&
-            world == plugin.server.worlds.firstOrNull()
-    ) {
-      val spawn = world.spawnLocation
-      val radius = plugin.server.spawnRadius
-      if (
-          radius > 0 &&
-              kotlin.math.max(
-                  kotlin.math.abs(block.x - spawn.blockX),
-                  kotlin.math.abs(block.z - spawn.blockZ),
-              ) <= radius
-      )
-          return false
-    }
-    return true
-  }
-
-  /** 配置後の当たり判定が、観戦者以外の生物・乗り物と重なるか調べる。 */
-  private fun collides(part: Part, placer: Player, ignoreSelf: Boolean): Boolean {
-    val boxes =
-        part.data.getCollisionShape(part.block.location).boundingBoxes.map {
-          it.clone()
-              .shift(part.block.x.toDouble(), part.block.y.toDouble(), part.block.z.toDouble())
-        }
-    return boxes.any { box ->
-      part.block.world.getNearbyEntities(box).any {
-        (!ignoreSelf || it.uniqueId != placer.uniqueId) &&
-            (it is LivingEntity || it is Vehicle) &&
-            (it !is Player || it.gameMode != GameMode.SPECTATOR) &&
-            it.boundingBox.overlaps(box)
-      }
-    }
-  }
 
   /** アイテムから配置ブロック材質を取得し、RedstoneとStringの特殊名も補う。 */
   private fun placementMaterial(item: ItemStack): Material? =

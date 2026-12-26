@@ -5,7 +5,6 @@ import io.oyasai.anybuilder.common.BuilderMenuSupport
 import io.oyasai.milepoint.MileagePoint
 import io.oyasai.toolbox.OyasaiMenu
 import io.oyasai.toolbox.PaginatedOyasaiMenu
-import io.oyasai.vehicle.base.VehicleBalanceSettings
 import java.util.*
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
@@ -72,15 +71,7 @@ object AircraftBuilderGUI {
             maxCostMap = maxCostList,
             eventVehicleMap = eventCarList,
             getCostLimit = AircraftBuilderItem::getCarCostLimit,
-            resolveUnlimitedCost = { player ->
-              val configLimit = VehicleBalanceSettings.upgradeCostLimit
-              if (configLimit >= 0) {
-                configLimit
-              } else {
-                val mileage = MileagePoint.dataList[player.uniqueId]?.mileage ?: 0.0
-                (mileage / 1000.0).toInt() + 10
-              }
-            },
+            resolveUnlimitedCost = BuilderMenuSupport::resolveUnlimitedCost,
             setupButtons = ::setupCustomButtons,
             refresh = ::vehicleCustomRePane,
         ),

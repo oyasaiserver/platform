@@ -9,6 +9,25 @@
 let
   lock = lib.importJSON ./lock.json;
 
+  staticFrom =
+    dir:
+    lib.optionalAttrs (builtins.pathExists dir) (
+      lib.mapAttrs' (name: _: lib.nameValuePair (lib.removeSuffix ".jar" name) (dir + "/${name}")) (
+        lib.filterAttrs (_: t: t == "regular") (builtins.readDir dir)
+      )
+    );
+
+  # Later sources take precedence when multiple plugins share an ID.
+  pluginsFor =
+    path: dir:
+    let
+      entries = lib.filterAttrs (_: plugin: lib.hasAttrByPath path plugin) lock;
+      fromLock = lib.mapAttrs (
+        id: plugin: fetchurl ((lib.getAttrFromPath path plugin) // { name = "${id}.jar"; })
+      ) entries;
+    in
+    fromLock // staticFrom dir // oyasai-plugins // oyasai-external-plugins;
+
   final = package-lock2nix.mkNpmModule {
     src = ./.;
 
@@ -16,33 +35,10 @@ let
 
     passthru.forPlatform =
       platform:
-      let
-        staticFrom =
-          dir:
-          lib.optionalAttrs (builtins.pathExists dir) (
-            lib.mapAttrs' (name: _: lib.nameValuePair (lib.removeSuffix ".jar" name) (dir + "/${name}")) (
-              lib.filterAttrs (_: t: t == "regular") (builtins.readDir dir)
-            )
-          );
-      in
       if platform == "velocity" then
-        let
-          fromLock = lib.mapAttrs (id: plugins: fetchurl (plugins.velocity // { name = "${id}.jar"; })) (
-            lib.filterAttrs (_: p: p ? velocity) lock
-          );
-        in
-        fromLock // staticFrom (./static + "/velocity") // oyasai-plugins // oyasai-external-plugins
+        pluginsFor [ platform ] (./static + "/${platform}")
       else
-        version:
-        let
-          fromLock = lib.mapAttrs (
-            id: plugins: fetchurl (plugins.${platform}.${version} // { name = "${id}.jar"; })
-          ) (lib.filterAttrs (_: p: lib.hasAttr version (p.${platform} or { })) lock);
-        in
-        fromLock
-        // staticFrom (./static + "/${platform}/${version}")
-        // oyasai-plugins
-        // oyasai-external-plugins;
+        version: pluginsFor [ platform version ] (./static + "/${platform}/${version}");
   };
 in
 final

@@ -2,6 +2,8 @@ package io.oyasai.directstate.edit
 
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.update.VanillaInteraction
+import io.oyasai.directstate.update.collidesWithEntity
+import io.oyasai.directstate.update.withinPlacementBounds
 import io.papermc.paper.event.player.PlayerPickBlockEvent
 import java.util.UUID
 import org.bukkit.Bukkit
@@ -32,9 +34,7 @@ import org.bukkit.block.data.type.Bed
 import org.bukkit.block.data.type.Stairs
 import org.bukkit.block.data.type.TrapDoor
 import org.bukkit.block.structure.StructureRotation
-import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
-import org.bukkit.entity.Vehicle
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -188,8 +188,8 @@ internal class PickBlockCopy(
     if (VanillaInteraction.consumesClick(event)) return
 
     val target = if (clicked.isReplaceable) clicked else clicked.getRelative(event.blockFace)
-    if (!withinBounds(player, target) || !target.isReplaceable) return
-    if (collides(target, copied, player, placeThroughSelf(player))) return
+    if (!withinPlacementBounds(plugin, player, target) || !target.isReplaceable) return
+    if (collidesWithEntity(target, copied, player, placeThroughSelf(player))) return
 
     event.isCancelled = true
     handledClicks[player.uniqueId] = HandledClick(Bukkit.getCurrentTick(), hand)
@@ -359,54 +359,6 @@ internal class PickBlockCopy(
       return
     }
     writeBlock(placed)
-  }
-
-  private fun withinBounds(player: Player, block: Block): Boolean {
-    val world = block.world
-    if (
-        block.y !in world.minHeight until world.maxHeight ||
-            !world.isChunkLoaded(block.x shr 4, block.z shr 4) ||
-            !world.worldBorder.isInside(block.location.add(0.5, 0.5, 0.5))
-    )
-        return false
-    if (
-        !player.isOp &&
-            plugin.server.operators.isNotEmpty() &&
-            world == plugin.server.worlds.firstOrNull()
-    ) {
-      val spawn = world.spawnLocation
-      val radius = plugin.server.spawnRadius
-      if (
-          radius > 0 &&
-              kotlin.math.max(
-                  kotlin.math.abs(block.x - spawn.blockX),
-                  kotlin.math.abs(block.z - spawn.blockZ),
-              ) <= radius
-      ) {
-        return false
-      }
-    }
-    return true
-  }
-
-  private fun collides(
-      target: Block,
-      data: BlockData,
-      placer: Player,
-      ignoreSelf: Boolean,
-  ): Boolean {
-    val boxes =
-        data.getCollisionShape(target.location).boundingBoxes.map {
-          it.clone().shift(target.x.toDouble(), target.y.toDouble(), target.z.toDouble())
-        }
-    return boxes.any { box ->
-      target.world.getNearbyEntities(box).any {
-        (!ignoreSelf || it.uniqueId != placer.uniqueId) &&
-            (it is LivingEntity || it is Vehicle) &&
-            (it !is Player || it.gameMode != GameMode.SPECTATOR) &&
-            it.boundingBox.overlaps(box)
-      }
-    }
   }
 
   internal companion object {

@@ -133,188 +133,91 @@ object SchematicToData {
       raw: MutableMap<Vector, BlockData>
   ): MutableMap<Vector, Pair<BlockData, Vector>> {
     if (raw.isEmpty()) return LinkedHashMap()
-    val sizeResult = size(raw)
-    val box = sizeResult.first
-    val maxVec = sizeResult.second.first
-    val minVec = sizeResult.second.second
-
-    val yxz = compressYXZ(raw, box, maxVec, minVec)
-    val xzy = compressXZY(raw, box, maxVec, minVec)
-
+    val (box, bounds) = size(raw)
+    val min = bounds.second
+    val yxz = compress(raw, box, min, Order.YXZ)
+    val xzy = compress(raw, box, min, Order.XZY)
     return if (yxz.size <= xzy.size) yxz else xzy
   }
 
-  private fun compressYXZ(
-      raw: MutableMap<Vector, BlockData>,
-      box: BoundingBox,
-      max: Vector,
-      min: Vector,
-  ): MutableMap<Vector, Pair<BlockData, Vector>> {
-    val checkList = mutableSetOf<Vector>()
-    val compressData = LinkedHashMap<Vector, Pair<BlockData, Vector>>()
-    val center = box.center
-
-    for ((vec, blockData) in raw) {
-      if (vec in checkList) continue
-      checkList.add(vec)
-
-      val pos = vec.clone().subtract(min).subtract(center)
-
-      var sizeX = 0
-      var sizeY = 0
-      var sizeZ = 0
-
-      // Expand in Y
-      var y = 1
-      while (true) {
-        val nextVec = vec.clone().add(Vector(0, y, 0))
-        if (raw[nextVec] == blockData && nextVec !in checkList) {
-          checkList.add(nextVec)
-          sizeY++
-          y++
-        } else {
-          break
-        }
-      }
-
-      // Expand in X
-      var x = 1
-      while (true) {
-        var canExpand = true
-        for (curY in 0..sizeY) {
-          val nextVec = vec.clone().add(Vector(x, curY, 0))
-          if (raw[nextVec] != blockData || nextVec in checkList) {
-            canExpand = false
-            break
-          }
-        }
-        if (canExpand) {
-          for (curY in 0..sizeY) {
-            checkList.add(vec.clone().add(Vector(x, curY, 0)))
-          }
-          sizeX++
-          x++
-        } else {
-          break
-        }
-      }
-
-      // Expand in Z
-      var z = 1
-      while (true) {
-        var canExpand = true
-        for (curX in 0..sizeX) {
-          for (curY in 0..sizeY) {
-            val nextVec = vec.clone().add(Vector(curX, curY, z))
-            if (raw[nextVec] != blockData || nextVec in checkList) {
-              canExpand = false
-              break
-            }
-          }
-          if (!canExpand) break
-        }
-        if (canExpand) {
-          for (curX in 0..sizeX) {
-            for (curY in 0..sizeY) {
-              checkList.add(vec.clone().add(Vector(curX, curY, z)))
-            }
-          }
-          sizeZ++
-          z++
-        } else {
-          break
-        }
-      }
-
-      compressData[pos] = Pair(blockData.clone(), Vector(sizeX + 1.0, sizeY + 1.0, sizeZ + 1.0))
-    }
-    return compressData
+  private enum class Order {
+    YXZ,
+    XZY,
   }
 
-  private fun compressXZY(
-      raw: MutableMap<Vector, BlockData>,
+  private fun compress(
+      raw: Map<Vector, BlockData>,
       box: BoundingBox,
-      max: Vector,
       min: Vector,
+      order: Order,
   ): MutableMap<Vector, Pair<BlockData, Vector>> {
-    val checkList = mutableSetOf<Vector>()
-    val compressData = LinkedHashMap<Vector, Pair<BlockData, Vector>>()
+    val claimed = mutableSetOf<Vector>()
+    val result = LinkedHashMap<Vector, Pair<BlockData, Vector>>()
     val center = box.center
-
-    for ((vec, blockData) in raw) {
-      if (vec in checkList) continue
-      checkList.add(vec)
-
-      val pos = vec.clone().subtract(min).subtract(center)
-
-      var sizeX = 0
-      var sizeY = 0
-      var sizeZ = 0
-
-      // Expand in X
-      var x = 1
-      while (true) {
-        val nextVec = vec.clone().add(Vector(x, 0, 0))
-        if (raw[nextVec] == blockData && nextVec !in checkList) {
-          checkList.add(nextVec)
-          sizeX++
-          x++
-        } else {
-          break
-        }
-      }
-
-      // Expand in Z
-      var z = 1
-      while (true) {
-        var canExpand = true
-        for (curX in 0..sizeX) {
-          val nextVec = vec.clone().add(Vector(curX, 0, z))
-          if (raw[nextVec] != blockData || nextVec in checkList) {
-            canExpand = false
-            break
-          }
-        }
-        if (canExpand) {
-          for (curX in 0..sizeX) {
-            checkList.add(vec.clone().add(Vector(curX, 0, z)))
-          }
-          sizeZ++
-          z++
-        } else {
-          break
-        }
-      }
-
-      // Expand in Y
-      var y = 1
-      while (true) {
-        var canExpand = true
-        for (curX in 0..sizeX) {
-          for (curZ in 0..sizeZ) {
-            val nextVec = vec.clone().add(Vector(curX, y, curZ))
-            if (raw[nextVec] != blockData || nextVec in checkList) {
-              canExpand = false
-              break
-            }
-          }
-          if (!canExpand) break
-        }
-        if (canExpand) {
-          for (curX in 0..sizeX) {
-            for (curZ in 0..sizeZ) {
-              checkList.add(vec.clone().add(Vector(curX, y, curZ)))
-            }
-          }
-          sizeY++
-          y++
-        } else {
-          break
-        }
-      }
-
-      compressData[pos] = Pair(blockData.clone(), Vector(sizeX + 1.0, sizeY + 1.0, sizeZ + 1.0))
+    for ((origin, block) in raw) {
+      if (!claimed.add(origin)) continue
+      val pos = origin.clone().subtract(min).subtract(center)
+      val extent = Cuboid(raw, claimed, origin, block).grow(order)
+      result[pos] = block.clone() to extent
     }
-    return compressData
+    return result
+  }
+
+  private class Cuboid(
+      val raw: Map<Vector, BlockData>,
+      val claimed: MutableSet<Vector>,
+      val origin: Vector,
+      val block: BlockData,
+  ) {
+    fun grow(order: Order): Vector {
+      val x: Int
+      val y: Int
+      val z: Int
+      when (order) {
+        Order.YXZ -> {
+          y = line { dy -> Vector(0, dy, 0) }
+          x = layers(y) { dx, dy, _ -> Vector(dx, dy, 0) }
+          z = layers(x, y) { dz, dx, dy -> Vector(dx, dy, dz) }
+        }
+        Order.XZY -> {
+          x = line { dx -> Vector(dx, 0, 0) }
+          z = layers(x) { dz, dx, _ -> Vector(dx, 0, dz) }
+          y = layers(x, z) { dy, dx, dz -> Vector(dx, dy, dz) }
+        }
+      }
+      return Vector(x, y, z)
+    }
+
+    private inline fun line(offset: (Int) -> Vector): Int {
+      var length = 1
+      while (true) {
+        val next = origin.clone().add(offset(length))
+        if (raw[next] != block || !claimed.add(next)) return length
+        length++
+      }
+    }
+
+    // A partial layer must remain available to later cuboids in the input order.
+    private inline fun layers(
+        width: Int,
+        depth: Int = 1,
+        offset: (Int, Int, Int) -> Vector,
+    ): Int {
+      var length = 1
+      while (true) {
+        for (i in 0 until width) {
+          for (j in 0 until depth) {
+            val next = origin.clone().add(offset(length, i, j))
+            if (raw[next] != block || next in claimed) return length
+          }
+        }
+        for (i in 0 until width) {
+          for (j in 0 until depth) {
+            claimed.add(origin.clone().add(offset(length, i, j)))
+          }
+        }
+        length++
+      }
+    }
   }
 }

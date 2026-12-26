@@ -27,100 +27,47 @@ internal interface TradeJournal {
   fun halt(id: Long, reason: String)
 }
 
-internal interface TradeFunds {
-  fun withdraw(account: String, yen: Long): MoneyResult
-
-  fun deposit(account: String, yen: Long): MoneyResult
+private data class Leg(val account: String, val deposit: Boolean) {
+  fun reversed() = copy(deposit = !deposit)
 }
 
-/** All money legs complete before stock changes. Each successful leg is reversed in LIFO order. */
-internal class Trade(
-    private val journal: TradeJournal,
-    private val funds: TradeFunds,
-    private val stock: () -> StockResult,
-) {
-  fun execute(kind: String, buyer: String, owner: String, yen: Long): TradeResult {
-    val id = journal.begin()
-    val legs =
-        when (kind) {
-          "Buy",
-          "Device" -> listOf(Leg(buyer, false), Leg(owner, true))
-          "Sell" -> listOf(Leg(owner, false), Leg(buyer, true))
-          "iBuy" -> listOf(Leg(buyer, false))
-          "iSell" -> listOf(Leg(buyer, true))
-          else -> error("不明な店の種類")
-        }
-    val completed = mutableListOf<Leg>()
-    try {
-      if (yen > 0)
-          for (leg in legs) {
-            when (funds.call(leg, yen)) {
-              MoneyResult.OK -> completed.add(leg)
-              MoneyResult.FAILED -> return compensate(id, completed, yen, "入出金失敗")
-              MoneyResult.UNKNOWN -> return stop(id, "入出金結果不明")
-            }
-          }
-      when (stock()) {
-        StockResult.OK -> {
-          try {
-            journal.finish(id, "success", "取引完了")
-          } catch (_: Exception) {
-            return stop(id, "終状態の保存失敗")
-          }
-          return TradeResult.SUCCESS
-        }
-        StockResult.RESTORED -> return compensate(id, completed, yen, "品物移動失敗・スロット復元済み")
-        StockResult.RESTORED_HALT -> return compensate(id, completed, yen, "レバーの外部作用を要確認", true)
-        StockResult.UNKNOWN -> return stop(id, "品物の復元結果不明")
-      }
-    } catch (e: Exception) {
-      return stop(id, "取引例外: ${e.javaClass.simpleName}")
+private fun moneyLegs(kind: String, buyer: String, owner: String): List<Leg> =
+    when (kind) {
+      "Buy",
+      "Device" -> listOf(Leg(buyer, false), Leg(owner, true))
+      "Sell" -> listOf(Leg(owner, false), Leg(buyer, true))
+      "iBuy" -> listOf(Leg(buyer, false))
+      "iSell" -> listOf(Leg(buyer, true))
+      else -> error("不明な店の種類")
     }
-  }
 
-  private fun compensate(
-      id: Long,
-      completed: List<Leg>,
-      yen: Long,
-      detail: String,
-      haltAfter: Boolean = false,
-  ): TradeResult {
-    for (leg in completed.asReversed()) {
-      if (funds.call(leg.copy(deposit = !leg.deposit), yen) != MoneyResult.OK)
-          return stop(id, "取り消し失敗: $detail", true)
-    }
-    return try {
-      journal.finish(
+private fun TradeJournal.stop(
+    id: Long,
+    reason: String,
+    compensationFailed: Boolean = false,
+): TradeResult {
+  halt(id, reason)
+  if (compensationFailed) runCatching { finish(id, "compensation_failed", reason, reason) }
+  return TradeResult.HALTED
+}
+
+private fun TradeJournal.finishCompensation(
+    id: Long,
+    moneyMoved: Boolean,
+    detail: String,
+    haltAfter: Boolean,
+): TradeResult =
+    try {
+      finish(
           id,
-          if (completed.isEmpty()) "failed" else "compensated",
+          if (moneyMoved) "compensated" else "failed",
           detail,
           if (haltAfter) detail else null,
       )
-      if (haltAfter) {
-        journal.halt(id, detail)
-        TradeResult.HALTED
-      } else TradeResult.FAILED
-    } catch (e: Exception) {
+      if (haltAfter) stop(id, detail) else TradeResult.FAILED
+    } catch (_: Exception) {
       stop(id, "終状態の保存失敗")
     }
-  }
-
-  private fun stop(id: Long, reason: String, compensationFailed: Boolean = false): TradeResult {
-    journal.halt(id, reason)
-    if (compensationFailed)
-        runCatching { journal.finish(id, "compensation_failed", reason, reason) }
-    return TradeResult.HALTED
-  }
-
-  private data class Leg(val account: String, val deposit: Boolean)
-
-  private fun TradeFunds.call(leg: Leg, yen: Long) =
-      try {
-        if (leg.deposit) deposit(leg.account, yen) else withdraw(leg.account, yen)
-      } catch (_: Exception) {
-        MoneyResult.UNKNOWN
-      }
-}
 
 internal interface AsyncTradeFunds {
   fun withdraw(account: String, yen: Long, onResult: (MoneyResult) -> Unit)
@@ -128,9 +75,7 @@ internal interface AsyncTradeFunds {
   fun deposit(account: String, yen: Long, onResult: (MoneyResult) -> Unit)
 }
 
-/**
- * Non-blocking equivalent of [Trade] that awaits asynchronous economy completions via callbacks.
- */
+/** Apply stock only after payment. Reverse confirmed transfers in LIFO order on a known failure. */
 internal class AsyncTrade(
     private val journal: TradeJournal,
     private val funds: AsyncTradeFunds,
@@ -143,62 +88,28 @@ internal class AsyncTrade(
       yen: Long,
       onComplete: (TradeResult) -> Unit,
   ) {
-    val legs =
-        when (kind) {
-          "Buy",
-          "Device" -> listOf(Leg(buyer, false), Leg(owner, true))
-          "Sell" -> listOf(Leg(owner, false), Leg(buyer, true))
-          "iBuy" -> listOf(Leg(buyer, false))
-          "iSell" -> listOf(Leg(buyer, true))
-          else -> error("不明な店の種類")
-        }
+    val legs = moneyLegs(kind, buyer, owner)
     val id = journal.begin()
-    val completed = mutableListOf<Leg>()
 
     fun stop(reason: String, compensationFailed: Boolean = false) {
-      journal.halt(id, reason)
-      if (compensationFailed) {
-        runCatching { journal.finish(id, "compensation_failed", reason, reason) }
-      }
-      onComplete(TradeResult.HALTED)
+      onComplete(journal.stop(id, reason, compensationFailed))
     }
 
-    fun compensate(detail: String, haltAfter: Boolean = false) {
-      val toReverse = completed.asReversed()
-      fun reverseAt(index: Int) {
-        if (index >= toReverse.size) {
-          val outcome =
-              try {
-                journal.finish(
-                    id,
-                    if (completed.isEmpty()) "failed" else "compensated",
-                    detail,
-                    if (haltAfter) detail else null,
-                )
-                if (haltAfter) {
-                  journal.halt(id, detail)
-                  TradeResult.HALTED
-                } else TradeResult.FAILED
-              } catch (_: Exception) {
-                journal.halt(id, "終状態の保存失敗")
-                TradeResult.HALTED
-              }
-          onComplete(outcome)
+    // Each successful callback confirms exactly the next leg. Only this prefix can be undone.
+    fun compensate(confirmed: Int, detail: String, haltAfter: Boolean = false) {
+      fun reverse(remaining: Int) {
+        if (remaining == 0) {
+          onComplete(journal.finishCompensation(id, confirmed > 0, detail, haltAfter))
           return
         }
-        val leg = toReverse[index].copy(deposit = !toReverse[index].deposit)
-        callFund(leg, yen) { res ->
-          if (res != MoneyResult.OK) {
-            stop("取り消し失敗: $detail", true)
-          } else {
-            reverseAt(index + 1)
-          }
+        callFund(legs[remaining - 1].reversed(), yen) { result ->
+          if (result == MoneyResult.OK) reverse(remaining - 1) else stop("取り消し失敗: $detail", true)
         }
       }
-      reverseAt(0)
+      reverse(confirmed)
     }
 
-    fun runStock() {
+    fun runStock(confirmed: Int) {
       try {
         when (stock()) {
           StockResult.OK -> {
@@ -209,8 +120,8 @@ internal class AsyncTrade(
               stop("終状態の保存失敗")
             }
           }
-          StockResult.RESTORED -> compensate("品物移動失敗・スロット復元済み")
-          StockResult.RESTORED_HALT -> compensate("レバーの外部作用を要確認", true)
+          StockResult.RESTORED -> compensate(confirmed, "品物移動失敗・スロット復元済み")
+          StockResult.RESTORED_HALT -> compensate(confirmed, "レバーの外部作用を要確認", true)
           StockResult.UNKNOWN -> stop("品物の復元結果不明")
         }
       } catch (e: Exception) {
@@ -220,17 +131,13 @@ internal class AsyncTrade(
 
     fun runLeg(index: Int) {
       if (yen <= 0 || index >= legs.size) {
-        runStock()
+        runStock(index)
         return
       }
-      val leg = legs[index]
-      callFund(leg, yen) { res ->
+      callFund(legs[index], yen) { res ->
         when (res) {
-          MoneyResult.OK -> {
-            completed.add(leg)
-            runLeg(index + 1)
-          }
-          MoneyResult.FAILED -> compensate("入出金失敗")
+          MoneyResult.OK -> runLeg(index + 1)
+          MoneyResult.FAILED -> compensate(index, "入出金失敗")
           MoneyResult.UNKNOWN -> stop("入出金結果不明")
         }
       }
@@ -251,6 +158,4 @@ internal class AsyncTrade(
       onResult(MoneyResult.UNKNOWN)
     }
   }
-
-  private data class Leg(val account: String, val deposit: Boolean)
 }
