@@ -2,7 +2,7 @@
 
 oyasaiPurpur rec {
   name = "oyasai-minecraft-main";
-  version = "26.3";
+  version = "26.4.1";
 
   icon = ../assets/icon-64x64.png;
 

@@ -1,7 +1,7 @@
 name: OyasaiParticles
 version: "${version}"
 main: io.oyasai.particles.OyasaiParticlesPlugin
-api-version: "26.3"
+api-version: "26.4.1"
 softdepend: [WorldGuard, FastAsyncWorldEdit, WorldEdit]
 authors: [QuQuLa89]
 description: 指定範囲のプレイヤー個人にパーティクル・疑似天候・個人時間・環境音を表示するプラグイン
