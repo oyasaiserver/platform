@@ -6,6 +6,17 @@ import org.junit.jupiter.api.io.TempDir
 
 class BedWarsShopTest {
   @Test
+  fun `copper tools cannot be bought twice`() {
+    for (tool in listOf("COPPER_AXE", "COPPER_PICKAXE")) {
+      assertNull(BedWarsShop.equipmentRejection(tool, listOf("IRON_INGOT"), true))
+      assertEquals(
+          BedWarsShop.EquipmentRejection.ALREADY_OWNED,
+          BedWarsShop.equipmentRejection(tool, listOf(tool), true),
+      )
+    }
+  }
+
+  @Test
   fun `shop material aliases cannot bypass ownership or add ladder steps`(@TempDir dir: File) {
     val file = File(dir, "shop.yml")
     file.writeText(

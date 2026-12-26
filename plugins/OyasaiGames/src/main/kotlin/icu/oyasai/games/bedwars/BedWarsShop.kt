@@ -756,7 +756,13 @@ class BedWarsShop(
         hasCustomEnchants: Boolean = false,
         ladder: List<String> = emptyList(),
     ): EquipmentRejection? {
-      val target = tier(material) ?: return null
+      // Unranked tools (e.g. copper) still have a unique material identity.
+      val target = tier(material)
+      if (target == null) {
+        val tool = material.endsWith("_PICKAXE", true) || material.endsWith("_AXE", true)
+        return if (tool && held.any { it.equals(material, true) }) EquipmentRejection.ALREADY_OWNED
+        else null
+      }
       if (isDowngrade(material, held)) return EquipmentRejection.LOWER_TIER
       if (
           target.first in setOf("BOOTS", "LEGGINGS", "PICKAXE", "AXE", "SHEARS") &&
