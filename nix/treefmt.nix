@@ -4,7 +4,10 @@
     actionlint.enable = true;
     autocorrect = {
       enable = true;
-      excludes = [ "plugins/*" ];
+      excludes = [
+        "nix/integration-tests/*"
+        "plugins/*"
+      ];
     };
     flake-edit.enable = true;
     json-sort-cli = {

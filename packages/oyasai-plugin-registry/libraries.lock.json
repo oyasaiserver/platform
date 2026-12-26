@@ -1,0 +1,298 @@
+{
+  "libraries/com/flowpowered/flow-math/1.0.3/flow-math-1.0.3.jar": {
+    "hash": "sha256-3qIBAx92YOvMdgQTZdeNdLm/s2+uxw0+oNz8UD09xnQ=",
+    "url": "https://repo1.maven.org/maven2/com/flowpowered/flow-math/1.0.3/flow-math-1.0.3.jar"
+  },
+  "libraries/com/flowpowered/flow-math/1.0.3/flow-math-1.0.3.pom": {
+    "hash": "sha256-8KTOeKEVXY3Tlj3tGdAeGAHIQN/dlF+/uzWsc/v0Hlg=",
+    "url": "https://repo1.maven.org/maven2/com/flowpowered/flow-math/1.0.3/flow-math-1.0.3.pom"
+  },
+  "libraries/com/google/code/gson/gson-parent/2.10.1/gson-parent-2.10.1.pom": {
+    "hash": "sha256-QkjgiCQmxhUYI4XWCGw+8yYudplXGJ4pMGKAuFSCuDM=",
+    "url": "https://repo1.maven.org/maven2/com/google/code/gson/gson-parent/2.10.1/gson-parent-2.10.1.pom"
+  },
+  "libraries/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar": {
+    "hash": "sha256-QkHBSncnw0/uplB+yAExij1KkPBw5FJWgQefuU7kxZM=",
+    "url": "https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar"
+  },
+  "libraries/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom": {
+    "hash": "sha256-0rEVY09cCF20ucn/wmWOieIx/b++IkISGhzZXU2Ujdc=",
+    "url": "https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom"
+  },
+  "libraries/de/miraculixx/kpaper/1.2.1/kpaper-1.2.1.jar": {
+    "hash": "sha256-KGL97ExkiS+3oZgwF7cTXoYYlnOh6F09sS8K6R4zfMc=",
+    "url": "https://repo1.maven.org/maven2/de/miraculixx/kpaper/1.2.1/kpaper-1.2.1.jar"
+  },
+  "libraries/de/miraculixx/kpaper/1.2.1/kpaper-1.2.1.pom": {
+    "hash": "sha256-85jaVp5HPGY6Ep47POT5zauBSXl6K0w1LSwBwF3yQk8=",
+    "url": "https://repo1.maven.org/maven2/de/miraculixx/kpaper/1.2.1/kpaper-1.2.1.pom"
+  },
+  "libraries/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar": {
+    "hash": "sha256-P1XOpcrJGMi08FGb4BnyMj//vcSC381fc/VBibqa1c4=",
+    "url": "https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar"
+  },
+  "libraries/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.pom": {
+    "hash": "sha256-uSDdvPRXIvfTLE+x4yhiS9yBvvk3p4j0zycyBG3lPik=",
+    "url": "https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.pom"
+  },
+  "libraries/org/jetbrains/annotations/13.0/annotations-13.0.jar": {
+    "hash": "sha256-rOKhDcji1f00kl7KwD5JiLLA+FFlDJS4zvSbob0RFHg=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar"
+  },
+  "libraries/org/jetbrains/annotations/13.0/annotations-13.0.pom": {
+    "hash": "sha256-llrrK+3/NpgZvd4b96CzuJuCR91pyIuGN112Fju4w5c=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom"
+  },
+  "libraries/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom": {
+    "hash": "sha256-yUkPZVEyMo3yz7z990P1P8ORbWwdEENxdabKbjpndxw=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-reflect/2.4.20/kotlin-reflect-2.4.20.jar": {
+    "hash": "sha256-tKrCpGhv/cEQYCzhU+SpD/1/N/qG/MqdOzqjnAj4wvw=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.4.20/kotlin-reflect-2.4.20.jar"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-reflect/2.4.20/kotlin-reflect-2.4.20.pom": {
+    "hash": "sha256-DIIrQqoCEbaxeRHPSgbI/rKWCTCZxXw1y9NZMeJtKFg=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.4.20/kotlin-reflect-2.4.20.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.20/kotlin-stdlib-common-1.8.20.pom": {
+    "hash": "sha256-YFWRuJs3ISfmspxpMl+i9qjEb0aMRdCUEOeOtZ/IChc=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.20/kotlin-stdlib-common-1.8.20.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.21/kotlin-stdlib-common-1.8.21.pom": {
+    "hash": "sha256-4ZpVd8vOqJcolw21MzyCZMjGmuci7recv0HV8LDJrmU=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.21/kotlin-stdlib-common-1.8.21.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.22/kotlin-stdlib-common-1.8.22.pom": {
+    "hash": "sha256-pysR3wi1Mi16Xo5iB4nuPkz+846GxDDn0RO/qeVMWB4=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.22/kotlin-stdlib-common-1.8.22.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.20/kotlin-stdlib-jdk7-1.8.20.pom": {
+    "hash": "sha256-NiLRBleM3cwKnsIPjOgV9/Sf9UL2QCKNIUH8r4BhawY=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.20/kotlin-stdlib-jdk7-1.8.20.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.22/kotlin-stdlib-jdk7-1.8.22.jar": {
+    "hash": "sha256-BV9cskKH+hBhAJlae0erkhJrgegy6HX1+izwvVVpPQs=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.22/kotlin-stdlib-jdk7-1.8.22.jar"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.22/kotlin-stdlib-jdk7-1.8.22.pom": {
+    "hash": "sha256-T5WKqZPVmE+PXr7UFGVipfOp9pW2BJyfKHOBN5ytqzM=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.22/kotlin-stdlib-jdk7-1.8.22.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.20/kotlin-stdlib-jdk8-1.8.20.pom": {
+    "hash": "sha256-OkYiFKM26ZVod2lTGx43sMgdjhDJlJzV6nrh14A6AjI=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.20/kotlin-stdlib-jdk8-1.8.20.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.22/kotlin-stdlib-jdk8-1.8.22.jar": {
+    "hash": "sha256-QZiw6vCQpPJbb35aWVgfQxS6jJ9s0dE+6dNI5l7Y9wc=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.22/kotlin-stdlib-jdk8-1.8.22.jar"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.22/kotlin-stdlib-jdk8-1.8.22.pom": {
+    "hash": "sha256-ko8hhyF0djE8uBbUgHC8dlSqO5pa6B0/xfjCecyPjZ4=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.22/kotlin-stdlib-jdk8-1.8.22.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib/1.8.20/kotlin-stdlib-1.8.20.pom": {
+    "hash": "sha256-ycHvxLpLRsYy4qIeaTJYo+ztB+vqoAr008NG05kLIB4=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.8.20/kotlin-stdlib-1.8.20.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib/1.8.21/kotlin-stdlib-1.8.21.pom": {
+    "hash": "sha256-/gzZ4yGT5FMzP9Kx9XfmYvtavGkHECu5Z4F7wTEoD9c=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.8.21/kotlin-stdlib-1.8.21.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib/1.8.22/kotlin-stdlib-1.8.22.pom": {
+    "hash": "sha256-WW9KYvMIatmPDniz4le6WyR80xO/+pgY5QlpYhDoOjc=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.8.22/kotlin-stdlib-1.8.22.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib/2.2.20/kotlin-stdlib-2.2.20.pom": {
+    "hash": "sha256-SosIbmQxvPYjY39Ssv8ZLhrbkTg4dC5cDupwqN7kKcQ=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.20/kotlin-stdlib-2.2.20.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib/2.4.10/kotlin-stdlib-2.4.10.jar": {
+    "hash": "sha256-TsApO8N1FCOyA/HYSTJRxXxC5z62N3prhWDQl0/wpt8=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.10/kotlin-stdlib-2.4.10.jar"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib/2.4.10/kotlin-stdlib-2.4.10.pom": {
+    "hash": "sha256-n4HyXpa5GRUzkt7VO9MyFudmJJCc/QgKPtsnjUT8NPA=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.10/kotlin-stdlib-2.4.10.pom"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar": {
+    "hash": "sha256-IibeRj0wnUpVAKSBMgs96lFaaYHcrh3vUx+8FYiE4l8=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar"
+  },
+  "libraries/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.pom": {
+    "hash": "sha256-vWmzgtuo4reuOEY3XrLxOJAX65CJhydwUa5OOs7IyTg=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.11.0/kotlinx-coroutines-bom-1.11.0.pom": {
+    "hash": "sha256-9lhgvOWKK/rfBf3FFtODM0IfDjh/74fiREnAOUyA0lQ=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.11.0/kotlinx-coroutines-bom-1.11.0.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.7.1/kotlinx-coroutines-bom-1.7.1.pom": {
+    "hash": "sha256-uSWqmIxApceqDHeyE3P+sYw5QUkmvVHHbvRENPW66cI=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.7.1/kotlinx-coroutines-bom-1.7.1.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.jar": {
+    "hash": "sha256-0ddaoB3/u00cUg5n5MTn9fYXRxjny0YyQSUD8vDmBPo=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.jar"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.pom": {
+    "hash": "sha256-3VS5eqP6uR/CT13ykWwivpQpoznS9Ft/8JIzL2wZ3Dk=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.7.1/kotlinx-coroutines-core-jvm-1.7.1.pom": {
+    "hash": "sha256-hcGdsQ28RIoEZjzftHgkPtoKjWsSfxCPGZVbFtSJs10=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.7.1/kotlinx-coroutines-core-jvm-1.7.1.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.11.0/kotlinx-coroutines-core-1.11.0.jar": {
+    "hash": "sha256-BOdzf7Fc9fOu2DqRFBpTA6CyrNiG9bvDXNvnka1j3+4=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.11.0/kotlinx-coroutines-core-1.11.0.jar"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.11.0/kotlinx-coroutines-core-1.11.0.pom": {
+    "hash": "sha256-QbbnjBsNEbyZ3nlTkN+eTs5k3BE/SC1uMI8bekIcHTA=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.11.0/kotlinx-coroutines-core-1.11.0.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-jdk8/1.7.1/kotlinx-coroutines-jdk8-1.7.1.jar": {
+    "hash": "sha256-uW9xRbpptI9JQFNMuOGcfhWcRUQ+J8NoIWJhSLoXEPI=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-jdk8/1.7.1/kotlinx-coroutines-jdk8-1.7.1.jar"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-coroutines-jdk8/1.7.1/kotlinx-coroutines-jdk8-1.7.1.pom": {
+    "hash": "sha256-x3kWU2lOpaVLnN1HCAgtv7i9apeKX0IYSxFBz7SjDnU=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-jdk8/1.7.1/kotlinx-coroutines-jdk8-1.7.1.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-bom/1.12.0/kotlinx-serialization-bom-1.12.0.pom": {
+    "hash": "sha256-kj0sPZPO1Es9RUUVC8QogIvN4IavVvu8YRhTxCT+7zk=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-bom/1.12.0/kotlinx-serialization-bom-1.12.0.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-bom/1.5.1/kotlinx-serialization-bom-1.5.1.pom": {
+    "hash": "sha256-iLPXUHk1rZMqoao9sVF0NJ12iDoGzCwkthnZm4qwewI=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-bom/1.5.1/kotlinx-serialization-bom-1.5.1.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-cbor-jvm/1.12.0/kotlinx-serialization-cbor-jvm-1.12.0.jar": {
+    "hash": "sha256-iJLopbyuxIi3XCo6pGdJlcCNYW+MoAKMC85X0n70xXM=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-cbor-jvm/1.12.0/kotlinx-serialization-cbor-jvm-1.12.0.jar"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-cbor-jvm/1.12.0/kotlinx-serialization-cbor-jvm-1.12.0.pom": {
+    "hash": "sha256-TcCPNf8XxIvXN4HYaUfdYfWVFJmOx+E5YkHVsHje3HU=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-cbor-jvm/1.12.0/kotlinx-serialization-cbor-jvm-1.12.0.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-cbor/1.12.0/kotlinx-serialization-cbor-1.12.0.jar": {
+    "hash": "sha256-MA0H7ASBgvjFpqtG3EM0fCYdf/8naeOskvNIodcc9EA=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-cbor/1.12.0/kotlinx-serialization-cbor-1.12.0.jar"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-cbor/1.12.0/kotlinx-serialization-cbor-1.12.0.pom": {
+    "hash": "sha256-mMzB3729/j3Kbuluobbobq/AqudkW6U4rVCk/9LKcEY=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-cbor/1.12.0/kotlinx-serialization-cbor-1.12.0.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.12.0/kotlinx-serialization-core-jvm-1.12.0.jar": {
+    "hash": "sha256-vP3crHYVkFi6CVOvBZOMFxEdI4zUG+cZGHRlZFTWLxo=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.12.0/kotlinx-serialization-core-jvm-1.12.0.jar"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.12.0/kotlinx-serialization-core-jvm-1.12.0.pom": {
+    "hash": "sha256-Fkg8Z27eNE4Jrd/stLIoI4qo69ER7vIBu+nkkMDG44Q=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.12.0/kotlinx-serialization-core-jvm-1.12.0.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.5.1/kotlinx-serialization-core-jvm-1.5.1.pom": {
+    "hash": "sha256-XQ3dpcR3TtUVQkMzNKluNs8hd5h3eAjCpY1/CLHUKOQ=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.5.1/kotlinx-serialization-core-jvm-1.5.1.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.12.0/kotlinx-serialization-json-jvm-1.12.0.jar": {
+    "hash": "sha256-h563PkbLYyU6sPp8ykRI9clryhoW/zd6vLceurYOBjE=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.12.0/kotlinx-serialization-json-jvm-1.12.0.jar"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.12.0/kotlinx-serialization-json-jvm-1.12.0.pom": {
+    "hash": "sha256-SWUALXvHH3otsgHwfTDFef8S8goFD3swfT4qKxLT3tc=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.12.0/kotlinx-serialization-json-jvm-1.12.0.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.5.1/kotlinx-serialization-json-jvm-1.5.1.pom": {
+    "hash": "sha256-90mH/1adthY7Yd3GLVXjjn8JFh+ejxXyjbRSGWtzLTI=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.5.1/kotlinx-serialization-json-jvm-1.5.1.pom"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-json/1.12.0/kotlinx-serialization-json-1.12.0.jar": {
+    "hash": "sha256-i6SpEbdOnnOxrxvci7mEMtjOQh83jbU1YW4u+sTJ3K4=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json/1.12.0/kotlinx-serialization-json-1.12.0.jar"
+  },
+  "libraries/org/jetbrains/kotlinx/kotlinx-serialization-json/1.12.0/kotlinx-serialization-json-1.12.0.pom": {
+    "hash": "sha256-v43NNri4Pm840WXTkf/bXXdDrNnLoHb8AxjnM9h4mF8=",
+    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json/1.12.0/kotlinx-serialization-json-1.12.0.pom"
+  },
+  "libraries/org/junit/junit-bom/5.12.2/junit-bom-5.12.2.pom": {
+    "hash": "sha256-zvgP7IZFT2gGv7DfJGabXG8y4styhTnqhZ9H39ybvBc=",
+    "url": "https://repo1.maven.org/maven2/org/junit/junit-bom/5.12.2/junit-bom-5.12.2.pom"
+  },
+  "libraries/org/sonatype/oss/oss-parent/9/oss-parent-9.pom": {
+    "hash": "sha256-+0AmX5glSCEv+C42LllzKyGH7G8NgBgohcFO8fmCgno=",
+    "url": "https://repo1.maven.org/maven2/org/sonatype/oss/oss-parent/9/oss-parent-9.pom"
+  },
+  "libraries/org/xerial/sqlite-jdbc/3.50.3.0/sqlite-jdbc-3.50.3.0.jar": {
+    "hash": "sha256-o/U6KqFa6UJannk7vpyOUoj+vrS2XvXBpOgNTCBFzwg=",
+    "url": "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.50.3.0/sqlite-jdbc-3.50.3.0.jar"
+  },
+  "libraries/org/xerial/sqlite-jdbc/3.50.3.0/sqlite-jdbc-3.50.3.0.pom": {
+    "hash": "sha256-Z5fXaAoU/+FbCb4l177Koo6CvF2LXZ3rRlsDj5UBTsg=",
+    "url": "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.50.3.0/sqlite-jdbc-3.50.3.0.pom"
+  },
+  "libraries/org/xerial/sqlite-jdbc/3.53.2.1/sqlite-jdbc-3.53.2.1.jar": {
+    "hash": "sha256-9V5AXtltX/5ingW3tRsFnhx9ZFJ8DMkKly+6wGcwzME=",
+    "url": "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.53.2.1/sqlite-jdbc-3.53.2.1.jar"
+  },
+  "libraries/org/xerial/sqlite-jdbc/3.53.2.1/sqlite-jdbc-3.53.2.1.pom": {
+    "hash": "sha256-J9BAzxQg523Fss4Pizg7rinjpObwMjROnrBtcxtBJ44=",
+    "url": "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.53.2.1/sqlite-jdbc-3.53.2.1.pom"
+  },
+  "plugins/LuckPerms/libs/adventure-4.21.1.jar": {
+    "hash": "sha256-kQJlZ0gUxdTRRkskT43qiy2kpt9s654LvB0nqoCP6YE=",
+    "url": "https://libraries.luckperms.net/me/lucko/adventure-api/4.21.1/adventure-api-4.21.1.jar"
+  },
+  "plugins/LuckPerms/libs/adventure-platform-4.21.1.jar": {
+    "hash": "sha256-Kk8IkEMVa9ITBfC3yocpcXQiZ9CwN9VxeWjKUD8I0n0=",
+    "url": "https://libraries.luckperms.net/me/lucko/adventure-platform-api/4.21.1/adventure-platform-api-4.21.1.jar"
+  },
+  "plugins/LuckPerms/libs/adventure-platform-bukkit-4.21.1.jar": {
+    "hash": "sha256-NffwBnfT/Mc6VpsmTcaXPvckv9T4vPJD83adt0C8vao=",
+    "url": "https://libraries.luckperms.net/me/lucko/adventure-platform-bukkit/4.21.1/adventure-platform-bukkit-4.21.1.jar"
+  },
+  "plugins/LuckPerms/libs/asm-9.8.jar": {
+    "hash": "sha256-h26raoPa7K1cpn65/KuwY8l7WuuM8fynqYns3hdSIFE=",
+    "url": "https://libraries.luckperms.net/org/ow2/asm/asm/9.8/asm-9.8.jar"
+  },
+  "plugins/LuckPerms/libs/asm-commons-9.8.jar": {
+    "hash": "sha256-MwGhwctMWfzFKSZI2sHXxa7UwPBn376IhzuM3+d0BPQ=",
+    "url": "https://libraries.luckperms.net/org/ow2/asm/asm-commons/9.8/asm-commons-9.8.jar"
+  },
+  "plugins/LuckPerms/libs/bytebuddy-1.15.11.jar": {
+    "hash": "sha256-+giZiq4ee9roO94HEsUOhETXHA4MGWuyJHrejUrQ65A=",
+    "url": "https://libraries.luckperms.net/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.jar"
+  },
+  "plugins/LuckPerms/libs/caffeine-3.2.0.jar": {
+    "hash": "sha256-7EEd/fDAPyUhhkjOiYYWMLcWgOWFippyeOusjlXKs9c=",
+    "url": "https://libraries.luckperms.net/com/github/ben-manes/caffeine/caffeine/3.2.0/caffeine-3.2.0.jar"
+  },
+  "plugins/LuckPerms/libs/commodore-2.3.jar": {
+    "hash": "sha256-iqOEgGY51q1qkrydD9jgUncfOxKQCxig2N2XtmI5sL4=",
+    "url": "https://libraries.luckperms.net/me/lucko/commodore/2.3/commodore-2.3.jar"
+  },
+  "plugins/LuckPerms/libs/commodore-file-1.1.jar": {
+    "hash": "sha256-PzE88NE5m4523LkXWeXRArB1lMIaRsdJm8/Oy4wo+5c=",
+    "url": "https://libraries.luckperms.net/me/lucko/commodore-file/1.1/commodore-file-1.1.jar"
+  },
+  "plugins/LuckPerms/libs/event-3.0.0.jar": {
+    "hash": "sha256-yjvdTdAyktl3iFEQFLHC3qYwwt7/DbCd7Zc8Q4SlIag=",
+    "url": "https://libraries.luckperms.net/net/kyori/event-api/3.0.0/event-api-3.0.0.jar"
+  },
+  "plugins/LuckPerms/libs/h2-driver-2.1.214.jar": {
+    "hash": "sha256-1iPNwPYdIYz1SajQnxw5H/kQlhFrIuJHVHX85PvnK9A=",
+    "url": "https://libraries.luckperms.net/com/h2database/h2/2.1.214/h2-2.1.214.jar"
+  },
+  "plugins/LuckPerms/libs/jar-relocator-1.7.jar": {
+    "hash": "sha256-b30RhOF6kHiHl+O5suNLh/+eAr1iOFEFLXhwkHHDu4I=",
+    "url": "https://libraries.luckperms.net/me/lucko/jar-relocator/1.7/jar-relocator-1.7.jar"
+  },
+  "plugins/LuckPerms/libs/okhttp-3.14.9.jar": {
+    "hash": "sha256-JXD6tVUVy/iB16TO70n8UVSQvAJwV+Zmd2ooMkZa7KA=",
+    "url": "https://libraries.luckperms.net/com/squareup/okhttp3/okhttp/3.14.9/okhttp-3.14.9.jar"
+  },
+  "plugins/LuckPerms/libs/okio-1.17.6.jar": {
+    "hash": "sha256-joiwVVI8yAYT37hE1Zh0DhCtpi9L2YMEzdFAxYVMw7Y=",
+    "url": "https://libraries.luckperms.net/com/squareup/okio/okio/1.17.6/okio-1.17.6.jar"
+  }
+}
