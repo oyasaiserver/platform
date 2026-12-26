@@ -94,54 +94,76 @@ internal class ProtectionStore(private val plugin: JavaPlugin) {
 
   fun add(protection: Protection, material: Material) {
     val json = protection.json()
+    val blockName = material.key.toString()
     write(wait = true) {
-      val blockName = material.key.toString()
-      var blockId =
+      val existingId =
           connection.prepareStatement("SELECT id FROM lwc_blocks WHERE name = ?").use { statement ->
             statement.setString(1, blockName)
             statement.executeQuery().use { if (it.next()) it.getInt(1) else null }
           }
-      if (blockId == null) {
-        blockId =
-            connection.createStatement().use { statement ->
-              statement.executeQuery("SELECT COALESCE(MAX(id), 0) + 1 FROM lwc_blocks").use {
-                it.next()
-                it.getInt(1)
-              }
-            }
-        connection.prepareStatement("INSERT INTO lwc_blocks(id, name) VALUES (?, ?)").use {
-            statement ->
-          statement.setInt(1, blockId)
-          statement.setString(2, blockName)
-          statement.executeUpdate()
-        }
-      }
-      connection
-          .prepareStatement(
-              "INSERT INTO lwc_protections(owner, type, x, y, z, data, blockId, world, password, date, last_accessed, rights) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, '')"
-          )
-          .use { statement ->
-            statement.setString(1, protection.owner.toString())
-            statement.setInt(2, protection.type)
-            statement.setInt(3, protection.key.x)
-            statement.setInt(4, protection.key.y)
-            statement.setInt(5, protection.key.z)
-            statement.setString(6, json)
-            statement.setInt(7, blockId)
-            statement.setString(8, protection.key.world)
-            statement.setString(9, LocalDateTime.now().format(dateFormat))
-            statement.setLong(10, System.currentTimeMillis() / 1000)
-            statement.executeUpdate()
-          }
       protection.id =
-          connection.createStatement().use { statement ->
-            statement.executeQuery("SELECT last_insert_rowid()").use {
-              it.next()
-              it.getInt(1)
+          if (existingId != null) {
+            insertProtection(protection, json, existingId)
+          } else {
+            // A previously unseen material and its first protection must commit together.
+            connection.createStatement().use { transaction ->
+              transaction.execute("BEGIN IMMEDIATE")
+              try {
+                val blockId = insertMaterial(blockName)
+                val id = insertProtection(protection, json, blockId)
+                transaction.execute("COMMIT")
+                id
+              } catch (error: Throwable) {
+                runCatching { transaction.execute("ROLLBACK") }.onFailure(error::addSuppressed)
+                throw error
+              }
             }
           }
     }
     cache[protection.key] = protection
+  }
+
+  private fun insertMaterial(blockName: String): Int {
+    val blockId =
+        connection.createStatement().use { statement ->
+          statement.executeQuery("SELECT COALESCE(MAX(id), 0) + 1 FROM lwc_blocks").use {
+            it.next()
+            it.getInt(1)
+          }
+        }
+    connection.prepareStatement("INSERT INTO lwc_blocks(id, name) VALUES (?, ?)").use { statement ->
+      statement.setInt(1, blockId)
+      statement.setString(2, blockName)
+      statement.executeUpdate()
+    }
+
+    return blockId
+  }
+
+  private fun insertProtection(protection: Protection, json: String, blockId: Int): Int {
+    connection
+        .prepareStatement(
+            "INSERT INTO lwc_protections(owner, type, x, y, z, data, blockId, world, password, date, last_accessed, rights) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, '')"
+        )
+        .use { statement ->
+          statement.setString(1, protection.owner.toString())
+          statement.setInt(2, protection.type)
+          statement.setInt(3, protection.key.x)
+          statement.setInt(4, protection.key.y)
+          statement.setInt(5, protection.key.z)
+          statement.setString(6, json)
+          statement.setInt(7, blockId)
+          statement.setString(8, protection.key.world)
+          statement.setString(9, LocalDateTime.now().format(dateFormat))
+          statement.setLong(10, System.currentTimeMillis() / 1000)
+          statement.executeUpdate()
+        }
+    return connection.createStatement().use { statement ->
+      statement.executeQuery("SELECT last_insert_rowid()").use {
+        it.next()
+        it.getInt(1)
+      }
+    }
   }
 
   fun remove(protection: Protection) {

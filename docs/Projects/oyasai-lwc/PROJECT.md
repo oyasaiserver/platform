@@ -71,7 +71,8 @@ last_validated: "2026-10-12"
 - `plugins/OyasaiLWC/lwc.db`。テーブルは外製 LWC 互換の `lwc_protections`・`lwc_blocks`・`lwc_internal`。新規作成時は `version=6` を入れる。
 - 既存 DB の `version` が 6 以外なら例外を出して無効化する（書き込まない）。
 - 起動時に全件をメモリのキャッシュへ読み込む。同じ座標の重複、壊れた UUID・JSON、`lwc_internal`・`lwc_protections` の欠落では例外で起動を止める。`lwc_blocks` は起動時に参照しないため、欠落は保護追加時の保存失敗で初めて分かる。新規 DB の初期化は途中失敗を巻き戻さない。
-- 書き込みは単一スレッドの `LWC-SQLite` executor で行う。`add`・`remove` は `Future.get()` で完了を待ち（呼び出し元のメインスレッドを止める）、`update`（共有・HOPPER）は待たない。`update` が失敗するとログに出すだけで、メモリ上の変更は戻さずプレイヤーにも通知しない。停止時は executor の終了を待ってから接続を閉じる。
+- 未登録のブロック種と最初の保護は同じトランザクションで追加する。失敗時は両方を巻き戻し、確定後にキャッシュへ反映する。別の設置・操作イベントとはまとめない。
+- 書き込みは単一スレッドの `LWC-SQLite` executor で行う。`add`・`remove`・`relocate` は `Future.get()` で完了を待ち（呼び出し元のメインスレッドを止める）、`update`（共有・HOPPER）は待たない。`update` が失敗するとログに出すだけで、メモリ上の変更は戻さずプレイヤーにも通知しない。停止時は executor の終了を待ってから接続を閉じる。
 - `onLoad` で、新フォルダ（`plugins/OyasaiLWC/`）が**存在せず** `plugins/LWC/` がある場合だけ、一時フォルダへ全内容をコピーしてから移動する（SQLite 補助ファイル・設定・サブフォルダも対象）。空でも新フォルダが存在すればコピーしない。失敗時は新フォルダを作らず DB も開かずに無効化する。
 
 ### 互換 API（SignShop 向け）
