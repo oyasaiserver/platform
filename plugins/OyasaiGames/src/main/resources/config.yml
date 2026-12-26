@@ -32,8 +32,8 @@ games:
   bar:
     # 最初は無効。true にしてサーバーを再起動すると使える（/games reload では切り替わらない）
     enabled: false
-    # まだ選んでいないプレイヤーが、お酒の影響を受けるか（/bar on・/bar off で本人が切り替える）
-    default-participation: true
+    # ログインしたときに、お酒の影響を受けるか（/bar on・/bar off で本人が切り替える。ログアウトすると戻る）
+    default-participation: false
 
     # 体内魔力の自然浄化（代謝）設定
     metabolism:

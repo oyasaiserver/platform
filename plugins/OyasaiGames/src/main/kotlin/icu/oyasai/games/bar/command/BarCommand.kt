@@ -156,7 +156,9 @@ class BarCommand(
     sender.send("<yellow>/bar</yellow> <gray>(別名: /magicaldrink, /md) - ドリンクメニューGUIを開く</gray>")
     sender.send("<yellow>/bar list</yellow> <gray>(短縮: /bar l) - ドリンク一覧を表示</gray>")
     sender.send("<yellow>/bar get <id></yellow> <gray>(短縮: /bar g <id>) - 指定したドリンクを入手</gray>")
-    sender.send("<yellow>/bar off</yellow> <gray>- お酒の影響を受けない（<white>/bar on</white> で元に戻す）</gray>")
+    sender.send(
+        "<yellow>/bar on</yellow> <gray>- お酒の影響を受ける（<white>/bar off</white> でやめる。ログインするたびに off に戻る）</gray>"
+    )
     if (sender.hasPermission(ADMIN_PERMISSION)) {
       sender.send(
           "<yellow>/bar set <0-100> [player]</yellow> <gray>(短縮: /bar s <値> または /bar <値>) - 魔力濃度を設定</gray>"
