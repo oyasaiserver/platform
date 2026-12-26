@@ -34,6 +34,29 @@ class MusicBridgeTest {
 
   private val session = Session()
 
+  // 日本語名のテストの中に書くとクラスのファイル名も日本語になり、ASCII しか使えない環境でビルドできない
+  private val broken =
+      object : GroupPlaybackSession {
+        override val isActive
+          get() = error("壊れた")
+
+        override fun addListener(player: Player) = error("壊れた")
+
+        override fun removeListener(player: Player) = error("壊れた")
+
+        override fun stop() = error("壊れた")
+      }
+
+  /** 同じ人の、入り直したあとの [Player]。 */
+  private fun rejoined(viewer: FakeClient.Viewer) =
+      proxy<Player> { m, _ ->
+        when (m.name) {
+          "getUniqueId" -> viewer.id
+          "getName" -> "a2"
+          else -> null
+        }
+      }
+
   private fun bridge(
       provider: ((Int) -> GroupPlaybackSession?)?,
       known: Set<Class<*>> = setOf(String::class.java, OyasaiMusicApi::class.java),
@@ -93,14 +116,7 @@ class MusicBridgeTest {
   @Test
   fun `入り直した人は、同じ人でも加え直す`() {
     val viewer = client.Viewer("a")
-    val again =
-        proxy<Player> { m, _ ->
-          when (m.name) {
-            "getUniqueId" -> viewer.id
-            "getName" -> "a2"
-            else -> null
-          }
-        }
+    val again = rejoined(viewer)
     val playback = assertNotNull(bridge({ session }).start(7, listOf(viewer.player), false))
     playback.sync(listOf(again))
     assertEquals(listOf("7 a false", "-a", "+a2"), log)
@@ -120,17 +136,6 @@ class MusicBridgeTest {
     assertNull(bridge(null).start(7, listOf(a), false), "サービスが外れた")
     assertNull(bridge({ null }).start(7, listOf(a), false), "曲がない")
     assertNull(bridge({ error("壊れた") }).start(7, listOf(a), false), "例外")
-    val broken =
-        object : GroupPlaybackSession {
-          override val isActive
-            get() = error("壊れた")
-
-          override fun addListener(player: Player) = error("壊れた")
-
-          override fun removeListener(player: Player) = error("壊れた")
-
-          override fun stop() = error("壊れた")
-        }
     val playback = assertNotNull(bridge({ broken }).start(7, listOf(a), false))
     playback.sync(listOf(b))
     playback.stop()
