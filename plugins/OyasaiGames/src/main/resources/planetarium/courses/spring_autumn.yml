@@ -1,0 +1,52 @@
+title: 春と秋の空
+description: [銀河の外をのぞく窓, 天の川の幕がない方向に　何が見えるのか]
+icon: CHERRY_LEAVES
+order: 12
+minutes: 2.5
+sunrise: 98
+music: spring_autumn
+sky:
+  - {at: 0, hour: 11.2, latitude: 35}
+  - {at: 0.92, hour: 13.5, latitude: 35}
+  # 半年ぶん、止めずに回す
+  - {at: 1.06, hour: 15.4, latitude: 35}
+  - {at: 1.24, hour: 19, latitude: 35}
+  - {at: 1.44, hour: 23.2, latitude: 35}
+  - {at: 1.56, hour: 24.2, latitude: 35}
+  - {at: 2.5, hour: 27.1, latitude: 35}
+star-names: [アルクトゥルス, スピカ, レグルス, デネボラ, 北極星, ベガ, アルタイル, デネブ, アルフェラッツ, フォーマルハウト]
+figures:
+  - {constellations: [おおぐま座], from: 0.04, to: 0.62}
+  - {constellations: [うしかい座], from: 0.16, to: 0.62}
+  - {constellations: [しし座], from: 0.3, to: 0.91}
+  - {constellations: [おとめ座], from: 0.34, to: 0.91}
+  - {constellations: [ペガスス座], from: 1.52, to: 2.3}
+  - {constellations: [アンドロメダ座], from: 1.95, to: 2.3} # 銀河の名前が消えてから
+  - {constellations: [カシオペヤ座], from: 1.68, to: 2.3}
+guides: # 北斗七星の柄から続く、春の大曲線
+  - {stars: [アルカイド, アルクトゥルス], from: 0.14, to: 0.62}
+  - {stars: [アルクトゥルス, スピカ], from: 0.18, to: 0.62}
+galaxies: # 望遠鏡で見える銀河を、明るいものから灯す
+  - {at: 0.46, level: 0}
+  - {at: 0.82, level: 1}
+  - {at: 2.16, level: 1}
+  - {at: 2.28, level: 0}
+marks:
+  - {place: [187.7, 12.4], text: おとめ座銀河団, from: 0.64, to: 0.91}
+  - {place: [10.685, 41.269], text: アンドロメダ銀河, from: 1.66, to: 1.93}
+captions:
+  - {at: 0.02, text: 春の空　天の川は地平線の縁へ退いている}
+  - {at: 0.14, text: 北斗七星の柄から　アルクトゥルス　スピカへ}
+  - {at: 0.3, text: 南の高い空　しし座とおとめ座}
+  - {at: 0.42, text: 頭上に　天の川の幕がない}
+  - {at: 0.53, text: 望遠鏡で見える銀河を　重ねていく}
+  - {at: 0.65, text: おとめ座の向こう　約5400万光年先の　銀河の群れ}
+  - {at: 0.79, text: ひとつひとつが　天の川と同じ　星の大集団}
+  - {at: 0.94, text: 空を　半年ぶん回す}
+  - {at: 1.13, text: 夏の天の川　幕の向こうの銀河は　見えない}
+  - {at: 1.3, text: 幕を抜けて　秋の空へ}
+  - {at: 1.5, text: ほぼ真上　ペガススの大四辺形}
+  - {at: 1.65, text: 約250万光年　となりの銀河}
+  - {at: 1.86, text: 春と秋は　銀河の外をのぞく窓}
+  - {at: 2.07, text: 暗い空ほど　遠くまで見える}
+  - {at: 2.28, text: 東の空　夜明け}

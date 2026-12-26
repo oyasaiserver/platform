@@ -78,6 +78,7 @@ class PlaybackEngine(
    * @param onCompletion 再生が最後まで完了した時点で呼ばれる（一時停止中は呼ばれない）
    * @param mode [modeResolver] が指定されない場合、または該当リスナーの解決結果が無い場合に使う既定の再生方式
    * @param modeResolver リスナーごとの再生方式を解決する関数（楽曲詳細GUIでの個人設定を反映する想定）。 nullを返した場合は [mode] にフォールバックする。
+   * @param allowNoRecipients 再生対象が0人でも曲を進め、後から [addRecipient] で合流できるようにする
    */
   fun play(
       song: Song,
@@ -91,9 +92,10 @@ class PlaybackEngine(
       prepared: PlaybackBuffer.PreparedV2? = null,
       preparedAudio: PlaybackPreparation.Audio? = null,
       ambient: Boolean = false,
+      allowNoRecipients: Boolean = false,
   ): PlaybackSession {
     val session = PlaybackSession(song = song, initialRecipients = recipients)
-    if (notes.isEmpty() || recipients.isEmpty()) {
+    if (notes.isEmpty() || (recipients.isEmpty() && !allowNoRecipients)) {
       return session
     }
     session.ambient = ambient

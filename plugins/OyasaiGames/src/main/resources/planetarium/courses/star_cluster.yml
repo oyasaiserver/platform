@@ -1,0 +1,67 @@
+title: 星団の真ん中
+description: [星が数十万個集まる　球状星団の中心へ, そこから見える夜空はどんな空か]
+icon: GLOWSTONE_DUST
+order: 16
+minutes: 2.6
+music: star_cluster
+sky:
+  - {at: 0, hour: 12.2, latitude: 35}
+  - {at: 0.3, hour: 12.4, latitude: 35}
+  - {at: 1, hour: 12.8, latitude: 35}
+  # 中心にいる間に、空を大きく回す
+  - {at: 1.72, hour: 15, latitude: 35}
+  - {at: 2.6, hour: 15.7, latitude: 35}
+star-names: [北極星, アルクトゥルス, ベガ, スピカ]
+figures:
+  - {constellations: [ヘルクレス座], from: 0.02, to: 0.12}
+marks:
+  - {place: [250.423, 36.461], text: 球状星団 M13, from: 0.13, to: 0.34}
+cluster: {place: [250.423, 36.461], light-years: 22200, stars: 2600}
+travel: # 行きも帰りも、近くではゆっくり、遠くでは速く
+  - {at: 0.1, place: [250.423, 36.461], light-years: 0}
+  - {at: 0.22, place: [250.423, 36.461], light-years: 6}
+  - {at: 0.32, place: [250.423, 36.461], light-years: 24}
+  - {at: 0.4, place: [250.423, 36.461], light-years: 110}
+  - {at: 0.48, place: [250.423, 36.461], light-years: 600}
+  - {at: 0.55, place: [250.423, 36.461], light-years: 4000}
+  - {at: 0.61, place: [250.423, 36.461], light-years: 13000}
+  - {at: 0.67, place: [250.423, 36.461], light-years: 19800}
+  - {at: 0.74, place: [250.423, 36.461], light-years: 21500}
+  - {at: 0.83, place: [250.423, 36.461], light-years: 22000}
+  - {at: 0.95, place: [250.423, 36.461], light-years: 22130}
+  - {at: 1.08, place: [250.423, 36.461], light-years: 22180}
+  # 0.0026度が1光年ほど。中心を通り、星の密な側を見上げながら漂う
+  - {at: 1.2, place: [250.423, 36.461], light-years: 22199}
+  - {at: 1.33, place: [250.427, 36.463], light-years: 22201}
+  - {at: 1.5, place: [250.43, 36.459], light-years: 22195}
+  - {at: 1.68, place: [250.424, 36.461], light-years: 22187}
+  - {at: 1.82, place: [250.423, 36.461], light-years: 22165}
+  - {at: 1.92, place: [250.423, 36.461], light-years: 22090}
+  - {at: 2, place: [250.423, 36.461], light-years: 21600}
+  - {at: 2.07, place: [250.423, 36.461], light-years: 18000}
+  - {at: 2.14, place: [250.423, 36.461], light-years: 6000}
+  - {at: 2.21, place: [250.423, 36.461], light-years: 700}
+  - {at: 2.28, place: [250.423, 36.461], light-years: 60}
+  - {at: 2.35, place: [250.423, 36.461], light-years: 5}
+  - {at: 2.41, place: [250.423, 36.461], light-years: 0}
+galaxies: # 地球へ戻ったあと、暗いすき間の奥に灯す
+  - {at: 2.4, level: 0}
+  - {at: 2.5, level: 1}
+captions:
+  - {at: 0.02, text: 東の空　ヘルクレス座}
+  - {at: 0.12, text: 小さな光のしみは　数十万の星の集まり}
+  - {at: 0.24, text: 太陽のまわりは　数光年に星がひとつの　静かな場所}
+  - {at: 0.37, text: "天の川の円盤を離れる　地球から{distance}光年"}
+  - {at: 0.5, text: "地球から{distance}光年"}
+  - {at: 0.68, text: 東の空　光の塊が　星に分かれていく}
+  - {at: 0.84, text: "地球から{distance}光年　星団の外縁へ"}
+  - {at: 1, text: 中心へ}
+  - {at: 1.15, text: 中心の10光年に　およそ10万の星}
+  - {at: 1.29, text: となりの星まで　1光年もない}
+  - {at: 1.42, text: 金色は　一生の終わりに近い巨大な星}
+  - {at: 1.56, text: ここには　暗い夜が来ない}
+  - {at: 1.72, text: 明るすぎて　星団の外は　ほとんど見えない}
+  - {at: 1.9, text: 暗い空へ　帰る}
+  - {at: 2.06, text: "地球まで　あと{distance}光年"}
+  - {at: 2.3, text: 地球の夜空　星と星のあいだは　すき間だらけ}
+  - {at: 2.44, text: この暗いすき間から　遠い宇宙が見える}

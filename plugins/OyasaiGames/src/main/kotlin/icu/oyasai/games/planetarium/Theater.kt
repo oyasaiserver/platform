@@ -1,6 +1,8 @@
 package icu.oyasai.games.planetarium
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.logging.Logger
 import org.bukkit.Bukkit
 import org.bukkit.Location
@@ -103,18 +105,23 @@ class TheaterStore(private val file: File, private val logger: Logger) {
       s["built"] = t.built
       s["controls"] = t.controls.map { "${it.x},${it.y},${it.z}" }
     }
-    // 書いている途中で落ちても元の登録が残るよう、別名で書いてから置き換える
-    val temporary = File(file.path + ".tmp")
-    yaml.save(temporary)
-    java.nio.file.Files.move(
-        temporary.toPath(),
-        file.toPath(),
-        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-    )
+    yaml.replace(file)
   }
 
   private fun cell(s: String): Cell {
     val (x, y, z) = s.split(",").map(String::toInt)
     return Cell(x, y, z)
   }
+}
+
+/** 書いている途中で落ちても元の内容が残るよう、別名で書いてから置き換える。 */
+internal fun YamlConfiguration.replace(file: File) {
+  val temporary = File(file.path + ".tmp")
+  save(temporary)
+  Files.move(
+      temporary.toPath(),
+      file.toPath(),
+      StandardCopyOption.REPLACE_EXISTING,
+      StandardCopyOption.ATOMIC_MOVE,
+  )
 }

@@ -1,17 +1,22 @@
 title: 今夜の空
 description: [現実の日付から計算した東京の星空, 夜は今の時刻・それ以外は今夜20時から]
 icon: RECOVERY_COMPASS
-order: 50
-minutes: 6
-sky:
+order: 40
+minutes: 2.4
+music: calm_sky
+music-loop: true
+sky: # 止めずに、4時間ぶん回し続ける
   - {at: 0, tonight: 0, latitude: 35.7}
-  - {at: 3.6, tonight: 0, latitude: 35.7}
-  - {at: 4.8, tonight: 2, latitude: 35.7}
+  - {at: 0.1, tonight: 0.12, latitude: 35.7}
+  - {at: 2.32, tonight: 3.9, latitude: 35.7}
+  - {at: 2.4, tonight: 4, latitude: 35.7}
 star-names: [シリウス, ベテルギウス, リゲル, プロキオン, アルデバラン, 北極星, カペラ, フォーマルハウト, カノープス, ポルックス, レグルス, スピカ, アルクトゥルス, アンタレス, ベガ, アルタイル, デネブ]
-all-figures: {from: 1.6, to: 3.6, fade: 0.2}
+all-figures: {from: 0.12, to: 2.12}
 captions:
-  - {at: 0.1, text: "{date} {time}　東京の空"}
-  - {at: 0.8, text: "いちばん明るい恒星は{brightest}"}
-  - {at: 1.6, text: 今見えている星座}
-  - {at: 3.7, text: 2時間後の空へ}
-  - {at: 4.85, text: "{time}の空"}
+  - {at: 0.04, text: "{date} {time}　東京の空"}
+  - {at: 0.18, text: "いちばん明るい恒星は{brightest}"}
+  - {at: 0.4, text: "{time}　今見えている星座"}
+  - {at: 0.85, text: "{time}　空は1時間に15度　西へ回る"}
+  - {at: 1.35, text: "{time}　東から次の季節の星座が昇る"}
+  - {at: 1.8, text: "{time}　西の星座は沈んでいく"}
+  - {at: 2.2, text: "{time}の空"}

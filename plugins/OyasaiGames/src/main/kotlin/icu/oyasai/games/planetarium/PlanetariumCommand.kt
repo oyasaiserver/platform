@@ -14,6 +14,7 @@ class PlanetariumCommand(
     private val builder: DomeBuilder,
     private val panel: Panel,
     private val controls: Controls,
+    private val drawings: Drawings,
     private val save: (Theater) -> Unit,
     private val delete: (Theater) -> Unit,
     private val reload: () -> List<String>,
@@ -44,8 +45,12 @@ class PlanetariumCommand(
     }
     if (sub == "reload") {
       val problems = reload()
-      sender.say("コースを読み直しました。上映中のドームには、終わってから反映します")
+      sender.say("コースと曲を読み直しました。上映中のドームには、終わってから反映します")
       problems.forEach { sender.fail(it) }
+      return true
+    }
+    if (sub == "erase") {
+      erase(sender, args.getOrNull(1))
       return true
     }
     if (sub !in WITH_ID) {
@@ -90,6 +95,14 @@ class PlanetariumCommand(
       "info" -> info(sender, theater)
     }
     return true
+  }
+
+  /** ふさわしくない星座を消す。[owner] は描いた人の名前。 */
+  private fun erase(sender: CommandSender, owner: String?) {
+    val drawing = drawings.all.firstOrNull { it.owner.equals(owner, ignoreCase = true) }
+    if (drawing == null) return sender.fail("その人の星座はありません: /pla erase <描いた人>")
+    drawings.remove(drawing.author)
+    sender.say("${drawing.owner} さんの「${drawing.name}」を消しました")
   }
 
   private fun openNearest(sender: CommandSender) {
@@ -199,7 +212,8 @@ class PlanetariumCommand(
     if (!sender.hasPermission(Screening.ADMIN)) return emptyList()
     val candidates =
         when {
-          args.size == 1 -> WITH_ID + "list" + "reload" + "help"
+          args.size == 1 -> WITH_ID + "list" + "reload" + "erase" + "help"
+          args.size == 2 && args[0] == "erase" -> drawings.all.map { it.owner }
           args.size == 2 && args[0] in WITH_ID && args[0] != "create" -> store.all.map { it.id }
           else -> emptyList()
         }
@@ -218,7 +232,8 @@ class PlanetariumCommand(
             "/pla button <ID> — 操作パネルを開くブロックを選ぶ",
             "/pla demolish <ID> — 取り壊して元へ戻す",
             "/pla delete <ID> — 登録を消す",
-            "/pla reload — コースの設定を読み直す",
+            "/pla reload — コースの設定と曲を読み直す",
+            "/pla erase <描いた人> — その人の星座を空から消す",
             "/pla list | info <ID> | tp <ID> | stop <ID>",
         )
   }

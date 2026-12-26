@@ -1,0 +1,55 @@
+title: 星の光跡と百万年の空
+description: [天井いっぱいに描かれる　地球の自転, そのまま時を早めて　西暦100万年の空へ]
+icon: AMETHYST_SHARD
+order: 18
+minutes: 2.7
+milky-way: false
+music: trails_and_time
+sky:
+  # 7時間ぶんの自転。はじめから勢いよく回す
+  - {at: 0, hour: 1.7, latitude: 35}
+  - {at: 0.1, hour: 2.4, latitude: 35}
+  - {at: 1.02, hour: 9, latitude: 35}
+  - {at: 1.1, hour: 9, latitude: 35}
+  # 自転を止めて年だけを進める。地球の軸はちょうどひと回りし、恒星時も24時間足すと元の空に戻る
+  - {at: 1.54, hour: 33, latitude: 35, year: 27770.5}
+  - {at: 1.6, hour: 33, latitude: 35, year: 27770.5}
+  # 軸の首振りも止め、星の動きだけを見せる
+  - {at: 1.78, hour: 33, latitude: 35, year: 100000, axis-year: 27770.5}
+  - {at: 1.94, hour: 33, latitude: 35, year: 300000, axis-year: 27770.5}
+  - {at: 2.24, hour: 33, latitude: 35, year: 1000000, axis-year: 27770.5}
+  - {at: 2.32, hour: 33, latitude: 35, year: 1000000, axis-year: 27770.5}
+  # 近くの星は今に近いほど速く動くので、終わりをゆっくりにする
+  - {at: 2.41, hour: 33, latitude: 35, year: 250000, axis-year: 27770.5}
+  - {at: 2.54, hour: 33, latitude: 35, year: 2000, axis-year: 27770.5}
+  # 自転も戻す
+  - {at: 2.7, hour: 33.5, latitude: 35, year: 2000, axis-year: 27770.5}
+star-names: [北極星, ベガ, アルクトゥルス, シリウス, プロキオン, カペラ]
+trails: {from: 0.05, to: 1.09}
+figures:
+  - {constellations: [おおぐま座, オリオン座, しし座, ふたご座, カシオペヤ座, こぐま座], from: 1.12, to: 2.7}
+  - {constellations: [おおいぬ座, こいぬ座, ぎょしゃ座, うしかい座], from: 1.16, to: 2.7}
+  - {constellations: [こと座], from: 1.18, to: 1.44}
+guides:
+  - {stars: [シリウス, プロキオン, ベテルギウス], from: 1.2, to: 2.7}
+captions:
+  - {at: 0.05, text: シャッターを開けたままにする}
+  - {at: 0.18, text: 小さな星まで　通った跡が残る}
+  - {at: 0.34, text: 北の空　北極星を囲む輪}
+  - {at: 0.5, text: 南の空　大きな弧}
+  - {at: 0.67, text: 回っているのは　地球のほう}
+  - {at: 0.85, text: 7時間ぶんの光}
+  - {at: 1.08, text: 自転を止めて　年だけを進める}
+  - {at: 1.18, text: "西暦{year}年　地球の軸が首を振る"}
+  - {at: 1.27, text: "西暦{year}年　真北の近くにベガ"}
+  - {at: 1.36, text: "西暦{year}年　ひと回りして　北極星へ戻る"}
+  - {at: 1.49, text: 軸も止めて　星そのものの動きを見る}
+  - {at: 1.61, text: "西暦{year}年　形を失う　冬の大三角"}
+  - {at: 1.71, text: "西暦{year}年　東から南へ　アルクトゥルス"}
+  - {at: 1.83, text: "西暦{year}年　北東の空　ほどける北斗七星"}
+  - {at: 1.96, text: "西暦{year}年　星は別々の向きへ飛んでいる"}
+  - {at: 2.08, text: "西暦{year}年　今の速さで飛び続けた空"}
+  - {at: 2.2, text: "西暦{year}年　今の星座は　ほとんど残らない"}
+  - {at: 2.32, text: "西暦{year}年　今へ戻る"}
+  - {at: 2.44, text: "西暦{year}年　散った星が　星座へ集まる"}
+  - {at: 2.56, text: 人の一生では　この動きは見えない}

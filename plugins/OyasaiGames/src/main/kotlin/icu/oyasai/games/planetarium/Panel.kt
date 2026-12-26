@@ -20,9 +20,14 @@ import org.bukkit.inventory.ItemStack
 class Panel(
     private val screenings: Map<String, Screening>,
     private val library: CourseLibrary,
+    private val drafts: Drafts,
+    private val drawings: Drawings,
 ) : Listener {
   /** 画面の見分けに使う。 */
   class Holder(val theater: String, title: String, size: Int) : InventoryHolder {
+    /** 「自分の星座を消す」を1度押した。 */
+    var erasing = false
+
     private val content = Bukkit.createInventory(this, size, Component.text(title))
 
     override fun getInventory(): Inventory = content
@@ -30,7 +35,7 @@ class Panel(
 
   fun open(player: Player, screening: Screening) {
     val holder = Holder(screening.theater.id, screening.theater.name, size(library.all.size))
-    draw(holder.inventory, screening)
+    draw(holder, screening, player)
     player.openInventory(holder.inventory)
     if (Screening.isBedrock(player)) {
       player.sendMessage(Component.text("統合版では星が表示されません（Java版のみ対応）", NamedTextColor.YELLOW))
@@ -50,12 +55,18 @@ class Panel(
       val holder = player.openInventory.topInventory.getHolder(false) as? Holder ?: continue
       val screening = screenings[holder.theater]
       if (screening == null || !canUse(player, screening)) player.closeInventory()
-      else draw(holder.inventory, screening)
+      else draw(holder, screening, player)
     }
   }
 
-  private fun draw(inventory: Inventory, screening: Screening) {
+  /** 星座を描けるコース。隠してあれば null。 */
+  private val sky
+    get() = library.all.firstOrNull { it.players }
+
+  private fun draw(holder: Holder, screening: Screening, player: Player) {
+    val inventory = holder.inventory
     inventory.clear()
+    sky?.let { drawTools(holder, screening, player, it) }
     inventory.setItem(inventory.size - 1, icon("PAPER", "データの出典", CREDITS))
     val now = screening.course
     if (now == null) {
@@ -66,9 +77,53 @@ class Panel(
     } else {
       val left = screening.remainingSeconds
       val lore = listOf("残り %d:%02d".format(left / 60, left % 60), "観客 ${screening.audience.size}人")
-      inventory.setItem(STATUS, icon("CLOCK", "上映中: ${now.title}", lore + HINT))
+      inventory.setItem(
+          STATUS,
+          icon("CLOCK", "上映中: ${now.title}", lore + if (now.players) DRAWING else HINT),
+      )
       inventory.setItem(STOP, icon("BARRIER", "上映を止める", listOf("始めた人だけが止められます")))
     }
+  }
+
+  /** 下の段の、自分の星座を描く・消すボタン。 */
+  private fun drawTools(holder: Holder, screening: Screening, player: Player, sky: Course) {
+    val now = screening.course
+    val guide =
+        when {
+          now == null -> "押すと「${sky.title}」が始まり　星を結べます"
+          now.players -> "上映中の空で　星を左クリックすると結べます"
+          else -> "「${sky.title}」の上映中に描けます"
+        }
+    val own = drawings[player.uniqueId]
+    val size = holder.inventory.size
+    val lore = listOf(guide, own?.let { "描き直すと「${it.name}」と置き換わります" } ?: "1人ひとつ　名前を付けて残せます")
+    holder.inventory.setItem(size - DRAW, icon("WRITABLE_BOOK", "自分の星座を描く", lore))
+    if (own == null) return
+    val erase = if (holder.erasing) "もう一度押すと消えます" else "この空から取り除きます"
+    holder.inventory.setItem(size - ERASE, icon("FLINT", "「${own.name}」を消す", listOf(erase)))
+  }
+
+  /** 上映していなければ『おやさいの空』を始める。始まりには描き方が全員に伝わるので、途中のときだけ伝える。 */
+  private fun startDrawing(player: Player, screening: Screening, sky: Course) {
+    val now = screening.course
+    if (now != null && !now.players) {
+      player.sendMessage(Component.text("「${now.title}」が終わってから　もう一度押してください", NamedTextColor.YELLOW))
+      return
+    }
+    if (Screening.isBedrock(player))
+        player.sendMessage(Component.text("統合版では星が表示されないため　描けません", NamedTextColor.YELLOW))
+    else if (now == null) screening.start(player, sky) else drafts.explain(player)
+  }
+
+  private fun erase(holder: Holder, player: Player, screening: Screening) {
+    if (drawings[player.uniqueId] == null) return
+    if (holder.erasing) {
+      drawings.remove(player.uniqueId)?.let {
+        player.sendMessage(Component.text("「${it.name}」を消しました", NamedTextColor.AQUA))
+      }
+    }
+    holder.erasing = !holder.erasing
+    draw(holder, screening, player)
   }
 
   private fun icon(material: String, name: String, lore: List<String>): ItemStack =
@@ -97,6 +152,13 @@ class Panel(
     val player = event.whoClicked as? Player ?: return
     val screening = screenings[holder.theater] ?: return
     if (!canUse(player, screening)) return
+    val size = holder.inventory.size
+    val sky = sky
+    if (sky != null && event.rawSlot == size - DRAW) {
+      player.closeInventory()
+      return startDrawing(player, screening, sky)
+    }
+    if (event.rawSlot == size - ERASE) return erase(holder, player, screening)
     if (screening.course == null) {
       val index = slots(library.all.size).indexOf(event.rawSlot)
       val chosen = library.all.getOrNull(index) ?: return
@@ -120,7 +182,8 @@ class Panel(
   companion object {
     /** 登録したブロックが外にあっても使えるよう、上映の範囲より広くする。 */
     const val RANGE = 48.0
-    private const val HINT = "星を左クリックすると説明が出ます"
+    private val HINT = listOf("星を左クリックすると説明が出ます", "同じ星をもう一度左クリックで、全員に見える印")
+    private val DRAWING = listOf("星を左クリックして結びます", "しゃがみながら左クリックで完成")
     private val CREDITS =
         listOf(
             "天の川の写真: ESO/S. Brunier（加工、CC BY 4.0）",
@@ -130,6 +193,10 @@ class Panel(
         )
     private const val STATUS = 13
     private const val STOP = 15
+
+    /** 星座を描く・消すボタンの場所。下の段の右端から数える。 */
+    private const val DRAW = 5
+    private const val ERASE = 3
 
     /** 1段に7つまで。上下を1段ずつ空ける。 */
     private const val PER_ROW = 7
