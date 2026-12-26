@@ -16,6 +16,7 @@ fun ChatService.join(sender: CommandSender, player: Player, input: String): Bool
   }
   val state = states.initialize(player)
   state.joinedChannels += channel.id
+  state.leftChannels -= channel.id
   state.activeChannel = channel.id
   privateMessages.stopConversation(player)
   states.save(player)
@@ -37,6 +38,7 @@ fun ChatService.leave(sender: CommandSender, player: Player, input: String): Boo
     return false
   }
   state.joinedChannels -= channel.id
+  if (!plugin.tempChannels.isTemporary(channel.id)) state.leftChannels += channel.id
   if (state.activeChannel == channel.id) state.activeChannel = state.joinedChannels.first()
   states.save(player)
   sender.sendMessage(
