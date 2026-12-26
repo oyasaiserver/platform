@@ -333,6 +333,7 @@ class SelectionCommand(private val plugin: Main) : CommandExecutor, TabCompleter
   @EventHandler
   fun onQuit(event: PlayerQuitEvent) {
     lastSeenSelections.remove(event.player.uniqueId)
+    plugin.playerDataStore.flush(event.player.uniqueId)
   }
 
   private fun showHelp(sender: CommandSender, label: String) {

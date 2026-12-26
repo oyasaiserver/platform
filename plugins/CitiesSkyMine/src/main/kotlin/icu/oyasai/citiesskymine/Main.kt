@@ -153,6 +153,7 @@ class Main : JavaPlugin() {
     bind(bezierHandler, ".bez")
     server.pluginManager.registerEvents(selectionHandler, this)
     selectionHandler.startTracking()
+    server.scheduler.runTaskTimer(this, Runnable { playerDataStore.dispatch() }, 1L, 1L)
     server.pluginManager.registerEvents(settingsHandler, this)
     bind(debugStickHandler, ".ds")
     bind(brushPresetHandler, ".brp")
@@ -178,9 +179,8 @@ class Main : JavaPlugin() {
   }
 
   override fun onDisable() {
-    debugStickMemoryStore?.save()
     if (::playerDataStore.isInitialized) {
-      playerDataStore.saveAll()
+      playerDataStore.close()
     }
     if (::cloudHandler.isInitialized) {
       cloudHandler.cancelAll()
