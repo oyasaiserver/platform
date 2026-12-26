@@ -2169,17 +2169,13 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                 if (gear.pickaxeTier > 0) {
                   BedWarsShop.toolLadder(shopCatalog, "_PICKAXE")
                       .getOrNull(gear.pickaxeTier - 1)
-                      ?.stack
-                      ?.get("type")
-                      ?.toString()
+                      ?.materialName
                       ?.let(::add)
                 }
                 if (gear.axeTier > 0) {
                   BedWarsShop.toolLadder(shopCatalog, "_AXE")
                       .getOrNull(gear.axeTier - 1)
-                      ?.stack
-                      ?.get("type")
-                      ?.toString()
+                      ?.materialName
                       ?.let(::add)
                 }
               }
@@ -2199,7 +2195,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
             typeName.endsWith("_PICKAXE") -> {
               val ladder = BedWarsShop.toolLadder(shopCatalog, "_PICKAXE")
               val idx = ladder.indexOfFirst {
-                it.stack["type"].toString().equals(typeName, true)
+                it.materialName == typeName
               }
               if (idx >= 0) gear.pickaxeTier = maxOf(gear.pickaxeTier, idx + 1)
               else gear.pickaxeTier = maxOf(gear.pickaxeTier, 1)
@@ -2207,7 +2203,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
             typeName.endsWith("_AXE") -> {
               val ladder = BedWarsShop.toolLadder(shopCatalog, "_AXE")
               val idx = ladder.indexOfFirst {
-                it.stack["type"].toString().equals(typeName, true)
+                it.materialName == typeName
               }
               if (idx >= 0) gear.axeTier = maxOf(gear.axeTier, idx + 1)
               else gear.axeTier = maxOf(gear.axeTier, 1)

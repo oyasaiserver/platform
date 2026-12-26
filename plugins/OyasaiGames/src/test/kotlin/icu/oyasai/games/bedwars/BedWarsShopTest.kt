@@ -6,6 +6,38 @@ import org.junit.jupiter.api.io.TempDir
 
 class BedWarsShopTest {
   @Test
+  fun `shop material aliases cannot bypass ownership or add ladder steps`(@TempDir dir: File) {
+    val file = File(dir, "shop.yml")
+    file.writeText(
+        """
+        data:
+          - minecraft:shears for 2 of iron
+          - minecraft:wooden_pickaxe for 3 of iron
+          - WOODEN_PICKAXE for 3 of iron
+          - minecraft:iron_pickaxe for 5 of iron
+        """
+            .trimIndent()
+    )
+    val catalog = BedWarsShopCatalog.load(file) { fail(it) }
+    val shears = catalog.pages.getValue("main").first().materialName
+    assertEquals(
+        BedWarsShop.EquipmentRejection.ALREADY_OWNED,
+        BedWarsShop.equipmentRejection(shears, listOf("SHEARS"), true),
+    )
+    val ladder = BedWarsShop.toolLadder(catalog, "_PICKAXE").map { it.materialName }
+    assertEquals(listOf("WOODEN_PICKAXE", "IRON_PICKAXE"), ladder)
+    assertEquals(
+        BedWarsShop.EquipmentRejection.REQUIRES_PREVIOUS_TIER,
+        BedWarsShop.equipmentRejection(ladder.last(), emptyList(), true, ladder = ladder),
+    )
+    val saved = org.bukkit.configuration.file.YamlConfiguration()
+    saved.set("1.material", "minecraft:shears")
+    saved.set("1.amount", 2)
+    saved.set("1.resource", "iron")
+    assertEquals(shears, BedWarsShop.resolveQuickbuy(catalog, saved, "1")?.materialName)
+  }
+
+  @Test
   fun `payment plan splits stacks conserves excess and refuses partial payment`() {
     val stacks = listOf(2, 0, 5, 9)
     assertEquals(listOf(0, 0, 0, 7), BedWarsShop.debitPlan(stacks, 9))

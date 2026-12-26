@@ -39,6 +39,10 @@ data class BedWarsShopEntry(
     val slot: Int? = null,
     val skip: Int = 0,
 ) {
+  // Keep the configured spelling for quickbuy, but compare the material actually delivered.
+  internal val materialName =
+      Material.matchMaterial(stack["type"].toString())?.name ?: stack["type"].toString()
+
   val property: String
     get() = properties.firstOrNull()?.get("name")?.toString()?.lowercase(Locale.ROOT) ?: ""
 }
@@ -283,13 +287,13 @@ class BedWarsShop(
             )
             val rejection =
                 if (!view.upgrades) {
-                  val typeName = entry.stack["type"].toString()
+                  val typeName = entry.materialName
                   val ladder =
                       when {
                         typeName.uppercase(Locale.ROOT).endsWith("_PICKAXE") ->
-                            toolLadder(view.catalog, "_PICKAXE").map { it.stack["type"].toString() }
+                            toolLadder(view.catalog, "_PICKAXE").map { it.materialName }
                         typeName.uppercase(Locale.ROOT).endsWith("_AXE") ->
-                            toolLadder(view.catalog, "_AXE").map { it.stack["type"].toString() }
+                            toolLadder(view.catalog, "_AXE").map { it.materialName }
                         else -> emptyList()
                       }
                   equipmentRejection(
@@ -448,13 +452,13 @@ class BedWarsShop(
             .filter { !it.type.isAir }
             .map { it.type.name } + view.extraHeld(player)
     if (!view.upgrades) {
-      val typeName = entry.stack["type"].toString()
+      val typeName = entry.materialName
       val ladder =
           when {
             typeName.uppercase(Locale.ROOT).endsWith("_PICKAXE") ->
-                toolLadder(view.catalog, "_PICKAXE").map { it.stack["type"].toString() }
+                toolLadder(view.catalog, "_PICKAXE").map { it.materialName }
             typeName.uppercase(Locale.ROOT).endsWith("_AXE") ->
-                toolLadder(view.catalog, "_AXE").map { it.stack["type"].toString() }
+                toolLadder(view.catalog, "_AXE").map { it.materialName }
             else -> emptyList()
           }
       val rejection =
@@ -784,10 +788,10 @@ class BedWarsShop(
             it.property != "quickbuy" &&
                 it.target == null &&
                 it.price != null &&
-                it.stack["type"]?.toString()?.uppercase(Locale.ROOT)?.endsWith(normalized) == true
+                it.materialName.endsWith(normalized)
           }
-          .distinctBy { it.stack["type"].toString().uppercase(Locale.ROOT) }
-          .sortedBy { tier(it.stack["type"].toString())?.second ?: Int.MAX_VALUE }
+          .distinctBy { it.materialName }
+          .sortedBy { tier(it.materialName)?.second ?: Int.MAX_VALUE }
     }
 
     fun applyTeamColor(materialName: String, color: String): String {
