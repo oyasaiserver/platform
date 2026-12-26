@@ -17,7 +17,6 @@
             just
             nixd
             nodejs
-            npm-list
             nvfetcher
             restic
             sops

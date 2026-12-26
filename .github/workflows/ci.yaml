@@ -39,7 +39,7 @@ jobs:
             extra-substituters = ${{ vars.PUBLIC_NIX_CACHE_SUBSTITUTER }}
             extra-trusted-public-keys = ${{ vars.NIX_CACHE_PUBLIC_KEY }}
             fallback = true
-      - run: nix run .#nix-flake-check-changed
+      - run: nix flake check --print-build-logs --keep-going
       - run: nix run .#oyasai-nix-copy-to-s3
         if: always()
         env:

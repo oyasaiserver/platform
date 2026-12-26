@@ -45,14 +45,6 @@
       inputs.globset.inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     systems.url = "github:nix-systems/triplet";
-    tools = {
-      url = "github:anteriorcore/tools";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-parts.follows = "flake-parts";
-      inputs.treefmt-nix.follows = "treefmt-nix";
-      inputs.systems.follows = "systems";
-      inputs.package-lock2nix.follows = "package-lock2nix";
-    };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -74,7 +66,6 @@
         ./nix/flake-parts/treefmt.nix
         inputs.codegen.flakeModules.default
         inputs.devshell.flakeModule
-        inputs.tools.flakeModules.checkBuildAll
         inputs.treefmt-nix.flakeModule
         # keep-sorted end
       ];

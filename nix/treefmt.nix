@@ -11,9 +11,18 @@
       enable = true;
       autofix = true;
       end-of-line = "lf";
-      excludes = [ "*lock.json" ];
+      excludes = [
+        "*lock.json"
+        "plugins/*"
+      ];
     };
-    jsonfmt.enable = true;
+    jsonfmt = {
+      enable = true;
+      excludes = [
+        "*lock.json"
+        "plugins/*"
+      ];
+    };
     just.enable = true;
     keep-sorted.enable = true;
     ktfmt.enable = true;
