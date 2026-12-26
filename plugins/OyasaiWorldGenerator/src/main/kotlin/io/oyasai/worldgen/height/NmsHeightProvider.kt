@@ -686,6 +686,6 @@ class NmsHeightProvider(private val logger: Logger) {
   }
 
   companion object {
-    const val SUPPORTED_MINECRAFT_VERSION = "26.3"
+    const val SUPPORTED_MINECRAFT_VERSION = "26.4.1"
   }
 }

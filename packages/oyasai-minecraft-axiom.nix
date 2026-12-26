@@ -2,7 +2,7 @@
 
 oyasaiPurpur rec {
   name = "oyasai-minecraft-axiom";
-  version = "26.3";
+  version = "26.4.1";
 
   properties = {
     # keep-sorted start
