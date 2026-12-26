@@ -5,7 +5,7 @@
 }:
 oyasaiPurpur rec {
   name = "oyasai-minecraft-lobby";
-  version = "26.3";
+  version = "26.4.1";
 
   properties = {
     # keep-sorted start block=yes

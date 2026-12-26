@@ -2,7 +2,7 @@ name: DirectState
 version: "${version}"
 
 main: io.oyasai.directstate.DirectState
-api-version: "26.3"
+api-version: "26.4.1"
 softdepend: [CoreProtect, WorldGuard, FastAsyncWorldEdit]
 
 libraries:
