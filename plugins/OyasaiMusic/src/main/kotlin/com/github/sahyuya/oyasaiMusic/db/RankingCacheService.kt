@@ -3,9 +3,14 @@ package com.github.sahyuya.oyasaiMusic.db
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
 import com.google.gson.GsonBuilder
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFileAttributeView
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
+import java.util.logging.Logger
 import org.bukkit.Bukkit
 
 /**
@@ -34,12 +39,12 @@ data class RankingSnapshot(
 )
 
 /** ranking_cache.json の保存形式。境界チェック用に最終集計日を併せて保持する。 */
-private data class RankingCacheFile(
-    var daily: RankingSnapshot? = null,
-    var weekly: RankingSnapshot? = null,
-    var total: RankingSnapshot? = null,
-    var lastDailyBoundaryEpochDay: Long? = null,
-    var lastWeeklyBoundaryEpochDay: Long? = null,
+internal data class RankingCacheFile(
+    val daily: RankingSnapshot? = null,
+    val weekly: RankingSnapshot? = null,
+    val total: RankingSnapshot? = null,
+    val lastDailyBoundaryEpochDay: Long? = null,
+    val lastWeeklyBoundaryEpochDay: Long? = null,
 )
 
 /**
@@ -61,18 +66,23 @@ class RankingCacheService(
     private val rankingRepository: RankingRepository,
 ) {
 
-  private val gson = GsonBuilder().setPrettyPrinting().create()
-  private val cacheFile = File(plugin.dataFolder, "ranking_cache.json")
-  private var state = RankingCacheFile()
+  private val cache =
+      RankingCache(
+          File(plugin.dataFolder, "ranking_cache.json"),
+          plugin.logger,
+          { task -> Bukkit.getScheduler().runTaskAsynchronously(plugin, task) },
+          ::buildSnapshot,
+          ::finishRestores,
+      )
 
-  var dailySnapshot: RankingSnapshot? = null
-    private set
+  val dailySnapshot: RankingSnapshot?
+    get() = cache.state.daily
 
-  var weeklySnapshot: RankingSnapshot? = null
-    private set
+  val weeklySnapshot: RankingSnapshot?
+    get() = cache.state.weekly
 
-  var totalSnapshot: RankingSnapshot? = null
-    private set
+  val totalSnapshot: RankingSnapshot?
+    get() = cache.state.total
 
   private val hiddenIdentities = java.util.concurrent.ConcurrentHashMap<String, Any>()
 
@@ -82,24 +92,19 @@ class RankingCacheService(
 
   fun restoreSongVisibility(identity: String) {
     val hidden = hiddenIdentities[identity] ?: return
+    cache.request(restore = identity to hidden)
+  }
+
+  private fun finishRestores(restores: Map<String, Any>) {
     Bukkit.getScheduler()
-        .runTaskAsynchronously(
+        .runTask(
             plugin,
             Runnable {
-              val zone = ZoneId.systemDefault()
-              val today = LocalDate.now(zone)
-              recomputeDaily(today, zone)
-              recomputeWeekly(today.with(DayOfWeek.MONDAY), zone)
-              recomputeTotalSync()
-              save()
-              Bukkit.getScheduler()
-                  .runTask(
-                      plugin,
-                      Runnable {
-                        if (hiddenIdentities.remove(identity, hidden))
-                            plugin.menuManager.refreshRankings()
-                      },
-                  )
+              var changed = false
+              for ((identity, hidden) in restores) {
+                if (hiddenIdentities.remove(identity, hidden)) changed = true
+              }
+              if (changed) plugin.menuManager.refreshRankings()
             },
         )
   }
@@ -114,22 +119,13 @@ class RankingCacheService(
 
   /** onEnableから一度だけ呼び出す。ロード→境界チェック→定期タスク登録を行う。 */
   fun start() {
-    load()
-    dailySnapshot = state.daily
-    weeklySnapshot = state.weekly
-    totalSnapshot = state.total
-
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            Runnable { checkBoundariesAndRecompute(forceTotal = totalSnapshot == null) },
-        )
+    cache.reload()
 
     // 1分ごとに日付/週の境界を跨いだかチェック（サーバーを起動しっぱなしにしていても0時に確実に切り替わるように）。
     Bukkit.getScheduler()
         .runTaskTimerAsynchronously(
             plugin,
-            Runnable { checkBoundariesAndRecompute(forceTotal = false) },
+            Runnable { cache.request() },
             20L * 60,
             20L * 60,
         )
@@ -137,106 +133,17 @@ class RankingCacheService(
     Bukkit.getScheduler()
         .runTaskTimerAsynchronously(
             plugin,
-            Runnable { recomputeTotal() },
+            Runnable { cache.request(total = true) },
             20L * 60 * 30,
             20L * 60 * 30,
         )
   }
 
   /** キャッシュJSONを再読込し、GUIに公開するスナップショットも差し替える。 */
-  fun reloadCache() {
-    load()
-    dailySnapshot = state.daily
-    weeklySnapshot = state.weekly
-    totalSnapshot = state.total
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            Runnable { checkBoundariesAndRecompute(forceTotal = true) },
-        )
-  }
+  fun reloadCache() = cache.reload()
 
   /** 管理コマンド用: 日間・週間ランキングを現在時刻基準で即時に再集計する。 */
-  fun refreshPeriodRankings() {
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            Runnable {
-              val zone = ZoneId.systemDefault()
-              val today = LocalDate.now(zone)
-              recomputeDaily(today, zone)
-              val monday = today.with(DayOfWeek.MONDAY)
-              recomputeWeekly(monday, zone)
-              state.lastDailyBoundaryEpochDay = today.toEpochDay()
-              state.lastWeeklyBoundaryEpochDay = monday.toEpochDay()
-              save()
-            },
-        )
-  }
-
-  private fun checkBoundariesAndRecompute(forceTotal: Boolean) {
-    val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
-    val todayEpochDay = today.toEpochDay()
-
-    var changed = false
-    if (state.lastDailyBoundaryEpochDay != todayEpochDay || isIncomplete(state.daily)) {
-      recomputeDaily(today, zone)
-      state.lastDailyBoundaryEpochDay = todayEpochDay
-      changed = true
-    }
-
-    val mondayOfThisWeek = today.with(DayOfWeek.MONDAY)
-    val mondayEpochDay = mondayOfThisWeek.toEpochDay()
-    if (state.lastWeeklyBoundaryEpochDay != mondayEpochDay || isIncomplete(state.weekly)) {
-      recomputeWeekly(mondayOfThisWeek, zone)
-      state.lastWeeklyBoundaryEpochDay = mondayEpochDay
-      changed = true
-    }
-
-    if (forceTotal || isIncomplete(state.total)) {
-      recomputeTotalSync()
-      changed = true
-    }
-
-    if (changed) save()
-  }
-
-  private fun recomputeDaily(today: LocalDate, zone: ZoneId) {
-    val yesterday = today.minusDays(1)
-    val startOfYesterday = yesterday.atStartOfDay(zone).toEpochSecond()
-    val startOfToday = today.atStartOfDay(zone).toEpochSecond()
-    val snapshot = buildSnapshot(startOfYesterday, startOfToday, yesterday.toString())
-    dailySnapshot = snapshot
-    state.daily = snapshot
-  }
-
-  private fun recomputeWeekly(mondayOfThisWeek: LocalDate, zone: ZoneId) {
-    val mondayOfLastWeek = mondayOfThisWeek.minusWeeks(1)
-    val startOfLastWeek = mondayOfLastWeek.atStartOfDay(zone).toEpochSecond()
-    val startOfThisWeek = mondayOfThisWeek.atStartOfDay(zone).toEpochSecond()
-    val label = "$mondayOfLastWeek〜${mondayOfThisWeek.minusDays(1)}"
-    val snapshot = buildSnapshot(startOfLastWeek, startOfThisWeek, label)
-    weeklySnapshot = snapshot
-    state.weekly = snapshot
-  }
-
-  private fun recomputeTotal() {
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            Runnable {
-              recomputeTotalSync()
-              save()
-            },
-        )
-  }
-
-  private fun recomputeTotalSync() {
-    val snapshot = buildSnapshot(since = null, until = null, label = "総合")
-    totalSnapshot = snapshot
-    state.total = snapshot
-  }
+  fun refreshPeriodRankings() = cache.request(periods = true)
 
   private fun buildSnapshot(since: Long?, until: Long?, label: String): RankingSnapshot {
     val entries = mutableMapOf<RankingMetric, List<RankingEntryDto>>()
@@ -277,38 +184,171 @@ class RankingCacheService(
         entries = entries,
     )
   }
+}
 
-  /** 指標追加前のJSONキャッシュを検出し、起動時に自動再集計する。 */
+/** All rebuilds go through one worker. Never hold the monitor during a database query. */
+internal class RankingCache(
+    private val file: File,
+    private val logger: Logger,
+    private val schedule: (Runnable) -> Unit,
+    private val buildSnapshot: (Long?, Long?, String) -> RankingSnapshot,
+    private val restored: (Map<String, Any>) -> Unit,
+) {
+  private val gson = GsonBuilder().setPrettyPrinting().create()
+
+  @Volatile
+  var state = RankingCacheFile()
+    private set
+
+  private class Request {
+    var periods = false
+    var total = false
+    val restores = mutableMapOf<String, Any>()
+  }
+
+  private var pending: Request? = null
+  private var scheduled = false
+
+  @Synchronized
+  fun reload() {
+    state = load()
+    request(total = true)
+  }
+
+  /** Coalesce a burst, including requests made while the current batch is reading the DB. */
+  @Synchronized
+  fun request(
+      periods: Boolean = false,
+      total: Boolean = false,
+      restore: Pair<String, Any>? = null,
+  ) {
+    val batch = pending ?: Request().also { pending = it }
+    if (periods || restore != null) batch.periods = true
+    if (total || restore != null) batch.total = true
+    if (restore != null) batch.restores[restore.first] = restore.second
+    if (!scheduled) scheduleNext()
+  }
+
+  private fun scheduleNext() {
+    scheduled = true
+    try {
+      schedule(Runnable { runBatch() })
+    } catch (e: Exception) {
+      scheduled = false
+      throw e
+    }
+  }
+
+  private fun runBatch() {
+    val (batch, previous) =
+        synchronized(this) {
+          val batch = checkNotNull(pending)
+          pending = null
+          batch to state
+        }
+    var completed = false
+    try {
+      val updated = recompute(previous, batch) ?: return
+      synchronized(this) {
+        if (state !== previous) return // reload queued a new request.
+        state = updated
+        save(updated)
+      }
+      if (batch.restores.isNotEmpty()) restored(batch.restores)
+      completed = true
+    } finally {
+      synchronized(this) {
+        scheduled = false
+        // Keep failed or invalidated restores for the next request. Never schedule
+        // a retry solely because a query failed, and prefer newer visibility tokens.
+        val requested = pending != null
+        if (!completed && batch.restores.isNotEmpty()) {
+          val next = pending ?: Request().also { pending = it }
+          next.periods = true
+          next.total = true
+          batch.restores.forEach { (id, token) -> next.restores.putIfAbsent(id, token) }
+        }
+        if (requested) scheduleNext()
+      }
+    }
+  }
+
+  private fun recompute(previous: RankingCacheFile, batch: Request): RankingCacheFile? {
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val monday = today.with(DayOfWeek.MONDAY)
+    val daily =
+        batch.periods ||
+            previous.lastDailyBoundaryEpochDay != today.toEpochDay() ||
+            isIncomplete(previous.daily)
+    val weekly =
+        batch.periods ||
+            previous.lastWeeklyBoundaryEpochDay != monday.toEpochDay() ||
+            isIncomplete(previous.weekly)
+    val total = batch.total || isIncomplete(previous.total)
+    if (!daily && !weekly && !total) return null
+
+    fun LocalDate.start() = atStartOfDay(zone).toEpochSecond()
+    val yesterday = today.minusDays(1)
+    val lastMonday = monday.minusWeeks(1)
+    return RankingCacheFile(
+        daily =
+            if (daily) buildSnapshot(yesterday.start(), today.start(), yesterday.toString())
+            else previous.daily,
+        weekly =
+            if (weekly)
+                buildSnapshot(
+                    lastMonday.start(),
+                    monday.start(),
+                    "$lastMonday〜${monday.minusDays(1)}",
+                )
+            else previous.weekly,
+        total = if (total) buildSnapshot(null, null, "総合") else previous.total,
+        lastDailyBoundaryEpochDay = today.toEpochDay(),
+        lastWeeklyBoundaryEpochDay = monday.toEpochDay(),
+    )
+  }
+
   private fun isIncomplete(snapshot: RankingSnapshot?): Boolean =
       snapshot == null || !snapshot.entries.keys.containsAll(RankingMetric.entries)
 
   private fun authorEntriesOnly(snapshot: RankingSnapshot): RankingSnapshot =
       snapshot.copy(entries = snapshot.entries.filterKeys { it.isAuthorMetric })
 
-  private fun load() {
-    try {
-      if (cacheFile.exists()) {
-        state =
-            gson.fromJson(cacheFile.readText(), RankingCacheFile::class.java)?.let { cached ->
-              cached.copy(
-                  daily = cached.daily?.let(::authorEntriesOnly),
-                  weekly = cached.weekly?.let(::authorEntriesOnly),
-                  total = cached.total?.let(::authorEntriesOnly),
-              )
-            } ?: RankingCacheFile()
-      }
+  private fun load(): RankingCacheFile {
+    if (!file.exists()) return RankingCacheFile()
+    return try {
+      val cached =
+          gson.fromJson(file.readText(), RankingCacheFile::class.java) ?: return RankingCacheFile()
+      cached.copy(
+          daily = cached.daily?.let(::authorEntriesOnly),
+          weekly = cached.weekly?.let(::authorEntriesOnly),
+          total = cached.total?.let(::authorEntriesOnly),
+      )
     } catch (e: Exception) {
-      plugin.logger.warning("ranking_cache.jsonの読み込みに失敗しました。初期状態から再集計します: ${e.message}")
-      state = RankingCacheFile()
+      logger.warning("ranking_cache.jsonの読み込みに失敗しました。初期状態から再集計します: ${e.message}")
+      RankingCacheFile()
     }
   }
 
-  private fun save() {
+  private fun save(updated: RankingCacheFile) {
     try {
-      plugin.dataFolder.mkdirs()
-      cacheFile.writeText(gson.toJson(state))
+      val path = file.toPath()
+      Files.createDirectories(path.parent)
+      val temp = Files.createFile(path.resolveSibling("${file.name}.${UUID.randomUUID()}.tmp"))
+      try {
+        // Use the normal umask for a new cache and preserve explicit permissions on replacement.
+        val permissions = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
+        if (permissions != null && Files.exists(path)) {
+          Files.setPosixFilePermissions(temp, permissions.readAttributes().permissions())
+        }
+        Files.writeString(temp, gson.toJson(updated))
+        Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+      } finally {
+        Files.deleteIfExists(temp)
+      }
     } catch (e: Exception) {
-      plugin.logger.warning("ranking_cache.jsonの保存に失敗しました: ${e.message}")
+      logger.warning("ranking_cache.jsonの保存に失敗しました: ${e.message}")
     }
   }
 }

@@ -171,6 +171,9 @@ internal constructor(
                 .trimIndent()
         )
         st.executeUpdate("CREATE INDEX IF NOT EXISTS idx_song_likes_song ON song_likes(song_id);")
+        st.executeUpdate(
+            "CREATE INDEX IF NOT EXISTS idx_song_likes_song_time ON song_likes(song_id, created_at);"
+        )
 
         st.executeUpdate(
             """
@@ -185,6 +188,9 @@ internal constructor(
                 .trimIndent()
         )
         st.executeUpdate("CREATE INDEX IF NOT EXISTS idx_favorites_song ON favorites(song_id);")
+        st.executeUpdate(
+            "CREATE INDEX IF NOT EXISTS idx_favorites_song_time ON favorites(song_id, created_at);"
+        )
 
         st.executeUpdate(
             """
@@ -216,6 +222,9 @@ internal constructor(
         )
         st.executeUpdate(
             "CREATE INDEX IF NOT EXISTS idx_view_history_lookup ON view_history(user_uuid, song_id, timestamp);"
+        )
+        st.executeUpdate(
+            "CREATE INDEX IF NOT EXISTS idx_view_history_song_time ON view_history(song_id, timestamp);"
         )
 
         // レコード購入額を作者単位・期間単位で集計するための販売履歴。
