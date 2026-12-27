@@ -68,6 +68,10 @@ class SellCommand(private val plugin: OyasaiMenu) : CommandExecutor, TabComplete
 
     val price = plugin.sellEngine.getSellPrice(item)
     if (price == null || price <= 0) {
+      if (plugin.sellEngine.isBlockedByContents(item)) {
+        player.sendMessage(c("&c${item.type.name.lowercase()} は中身が入っているため売却できません。"))
+        return
+      }
       val hasCustom = plugin.sellWhitelistManager.hasCustomContent(item)
       val hint = if (hasCustom) " &7(カスタムアイテムはホワイトリスト登録が必要です)" else " &7(ショップに売却登録されていません)"
       player.sendMessage(c("&c${item.type.name.lowercase()} は売却できません。$hint"))
