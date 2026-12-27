@@ -52,8 +52,7 @@ private constructor(
   private var listRevision = 0L
   private var page = 0
   private var pendingRemoveSongId: Long? = null
-  private var draggingSongId: Long? = null
-  private var draggingFromIndex: Int? = null
+  private var draggingSong: Song? = null
 
   init {
     reload(autoPlayFirst = true)
@@ -81,6 +80,13 @@ private constructor(
                         SongAccess.upgrade(plugin, viewer, list)
                         val access = SongAccess.snapshot(plugin, viewer)
                         val list = list.filter { access.canListen(it) }
+                        if (
+                            draggingSong != null &&
+                                songs.map { it.id to it.recordIdentity } !=
+                                    list.map { it.id to it.recordIdentity }
+                        ) {
+                          draggingSong = null
+                        }
                         if (songs.map { it.id } != list.map { it.id }) {
                           val oldRevision = listRevision++
                           val ids =
@@ -131,7 +137,7 @@ private constructor(
       state: com.github.sahyuya.oyasaiMusic.gui.PlayerControllerState,
   ): org.bukkit.inventory.ItemStack {
     val confirming = pendingRemoveSongId == song.id
-    val dragging = draggingSongId == song.id
+    val dragging = draggingSong?.id == song.id
     val nowPlaying = state.isPlaying && state.nowPlayingSong?.id == song.id
     val prefix = plugin.config.getString("bedrock.name-prefix", ".") ?: "."
 
@@ -148,7 +154,7 @@ private constructor(
         )
     when {
       dragging -> lore += Component.text("移動中… 移動先をクリック（再クリックでキャンセル）", NamedTextColor.AQUA)
-      draggingSongId != null -> lore += Component.text("クリックでここに移動", NamedTextColor.AQUA)
+      draggingSong != null -> lore += Component.text("クリックでここに移動", NamedTextColor.AQUA)
       confirming -> lore += Component.text("もう一度Shift+右クリックで除外確定", NamedTextColor.RED)
       nowPlaying -> lore += Component.text("♪ 再生中", NamedTextColor.GREEN)
     }
@@ -167,7 +173,7 @@ private constructor(
 
     // 曲順変更中は、次のコンテンツクリックを移動先として処理する。
     // アイテムをカーソルへ載せず、DB上の並び順だけを更新する。
-    if (draggingSongId != null) {
+    if (draggingSong != null) {
       if (index != -1) dropDragged(index) else cancelDrag()
       return
     }
@@ -212,7 +218,7 @@ private constructor(
     when (action) {
       ActionMode.PRIMARY -> playIndex(index)
       ActionMode.SECONDARY -> openDetailsOrSettings(song)
-      ActionMode.TERTIARY -> beginDrag(song, index)
+      ActionMode.TERTIARY -> beginDrag(song)
       ActionMode.QUATERNARY -> confirmOrRemove(song)
     }
   }
@@ -221,17 +227,16 @@ private constructor(
     menuManager.open(viewer, SongDetailScreen(plugin, menuManager, viewer, song))
   }
 
-  private fun beginDrag(song: Song, index: Int) {
+  private fun beginDrag(song: Song) {
     if (playlist == null) {
       viewer.sendMessage("§7お気に入りには並び順がありません。")
       return
     }
-    if (draggingSongId == song.id) {
+    if (draggingSong?.id == song.id) {
       cancelDrag()
       return
     }
-    draggingSongId = song.id
-    draggingFromIndex = index
+    draggingSong = song
     viewer.sendMessage(
         "§b「${MusicText.legacy(song.title, 'b')}」を持ち上げました。移動先の曲をクリックしてください（同じ曲を再クリックでキャンセル）。"
     )
@@ -239,18 +244,17 @@ private constructor(
   }
 
   private fun cancelDrag() {
-    draggingSongId = null
-    draggingFromIndex = null
+    draggingSong = null
     render()
   }
 
   private fun dropDragged(targetIndex: Int) {
-    val songId = draggingSongId ?: return
-    val fromIndex = draggingFromIndex
-    draggingSongId = null
-    draggingFromIndex = null
+    val moving = draggingSong ?: return
+    draggingSong = null
     if (playlist == null) return
-    if (targetIndex == fromIndex) {
+    val visible = songs
+    val target = visible.getOrNull(targetIndex)
+    if (target?.id == moving.id) {
       render()
       return
     }
@@ -258,16 +262,18 @@ private constructor(
         .runTaskAsynchronously(
             plugin,
             Runnable {
-              plugin.playlistRepository.reorderToPosition(
-                  requireNotNull(playlist.id),
-                  songId,
-                  targetIndex,
-              )
+              val changed =
+                  plugin.playlistRepository.reorderVisibleSongs(
+                      requireNotNull(playlist.id),
+                      visible,
+                      moving,
+                      target,
+                  )
               Bukkit.getScheduler()
                   .runTask(
                       plugin,
                       Runnable {
-                        viewer.sendMessage("§a曲順を変更しました。")
+                        if (changed) viewer.sendMessage("§a曲順を変更しました。")
                         reload()
                       },
                   )

@@ -129,42 +129,58 @@ class PlaylistRepository(private val db: DatabaseManager) {
     }
   }
 
-  /**
-   * 指定した曲を、リスト内の任意の位置(0始まり)へ移動する （UI/UX設計書5章「並び替え(ドラッグ可)」対応。真のドラッグ操作は[PlaylistDetailScreen]側で
-   * クリックによる掴み上げ/設置として実装し、ここでは全曲の位置を振り直すだけのシンプルな実装とする）。
-   */
-  fun reorderToPosition(playlistId: Long, songId: Long, targetIndex: Int) = db.transaction { conn ->
-    val ordered =
-        conn
-            .prepareStatement(
-                "SELECT song_id FROM playlist_songs WHERE playlist_id = ? ORDER BY position ASC"
-            )
-            .use { ps ->
-              ps.setLong(1, playlistId)
-              ps.executeQuery().use { rs ->
-                val list = mutableListOf<Long>()
-                while (rs.next()) list += rs.getLong("song_id")
-                list
-              }
+  /** 画面に表示された曲の保存位置だけを使う。空き枠への移動先は最後の表示曲の位置。 */
+  fun reorderVisibleSongs(
+      playlistId: Long,
+      visible: List<Song>,
+      moving: Song,
+      target: Song?,
+  ): Boolean = db.transaction { conn ->
+    fun indexOf(song: Song) = visible.indexOfFirst {
+      it.id == song.id && it.recordIdentity == song.recordIdentity
+    }
+    val from = indexOf(moving)
+    val to = if (target == null) visible.lastIndex else indexOf(target)
+    if (from < 0 || to < 0 || from == to) return@transaction false
+
+    // 削除や ID の再利用、別の並び替えがあれば、古い画面からは一切書き込まない。
+    val ids = visible.mapTo(mutableSetOf()) { it.id }
+    val positions = mutableListOf<Int>()
+    conn
+        .prepareStatement(
+            "SELECT ps.song_id, ps.position, s.record_identity FROM playlist_songs ps " +
+                "JOIN songs s ON s.id = ps.song_id WHERE ps.playlist_id = ? ORDER BY ps.position"
+        )
+        .use { ps ->
+          ps.setLong(1, playlistId)
+          ps.executeQuery().use { rs ->
+            while (rs.next()) {
+              val id = rs.getLong("song_id")
+              if (id !in ids) continue
+              val expected = visible[positions.size]
+              if (id != expected.id || rs.getString("record_identity") != expected.recordIdentity)
+                  return@transaction false
+              positions += rs.getInt("position")
             }
-            .toMutableList()
+          }
+        }
+    if (positions.size != visible.size) return@transaction false
 
-    if (!ordered.remove(songId)) return@transaction
-    val insertAt = targetIndex.coerceIn(0, ordered.size)
-    ordered.add(insertAt, songId)
-
-    ordered.forEachIndexed { index, id ->
-      conn
-          .prepareStatement(
-              "UPDATE playlist_songs SET position = ? WHERE playlist_id = ? AND song_id = ?"
-          )
-          .use { ps ->
-            ps.setInt(1, index)
-            ps.setLong(2, playlistId)
-            ps.setLong(3, id)
+    val ordered = visible.toMutableList()
+    ordered.add(to, ordered.removeAt(from))
+    conn
+        .prepareStatement(
+            "UPDATE playlist_songs SET position = ? WHERE playlist_id = ? AND song_id = ?"
+        )
+        .use { ps ->
+          ps.setLong(2, playlistId)
+          for (index in minOf(from, to)..maxOf(from, to)) {
+            ps.setInt(1, positions[index])
+            ps.setLong(3, requireNotNull(ordered[index].id))
             ps.executeUpdate()
           }
-    }
+        }
+    true
   }
 
   fun listSongs(playlistId: Long): List<Song> = db.transaction { conn ->
