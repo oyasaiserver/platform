@@ -6,6 +6,8 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.NotePlayEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.event.server.PluginDisableEvent
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * ノートブロックの発音イベントを検知し、動的録音中の全プレイヤーのセッションへ橋渡しする。 `NotePlayEvent` は「プレイヤー操作またはレッドストーン信号によってノートブロックが
@@ -17,9 +19,13 @@ class NotePlayListener(
 
   @EventHandler(priority = EventPriority.MONITOR)
   fun onQuit(event: PlayerQuitEvent) {
-    sessionManager.stopDynamic(event.player.uniqueId)
-    sessionManager.stopLiveCircuit(event.player.uniqueId)
-    sessionManager.clearPreferredCircuitQuantization(event.player.uniqueId)
+    sessionManager.clearPlayer(event.player.uniqueId)
+  }
+
+  @EventHandler
+  fun onDisable(event: PluginDisableEvent) {
+    if (event.plugin === JavaPlugin.getProvidingPlugin(javaClass))
+        sessionManager.circuitJobs.shutdown()
   }
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

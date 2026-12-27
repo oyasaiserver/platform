@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap
 /** プレイヤーごとの生演奏・現地回路録音セッションを管理する。 */
 class RecordingSessionManager {
 
+  internal val circuitJobs = CircuitJobs()
   private val dynamicSessions = ConcurrentHashMap<UUID, DynamicRecordingSession>()
   private val liveCircuitSessions = ConcurrentHashMap<UUID, LiveCircuitRecordingSession>()
   private val preferredCircuitQuantizationMs = ConcurrentHashMap<UUID, Int>()
@@ -18,6 +19,7 @@ class RecordingSessionManager {
       playerUuid: UUID,
       replacement: RecordingReplacementTarget? = null,
   ): DynamicRecordingSession {
+    circuitJobs.cancel(playerUuid)
     val session =
         DynamicRecordingSession(
             playerUuid = playerUuid,
@@ -36,6 +38,7 @@ class RecordingSessionManager {
       quantizationMs: Int,
       replacement: RecordingReplacementTarget? = null,
   ): LiveCircuitRecordingSession {
+    circuitJobs.cancel(playerUuid)
     val session =
         LiveCircuitRecordingSession(
             playerUuid,
@@ -74,6 +77,7 @@ class RecordingSessionManager {
   }
 
   fun clearPlayer(playerUuid: UUID) {
+    circuitJobs.cancel(playerUuid)
     dynamicSessions.remove(playerUuid)
     liveCircuitSessions.remove(playerUuid)
     preferredCircuitQuantizationMs.remove(playerUuid)

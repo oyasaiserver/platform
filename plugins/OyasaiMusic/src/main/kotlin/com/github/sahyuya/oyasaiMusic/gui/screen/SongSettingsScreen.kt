@@ -1,7 +1,6 @@
 package com.github.sahyuya.oyasaiMusic.gui
 
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
-import com.github.sahyuya.oyasaiMusic.audio.CircuitRecorder
 import com.github.sahyuya.oyasaiMusic.audio.GridRecorder
 import com.github.sahyuya.oyasaiMusic.audio.PluginSoundEffect
 import com.github.sahyuya.oyasaiMusic.audio.RecordingReplacementTarget
@@ -9,6 +8,7 @@ import com.github.sahyuya.oyasaiMusic.audio.SongAudioFile
 import com.github.sahyuya.oyasaiMusic.audio.getClipboardOrNotify
 import com.github.sahyuya.oyasaiMusic.audio.replaceRecordingAudio
 import com.github.sahyuya.oyasaiMusic.audio.rescaleTime
+import com.github.sahyuya.oyasaiMusic.audio.submitCircuit
 import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.model.SongStatus
 import com.github.sahyuya.oyasaiMusic.util.MusicText
@@ -563,49 +563,70 @@ class SongSettingsScreen(
   /** 現在のFAWEクリップボードを、既存曲の音源ファイルへ安全に上書きする。 */
   private fun reloadFromClipboard(grid: Boolean) {
     val clipboard = getClipboardOrNotify(viewer) ?: return
+    val selected = song
+    val target = replacementTarget()
+
+    fun analysisFailed(error: Throwable) {
+      plugin.logger.warning("楽曲ID ${target.songId} のクリップボード再読み込みに失敗しました: ${error.message}")
+      viewer.sendMessage("§cクリップボードの解析中にエラーが発生しました。")
+    }
+
+    fun report(result: Result<Song>, count: Int) {
+      result.fold(
+          onSuccess = { viewer.sendMessage("§aFAWEクリップボードから${count}音を再読み込みしました。") },
+          onFailure = { error ->
+            plugin.logger.warning("楽曲ID ${target.songId} の音源上書きに失敗しました: ${error.message}")
+            viewer.sendMessage("§c音源ファイルの上書きに失敗しました。")
+          },
+      )
+    }
+
+    if (!grid) {
+      val pending = menuManager.trackRecording(selected)
+      plugin.submitCircuit(
+          player = viewer,
+          clipboard = clipboard,
+          authorized = ::hasAccess,
+          targetCurrent = { target.matches(pending.current) },
+          onError = ::analysisFailed,
+          save = { ticket, notes -> plugin.replaceRecordingAudio(target, notes, ticket = ticket) },
+          onCommitted = { updated ->
+            target.committedUpdate(selected, pending.current, updated)?.let(plugin::applySongUpdate)
+          },
+          onSaved = ::report,
+      )
+      return
+    }
+    plugin.recordingSessionManager.circuitJobs.cancel(viewer.uniqueId)
     val notes =
         try {
-          if (grid) {
-            GridRecorder.record(
-                clipboard = clipboard,
-                bpm = song.bpm,
-                timeAxisFacing = GridRecorder.horizontalFacingFromYaw(viewer.location.yaw),
-                world = viewer.world,
-            )
-          } else {
-            CircuitRecorder.record(clipboard, viewer.world)
-          }
+          GridRecorder.record(
+              clipboard = clipboard,
+              bpm = selected.bpm,
+              timeAxisFacing = GridRecorder.horizontalFacingFromYaw(viewer.location.yaw),
+              world = viewer.world,
+          )
         } catch (error: Exception) {
-          plugin.logger.warning("楽曲ID ${song.id} のクリップボード再読み込みに失敗しました: ${error.message}")
-          viewer.sendMessage("§cクリップボードの解析中にエラーが発生しました。")
+          analysisFailed(error)
           return
         }
     if (notes.isEmpty()) {
       viewer.sendMessage("§c録音対象のノートブロックが見つかりませんでした。")
       return
     }
-    val target =
-        RecordingReplacementTarget(requireNotNull(song.id), song.fileName, song.recordIdentity)
-    val songId = requireNotNull(song.id)
     Bukkit.getScheduler()
         .runTaskAsynchronously(
             plugin,
             Runnable {
-              try {
-                val updated = plugin.replaceRecordingAudio(target, notes)
-                Bukkit.getScheduler()
-                    .runTask(
-                        plugin,
-                        Runnable {
-                          plugin.applySongUpdate(updated)
-                          viewer.sendMessage("§aFAWEクリップボードから${notes.size}音を再読み込みしました。")
-                        },
-                    )
-              } catch (error: Exception) {
-                plugin.logger.warning("楽曲ID $songId の音源上書きに失敗しました: ${error.message}")
-                Bukkit.getScheduler()
-                    .runTask(plugin, Runnable { viewer.sendMessage("§c音源ファイルの上書きに失敗しました。") })
-              }
+              val result = runCatching { plugin.replaceRecordingAudio(target, notes) }
+              Bukkit.getScheduler()
+                  .runTask(
+                      plugin,
+                      Runnable {
+                        result.onSuccess(plugin::applySongUpdate)
+                        report(result, notes.size)
+                      },
+                  )
             },
         )
   }
@@ -884,7 +905,7 @@ class SongSettingsScreen(
                         }
                         plugin.rankingCacheService.hideSong(recordIdentity)
                         plugin.playbackPreparation.invalidate()
-                        plugin.menuManager.refreshForSongUpdate(song)
+                        plugin.menuManager.refreshForSongUpdate(song, deleted = true)
                         viewer.sendMessage("§a楽曲を削除しました: ${MusicText.legacy(song.title)}")
                         menuManager.openPrevious(viewer)
                       },

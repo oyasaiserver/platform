@@ -81,7 +81,16 @@ class MenuManager(private val plugin: OyasaiMusic) : Listener {
     current.filterValues { it is MainMenuScreen }.keys.toList().forEach(::refreshCurrent)
   }
 
-  fun refreshForSongUpdate(updatedSong: Song) {
+  // 元の画面が履歴から外れた後も、保存の結果が届くまで楽曲の更新を追う。
+  // キャンセルされた依頼や退出したプレイヤーをメニュー側から保持し続けない。
+  private val pendingReplacements =
+      java.util.Collections.newSetFromMap(java.util.WeakHashMap<PendingRecording, Boolean>())
+
+  internal fun trackRecording(song: Song): PendingRecording =
+      PendingRecording(song).also { pendingReplacements.add(it) }
+
+  fun refreshForSongUpdate(updatedSong: Song, deleted: Boolean = false) {
+    pendingReplacements.forEach { it.update(updatedSong, deleted) }
     // 金床入力中や「戻る」で再表示する画面にも新しい音源参照を渡す。
     (current.values + history.values.flatten() + lastKnown.values)
         .filterIsInstance<SongUpdateAware>()
@@ -141,4 +150,16 @@ class MenuManager(private val plugin: OyasaiMusic) : Listener {
 /** 楽曲の設定値を保持している画面が、DB再読込を待たず即時更新するための契約。 */
 interface SongUpdateAware {
   fun onSongUpdated(updatedSong: Song)
+}
+
+/** メインスレッドで受け取った設定変更・再置換・削除を、画面の寿命と切り離して保持する。 */
+internal class PendingRecording(song: Song) {
+  var current: Song? = song
+    private set
+
+  fun update(song: Song, deleted: Boolean) {
+    val previous = current ?: return
+    if (previous.id != song.id || previous.recordIdentity != song.recordIdentity) return
+    current = if (deleted) null else song
+  }
 }

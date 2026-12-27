@@ -11,13 +11,30 @@ data class RecordingReplacementTarget(
     val songId: Long,
     val fileName: String,
     val recordIdentity: String,
-)
+) {
+  internal fun matches(song: Song?): Boolean =
+      song != null &&
+          song.id == songId &&
+          song.recordIdentity == recordIdentity &&
+          song.fileName == fileName
+
+  /** 保存後の通知待ちに別の音源や設定が反映されたとき、古い画面の値を上書きしない。 */
+  internal fun committedUpdate(selected: Song, current: Song?, updated: Song): Song? {
+    if (current == null || !matches(current)) return null
+    if (current == selected) return updated
+    return current.copy(
+        fileName = updated.fileName,
+        supportsPositional = updated.supportsPositional,
+    )
+  }
+}
 
 /** Writes a new file before switching the database reference. Call off the game thread. */
 internal fun OyasaiMusic.replaceRecordingAudio(
     target: RecordingReplacementTarget,
     notes: List<NoteEvent>,
     bpm: Int? = null,
+    ticket: CircuitJobs.Ticket? = null,
 ): Song {
   val replacement = File(File(target.fileName).parent, "${UUID.randomUUID()}.bin")
   val output = File(audioDirectory, replacement.path)
@@ -25,7 +42,7 @@ internal fun OyasaiMusic.replaceRecordingAudio(
   var updated: Song? = null
   try {
     SongAudioFile.write(output, notes)
-    updated =
+    fun replace() =
         songRepository.replaceAudio(
             target.songId,
             target.recordIdentity,
@@ -34,6 +51,7 @@ internal fun OyasaiMusic.replaceRecordingAudio(
             supportsPositional,
             bpm,
         )
+    updated = if (ticket == null) replace() else ticket.persist(databaseManager, ::replace)
     checkNotNull(updated) { "置換先の楽曲または音源が変更されました。" }
   } finally {
     if (updated == null && output.exists() && !output.delete())
