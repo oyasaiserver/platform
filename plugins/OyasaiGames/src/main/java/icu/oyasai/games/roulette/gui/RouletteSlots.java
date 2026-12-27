@@ -3,6 +3,25 @@ package icu.oyasai.games.roulette.gui;
 final class RouletteSlots {
     private RouletteSlots() {}
 
+    static final int INVENTORY_SIZE = 36;
+
+    // スロット配置の定数定義
+    static final int SLOT_MODE_ALL = 10;
+    static final int SLOT_MODE_FULL = 13;
+    static final int SLOT_MODE_NON_FULL = 14;
+
+    // 各モードの回数選択（クリックで増減）。全建築用は単独、フルブロックとそれ以外は分けて引くモード用
+    static final int SLOT_COUNT_ALL = 19;
+    static final int SLOT_COUNT_FULL = 22;
+    static final int SLOT_COUNT_NON_FULL = 23;
+
+    static final int SLOT_CANCEL = 27;
+    static final int SLOT_VISIBILITY = 29;
+    static final int SLOT_RECEIVE_CHAT = 30;
+    static final int SLOT_STATUS = 31;
+    static final int SLOT_INFO = 34;
+    static final int SLOT_START = 35;
+
     static int getResultSlot(int totalCount, int roundIndex) {
         return switch (totalCount) {
             case 1 -> 13;

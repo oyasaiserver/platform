@@ -2,7 +2,6 @@ package icu.oyasai.games.roulette.gui;
 
 import icu.oyasai.games.roulette.model.RouletteMode;
 import icu.oyasai.games.roulette.model.RouletteSession;
-import icu.oyasai.games.roulette.service.RouletteManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -14,36 +13,28 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 
-import static icu.oyasai.games.roulette.gui.RouletteControls.createCancelButton;
-import static icu.oyasai.games.roulette.gui.RouletteControls.createInfoItem;
-import static icu.oyasai.games.roulette.gui.RouletteControls.createStartButton;
-import static icu.oyasai.games.roulette.gui.RouletteControls.createVisibilityButton;
-import static icu.oyasai.games.roulette.gui.RouletteSelection.createCountItem;
-import static icu.oyasai.games.roulette.gui.RouletteSelection.createDisabledItem;
-import static icu.oyasai.games.roulette.gui.RouletteSelection.createModeItem;
-
 /**
  * ルーレット設定GUIの画面構築とアイテム描画を行うクラスです。
  */
 public class RouletteGui {
-    public static final int INVENTORY_SIZE = 36;
+    public static final int INVENTORY_SIZE = RouletteSlots.INVENTORY_SIZE;
 
     // スロット配置の定数定義
-    public static final int SLOT_MODE_ALL = 10;
-    public static final int SLOT_MODE_FULL = 13;
-    public static final int SLOT_MODE_NON_FULL = 14;
+    public static final int SLOT_MODE_ALL = RouletteSlots.SLOT_MODE_ALL;
+    public static final int SLOT_MODE_FULL = RouletteSlots.SLOT_MODE_FULL;
+    public static final int SLOT_MODE_NON_FULL = RouletteSlots.SLOT_MODE_NON_FULL;
 
     // 各モードの回数選択（クリックで増減）。全建築用は単独、フルブロックとそれ以外は分けて引くモード用
-    public static final int SLOT_COUNT_ALL = 19;
-    public static final int SLOT_COUNT_FULL = 22;
-    public static final int SLOT_COUNT_NON_FULL = 23;
+    public static final int SLOT_COUNT_ALL = RouletteSlots.SLOT_COUNT_ALL;
+    public static final int SLOT_COUNT_FULL = RouletteSlots.SLOT_COUNT_FULL;
+    public static final int SLOT_COUNT_NON_FULL = RouletteSlots.SLOT_COUNT_NON_FULL;
 
-    public static final int SLOT_CANCEL = 27;
-    public static final int SLOT_VISIBILITY = 29;
-    public static final int SLOT_RECEIVE_CHAT = 30;
-    public static final int SLOT_STATUS = 31;
-    public static final int SLOT_INFO = 34;
-    public static final int SLOT_START = 35;
+    public static final int SLOT_CANCEL = RouletteSlots.SLOT_CANCEL;
+    public static final int SLOT_VISIBILITY = RouletteSlots.SLOT_VISIBILITY;
+    public static final int SLOT_RECEIVE_CHAT = RouletteSlots.SLOT_RECEIVE_CHAT;
+    public static final int SLOT_STATUS = RouletteSlots.SLOT_STATUS;
+    public static final int SLOT_INFO = RouletteSlots.SLOT_INFO;
+    public static final int SLOT_START = RouletteSlots.SLOT_START;
 
     /**
      * プレイヤーにルーレットGUIを開きます。
@@ -70,51 +61,7 @@ public class RouletteGui {
      * プレイヤーおよび現在のセッション状態に合わせてGUI内のアイテムを描画・更新します。
      */
     public static void render(Inventory inv, Player player, RouletteSession session) {
-        if (inv.getHolder() instanceof RouletteGuiHolder holder) {
-            holder.setState(RouletteGuiHolder.State.SELECTING);
-        }
-
-        // 1. 背景の装飾（灰色の板ガラス）
-        ItemStack filler = createFillerItem();
-        for (int i = 0; i < INVENTORY_SIZE; i++) {
-            inv.setItem(i, filler);
-        }
-
-        boolean hasSpecial = session.hasSpecialAccess();
-        boolean split = session.isSplitMode();
-
-        // 2. モード選択ボタン（表示順厳守：全建築用 ➜ フルブロック ➜ それ以外）
-        //    フルブロックとそれ以外は「分けて引くモード」の間、両方とも選択中として表示する
-        inv.setItem(SLOT_MODE_ALL, createModeItem(RouletteMode.ALL, !split, hasSpecial));
-        inv.setItem(SLOT_MODE_FULL, createModeItem(RouletteMode.FULL_BLOCK, split, hasSpecial));
-        inv.setItem(SLOT_MODE_NON_FULL, createModeItem(RouletteMode.NON_FULL_BLOCK, split, hasSpecial));
-
-        // 3. 回数ボタン。選んでいないモード側のボタンは押せない
-        inv.setItem(SLOT_COUNT_ALL, split
-                ? createDisabledItem("全建築用アイテムを選ぶと使えます")
-                : createCountItem(RouletteMode.ALL, session.getSelectedCount(), session));
-        inv.setItem(SLOT_COUNT_FULL, split
-                ? createCountItem(RouletteMode.FULL_BLOCK, session.getFullBlockCount(), session)
-                : createDisabledItem("フルブロックを選ぶと使えます"));
-        inv.setItem(SLOT_COUNT_NON_FULL, split
-                ? createCountItem(RouletteMode.NON_FULL_BLOCK, session.getNonFullBlockCount(), session)
-                : createDisabledItem("装飾を選ぶと使えます"));
-
-        // 他人の結果受信設定の取得
-        boolean isReceiveChat = true;
-        if (player != null && icu.oyasai.games.OyasaiGamesPlugin.getInstance() != null) {
-            RouletteManager rm = icu.oyasai.games.OyasaiGamesPlugin.getInstance().getRouletteManager();
-            if (rm != null) {
-                isReceiveChat = rm.isChatReceiveEnabled(player);
-            }
-        }
-
-        // 5. 下段操作ボタン
-        inv.setItem(SLOT_CANCEL, createCancelButton());
-        inv.setItem(SLOT_VISIBILITY, createVisibilityButton(session.isBroadcastToAll()));
-        inv.setItem(SLOT_RECEIVE_CHAT, createReceiveChatItem(isReceiveChat));
-        inv.setItem(SLOT_INFO, createInfoItem(session, isReceiveChat));
-        inv.setItem(SLOT_START, createStartButton());
+        RouletteSelection.render(inv, player, session);
     }
 
     /**

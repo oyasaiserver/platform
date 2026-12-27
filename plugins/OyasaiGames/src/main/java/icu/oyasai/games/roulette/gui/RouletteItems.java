@@ -5,11 +5,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
+
+import static icu.oyasai.games.roulette.gui.RouletteSlots.INVENTORY_SIZE;
 
 final class RouletteItems {
     private RouletteItems() {}
@@ -60,5 +63,12 @@ final class RouletteItems {
             item.setItemMeta(meta);
         }
         return item;
+    }
+
+    static void fillBackground(Inventory inv) {
+        ItemStack filler = createFillerItem();
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            inv.setItem(i, filler);
+        }
     }
 }

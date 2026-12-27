@@ -13,14 +13,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.ArrayList;
 import java.util.List;
 
-import static icu.oyasai.games.roulette.gui.RouletteGui.INVENTORY_SIZE;
-import static icu.oyasai.games.roulette.gui.RouletteGui.SLOT_CANCEL;
-import static icu.oyasai.games.roulette.gui.RouletteGui.SLOT_START;
-import static icu.oyasai.games.roulette.gui.RouletteGui.SLOT_STATUS;
 import static icu.oyasai.games.roulette.gui.RouletteItems.boldLine;
 import static icu.oyasai.games.roulette.gui.RouletteItems.createBarrierButton;
-import static icu.oyasai.games.roulette.gui.RouletteItems.createFillerItem;
 import static icu.oyasai.games.roulette.gui.RouletteItems.line;
+import static icu.oyasai.games.roulette.gui.RouletteSlots.SLOT_CANCEL;
+import static icu.oyasai.games.roulette.gui.RouletteSlots.SLOT_START;
+import static icu.oyasai.games.roulette.gui.RouletteSlots.SLOT_STATUS;
 import static icu.oyasai.games.roulette.gui.RouletteSlots.getResultSlot;
 
 final class RouletteResults {
@@ -31,10 +29,7 @@ final class RouletteResults {
             holder.setState(RouletteGuiHolder.State.ROLLING);
         }
 
-        ItemStack filler = createFillerItem();
-        for (int i = 0; i < INVENTORY_SIZE; i++) {
-            inv.setItem(i, filler);
-        }
+        RouletteItems.fillBackground(inv);
 
         int count = session.getTotalCount();
         for (int i = 0; i < count; i++) {
