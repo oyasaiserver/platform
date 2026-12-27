@@ -61,8 +61,11 @@ internal constructor(
   }
 
   fun close() {
-    if (::connection.isInitialized && !connection.isClosed) {
-      connection.close()
+    // commit 後の autoCommit 復元まで含めて取引が終わるのを待つ。
+    synchronized(lock) {
+      if (::connection.isInitialized && !connection.isClosed) {
+        connection.close()
+      }
     }
   }
 
