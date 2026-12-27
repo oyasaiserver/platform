@@ -997,6 +997,7 @@ object PetDataManager {
   fun markAsStored(ownerUuid: UUID, petId: String, entity: LivingEntity) {
     val petData = getPetData(ownerUuid, petId) ?: return
     petData.status = PetStatus.STORED
+    petData.eggUndelivered = false
     petData.lastLocation =
         LocationData(
             world = entity.location.world?.name ?: "world",
@@ -1006,6 +1007,13 @@ object PetDataManager {
         )
     petData.syncFromEntity(entity)
     savePetData(ownerUuid, petData)
+  }
+
+  /** 収納したエッグを本人へ渡せなかったことを記録する。次の再取得は無料になる。 */
+  fun markEggUndelivered(ownerUuid: UUID, petId: String) {
+    val petData = getPetData(ownerUuid, petId) ?: return
+    petData.eggUndelivered = true
+    savePetData(ownerUuid, petData, syncBack = false)
   }
 
   /** ペット解放時にステータスを更新 */
@@ -1272,7 +1280,12 @@ data class PetData(
     var isHovering: Boolean = false,
     var temperament: String = "typical",
     var recoverVersion: Int = 0,
-)
+    /** 満杯のためエッグを渡せていない。このフィールドが無い旧データは false になる。 */
+    var eggUndelivered: Boolean = false,
+) {
+  /** エッグ再取得の費用。本人が受け取っていないエッグは無料。 */
+  fun recoverCost(): Int = if (eggUndelivered) 0 else BigWolfConfig.recoverCost
+}
 
 data class LocationData(val world: String, val x: Double, val y: Double, val z: Double)
 
@@ -3922,7 +3935,7 @@ class GuiManager {
                   Material.EGG,
                   "エッグ再取得",
                   YELLOW,
-                  Component.text("コスト: ${BigWolfConfig.recoverCost}pt", YELLOW),
+                  Component.text("コスト: ${pet.recoverCost()}pt", YELLOW),
                   Component.text("クリックで再取得", GREEN),
               ),
           )
@@ -6663,14 +6676,15 @@ class PetQueryService(
       return
     }
 
-    // ポイント消費
-    val cost = BigWolfConfig.recoverCost
-    if (!economySystem.consumeTokens(player, cost)) {
+    // ポイント消費（渡せていなかったエッグは無料）
+    val cost = petData.recoverCost()
+    if (!petData.eggUndelivered && !economySystem.consumeTokens(player, cost)) {
       return
     }
 
     // 旧エッグを無効化するため再取得世代を更新
     petData.recoverVersion += 1
+    petData.eggUndelivered = false
     PetDataManager.savePet(player.uniqueId, petData)
 
     // スポーンエッグを生成して付与
@@ -6685,7 +6699,8 @@ class PetQueryService(
     }
 
     player.playSound(player.location, Sound.ENTITY_ITEM_PICKUP, 1f, 1f)
-    player.sendMessage(Component.text("ペット #${petNumber} のスポーンエッグを再取得しました！ (-${cost}pt)", GREEN))
+    val costText = if (cost > 0) "-${cost}pt" else "無料"
+    player.sendMessage(Component.text("ペット #${petNumber} のスポーンエッグを再取得しました！ ($costText)", GREEN))
   }
 
   private fun hasStoredEggInPossessionOrWorld(player: Player, targetPetId: String): Boolean {
@@ -7642,6 +7657,9 @@ class PetStorageService(@Suppress("unused") private val plugin: JavaPlugin) {
         storedToEnderChest++
       } else {
         unplacedCount += ecLeftovers?.values?.sumOf { it.amount } ?: item.amount
+        item.itemMeta.persistentDataContainer
+            .get(BigWolfKeys.STORED_ID, PersistentDataType.STRING)
+            ?.let { PetDataManager.markEggUndelivered(player.uniqueId, it) }
       }
     }
 
@@ -7655,7 +7673,7 @@ class PetStorageService(@Suppress("unused") private val plugin: JavaPlugin) {
     if (unplacedCount > 0) {
       player.sendMessage(
           Component.text(
-              "インベントリとエンダーチェストがいっぱいのため $unplacedCount 匹はデータに保管されました（/bigwolf recover で再取得可能）。",
+              "インベントリとエンダーチェストがいっぱいのため $unplacedCount 匹はデータに保管されました（/bigwolf recover で無料で再取得可能）。",
               YELLOW,
           )
       )
