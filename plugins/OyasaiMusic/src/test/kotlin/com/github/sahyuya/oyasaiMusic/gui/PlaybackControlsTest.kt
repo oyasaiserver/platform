@@ -1,6 +1,8 @@
 package com.github.sahyuya.oyasaiMusic.gui
 
 import com.github.sahyuya.oyasaiMusic.audio.playbackTimeLabel
+import com.github.sahyuya.oyasaiMusic.model.Song
+import java.util.UUID
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,6 +69,35 @@ class PlaybackControlsTest {
     state.toggleShuffleMode()
     assertEquals(LoopMode.OFF, state.loopMode)
     assertTrue(state.shuffle)
+  }
+
+  @Test
+  fun `only a new song id replaces forward history and advances the index`() {
+    fun song(id: Long) =
+        Song(
+            id = id,
+            authorUuid = UUID(0L, 1L),
+            title = "Track $id",
+            createdAt = 0L,
+            bpm = 120,
+            recordMaterial = "MUSIC_DISC_13",
+            fileName = "$id.bin",
+        )
+    val state = PlayerControllerState()
+    state.rememberSong(song(1L))
+    state.rememberSong(song(1L).copy(title = "Renamed"))
+    assertEquals(listOf(song(1L)), state.listeningHistory)
+    assertEquals(0, state.listeningHistoryIndex)
+
+    for (id in 2L..4L) state.rememberSong(song(id))
+    state.listeningHistoryIndex = 1
+    state.rememberSong(song(2L))
+    assertEquals(4, state.listeningHistory.size)
+    assertEquals(1, state.listeningHistoryIndex)
+
+    state.rememberSong(song(5L))
+    assertEquals(listOf(song(1L), song(2L), song(5L)), state.listeningHistory)
+    assertEquals(2, state.listeningHistoryIndex)
   }
 
   @Test

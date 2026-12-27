@@ -9,26 +9,60 @@ import org.bukkit.scheduler.BukkitTask
 
 internal class PlaybackNavigation(
     private val plugin: OyasaiMusic,
-    private val controller: PlaybackController,
+    private val play:
+        (
+            viewer: Player, song: Song, onCompletion: (() -> Unit)?, rememberInHistory: Boolean,
+        ) -> Unit,
 ) {
   companion object {
     private const val TRACK_TRANSITION_TICKS = 15L // 0.75秒
   }
 
-  class ListContext(var key: Any, var order: ListPlaybackOrder, val sequential: Boolean) {
+  private class ListContext(var key: Any, var order: ListPlaybackOrder, val sequential: Boolean) {
     lateinit var completion: () -> Unit
     var updateGeneration = 0L
   }
 
-  val lists = mutableMapOf<UUID, ListContext>()
-  val requests = mutableMapOf<UUID, Long>()
+  private val lists = mutableMapOf<UUID, ListContext>()
+  private val requests = mutableMapOf<UUID, Long>()
   private var requestSerial = 0L
-  val transitions = mutableMapOf<UUID, BukkitTask>()
+  private val transitions = mutableMapOf<UUID, BukkitTask>()
 
   fun beginRequest(id: UUID): Long {
     transitions.remove(id)?.cancel()
     plugin.resourcePackService.discardPendingPlayback(id)
     return (++requestSerial).also { requests[id] = it }
+  }
+
+  fun isCurrent(id: UUID, request: Long): Boolean = requests[id] == request
+
+  fun detachUnlessCurrent(id: UUID, onCompletion: (() -> Unit)?) {
+    if (onCompletion !== lists[id]?.completion) lists.remove(id)
+  }
+
+  fun quit(id: UUID) {
+    transitions.remove(id)?.cancel()
+    lists.remove(id)
+    requests.remove(id)
+  }
+
+  fun shutdown() {
+    transitions.values.forEach { it.cancel() }
+    transitions.clear()
+    lists.clear()
+    requests.clear()
+  }
+
+  fun replay(viewer: Player, lastSong: Song) {
+    val context = lists[viewer.uniqueId]
+    if (context != null && lastSong.id in context.order.ids) {
+      playListSong(
+          viewer,
+          context,
+          requireNotNull(lastSong.id),
+          lastSong.recordIdentity,
+      )
+    } else play(viewer, lastSong, null, true)
   }
 
   /** Load the complete originating list once per selection, off the game thread. */
@@ -137,7 +171,7 @@ internal class PlaybackNavigation(
     playListSong(viewer, context, next)
   }
 
-  fun playListSong(
+  private fun playListSong(
       viewer: Player,
       context: ListContext,
       songId: Long,
@@ -167,7 +201,7 @@ internal class PlaybackNavigation(
                           viewer.sendMessage("§7楽曲が削除・変更されたか、再生できなくなったため、リスト再生を終了しました。")
                           return@Runnable
                         }
-                        controller.play(viewer, song, onCompletion = context.completion)
+                        play(viewer, song, context.completion, true)
                       },
                   )
             },
@@ -215,18 +249,16 @@ internal class PlaybackNavigation(
       return
     }
     state.listeningHistoryIndex = targetIndex
-    controller.play(viewer, target, rememberInHistory = false)
+    play(viewer, target, null, false)
   }
+}
 
-  fun rememberSong(state: PlayerControllerState, song: Song) {
-    // 同じ曲を再生/再開しただけなら履歴を重複させない。
-    if (state.listeningHistory.getOrNull(state.listeningHistoryIndex)?.id == song.id) return
-    if (state.listeningHistoryIndex < state.listeningHistory.lastIndex) {
-      state.listeningHistory
-          .subList(state.listeningHistoryIndex + 1, state.listeningHistory.size)
-          .clear()
-    }
-    state.listeningHistory += song
-    state.listeningHistoryIndex = state.listeningHistory.lastIndex
+internal fun PlayerControllerState.rememberSong(song: Song) {
+  // 同じ曲を再生/再開しただけなら履歴を重複させない。
+  if (listeningHistory.getOrNull(listeningHistoryIndex)?.id == song.id) return
+  if (listeningHistoryIndex < listeningHistory.lastIndex) {
+    listeningHistory.subList(listeningHistoryIndex + 1, listeningHistory.size).clear()
   }
+  listeningHistory += song
+  listeningHistoryIndex = listeningHistory.lastIndex
 }

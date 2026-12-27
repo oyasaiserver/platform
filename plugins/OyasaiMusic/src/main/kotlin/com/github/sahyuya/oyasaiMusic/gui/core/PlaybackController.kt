@@ -40,7 +40,10 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
   /** Kept while a personal playback session survives a disconnect, so its bar can be reattached. */
   private val nowPlayingDurations = ConcurrentHashMap<UUID, Int>()
 
-  private val navigation = PlaybackNavigation(plugin, this)
+  private val navigation =
+      PlaybackNavigation(plugin) { viewer, song, onCompletion, rememberInHistory ->
+        play(viewer, song, onCompletion, rememberInHistory)
+      }
 
   /** Load the complete originating list once per selection, off the game thread. */
   fun playList(
@@ -59,10 +62,7 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
   }
 
   fun shutdown() {
-    navigation.transitions.values.forEach { it.cancel() }
-    navigation.transitions.clear()
-    navigation.lists.clear()
-    navigation.requests.clear()
+    navigation.shutdown()
     nowPlayingBars.forEach { (id, bar) -> Bukkit.getPlayer(id)?.hideBossBar(bar) }
     bossBarTasks.values.forEach { it.cancel() }
     bossBarTasks.clear()
@@ -97,9 +97,9 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
     val packTemplate = plugin.resourcePackService.playbackTemplate()
     fun isCurrent(): Boolean =
         viewer.isOnline &&
-            navigation.requests[playerId] == request &&
+            navigation.isCurrent(playerId, request) &&
             plugin.playbackPreparation.currentGeneration() == preparationGeneration
-    if (onCompletion !== navigation.lists[playerId]?.completion) navigation.lists.remove(playerId)
+    navigation.detachUnlessCurrent(playerId, onCompletion)
     val songId = song.id
     if (songId == null) {
       viewer.sendMessage("§c保存前の楽曲は再生できません。")
@@ -222,7 +222,7 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
                                           nowPlayingDurations.remove(viewer.uniqueId)
                                           hideNowPlayingBar(viewer)
                                           menuManager.refreshCurrent(viewer.uniqueId)
-                                          if (navigation.requests[playerId] == request)
+                                          if (navigation.isCurrent(playerId, request))
                                               onCompletion?.invoke()
                                         }
                                       },
@@ -231,7 +231,7 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
                               state.nowPlayingSong = song
                               state.activeSession = session
                               showNowPlayingBar(viewer, song, session, audio.duration)
-                              if (rememberInHistory) navigation.rememberSong(state, song)
+                              if (rememberInHistory) state.rememberSong(song)
                               menuManager.refreshCurrent(viewer.uniqueId)
                             }
                         // POSITIONAL also supports buffered OMMT playback with spatialMode=1 and
@@ -325,15 +325,7 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
     if (session == null) {
       val lastSong = state.nowPlayingSong
       if (lastSong != null) {
-        val context = navigation.lists[viewer.uniqueId]
-        if (context != null && lastSong.id in context.order.ids) {
-          navigation.playListSong(
-              viewer,
-              context,
-              requireNotNull(lastSong.id),
-              lastSong.recordIdentity,
-          )
-        } else play(viewer, lastSong)
+        navigation.replay(viewer, lastSong)
       } else {
         viewer.sendMessage("§7再生中の曲がありません。曲を選んで再生してください。")
       }
@@ -586,9 +578,7 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
 
   @EventHandler
   fun onPlayerQuit(event: PlayerQuitEvent) {
-    navigation.transitions.remove(event.player.uniqueId)?.cancel()
-    navigation.lists.remove(event.player.uniqueId)
-    navigation.requests.remove(event.player.uniqueId)
+    navigation.quit(event.player.uniqueId)
     hideNowPlayingBar(event.player)
     // 切断時は放置終了タイマーを破棄する（再接続 semantics は維持し、壁時計での終了は行わない）。
     cancelPauseAutoFinish(event.player.uniqueId)
