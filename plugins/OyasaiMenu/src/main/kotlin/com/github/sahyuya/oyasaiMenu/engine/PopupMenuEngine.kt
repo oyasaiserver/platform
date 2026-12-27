@@ -141,16 +141,7 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
     if (item.name.isNotEmpty()) meta.displayName(comp(item.name))
     if (item.lore.isNotEmpty()) meta.lore(item.lore.map { comp(it) })
     meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-    if (item.enchanted) {
-      @Suppress("DEPRECATION")
-      val unbreaking =
-          runCatching { Registry.ENCHANTMENT.get(NamespacedKey.minecraft("unbreaking")) }
-              .getOrNull()
-      if (unbreaking != null) {
-        meta.addEnchant(unbreaking, 1, true)
-        meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-      }
-    }
+    if (item.enchanted) meta.setEnchantmentGlintOverride(true)
     if (spec != null) applySpecToMeta(meta, spec)
     stack.itemMeta = meta
     applyTooltipDisplay(stack, spec != null && spec.blockState.isNotEmpty())
