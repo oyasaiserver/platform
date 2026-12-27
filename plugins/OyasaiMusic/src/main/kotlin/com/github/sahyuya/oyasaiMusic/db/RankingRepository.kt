@@ -50,13 +50,25 @@ class RankingRepository(private val db: DatabaseManager) {
     if (sinceEpochSec != null) conditions += "t.$timeColumn >= ?"
     if (untilEpochSec != null) conditions += "t.$timeColumn < ?"
     val sql =
-        """
+        if (sinceEpochSec == null && untilEpochSec == null) {
+          // For all-time counts, scan the narrow song index once before reading the song rows.
+          """
+            SELECT s.*, t.score
+            FROM (SELECT song_id, COUNT(*) AS score FROM $table GROUP BY song_id) t
+            JOIN songs s ON s.id = t.song_id
+            WHERE ${conditions.joinToString(" AND ")}
+            ORDER BY t.score DESC LIMIT ?
+          """
+              .trimIndent()
+        } else {
+          """
             SELECT s.*, COUNT(t.song_id) AS score
             FROM $table t JOIN songs s ON s.id = t.song_id
             WHERE ${conditions.joinToString(" AND ")}
             GROUP BY s.id ORDER BY score DESC LIMIT ?
         """
-            .trimIndent()
+              .trimIndent()
+        }
     return db.transaction { conn ->
       conn.prepareStatement(sql).use { ps ->
         var idx = 1
