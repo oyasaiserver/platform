@@ -12,7 +12,7 @@ related_paths:
 project_kind: plugin
 runtime_kind: paper-plugin / velocity-plugin
 minecraft_related: true
-last_validated: "2026-10-13"
+last_validated: "2026-12-27"
 ---
 
 # OyasaiTab
@@ -29,7 +29,7 @@ TAB プラグインの本番で使っている部分（ヘッダー・フッタ�
 | 主要コード | `OyasaiTabPlugin.kt`（Paper 側。起動の分岐・タブリスト・名前タグ・ping・送信、設定、整形 `TablistFormatter`、並び順 `TabOrder`）、`OyasaiTabProtocol.kt`（送受信データの形式、別サーバー向けの計算 `CrossServerTabLogic`）、`velocity/OyasaiVelocityPlugin.kt`（Velocity 側の受信と表示） |
 | 設定の既定値 | `src/main/resources/config.yml`（Paper）、`src/main/resources/velocity-config.yml`（Velocity） |
 | plugin 宣言 | `src/main/resources/plugin.yml`（Paper。`paper-plugin.yml` はない）、`src/main/resources/velocity-plugin.json`（Velocity） |
-| テスト | `src/test/kotlin/io/oyasai/oyasaitab/TablistFormatterTest.kt`。整形・並び順・別サーバーの差分計算・データ形式の往復を確認する。Bukkit / Velocity の実動作、設定の読み込み、名前タグのチーム処理にはテストがない |
+| テスト | `src/test/kotlin/io/oyasai/oyasaitab/TablistFormatterTest.kt`（整形・並び順・別サーバーの差分計算・データ形式の往復）、`NameTagLevelTest.kt`（`%dp_level%` の称号/レベル切替、色コード付き称号での色崩れ防止、1人分失敗時の隔離）。Bukkit / Velocity の実動作、設定の読み込み、名前タグのチーム処理にはテストがない |
 | ビルド | `nix develop --command gradle :plugins:OyasaiTab:build`（ShadowJar を含む） |
 | Nix package | `packages/oyasai-plugins.nix` が `plugins/*` を検出して `oyasaitab` を公開する。`packages/oyasai-velocity.nix` と `packages/oyasai-minecraft-{main,lobby,axiom}.nix` がこの jar を使う |
 
@@ -58,7 +58,7 @@ TAB プラグインの本番で使っている部分（ヘッダー・フッタ�
 **Paper 側（`FullOyasaiTabRuntime`）**
 
 - 起動時に `network.start()`、ping の objective を用意、自分が作った空のチームを掃除、イベントを登録し、すぐ1回と、以後 20 tick ごとに `updateAll()` を動かす。
-- `updateAll()`: 全オンラインプレイヤーの `PlayerProfile`（グループ、色、称号、Likes、所持金、トークン、AFK、レベル）を作る。並び順（`TabOrder.calculate`）を求め、各プレイヤーにヘッダー・フッター、タブ名（前回と違うときだけ設定）、並び順（`setPlayerListOrder`）、名前タグ、ping を設定する。最後に別サーバー向けの名前を `network.send` で送る。例外を捕まえていないので、1 人の取得（OyasaiEconomy・DynamicProfile など）で例外が出るとその回は全員分の更新と送信が止まる。
+- `updateAll()`: 全オンラインプレイヤーの `PlayerProfile`（グループ、色、称号、Likes、所持金、トークン、AFK、DynamicProfile の称号またはレベル）を作る。並び順（`TabOrder.calculate`）を求め、各プレイヤーにヘッダー・フッター、タブ名（前回と違うときだけ設定）、並び順（`setPlayerListOrder`）、名前タグ、ping を設定する。最後に別サーバー向けの名前を `network.send` で送る。DynamicProfile の称号・レベル取得（`TablistFormatter.resolveDpLevel`）は個別に例外を捕まえてフォールバックするため、1 人の失敗で他プレイヤーの更新は止まらない（その他の取得での例外は捕まえていない）。
 - グループは LuckPerms の `primaryGroup` を小文字にしたもの。ユーザーが読み込まれていなければ空文字（色なし・順位最後・`default` の名前タグ・称号なし）。
 - 名前タグ（`updateNameTag`）: 接頭辞と後置きの組から、チーム名を `nametag.team-prefix` ＋ CRC32（`group|prefix|suffix`）の base36 6 文字で作る。既存のチームに別のプラグインが入っているプレイヤーは触らない（`currentTeam != null && !ownsTeam`）。値が変わったときだけチームを更新する。
 - ping（`updatePing`）: `oyasaitab_ping` の objective（表示名 `TAB`、`PLAYER_LIST` スロット）のスコアを ping に合わせる。退出時にスコアを消す（`onQuit`）。
@@ -89,7 +89,7 @@ TAB プラグインの本番で使っている部分（ヘッダー・フッタ�
 - **並び（`TabOrder.calculate`）:** AFK（0/1）→ `sort-groups` の順位（無ければ `Int.MAX_VALUE`）→ 名前の大文字小文字を無視した比較 → 名前の完全一致。`baseOrder`（1000）＋ 人数 − 順位 − 1 を listOrder にする。ローカルは 1000 以上、別サーバーは 1 から 999 の帯。
 - **別サーバーの並び（`remoteOrders`）:** サーバー名 → 名前 → UUID の順。最大 999 件まで（超えた分は表示されない）。
 - **フッター:** 所持金は `#,##0.##`、トークンは `#,##0`、TPS は `Bukkit.getTPS()` の先頭（1 分平均）を `#.##` で上限 20。人数は Velocity から過去 5 秒以内に受け取ったネットワーク全体の人数を使い、未受信・期限切れなら自サーバーのオンライン数に戻す。Likes 合計は `Data.userLikesInt` の全員分の合計（オンラインに限らない）。ヘッダーの `あなたのLikes：` は閲覧者本人の Likes、バージョンは `Bukkit.getMinecraftVersion()`。
-- **名前タグ:** テンプレートは `group-prefixes[group]`、無ければ `group-prefixes.default`。後置きは `group-suffixes[group]` で、`default` には戻らない。ping は自サーバーのスコアボードにだけ出すので、Velocity が足した別サーバーの entry には付かない（コードの読み）。
+- **名前タグ:** テンプレートは `group-prefixes[group]`、無ければ `group-prefixes.default`。テンプレート内の `%dp_level%` には、DynamicProfile で称号を選択していれば `称号&r`（`Tools.validatedTitle`）、未選択なら `Lv.<レベル>`（`Calculator.getLevel`）が入る。後置きは `group-suffixes[group]` で、`default` には戻らない。ping は自サーバーのスコアボードにだけ出すので、Velocity が足した別サーバーの entry には付かない（コードの読み）。
 - **称号（`normalizeSuffix`）:** MiniMessage のタグを含むときは legacy 形式に変換して保存する（hex の形式を崩さないため）。
 
 ### データ形式と永続化
@@ -116,7 +116,7 @@ TAB プラグインの本番で使っている部分（ヘッダー・フッタ�
 | 相手 | 使う内容 | 取得の方法 |
 |---|---|---|
 | SocialLikes3 | `Data.userLikesInt`（個人の Likes）、`Data.userLikesInt.values.sum()`（合計）、`Data.getBuildingInt()`（SLIDs） | 静的参照 |
-| DynamicProfile | `Calculator.getLevel(player)`（`Lv.` の値） | 静的参照 |
+| DynamicProfile | `Tools.validatedTitle(uuid)`（選択中の称号。無効な選択は初回に解除して保存）、`Calculator.getLevel(player)`（未選択時の `Lv.` の値） | 静的参照 |
 | LuckPerms | `userManager.getUser`、主グループ、`cachedData.metaData.suffix` | `ServicesManager` |
 | OyasaiEconomy | `OyasaiEconomyApi.balance(currency, uuid)` で円とトークンを取得 | `ServicesManager` |
 | OyasaiUtilities | メタデータ `oyasaiutilities-afk`（所有プラグインが有効なときだけ真を読む） | Bukkit メタデータ |
@@ -134,6 +134,13 @@ TAB プラグインの本番で使っている部分（ヘッダー・フッタ�
 - 切断時の除去（再接続していれば残す）。
 - データ形式の往復（`roundTripsSnapshotCodec`）と、別サーバーの名前の表示。
 - 人数通知の往復、snapshot との識別、不正な人数・長さ・種類の拒否。
+
+`NameTagLevelTest` が確かめる範囲:
+
+- `%dp_level%` の称号選択時（`称号&r`）と未選択時（`Lv.数字`）のフォーマット。
+- 色コード（`&c`、`&l`、`&x&...` の hex）を含む称号を展開しても、後続の `]` や `*`、プレイヤー名の色・装飾が崩れないこと。
+- 類似した hex 色称号同士のシリアライズ比較で差分が失われないこと。
+- 1人分の DynamicProfile 取得で例外が出てもフォールバックして他プレイヤーの更新を止めないこと。
 
 テストで保証**しない**もの: Bukkit・Velocity の実動作、スコアボードのチーム・objective の挙動、送信と受信の結合、不正なデータの扱い（版違い・人数超過）、設定ファイルの読み込み、起動の分岐。
 
