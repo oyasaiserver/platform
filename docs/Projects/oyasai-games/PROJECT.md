@@ -27,6 +27,9 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 |---|---|
 | 実装の正本 | `plugins/OyasaiGames/`。プラグイン記述子は `src/main/resources/plugin.yml`（`paper-plugin.yml` はありません） |
 | 主要コード | 起動・再読み込み: `src/main/java/icu/oyasai/games/OyasaiGamesPlugin.java`。各機能: `src/main/kotlin/icu/oyasai/games/`。ルーレット: `src/main/java/icu/oyasai/games/roulette/` |
+| PvP | 入口・登録・設定読込・試合管理: `pvp/PvpModule.kt`。コマンド: `PvpCommands.kt`、参加・装備: `PvpJoin.kt`、進行: `PvpMatchFlow.kt` / `PvpMatchState.kt`、参加者イベント: `PvpParticipantEvents.kt`、地形イベント: `PvpTerrainEvents.kt`、退出・精算・復旧: `PvpSettlement.kt`、設定キー: `PvpConfigKeys.kt` |
+| TNTRun | 入口・登録・設定読込・試合管理: `tntrun/TntrunModule.kt`。参加・退出: `TntrunParticipation.kt`、進行: `TntrunMatchFlow.kt` / `TntrunState.kt`、イベント: `TntrunEvents.kt`、表示: `TntrunDisplay.kt`、ショップ: `TntrunShop.kt`、設定キー: `TntrunConfigKeys.kt` |
+| Weapons | 入口・登録・再読込: `weapons/WeaponsModule.kt`。戦闘の共通処理: `WeaponCombat.kt` / `WeaponCombatRules.kt`、射撃: `WeaponFiring.kt`、弾道: `WeaponProjectiles.kt`、再装填: `WeaponReload.kt` |
 | テスト | `src/test/`。設定、ルール、データ形式・復旧補助、武器定義などの単体テスト。実行: `gradle :plugins:OyasaiGames:test` |
 | ビルド | `nix develop --command gradle :plugins:OyasaiGames:build`。ルートの `build` は `shadowJar` を含む |
 | Nix package | `packages/oyasai-plugins.nix` がプラグイン JAR を集約し、派生属性 `oyasaigames` を公開する。出力名は `OyasaiGames.jar` |
