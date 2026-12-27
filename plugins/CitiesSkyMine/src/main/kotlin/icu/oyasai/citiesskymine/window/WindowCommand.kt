@@ -442,30 +442,6 @@ class WindowCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
     return block
   }
 
-  private fun trapdoorFace(
-      offset: Int,
-      leftOffset: Int,
-      rightOffset: Int,
-      front: BlockFace,
-      lateralPositive: BlockFace,
-  ): BlockFace {
-    if (leftOffset == rightOffset) {
-      return front
-    }
-    val midpoint = (leftOffset + rightOffset) / 2.0
-    return if (offset <= midpoint) lateralPositive else lateralPositive.oppositeFace
-  }
-
-  private fun lateralPositiveFace(face: BlockFace): BlockFace {
-    return when (face) {
-      BlockFace.NORTH -> BlockFace.WEST
-      BlockFace.EAST -> BlockFace.NORTH
-      BlockFace.SOUTH -> BlockFace.EAST
-      BlockFace.WEST -> BlockFace.SOUTH
-      else -> BlockFace.EAST
-    }
-  }
-
   private data class ParsedWindowArgs(
       val width: Int,
       val height: Int,
@@ -487,4 +463,28 @@ class WindowCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
   )
 
   private data class WindowPlacement(val block: Block, val data: BlockData)
+}
+
+internal fun trapdoorFace(
+    offset: Int,
+    leftOffset: Int,
+    rightOffset: Int,
+    front: BlockFace,
+    lateralPositive: BlockFace,
+): BlockFace {
+  if (leftOffset == rightOffset) {
+    return front
+  }
+  val midpoint = (leftOffset + rightOffset) / 2.0
+  return if (offset <= midpoint) lateralPositive else lateralPositive.oppositeFace
+}
+
+internal fun lateralPositiveFace(face: BlockFace): BlockFace {
+  return when (face) {
+    BlockFace.NORTH -> BlockFace.WEST
+    BlockFace.EAST -> BlockFace.NORTH
+    BlockFace.SOUTH -> BlockFace.EAST
+    BlockFace.WEST -> BlockFace.SOUTH
+    else -> BlockFace.EAST
+  }
 }
