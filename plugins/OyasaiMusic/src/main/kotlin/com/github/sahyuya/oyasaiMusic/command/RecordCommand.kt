@@ -9,7 +9,7 @@ import com.github.sahyuya.oyasaiMusic.audio.RecordingSessionManager
 import com.github.sahyuya.oyasaiMusic.audio.getClipboardOrNotify
 import com.github.sahyuya.oyasaiMusic.audio.isAudioRegistered
 import com.github.sahyuya.oyasaiMusic.audio.replaceRecordingAudio
-import com.github.sahyuya.oyasaiMusic.audio.saveDraftAudio
+import com.github.sahyuya.oyasaiMusic.audio.saveRecordingAudio
 import com.github.sahyuya.oyasaiMusic.audio.submitCircuit
 import com.github.sahyuya.oyasaiMusic.db.SongRepository
 import com.github.sahyuya.oyasaiMusic.gui.MenuManager
@@ -336,7 +336,7 @@ class RecordCommand(
     val supportsPositional = notes.any { it.pan != 0 }
     val db = plugin.databaseManager
     val songId =
-        saveDraftAudio(
+        saveRecordingAudio<Long>(
             file,
             notes,
             isRegistered = { db.isAudioRegistered(fileName) },

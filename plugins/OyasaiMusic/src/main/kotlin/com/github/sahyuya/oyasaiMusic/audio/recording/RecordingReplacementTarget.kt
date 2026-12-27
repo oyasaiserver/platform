@@ -1,10 +1,13 @@
 package com.github.sahyuya.oyasaiMusic.audio
 
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
+import com.github.sahyuya.oyasaiMusic.db.DatabaseManager
+import com.github.sahyuya.oyasaiMusic.db.SongRepository
 import com.github.sahyuya.oyasaiMusic.model.NoteEvent
 import com.github.sahyuya.oyasaiMusic.model.Song
 import java.io.File
 import java.util.UUID
+import java.util.logging.Logger
 
 /** `/record stop` 時に新規下書きではなく既存楽曲の音源を差し替える録音先。 */
 data class RecordingReplacementTarget(
@@ -35,29 +38,41 @@ internal fun OyasaiMusic.replaceRecordingAudio(
     notes: List<NoteEvent>,
     bpm: Int? = null,
     ticket: CircuitJobs.Ticket? = null,
+): Song =
+    target.replaceAudio(audioDirectory, databaseManager, songRepository, notes, bpm, logger) {
+        replace ->
+      if (ticket == null) replace() else ticket.persist(databaseManager, replace)
+    }
+
+internal fun RecordingReplacementTarget.replaceAudio(
+    audioDirectory: File,
+    db: DatabaseManager,
+    songs: SongRepository,
+    notes: List<NoteEvent>,
+    bpm: Int?,
+    logger: Logger,
+    persist: (() -> Song) -> Song = { it() },
 ): Song {
-  val replacement = File(File(target.fileName).parent, "${UUID.randomUUID()}.bin")
-  val output = File(audioDirectory, replacement.path)
+  val replacement = File(File(fileName).parent, "${UUID.randomUUID()}.bin")
   val supportsPositional = notes.any { it.pan != 0 }
-  var updated: Song? = null
-  try {
-    SongAudioFile.write(output, notes)
-    fun replace() =
-        songRepository.replaceAudio(
-            target.songId,
-            target.recordIdentity,
-            target.fileName,
+  val updated =
+      saveRecordingAudio(
+          File(audioDirectory, replacement.path),
+          notes,
+          isRegistered = { db.isAudioRegistered(replacement.path) },
+          persist = persist,
+          onDeleteFailure = { logger.warning("差し替え用の一時音源を削除できませんでした: ${it.name}") },
+      ) {
+        songs.replaceAudio(
+            songId,
+            recordIdentity,
+            fileName,
             replacement.path,
             supportsPositional,
             bpm,
         )
-    updated = if (ticket == null) replace() else ticket.persist(databaseManager, ::replace)
-    checkNotNull(updated) { "置換先の楽曲または音源が変更されました。" }
-  } finally {
-    if (updated == null && output.exists() && !output.delete())
-        logger.warning("差し替え用の一時音源を削除できませんでした: ${output.name}")
-  }
-  val previous = File(audioDirectory, target.fileName)
+      }
+  val previous = File(audioDirectory, fileName)
   if (previous.exists() && !previous.delete())
       logger.warning("差し替え済みの旧音源を削除できませんでした: ${previous.name}")
   return updated

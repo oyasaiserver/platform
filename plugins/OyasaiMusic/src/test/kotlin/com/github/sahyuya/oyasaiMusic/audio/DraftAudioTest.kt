@@ -33,7 +33,7 @@ class DraftAudioTest {
   fun `a rejected write removes the empty reservation`() {
     val tooMany = Collections.nCopies(1_000_001, notes.single())
     assertFailsWith<IllegalArgumentException> {
-      saveDraftAudio(file, tooMany, isRegistered = { error("unexpected lookup") }) {
+      saveRecordingAudio<Long>(file, tooMany, isRegistered = { error("unexpected lookup") }) {
         error("unexpected insert")
       }
     }
@@ -45,7 +45,7 @@ class DraftAudioTest {
     val failure = IOException("write interrupted")
     val thrown =
         assertFailsWith<IOException> {
-          saveDraftAudio(
+          saveRecordingAudio<Long>(
               file,
               notes,
               isRegistered = { error("unexpected lookup") },
@@ -66,7 +66,7 @@ class DraftAudioTest {
     val older = listOf(NoteEvent(100, 0, 7, 80, 0))
     SongAudioFile.write(file, older)
     assertFailsWith<FileAlreadyExistsException> {
-      saveDraftAudio(file, notes, isRegistered = { error("unexpected lookup") }) {
+      saveRecordingAudio<Long>(file, notes, isRegistered = { error("unexpected lookup") }) {
         error("unexpected insert")
       }
     }
@@ -81,7 +81,7 @@ class DraftAudioTest {
       val songs = SongRepository(db)
       val old = directory.resolve("old.bin").toFile()
       val oldId =
-          saveDraftAudio(old, notes, isRegistered = { db.isAudioRegistered(old.name) }) {
+          saveRecordingAudio<Long>(old, notes, isRegistered = { db.isAudioRegistered(old.name) }) {
             songs.insertDraft(author, "old", 120, "MUSIC_DISC_13", 0, old.name)
           }
       db.transaction { connection ->
@@ -93,7 +93,11 @@ class DraftAudioTest {
         }
       }
       assertFailsWith<SQLException> {
-        saveDraftAudio(file, notes, isRegistered = { db.isAudioRegistered("author/new.bin") }) {
+        saveRecordingAudio<Long>(
+            file,
+            notes,
+            isRegistered = { db.isAudioRegistered("author/new.bin") },
+        ) {
           songs.insertDraft(author, "new", 120, "MUSIC_DISC_13", 0, "author/new.bin")
         }
       }
@@ -111,7 +115,7 @@ class DraftAudioTest {
     val cancelled = CancellationException()
     val thrown =
         assertFailsWith<CancellationException> {
-          saveDraftAudio(file, notes, isRegistered = { false }) {
+          saveRecordingAudio<Long>(file, notes, isRegistered = { false }) {
             assertEquals(notes, SongAudioFile.read(file).notes)
             throw cancelled
           }
@@ -131,7 +135,7 @@ class DraftAudioTest {
       val thrown =
           assertFailsWith<IllegalStateException> {
             songId =
-                saveDraftAudio(
+                saveRecordingAudio<Long>(
                     file,
                     notes,
                     isRegistered = { db.isAudioRegistered("author/new.bin") },
@@ -154,7 +158,7 @@ class DraftAudioTest {
     val failure = IOException("write interrupted")
     val thrown =
         assertFailsWith<IOException> {
-          saveDraftAudio(
+          saveRecordingAudio<Long>(
               file,
               notes,
               isRegistered = { error("unexpected lookup") },
@@ -183,7 +187,11 @@ class DraftAudioTest {
       var songId: Long? = null
       val thrown =
           assertFailsWith<SQLException> {
-            saveDraftAudio(file, notes, isRegistered = { db.isAudioRegistered("author/new.bin") }) {
+            saveRecordingAudio<Long>(
+                file,
+                notes,
+                isRegistered = { db.isAudioRegistered("author/new.bin") },
+            ) {
               songId = songs.insertDraft(author, "new", 120, "MUSIC_DISC_13", 0, "author/new.bin")
               throw failure
             }
@@ -202,7 +210,7 @@ class DraftAudioTest {
     val lookup = SQLException("connection closed")
     val thrown =
         assertFailsWith<SQLException> {
-          saveDraftAudio(file, notes, isRegistered = { throw lookup }) { throw failure }
+          saveRecordingAudio<Long>(file, notes, isRegistered = { throw lookup }) { throw failure }
         }
     assertSame(failure, thrown)
     assertSame(lookup, thrown.suppressed.single())
@@ -234,7 +242,7 @@ class DraftAudioTest {
           )
       var songId: Long? = null
       assertFailsWith<CancellationException> {
-        saveDraftAudio(
+        saveRecordingAudio<Long>(
             file,
             notes,
             isRegistered = { db.isAudioRegistered("author/new.bin") },
@@ -251,7 +259,7 @@ class DraftAudioTest {
 
       // 同じ失効済みの依頼は INSERT に到達しないため、DB を再照会しなくても削除できる。
       assertFailsWith<CancellationException> {
-        saveDraftAudio(
+        saveRecordingAudio<Long>(
             file,
             notes,
             isRegistered = { error("unexpected lookup") },
