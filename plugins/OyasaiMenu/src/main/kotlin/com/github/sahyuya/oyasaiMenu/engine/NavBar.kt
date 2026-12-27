@@ -93,11 +93,18 @@ object NavBar {
       )
 
   /**
-   * インベントリの下1列 (45〜53) にナビバーを描画する。
+   * インベントリの下1列 (45〜53) にナビバーを描画する。ボタンのないスロットは指定ガラスで埋める。
    *
+   * @param glass ボタンのないスロットを埋めるガラス
    * @param activeSlot 強調するスロット (46〜53)。-1 = 強調なし
    */
-  fun apply(inv: Inventory, player: Player, plugin: OyasaiMenu, activeSlot: Int = -1) {
+  fun apply(
+      inv: Inventory,
+      player: Player,
+      plugin: OyasaiMenu,
+      glass: Material,
+      activeSlot: Int = -1,
+  ) {
     inv.setItem(45, buildPlayerHead(player, plugin))
 
     @Suppress("DEPRECATION")
@@ -131,6 +138,8 @@ object NavBar {
       item.itemMeta = meta
       inv.setItem(entry.slot, item)
     }
+
+    fillEmptySlots(inv, glass, 45..53)
   }
 
   /** スロット45用プレイヤーヘッド */
@@ -187,12 +196,14 @@ object NavBar {
   }
 
   /** スロット 0〜44 の空きを指定ガラスで埋める (既存アイテムは上書きしない) */
-  fun fillGlass(inv: Inventory, glass: Material) {
+  fun fillGlass(inv: Inventory, glass: Material) = fillEmptySlots(inv, glass, 0..44)
+
+  private fun fillEmptySlots(inv: Inventory, glass: Material, slots: IntRange) {
     val item = ItemStack(glass)
     val meta = item.itemMeta!!
     meta.displayName(comp(" "))
     item.itemMeta = meta
-    for (i in 0..44) {
+    for (i in slots) {
       if (inv.getItem(i) == null) inv.setItem(i, item)
     }
   }
