@@ -32,6 +32,8 @@ let
       "--no-daemon"
     ];
 
+    LC_ALL = "C.UTF-8";
+
     _JAVA_OPTIONS = "-Xmx8g -Xms1g -XX:MaxMetaspaceSize=512m -Djava.net.preferIPv4Stack=true";
 
     installPhase = ''
