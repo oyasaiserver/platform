@@ -62,7 +62,8 @@ last_validated: "2026-10-13"
 ### 生成・復元で情報が一致しない経路
 
 - 購入は実体に性質を抽選してから <code>recordPurchase</code> でJSONを作りますが、JSONの性質は既定の定型です。交配も能力倍率・性質・初期レベルを実体に設定してから <code>recordBreeding</code> でJSONを作り、JSON側は倍率1.0・定型・レベル0です。生成時に実体の全情報をJSONへ転写せず、収納・死亡などで保存するまでは履歴・バックアップが実体と異なり得ます。
-- <code>createRecoveredStoredPetItem</code> は通常の <code>createStoredPetItem</code> と異なり、速度・ジャンプ倍率、性質、選択中パーティクル、ホバリング状態を保存しません。解放では倍率1.0・定型・エフェクトなし・ホバリングOFFに戻り得ます。<code>markAsAlive</code> のJSON→実体同期にもこれらの項目は含まれません。
+- <code>createRecoveredStoredPetItem</code> は通常の <code>createStoredPetItem</code> と異なり、選択中パーティクルとホバリング状態を保存しません。解放ではエフェクトなし・ホバリングOFFに戻ります。速度・ジャンプ倍率と性質は、収納時にJSONへ写した値を使います。<code>markAsAlive</code> のJSON→実体同期にもこれらの項目は含まれません。
+- <code>storeAllPets</code>（まとめて収納・退出・停止）で、インベントリにもエンダーチェストにも入らなかったエッグは、JSONの <code>eggUndelivered</code> に記録します。次の再取得は無料で、再取得か次の収納で記録を消します。
 - 解放・復活は <code>onPetSpawned</code> で登録した後に性質を復元します。<code>ActivePetRegistry.register</code> が非定型判定を登録時にキャッシュし、<code>ChildAISystem</code> はそのキャッシュを参照するため、表示・育成確率は非定型でも独自行動の対象外になり得ます。独自行動は年齢や購入・交配の別に関係なく登録済み非定型ペットが対象で、生成時は成体化します。<code>spawnAiEnabled</code> の通常AIとは別です。
 
 根拠は <code>OyasaiPetsUnified.kt</code> の <code>recordPurchase</code> / <code>recordBreeding</code>、<code>PetSynchronizer</code>、<code>PetStorageService</code>、<code>PetReviveService</code>、<code>ActivePetRegistry</code> / <code>ChildAISystem</code> です。実機での再現は未確認です。
@@ -84,6 +85,8 @@ last_validated: "2026-10-13"
 ### テストが保証する範囲
 
 <code>BigWolfConfigTest</code> は設定の既定値とキー一覧、全パスを使った設定読込、スキル旧キーの互換読み込み、アイテムショップ価格の参照、設定名からの取得、無効値・有効値での更新を出力指紋と比較します。期待値が変わると差分用ファイルも出力します。
+
+<code>PetEggRecoveryTest</code> は、渡せなかったエッグの記録がJSONの読み直し後も残り再取得が無料になること、記録の無い旧データは有料のままであることを確認します。
 
 購入、ポイント処理、生成・収納、死亡・復活、交配、譲渡、イベント、JSON保存失敗、PersistentDataContainer、GUI、追従・騎乗、外部プラグイン連携を検証する自動テストはありません。この文書作成時にビルドやテストは実行していません。
 
