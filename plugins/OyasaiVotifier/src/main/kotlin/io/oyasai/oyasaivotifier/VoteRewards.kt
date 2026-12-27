@@ -4,6 +4,7 @@ import com.vexsoftware.votifier.model.Vote
 import io.oyasai.economy.api.OyasaiEconomyApi
 import java.io.File
 import java.util.UUID
+import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.random.Random
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
@@ -52,7 +53,7 @@ internal class VoteRewards(
     val party = config.party
     val partyVote = recordPartyVote(progress, party.votesNeeded)
     progress = partyVote.nextProgress
-    save()
+    attempt("投票パーティの進捗を保存できません") { save() }
     deliver(player, vote, config.individual.pick(nextInt), partyVote.recordedProgress)
     config.messages
         .voteBroadcastChat(vote.username, partyVote.recordedProgress, party.votesNeeded)
@@ -98,13 +99,16 @@ internal class VoteRewards(
 
   private fun deliver(player: OfflinePlayer?, vote: Vote, reward: Reward, votes: Int) {
     if (player != null) {
-      if (reward.money > 0) grant(player, "yen", reward.money)
-      if (reward.tokens > 0) grant(player, "token", reward.tokens)
+      if (reward.money > 0) attemptGrant(player, "yen", reward.money)
+      if (reward.tokens > 0) attemptGrant(player, "token", reward.tokens)
     }
     reward.commands.forEach { command ->
       command(player?.name, vote, votes, command)?.let(::runCommand)
     }
   }
+
+  private fun attemptGrant(player: OfflinePlayer, currency: String, amount: Long) =
+      attempt("投票報酬を付与できません: ${player.uniqueId} $currency") { grant(player, currency, amount) }
 
   private fun grant(player: OfflinePlayer, currency: String, amount: Long) {
     val provider = economy()
@@ -131,7 +135,16 @@ internal class VoteRewards(
 
   private fun runCommand(command: String) {
     if (command.isBlank()) return
-    dispatchConsoleCommand(command)
+    attempt("投票報酬のコマンドに失敗しました: $command") { dispatchConsoleCommand(command) }
+  }
+
+  /** 一つの失敗で残りの報酬が渡らなくなるのを防ぐ。 */
+  private fun attempt(failure: String, action: () -> Unit) {
+    try {
+      action()
+    } catch (exception: Exception) {
+      logger.log(Level.WARNING, failure, exception)
+    }
   }
 
   private fun globalCommand(vote: Vote, votes: Int, template: String): String? {

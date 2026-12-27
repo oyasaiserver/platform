@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.bukkit.OfflinePlayer
+import org.bukkit.entity.Player
 
 class VoteRewardsTest {
   @Test
@@ -140,8 +141,72 @@ class VoteRewardsTest {
     }
   }
 
+  @Test
+  fun `one failed step does not stop the remaining rewards of the vote that starts a party`() {
+    val folder = Files.createTempDirectory("votifier-rewards-failure-").toFile()
+    try {
+      val first = UUID.randomUUID()
+      val second = UUID.randomUUID()
+      val economy =
+          FakeEconomy(
+              balances =
+                  mutableMapOf(
+                      ("yen" to first) to 0L,
+                      ("token" to first) to 0L,
+                      ("yen" to second) to 0L,
+                      ("token" to second) to 0L,
+                  ),
+              failingAccount = "yen" to first,
+          )
+      val commands = mutableListOf<String>()
+      val broadcasts = mutableListOf<String>()
+      val warnings = mutableListOf<String>()
+      val rewards =
+          VoteRewards(
+              dataFolder = folder,
+              logger = testLogger(warnings),
+              config =
+                  testConfig(
+                      individualCommands = listOf("broken", "say thanks"),
+                      votesNeeded = 1,
+                      globalCommands = listOf("broken", "say party"),
+                  ),
+              nextInt = { 0 },
+              economy = { economy },
+              resolveOnlinePlayer = { null },
+              resolveCachedOfflinePlayer = { null },
+              onlinePlayers = { listOf(fakePlayer(first, "First"), fakePlayer(second, "Second")) },
+              broadcast = broadcasts::add,
+              dispatchConsoleCommand = {
+                if (it == "broken") error("command failed")
+                commands += it
+              },
+          )
+      // 同名のフォルダーを置いて、進捗の保存を失敗させる。
+      folder.resolve("party-progress.yml").mkdir()
+
+      rewards.deliver(Vote("MinecraftJP", "Voter", "127.0.0.1", "1"))
+
+      assertEquals(listOf("say thanks", "say party"), commands)
+      assertEquals(1, broadcasts.size)
+      assertEquals(
+          listOf(
+              Triple("token", first, 20L),
+              Triple("yen", second, 10_000L),
+              Triple("token", second, 20L),
+          ),
+          economy.deposits,
+      )
+      assertEquals(4, warnings.size)
+    } finally {
+      folder.deleteRecursively()
+    }
+  }
+
   private fun testConfig(
-      individualCommands: List<String> = listOf("oyasaieconomy:token giveall 3")
+      individualCommands: List<String> = listOf("oyasaieconomy:token giveall 3"),
+      votesNeeded: Int = 60,
+      globalCommands: List<String> = emptyList(),
   ): VotifierConfig =
       VotifierConfig(
           host = "127.0.0.1",
@@ -153,10 +218,10 @@ class VoteRewardsTest {
               RewardTable(listOf(WeightedReward(1, Reward(30_000L, 15L, individualCommands)))),
           party =
               PartyReward(
-                  votesNeeded = 60,
+                  votesNeeded = votesNeeded,
                   rewards =
                       RewardTable(listOf(WeightedReward(1, Reward(10_000L, 20L, emptyList())))),
-                  globalCommands = emptyList(),
+                  globalCommands = globalCommands,
               ),
           messages =
               VoteMessages(
@@ -188,6 +253,18 @@ class VoteRewardsTest {
         )
       }
 
+  private fun fakePlayer(uuid: UUID, name: String): Player =
+      Proxy.newProxyInstance(Player::class.java.classLoader, arrayOf(Player::class.java)) {
+          _,
+          method,
+          _ ->
+        when (method.name) {
+          "getUniqueId" -> uuid
+          "getName" -> name
+          else -> null
+        }
+      } as Player
+
   private fun fakeOfflinePlayer(uuid: UUID, name: String?, played: Boolean): OfflinePlayer =
       Proxy.newProxyInstance(
           OfflinePlayer::class.java.classLoader,
@@ -206,7 +283,8 @@ class VoteRewardsTest {
       } as OfflinePlayer
 
   private class FakeEconomy(
-      private val balances: MutableMap<Pair<String, UUID>, Long> = mutableMapOf()
+      private val balances: MutableMap<Pair<String, UUID>, Long> = mutableMapOf(),
+      private val failingAccount: Pair<String, UUID>? = null,
   ) : OyasaiEconomyApi {
     val deposits = mutableListOf<Triple<String, UUID, Long>>()
 
@@ -222,6 +300,7 @@ class VoteRewardsTest {
         amount: Long,
         notify: Boolean,
     ): EconomyOperation {
+      check(currency to uuid != failingAccount) { "economy failed" }
       val current =
           balances[currency to uuid]
               ?: return EconomyOperation(
