@@ -44,7 +44,11 @@ import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.resourcepack.BedrockTransferService
 import com.github.sahyuya.oyasaiMusic.resourcepack.OyasaiResourcePackService
 import java.io.File
+import java.util.logging.Level
 import org.bukkit.Bukkit
+import org.bukkit.event.EventHandler
+import org.bukkit.event.Listener
+import org.bukkit.event.server.PluginDisableEvent
 import org.bukkit.plugin.ServicePriority
 import org.bukkit.plugin.java.JavaPlugin
 
@@ -236,6 +240,7 @@ class OyasaiMusic : JavaPlugin() {
     } ?: logger.warning("recordコマンドの登録に失敗しました（plugin.ymlを確認してください）。")
 
     playbackEngine = createPlaybackEngine()
+    server.pluginManager.registerEvents(PlaybackStopOnDisable(), this)
     ommtPlaybackClientRegistry.bindFailureHandler(playbackEngine::handleClientPlaybackFailure)
     soundEffectService = SoundEffectService(this)
     soundEffectService.initialize()
@@ -288,29 +293,57 @@ class OyasaiMusic : JavaPlugin() {
     logger.info("OyasaiMusic を有効化しました。")
   }
 
+  /** `onDisable` ではもう送信できないため、まだ有効なこの時点でクライアントへ STOP を送る。 */
+  private inner class PlaybackStopOnDisable : Listener {
+    @EventHandler
+    fun onPluginDisable(event: PluginDisableEvent) {
+      if (event.plugin === this@OyasaiMusic) playbackEngine.shutdown()
+    }
+  }
+
   override fun onDisable() {
     Bukkit.getServicesManager().unregisterAll(this)
-    playbackPreparation.close()
-    if (::playbackController.isInitialized) playbackController.shutdown()
-    // Import jobs that already crossed the persistence boundary must drain before DB close.
-    val uploadsDrained = !::ommtUploadService.isInitialized || ommtUploadService.shutdown()
-    if (::ambientPlaybackRegistry.isInitialized) ambientPlaybackRegistry.stopAll()
-    if (::groupPlaybackService.isInitialized) groupPlaybackService.shutdown()
-    // Buffered sessions receive STOP while the outgoing channel is still registered.
-    if (::playbackEngine.isInitialized) playbackEngine.shutdown()
-    if (::ommtPlaybackClientRegistry.isInitialized) {
-      ommtPlaybackClientRegistry.bindFailureHandler(null)
-      ommtPlaybackClientRegistry.clear()
+    disableStep("音源準備") { playbackPreparation.close() }
+    disableStep("再生操作") {
+      if (::playbackController.isInitialized) playbackController.shutdown()
     }
-    if (::resourcePackService.isInitialized) resourcePackService.shutdown()
-    if (::pluginMessaging.isInitialized) pluginMessaging.disable()
-    val transactionsDrained = !::musicTransactions.isInitialized || musicTransactions.close()
+    // Import jobs that already crossed the persistence boundary must drain before DB close.
+    val uploadsDrained =
+        disableStep("取り込み") {
+          !::ommtUploadService.isInitialized || ommtUploadService.shutdown()
+        } ?: false
+    disableStep("環境BGM") {
+      if (::ambientPlaybackRegistry.isInitialized) ambientPlaybackRegistry.stopAll()
+    }
+    disableStep("グループ再生") {
+      if (::groupPlaybackService.isInitialized) groupPlaybackService.shutdown()
+    }
+    disableStep("再生") { if (::playbackEngine.isInitialized) playbackEngine.shutdown() }
+    disableStep("クライアント情報") {
+      if (::ommtPlaybackClientRegistry.isInitialized) {
+        ommtPlaybackClientRegistry.bindFailureHandler(null)
+        ommtPlaybackClientRegistry.clear()
+      }
+    }
+    disableStep("リソースパック") {
+      if (::resourcePackService.isInitialized) resourcePackService.shutdown()
+    }
+    disableStep("通信") { if (::pluginMessaging.isInitialized) pluginMessaging.disable() }
+    val transactionsDrained =
+        disableStep("取引") { !::musicTransactions.isInitialized || musicTransactions.close() }
+            ?: false
     if (::databaseManager.isInitialized) {
       if (uploadsDrained && transactionsDrained) databaseManager.close()
       else logger.severe("DB close skipped because an import or transaction is still running")
     }
     logger.info("OyasaiMusicを無効化しました。")
   }
+
+  /** 一つの停止処理が失敗しても、後ろの DB 終了まで進める。失敗したときは null を返す。 */
+  private fun <T> disableStep(name: String, action: () -> T): T? =
+      runCatching(action)
+          .onFailure { logger.log(Level.SEVERE, "停止処理に失敗しました: $name", it) }
+          .getOrNull()
 
   /** `/oyasaimusic reload` 用。設定値を参照するサービスを現在のconfigで再構成する。 */
   fun reloadRuntimeConfiguration() {

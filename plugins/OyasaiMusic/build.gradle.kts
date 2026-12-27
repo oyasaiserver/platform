@@ -3,6 +3,7 @@ plugins { alias(libs.plugins.paperweight.userdev) }
 dependencies {
   compileOnly(project(":plugins:OyasaiEconomy"))
   testImplementation(project(":plugins:OyasaiEconomy"))
+  testImplementation(libs.mockito.core)
   paperweightDevelopmentBundle(libs.purpur.dev.bundle)
 
   implementation(libs.kotlin.stdlib)
