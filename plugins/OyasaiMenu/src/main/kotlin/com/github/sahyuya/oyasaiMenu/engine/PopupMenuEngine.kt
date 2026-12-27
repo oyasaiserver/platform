@@ -124,7 +124,7 @@ class PopupMenuEngine(private val plugin: OyasaiMenu) : Listener {
         .forEach { inv.setItem(it.slot, null) }
     forceEmptySlots.forEach { inv.setItem(it, null) }
 
-    NavBar.apply(inv, player, plugin, def.navActive)
+    NavBar.apply(inv, player, plugin, def.glass, def.navActive)
     return inv
   }
 
