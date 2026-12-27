@@ -4,11 +4,8 @@ import icu.oyasai.games.OyasaiGamesPlugin
 import io.oyasai.economy.api.OyasaiEconomyApi
 import java.io.File
 import java.util.UUID
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
-import org.bukkit.event.entity.PlayerDeathEvent
-import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.potion.PotionEffectType
@@ -38,13 +35,12 @@ internal class SlotSpins(
     var commandStarted = false
   }
 
-  fun isEmpty() = sessions.isEmpty()
+  fun hasActiveSpins() = sessions.isNotEmpty()
 
-  fun isNotEmpty() = sessions.isNotEmpty()
+  fun isPlaying(player: UUID, machine: UUID) = sessions.containsKey(player to machine)
 
-  fun containsKey(key: Pair<UUID, UUID>) = sessions.containsKey(key)
-
-  fun currentInventory(key: Pair<UUID, UUID>): Inventory? = sessions[key]?.inventory
+  fun currentInventory(player: UUID, machine: UUID): Inventory? =
+      sessions[player to machine]?.inventory
 
   fun recoverPayments() {
     for (file in File(folder, "payments").listFiles().orEmpty().filter { it.extension == "yml" }) {
@@ -77,7 +73,7 @@ internal class SlotSpins(
       return
     }
     if (!catalog.permitted(player, machine)) {
-      display.fail(player, machine, display.message("permissionDenied", "&c権限がありません。"))
+      display.fail(player, machine, "permissionDenied", "&c権限がありません。")
       return
     }
     var payment: SlotPayment? = null
@@ -124,14 +120,12 @@ internal class SlotSpins(
             economy!!.withdraw("yen", player.uniqueId, it).accepted
           }
       ) {
-        display.fail(player, machine, display.message("notEnoughMoney", "&c所持金が足りません。"))
+        display.fail(player, machine, "notEnoughMoney", "&c所持金が足りません。")
         return
       }
       val spin = Spin(player, machine, payment, prize, inventory)
       sessions[key] = spin
-      inventory.setItem(leverSlot(machine.visual), display.lever(player, machine, true))
-      display.sound(player, machine, "leverTrigger")
-      player.sendMessage(display.text(display.message("goodLuck", "&aGood luck!"), player, machine))
+      display.showStart(player, machine, inventory)
       val frames =
           slotAnimationFrames(machine.visual, machine.yaml.getInt("secondsBeforePrize")).toSet()
       val resultTick = slotResultTick(machine.visual, machine.yaml.getInt("secondsBeforePrize"))
@@ -144,18 +138,7 @@ internal class SlotSpins(
                       spin.ticks++
                       if (spin.ticks >= resultTick) settle(key, spin)
                       else if (spin.ticks in frames) {
-                        for (column in reelColumns(machine.visual)) {
-                          for (index in 0..<column.lastIndex) inventory.setItem(
-                              column[index],
-                              inventory.getItem(column[index + 1])?.clone(),
-                          )
-                          inventory.setItem(column.last(), machine.prizes.random().display.clone())
-                        }
-                        display.sound(
-                            player,
-                            machine,
-                            if (machine.visual == "SLOTMACHINE") "machineSpin" else "csgoSpin",
-                        )
+                        display.advanceReels(player, machine, inventory)
                       }
                     } catch (failure: Exception) {
                       abort(key, spin, failure.message ?: "抽選に失敗しました。")
@@ -233,7 +216,7 @@ internal class SlotSpins(
           check(
               Bukkit.dispatchCommand(
                   Bukkit.getConsoleSender(),
-                  slotText(command, display.values(player, machine)).removePrefix("/"),
+                  display.fillPlaceholders(command, player, machine).removePrefix("/"),
               )
           ) {
             "COMMAND景品の実行に失敗しました。"
@@ -256,50 +239,7 @@ internal class SlotSpins(
     }
     spin.task?.cancel()
     sessions.remove(key)
-    // Presentation failures after settlement must never refund an already delivered prize.
-    runCatching {
-          if (spin.prize != null) {
-            resultMessage(
-                    machine.yaml.getBoolean("hasWinMessage"),
-                    machine.yaml.getString("winMessage", "")!!,
-                )
-                ?.let { player.sendMessage(display.text(it, player, machine)) }
-            val itemName =
-                spin.prize.display.itemMeta
-                    .displayName()
-                    ?.let { LegacyComponentSerializer.legacySection().serialize(it) }
-                    ?.takeIf { it.isNotBlank() } ?: spin.prize.display.type.name
-            if (
-                machine.yaml.getBoolean("displayItemNameInChat") &&
-                    catalog.config.getBoolean("showItemName", true)
-            )
-                player.sendMessage(LegacyComponentSerializer.legacySection().deserialize(itemName))
-            if (machine.yaml.getBoolean("broadcastWonItem"))
-                Bukkit.broadcast(
-                    LegacyComponentSerializer.legacySection()
-                        .deserialize("${player.name}: $itemName (${machine.name})")
-                )
-            for (slot in winningSlots(machine.visual)) spin.inventory.setItem(
-                slot,
-                spin.prize.display.clone(),
-            )
-          } else {
-            resultMessage(
-                    machine.yaml.getBoolean("hasLossMessage"),
-                    machine.yaml.getString("lossMessage", "")!!,
-                )
-                ?.let { player.sendMessage(display.text(it, player, machine)) }
-            val slots = winningSlots(machine.visual)
-            for ((index, slot) in slots.withIndex()) spin.inventory.setItem(
-                slot,
-                if (index == slots.lastIndex) machine.item("backgroundItem")
-                else machine.prizes.random().display.clone(),
-            )
-          }
-          spin.inventory.setItem(leverSlot(machine.visual), display.lever(player, machine, false))
-          display.sound(player, machine, if (spin.prize != null) "win" else "loss")
-        }
-        .onFailure { plugin.logger.warning("slot: 決済済み抽選の表示に失敗しました。") }
+    display.showResult(player, machine, spin.inventory, spin.prize)
   }
 
   private fun refund(player: Player, payment: SlotPayment) {
@@ -328,14 +268,8 @@ internal class SlotSpins(
     }
   }
 
-  fun quit(event: PlayerQuitEvent) {
-    for ((key, spin) in sessions.toMap()) if (key.first == event.player.uniqueId)
-        abort(key, spin, "ログアウト")
-  }
-
-  fun death(event: PlayerDeathEvent) {
-    for ((key, spin) in sessions.toMap()) if (key.first == event.entity.uniqueId)
-        abort(key, spin, "死亡")
+  fun abortPlayer(player: UUID, reason: String) {
+    for ((key, spin) in sessions.toMap()) if (key.first == player) abort(key, spin, reason)
   }
 
   fun abortAll() {

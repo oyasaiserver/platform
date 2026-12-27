@@ -32,8 +32,10 @@ import org.bukkit.plugin.ServicePriority
 import org.bukkit.plugin.ServicesManager
 import org.bukkit.plugin.java.JavaPlugin
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.parallel.Isolated
 import sun.misc.Unsafe
 
+@Isolated
 class SlotModuleTest {
   @TempDir lateinit var directory: File
   private val folder

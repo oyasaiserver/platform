@@ -12,14 +12,14 @@ internal class SlotCatalog(private val plugin: OyasaiGamesPlugin, private val fo
   var config = YamlConfiguration()
     private set
 
-  var machines: Map<UUID, SlotMachine> = linkedMapOf<UUID, SlotMachine>()
+  var machines: Map<UUID, SlotMachine> = linkedMapOf()
     private set
 
   private val players = mutableMapOf<UUID, YamlConfiguration>()
   private val unreadablePlayers = mutableSetOf<UUID>()
 
-  fun load(sessionsEmpty: Boolean) {
-    check(sessionsEmpty) { "抽選中はreloadできません。" }
+  fun load(hasActiveSpins: Boolean) {
+    check(!hasActiveSpins) { "抽選中はreloadできません。" }
     val nextConfig = loadSlotYaml(File(folder, "config.yml"))
     auditSlotKeys(
         nextConfig,
@@ -189,6 +189,24 @@ internal class SlotCatalog(private val plugin: OyasaiGamesPlugin, private val fo
     check(id !in unreadablePlayers) { "プレイヤーのクールダウンを読み込めません。" }
     return players.getOrPut(id) {
       YamlConfiguration().apply { set("slotCooldownFormat", "epoch-millis/duration-seconds") }
+    }
+  }
+
+  fun backupOnDisable() {
+    if (config.getBoolean("backupMachinesOnPluginUnload")) {
+      runCatching {
+            val backup = File(folder, "machinesLastBackup")
+            backup.mkdirs()
+            for (file in
+                File(folder, "machines").listFiles().orEmpty().filter {
+                  it.extension == "yml"
+                }) java.nio.file.Files.copy(
+                file.toPath(),
+                File(backup, file.name).toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            )
+          }
+          .onFailure { plugin.logger.warning("slot: 台バックアップを保存できませんでした。") }
     }
   }
 }

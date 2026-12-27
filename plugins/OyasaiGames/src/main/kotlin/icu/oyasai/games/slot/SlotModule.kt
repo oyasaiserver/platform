@@ -31,7 +31,7 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   private val machines
     get() = catalog.machines
 
-  private fun load() = catalog.load(spins.isEmpty())
+  private fun load() = catalog.load(hasActiveSpins = spins.hasActiveSpins())
 
   private fun open(player: Player, machine: SlotMachine) =
       display.open(player, machine, spins::currentInventory)
@@ -156,7 +156,7 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
                     previewSlot(machine.visual) ->
                         if (
                             machine.yaml.getBoolean("allowContentPreview") &&
-                                !spins.containsKey(player.uniqueId to machine.id)
+                                !spins.isPlaying(player.uniqueId, machine.id)
                         )
                             display.preview(player, machine, 0)
                   }
@@ -171,16 +171,16 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
 
   @EventHandler
   fun quit(event: PlayerQuitEvent) {
-    spins.quit(event)
+    spins.abortPlayer(event.player.uniqueId, "ログアウト")
   }
 
   @EventHandler
   fun death(event: PlayerDeathEvent) {
-    spins.death(event)
+    spins.abortPlayer(event.entity.uniqueId, "死亡")
   }
 
   fun reload() {
-    if (spins.isNotEmpty()) {
+    if (spins.hasActiveSpins()) {
       plugin.logger.warning("slot: 抽選中のためモジュールの再設定を延期しました。")
       return
     }
@@ -196,21 +196,7 @@ class SlotModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     )
         player.closeInventory()
     HandlerList.unregisterAll(this)
-    if (catalog.config.getBoolean("backupMachinesOnPluginUnload")) {
-      runCatching {
-            val backup = File(folder, "machinesLastBackup")
-            backup.mkdirs()
-            for (file in
-                File(folder, "machines").listFiles().orEmpty().filter {
-                  it.extension == "yml"
-                }) java.nio.file.Files.copy(
-                file.toPath(),
-                File(backup, file.name).toPath(),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-            )
-          }
-          .onFailure { plugin.logger.warning("slot: 台バックアップを保存できませんでした。") }
-    }
+    catalog.backupOnDisable()
   }
 
   override fun onCommand(

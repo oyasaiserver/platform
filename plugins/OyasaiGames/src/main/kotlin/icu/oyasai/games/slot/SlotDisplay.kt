@@ -15,12 +15,19 @@ import org.bukkit.inventory.ItemStack
 
 private val AMPERSAND_COLOR_REGEX = Regex("&([0-9A-FK-ORXa-fk-orx])")
 
-internal class SlotView(
-    val machine: UUID,
-    val owner: UUID,
-    val preview: Boolean = false,
-    val page: Int = 0,
-) : InventoryHolder {
+internal sealed interface SlotView : InventoryHolder {
+  val machine: UUID
+  val owner: UUID
+  val preview: Boolean
+  val page: Int
+}
+
+private class SlotInventoryHolder(
+    override val machine: UUID,
+    override val owner: UUID,
+    override val preview: Boolean = false,
+    override val page: Int = 0,
+) : SlotView {
   lateinit var contents: Inventory
 
   override fun getInventory(): Inventory = contents
@@ -34,7 +41,7 @@ internal class SlotDisplay(
   private val economy
     get() = economyProvider()
 
-  fun values(player: Player, machine: SlotMachine): Map<String, String> =
+  private fun values(player: Player, machine: SlotMachine): Map<String, String> =
       mapOf(
           "player" to player.name,
           "machineName" to machine.name,
@@ -51,10 +58,13 @@ internal class SlotDisplay(
           .deserialize(value)
           .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
 
-  fun text(message: String, player: Player, machine: SlotMachine): String =
-      ampersandToSection(slotText(message, values(player, machine)))
+  fun fillPlaceholders(template: String, player: Player, machine: SlotMachine): String =
+      slotText(template, values(player, machine))
 
-  fun sound(player: Player, machine: SlotMachine, key: String) {
+  private fun text(message: String, player: Player, machine: SlotMachine): String =
+      ampersandToSection(fillPlaceholders(message, player, machine))
+
+  private fun sound(player: Player, machine: SlotMachine, key: String) {
     runCatching {
           player.playSound(player.location, machine.yaml.getString("sounds.$key.key")!!, 1f, 1f)
         }
@@ -66,7 +76,10 @@ internal class SlotDisplay(
     sound(player, machine, "error")
   }
 
-  fun message(key: String, fallback: String): String =
+  fun fail(player: Player, machine: SlotMachine, key: String, fallback: String) =
+      fail(player, machine, message(key, fallback))
+
+  private fun message(key: String, fallback: String): String =
       catalog.config.getString(key)?.takeUnless {
         it == "permission.denied" || it == "money.notenough" || it == "play.goodluck"
       } ?: fallback
@@ -74,21 +87,21 @@ internal class SlotDisplay(
   fun open(
       player: Player,
       machine: SlotMachine,
-      currentInventory: (Pair<UUID, UUID>) -> Inventory?,
+      currentInventory: (UUID, UUID) -> Inventory?,
   ) {
     if (machine.prizes.isEmpty()) {
       fail(player, machine, "&cこの台には景品が設定されていません。")
       return
     }
     if (!catalog.permitted(player, machine)) {
-      fail(player, machine, message("permissionDenied", "&cこの台を使う権限がありません。"))
+      fail(player, machine, "permissionDenied", "&cこの台を使う権限がありません。")
       return
     }
-    currentInventory(player.uniqueId to machine.id)?.let {
+    currentInventory(player.uniqueId, machine.id)?.let {
       player.openInventory(it)
       return
     }
-    val view = SlotView(machine.id, player.uniqueId)
+    val view = SlotInventoryHolder(machine.id, player.uniqueId)
     val inventory =
         Bukkit.createInventory(
             view,
@@ -112,7 +125,7 @@ internal class SlotDisplay(
     sound(player, machine, "machineOpen")
   }
 
-  fun lever(player: Player, machine: SlotMachine, activated: Boolean): ItemStack {
+  private fun lever(player: Player, machine: SlotMachine, activated: Boolean): ItemStack {
     val item = machine.item(if (activated) "leverItemActivated" else "leverItem")
     val meta = item.itemMeta
     meta.displayName(
@@ -136,7 +149,7 @@ internal class SlotDisplay(
   fun preview(player: Player, machine: SlotMachine, page: Int) {
     val last = (machine.prizes.size - 1) / 45
     val safePage = page.coerceIn(0, last)
-    val view = SlotView(machine.id, player.uniqueId, true, safePage)
+    val view = SlotInventoryHolder(machine.id, player.uniqueId, true, safePage)
     val inventory =
         Bukkit.createInventory(view, 54, Component.text("景品一覧 ${safePage + 1}/${last + 1}"))
     view.contents = inventory
@@ -163,5 +176,78 @@ internal class SlotDisplay(
     inventory.setItem(49, machine.item("leverItem"))
     inventory.setItem(53, ItemStack(Material.ARROW))
     player.openInventory(inventory)
+  }
+
+  fun showStart(player: Player, machine: SlotMachine, inventory: Inventory) {
+    inventory.setItem(leverSlot(machine.visual), lever(player, machine, true))
+    sound(player, machine, "leverTrigger")
+    player.sendMessage(text(message("goodLuck", "&aGood luck!"), player, machine))
+  }
+
+  fun advanceReels(player: Player, machine: SlotMachine, inventory: Inventory) {
+    for (column in reelColumns(machine.visual)) {
+      for (index in 0..<column.lastIndex) inventory.setItem(
+          column[index],
+          inventory.getItem(column[index + 1])?.clone(),
+      )
+      inventory.setItem(column.last(), machine.prizes.random().display.clone())
+    }
+    sound(
+        player,
+        machine,
+        if (machine.visual == "SLOTMACHINE") "machineSpin" else "csgoSpin",
+    )
+  }
+
+  fun showResult(
+      player: Player,
+      machine: SlotMachine,
+      inventory: Inventory,
+      prize: SlotPrize?,
+  ) {
+    // Presentation failures after settlement must never refund an already delivered prize.
+    runCatching {
+          if (prize != null) {
+            resultMessage(
+                    machine.yaml.getBoolean("hasWinMessage"),
+                    machine.yaml.getString("winMessage", "")!!,
+                )
+                ?.let { player.sendMessage(text(it, player, machine)) }
+            val itemName =
+                prize.display.itemMeta
+                    .displayName()
+                    ?.let { LegacyComponentSerializer.legacySection().serialize(it) }
+                    ?.takeIf { it.isNotBlank() } ?: prize.display.type.name
+            if (
+                machine.yaml.getBoolean("displayItemNameInChat") &&
+                    catalog.config.getBoolean("showItemName", true)
+            )
+                player.sendMessage(LegacyComponentSerializer.legacySection().deserialize(itemName))
+            if (machine.yaml.getBoolean("broadcastWonItem"))
+                Bukkit.broadcast(
+                    LegacyComponentSerializer.legacySection()
+                        .deserialize("${player.name}: $itemName (${machine.name})")
+                )
+            for (slot in winningSlots(machine.visual)) inventory.setItem(
+                slot,
+                prize.display.clone(),
+            )
+          } else {
+            resultMessage(
+                    machine.yaml.getBoolean("hasLossMessage"),
+                    machine.yaml.getString("lossMessage", "")!!,
+                )
+                ?.let { player.sendMessage(text(it, player, machine)) }
+            val slots = winningSlots(machine.visual)
+            for ((index, slot) in slots.withIndex()) inventory.setItem(
+                slot,
+                if (index == slots.lastIndex) machine.item("backgroundItem")
+                else machine.prizes.random().display.clone(),
+            )
+          }
+          inventory.setItem(leverSlot(machine.visual), lever(player, machine, false))
+          sound(player, machine, if (prize != null) "win" else "loss")
+        }
+        .onFailure { plugin.logger.warning("slot: 決済済み抽選の表示に失敗しました。") }
   }
 }
