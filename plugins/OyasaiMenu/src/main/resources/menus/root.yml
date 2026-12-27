@@ -293,6 +293,10 @@ items:
     actions:
       - type: OPEN_POPUP
         target: "utility"
+  nav_blank:
+    slot: 52
+    icon: GRAY_STAINED_GLASS_PANE
+    name: " "
   links:
     slot: 53
     icon: PINK_CONCRETE_POWDER
