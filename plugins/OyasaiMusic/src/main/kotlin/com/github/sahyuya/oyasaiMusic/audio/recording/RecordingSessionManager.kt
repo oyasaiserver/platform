@@ -19,7 +19,7 @@ class RecordingSessionManager {
       playerUuid: UUID,
       replacement: RecordingReplacementTarget? = null,
   ): DynamicRecordingSession {
-    circuitJobs.cancel(playerUuid)
+    if (replacement != null) circuitJobs.cancelReplacement(playerUuid, replacement)
     val session =
         DynamicRecordingSession(
             playerUuid = playerUuid,
@@ -38,7 +38,7 @@ class RecordingSessionManager {
       quantizationMs: Int,
       replacement: RecordingReplacementTarget? = null,
   ): LiveCircuitRecordingSession {
-    circuitJobs.cancel(playerUuid)
+    if (replacement != null) circuitJobs.cancelReplacement(playerUuid, replacement)
     val session =
         LiveCircuitRecordingSession(
             playerUuid,

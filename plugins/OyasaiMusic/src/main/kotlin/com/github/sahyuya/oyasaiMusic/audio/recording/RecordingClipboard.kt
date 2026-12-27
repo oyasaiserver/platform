@@ -29,6 +29,7 @@ internal fun getClipboardOrNotify(player: Player): Clipboard? {
 internal fun <T> OyasaiMusic.submitCircuit(
     player: Player,
     clipboard: Clipboard,
+    target: RecordingReplacementTarget? = null,
     authorized: () -> Boolean = { true },
     targetCurrent: () -> Boolean = { true },
     onError: (Throwable) -> Unit,
@@ -41,6 +42,7 @@ internal fun <T> OyasaiMusic.submitCircuit(
   val scheduler = Bukkit.getScheduler()
   manager.circuitJobs.submit(
       playerId = playerId,
+      target = target,
       enabled = { isEnabled },
       worker = { scheduler.runTaskAsynchronously(this, it) },
       main = { scheduler.runTask(this, it) },

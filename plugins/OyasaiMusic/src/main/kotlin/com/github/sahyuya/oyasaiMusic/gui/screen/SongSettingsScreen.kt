@@ -586,6 +586,7 @@ class SongSettingsScreen(
       plugin.submitCircuit(
           player = viewer,
           clipboard = clipboard,
+          target = target,
           authorized = ::hasAccess,
           targetCurrent = { target.matches(pending.current) },
           onError = ::analysisFailed,
@@ -597,7 +598,7 @@ class SongSettingsScreen(
       )
       return
     }
-    plugin.recordingSessionManager.circuitJobs.cancel(viewer.uniqueId)
+    plugin.recordingSessionManager.circuitJobs.cancelReplacement(viewer.uniqueId, target)
     val notes =
         try {
           GridRecorder.record(

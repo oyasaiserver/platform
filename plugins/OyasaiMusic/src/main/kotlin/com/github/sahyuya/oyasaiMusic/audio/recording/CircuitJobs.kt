@@ -5,14 +5,22 @@ import com.github.sahyuya.oyasaiMusic.model.NoteEvent
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** コマンドと設定画面で同じプレイヤーの最新の回路録音だけを有効にする。 */
+/** プレイヤーごとに、新規下書きと各差し替え先でそれぞれ最新の回路録音だけを有効にする。 */
 internal class CircuitJobs {
-  private val active = ConcurrentHashMap<UUID, Ticket>()
+  // ファイル名は同じ曲でも変わるので、保存時の照合にだけ使う。
+  data class Key(val playerId: UUID, val songId: Long?, val recordIdentity: String?) {
+    constructor(
+        playerId: UUID,
+        target: RecordingReplacementTarget?,
+    ) : this(playerId, target?.songId, target?.recordIdentity)
+  }
+
+  private val active = ConcurrentHashMap<Key, Ticket>()
   @Volatile private var closed = false
 
-  inner class Ticket(private val playerId: UUID, private val enabled: () -> Boolean) {
+  inner class Ticket(private val key: Key, private val enabled: () -> Boolean) {
     /** ファイル書き込み中にも失効するため、DBへの保存直前にもう一度確認する。 */
-    fun isCurrent(): Boolean = enabled() && !closed && active[playerId] === this
+    fun isCurrent(): Boolean = enabled() && !closed && active[key] === this
 
     /** DB の空き待ちや SQL 実行中に失効したら、外側のトランザクションを確定しない。 */
     fun <T> persist(db: DatabaseManager, write: () -> T): T = db.transaction {
@@ -23,12 +31,16 @@ internal class CircuitJobs {
     }
 
     fun release() {
-      active.remove(playerId, this)
+      active.remove(key, this)
     }
   }
 
+  fun cancelReplacement(playerId: UUID, target: RecordingReplacementTarget) {
+    active.remove(Key(playerId, target))
+  }
+
   fun cancel(playerId: UUID) {
-    active.remove(playerId)
+    active.keys.removeIf { it.playerId == playerId }
   }
 
   fun shutdown() {
@@ -39,6 +51,7 @@ internal class CircuitJobs {
   /** 開始・中止はメインスレッドで行う。ワーカーが触れるのは取得済みの値と保存処理だけ。 */
   fun <T> submit(
       playerId: UUID,
+      target: RecordingReplacementTarget? = null,
       enabled: () -> Boolean,
       worker: (Runnable) -> Unit,
       main: (Runnable) -> Unit,
@@ -52,8 +65,9 @@ internal class CircuitJobs {
       onSaved: (Result<T>, Int) -> Unit,
   ): Ticket? {
     if (closed || !enabled()) return null
-    val ticket = Ticket(playerId, enabled)
-    active[playerId] = ticket
+    val key = Key(playerId, target)
+    val ticket = Ticket(key, enabled)
+    active[key] = ticket
 
     fun <R> dispatch(work: () -> R, done: (Result<R>) -> Unit) {
       val task = Runnable {

@@ -29,6 +29,7 @@ class CircuitJobsTest {
           recordIdentity = "identity",
       )
   private val target = RecordingReplacementTarget(4L, selected.fileName, selected.recordIdentity)
+  private val otherSong = target.copy(songId = 5L, fileName = "other.bin", recordIdentity = "other")
   private val source = CircuitPos(0, 0, 0)
   private val note = CircuitPos(1, 0, 0)
   private val snapshot =
@@ -38,12 +39,17 @@ class CircuitJobsTest {
       )
 
   /** Run each scheduled step explicitly so cancellation can occur at a precise boundary. */
-  private inner class Queue {
-    val jobs = CircuitJobs()
+  private inner class Queue(
+      val jobs: CircuitJobs = CircuitJobs(),
+      private val destination: RecordingReplacementTarget? = target,
+      private val player: UUID = id,
+  ) {
     val workers = ArrayDeque<Runnable>()
     val main = ArrayDeque<Runnable>()
     val events = mutableListOf<String>()
-    var current: Song? = selected
+    var current: Song? = destination?.let {
+      selected.copy(id = it.songId, fileName = it.fileName, recordIdentity = it.recordIdentity)
+    }
     var allowed = true
     var rejectWorker = false
     var rejectMain = false
@@ -55,7 +61,8 @@ class CircuitJobsTest {
         beforeWrite: () -> Unit = {},
     ) =
         jobs.submit(
-            playerId = id,
+            playerId = player,
+            target = destination,
             enabled = { true },
             worker = {
               check(!onWorker && !rejectWorker)
@@ -70,7 +77,7 @@ class CircuitJobsTest {
               capture()
             },
             eligible = { !onWorker && allowed },
-            targetCurrent = { !onWorker && target.matches(current) },
+            targetCurrent = { !onWorker && (destination == null || destination.matches(current)) },
             onError = { events += "error" },
             onEmpty = { events += "empty" },
             save = { ticket, notes ->
@@ -98,11 +105,94 @@ class CircuitJobsTest {
 
     fun deliver() = main.removeFirst().run()
 
+    fun finish(name: String) {
+      drain()
+      assertEquals(listOf("write:$name", "apply:$name", "notify:$name"), events)
+    }
+
     fun drain() {
       while (workers.isNotEmpty() || main.isNotEmpty()) {
         if (workers.isNotEmpty()) work()
         if (main.isNotEmpty()) deliver()
       }
+    }
+  }
+
+  @Test
+  fun `another song and the latest new draft can finish before the first song`() {
+    val jobs = CircuitJobs()
+    val a = Queue(jobs)
+    val b = Queue(jobs, otherSong)
+    val drafts = Queue(jobs, null)
+    a.submit("A")
+    b.submit("B")
+    drafts.submit("old draft")
+    drafts.submit("new draft")
+    drafts.finish("new draft")
+    b.finish("B")
+    a.finish("A")
+  }
+
+  @Test
+  fun `A then B then A only supersedes the first A even when its file name changes`() {
+    val jobs = CircuitJobs()
+    val first = Queue(jobs)
+    val b = Queue(jobs, otherSong)
+    val latest = Queue(jobs, target.copy(fileName = "changed.bin"))
+    first.submit("old A")
+    first.work()
+    first.deliver() // The old save is already queued.
+    b.submit("B")
+    latest.submit("new A")
+    first.drain()
+    assertTrue(first.events.isEmpty())
+    b.finish("B")
+    latest.finish("new A")
+  }
+
+  @Test
+  fun `targeted cancellation spares other songs identities players and drafts`() {
+    val jobs = CircuitJobs()
+    val a = Queue(jobs)
+    val b = Queue(jobs, otherSong.copy(recordIdentity = target.recordIdentity))
+    val reused = Queue(jobs, target.copy(recordIdentity = "reused"))
+    val otherPlayer = Queue(jobs, target, UUID(0, 2))
+    val draft = Queue(jobs, null)
+    val first = requireNotNull(a.submit("A"))
+    b.submit("B")
+    reused.submit("reused")
+    otherPlayer.submit("other player")
+    draft.submit("draft")
+    assertTrue(first.isCurrent())
+    jobs.cancelReplacement(id, target.copy(fileName = "changed.bin"))
+    assertFalse(first.isCurrent())
+    a.drain()
+    assertTrue(a.events.isEmpty())
+    b.finish("B")
+    reused.finish("reused")
+    otherPlayer.finish("other player")
+    draft.finish("draft")
+  }
+
+  @Test
+  fun `quit cancels all of one player's targets while shutdown cancels every player`() {
+    for (shutdown in listOf(false, true)) {
+      val jobs = CircuitJobs()
+      val mine = listOf(Queue(jobs), Queue(jobs, otherSong), Queue(jobs, null))
+      val other = Queue(jobs, target, UUID(0, 2))
+      val tickets = mine.map { requireNotNull(it.submit()) }
+      other.submit("other")
+      assertTrue(tickets.all { it.isCurrent() })
+      if (shutdown) jobs.shutdown() else jobs.cancel(id)
+      assertTrue(tickets.none { it.isCurrent() })
+      for (queue in mine) {
+        queue.drain()
+        assertTrue(queue.events.isEmpty())
+      }
+      if (shutdown) {
+        other.drain()
+        assertTrue(other.events.isEmpty())
+      } else other.finish("other")
     }
   }
 

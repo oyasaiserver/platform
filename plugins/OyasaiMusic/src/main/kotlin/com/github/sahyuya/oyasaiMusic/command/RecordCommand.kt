@@ -100,7 +100,6 @@ class RecordCommand(
       return
     }
     val clipboard = getClipboardOrNotify(player) ?: return
-    sessionManager.circuitJobs.cancel(player.uniqueId)
     val facing = GridRecorder.horizontalFacingFromYaw(player.location.yaw)
 
     // クリップボード走査中に看板(ワールドの実ブロック)も読み取るため、ここはメインスレッドで
