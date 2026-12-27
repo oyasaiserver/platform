@@ -3,8 +3,12 @@ package icu.oyasai.games.planetarium
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
+import kotlin.math.expm1
+import kotlin.math.ln
+import kotlin.math.ln1p
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -17,17 +21,61 @@ class Show(val course: Course, now: ZonedDateTime) {
   private val tonight = tonight(now)
   private val dawn = course.minutes - DAWN
 
-  /** 線・文字の進み具合と濃さ。どちらも 0..1。 */
-  data class Stroke(val progress: Double, val alpha: Double)
+  /** 星座の略号ごとの、線と名前を出しておく間。 */
+  private val figures: Map<String, List<Period>> =
+      Catalog.constellations.values.associateWith { Period.of(course, course.spans(it)) }
 
-  /** 時刻 [t] の空。1回の更新で全部の星が使うので、まとめて求めておく。 */
-  inner class Scene(val t: Double) {
+  fun figure(constellation: String) = figures.getValue(constellation)
+
+  /** 図形 [stars] を出しておく間。 */
+  fun guide(stars: List<String>) =
+      Period.of(course, course.guides.filter { it.stars == stars }.map { it.span })
+
+  /**
+   * 時刻 [t] の空。1回の更新で全部の星が使うので、まとめて求めておく。
+   *
+   * [light] は、空を入れ替えるために全体を暗くするときの明るさ（0〜1）。
+   */
+  inner class Scene(val t: Double, val light: Double = 1.0) {
     val show = this@Show
     val rotation: Quaternionf = sky(t)
     val limitingMagnitude = limitingMagnitude(t)
     val daylight = daylight(t)
-    val milkyWay = milkyWay(t)
+    val cityLight = cityLight(t) * night(t)
+
+    /** 太陽系からこの距離（光年）までの星を出す。 */
+    val horizon = horizon(t)
     val starNames = starNames(t)
+    /** 見ている場所（太陽から、光年）。 */
+    val position = glide(course.travel, t)
+    val view = view(position.get(Vector3f()), t)
+    val milkyWay =
+        milkyWay(t) * clamp(1 - ln(max(1.0, view.distance / LEAVING)) / ln(GONE / LEAVING))
+    val galaxies =
+        if (course.galaxies.isEmpty()) 0.0
+        else interpolate(course.galaxies, t, { it.at }) { it.value }
+    val aurora =
+        if (course.aurora.isEmpty()) null
+        else
+            Aurora.Key(
+                t,
+                interpolate(course.aurora, t, { it.at }) { it.light },
+                interpolate(course.aurora, t, { it.at }) { it.rise },
+            )
+
+    /** 開始からの tick。 */
+    private val tick = t * 1200 / course.speed
+    val seconds = tick / 20
+
+    /** 星座の略号 [id] の名前の濃さ。 */
+    fun name(id: String) = figure(id).maxOfOrNull { it.name(tick) } ?: 0.0
+
+    /** 空の1点に付けた印の濃さ。 */
+    fun mark(mark: Course.Mark) = Period.of(course, listOf(mark.span)).maxOf { it.name(tick) }
+
+    /** 太陽系から [lightYears] 離れた星を、どれだけの濃さで出すか。 */
+    fun reached(lightYears: Double) =
+        if (lightYears <= horizon) 1.0 else clamp(1 - (lightYears / horizon - 1) / HORIZON_EDGE)
 
     /** 太陽のある方位。 */
     val sun = (if (t < course.minutes / 2) course.sunset else course.sunrise) ?: 0.0
@@ -38,25 +86,26 @@ class Show(val course: Course, now: ZonedDateTime) {
     val sidereal =
         if (course.tonight) Sky.sidereal(tonight.toInstant(), LONGITUDE) + hour * SIDEREAL_RATE
         else hour
-    return Sky.rotation(sidereal, interpolate(t) { it.latitude })
+    val rotation = Sky.rotation(sidereal, interpolate(t) { it.latitude })
+    val years = interpolate(t) { it.axisYear } - Course.PRESENT
+    return if (years == 0.0) rotation else rotation.mul(Sky.precession(years))
   }
 
-  private inline fun interpolate(t: Double, value: (Course.Key) -> Double): Double {
-    val keys = course.sky
-    if (keys.size == 1) return value(keys[0])
-    var i = 0
-    while (i < keys.size - 2 && t > keys[i + 1].at) i++
-    val a = keys[i]
-    val b = keys[i + 1]
-    val u = clamp((t - a.at) / (b.at - a.at))
-    return value(a) + (value(b) - value(a)) * u * u * (3 - 2 * u)
+  private fun interpolate(t: Double, value: (Course.Key) -> Double) =
+      interpolate(course.sky, t, { it.at }, value)
+
+  private fun years(t: Double) = interpolate(t) { it.year } - Course.PRESENT
+
+  private fun view(from: Vector3f, t: Double): View {
+    val years = years(t)
+    return if (from.lengthSquared() == 0f && years == 0.0) View.HOME else View(from, years)
   }
 
   /** 見える限界の等級。 */
   private fun limitingMagnitude(t: Double): Double {
-    val dusk = if (course.sunset != null) (t - .3) / 1.7 else t / FADE_IN
-    val dark = -2 + 7.5 * clamp(dusk)
-    return if (course.sunrise == null) dark else min(dark, 5.5 - 7 * clamp((t - dawn) / .5))
+    val dusk = if (course.sunset != null) (t - .04) / .3 else t / FADE_IN
+    val dark = min(-2 + 7.5 * clamp(dusk), 5.5 - CITY_GLARE * cityLight(t))
+    return if (course.sunrise == null) dark else min(dark, 5.5 - 7 * clamp((t - dawn) / DAWN))
   }
 
   /** 夕焼け・朝焼けの強さ。 */
@@ -69,34 +118,31 @@ class Show(val course: Course, now: ZonedDateTime) {
   /** 天の川の明るさ。不透明な板なので、夕焼け・朝焼けが消えている間だけ出す。 */
   private fun milkyWay(t: Double): Double {
     if (!course.milkyWay) return 0.0
-    val dusk = if (course.sunset != null) (t - DUSK) / .8 else t / FADE_IN
-    return clamp(dusk) * beforeDawn(t, .3)
+    // どちらも不透明な板なので、街明かりが消えるまで出さない
+    val dark = clamp(1 - cityLight(t) / .05)
+    return night(t) * dark * clamp(ln(horizon(t) / 3000) / ln(GALAXY / 3000))
   }
 
+  /** 夕焼け・朝焼けが消えている間は1。 */
+  private fun night(t: Double): Double {
+    val dusk = if (course.sunset != null) (t - DUSK) / MILKY_FADE else t / FADE_IN
+    return clamp(dusk) * beforeDawn(t, MILKY_FADE)
+  }
+
+  private fun cityLight(t: Double) =
+      if (course.cityLight.isEmpty()) 0.0
+      else interpolate(course.cityLight, t, { it.at }) { it.value }
+
+  /** 近くから遠くまで同じ調子で広がるよう、対数でつなぐ。 */
+  private fun horizon(t: Double) =
+      if (course.horizon.isEmpty()) Double.POSITIVE_INFINITY
+      else expm1(interpolate(course.horizon, t, { it.at }) { ln1p(it.value) })
+
   private fun starNames(t: Double) =
-      clamp((t - if (course.sunset != null) 2.0 else FADE_IN) / .2) * beforeDawn(t, .2)
+      clamp((t - if (course.sunset != null) FIRST_STAR else FADE_IN) / .05) * beforeDawn(t, .08)
 
   private fun beforeDawn(t: Double, fade: Double) =
       if (course.sunrise == null) 1.0 else clamp((dawn - t) / fade)
-
-  fun constellation(id: String, t: Double): Stroke {
-    val all =
-        course.allFigures?.let {
-          clamp((t - it.from) / course.allFiguresFade) * clamp((it.to - t) / .2)
-        } ?: 0.0
-    val own = strongest(course.figures[id].orEmpty(), t)
-    return if (all > own.alpha) Stroke(1.0, all) else own
-  }
-
-  fun guide(stars: List<String>, t: Double) =
-      strongest(course.guides.filter { it.stars == stars }.map { it.span }, t)
-
-  private fun strongest(spans: List<Course.Span>, t: Double) =
-      spans.map { stroke(it, t) }.maxByOrNull { it.alpha } ?: HIDDEN
-
-  private fun stroke(s: Course.Span, t: Double) =
-      if (t <= s.from || t >= s.to) HIDDEN
-      else Stroke(clamp((t - s.from) / .3), clamp((s.to - t) / .2))
 
   fun caption(t: Double): String? {
     val text = course.captions.lastOrNull { t >= it.at }?.takeIf { t - it.at < CAPTION }?.text
@@ -105,8 +151,23 @@ class Show(val course: Course, now: ZonedDateTime) {
     return text
         .replace("{date}", DATE.format(clock))
         .replace("{time}", TIME.format(clock))
-        .replace("{brightest}", brightest(sky(t)))
+        .replace("{brightest}", if ("{brightest}" in text) brightest(sky(t)) else "")
+        .replace("{year}", year(interpolate(t) { it.year }))
+        .replace("{distance}", distance(glide(course.travel, t).length()))
+        .replace("{stars}", if ("{stars}" in text) "${Projector.visibleStars(Scene(t))}" else "")
   }
+
+  private fun distance(lightYears: Double) =
+      when {
+        lightYears < 20 -> "%.1f".format(lightYears)
+        lightYears < 1000 -> "${(lightYears / 10).roundToInt() * 10}"
+        lightYears < 10_000 -> "${(lightYears / 100).roundToInt() * 100}"
+        // 「2万2千」のように書く
+        else -> {
+          val thousands = (lightYears / 1000).roundToInt()
+          "${thousands / 10}万" + if (thousands % 10 == 0) "" else "${thousands % 10}千"
+        }
+      }
 
   /** 地平線に近すぎない、いちばん明るい星の名前と方角。 */
   private fun brightest(sky: Quaternionf): String {
@@ -121,16 +182,33 @@ class Show(val course: Course, now: ZonedDateTime) {
 
   companion object {
     /** 日没から暗くなるまで・夜明けにかける時間（コース内の分）。 */
-    private const val DUSK = 1.5
-    private const val DAWN = .6
+    private const val DUSK = .28
+    private const val DAWN = .22
+
+    /** 夕焼けが消えてから天の川が出そろうまで・朝焼けの前に消えるまで。 */
+    private const val MILKY_FADE = .08
+
+    /** 日没のあと、いちばん明るい星が見えてくるころ。 */
+    private const val FIRST_STAR = .1
 
     /** 夜から始まるコースで、星が出そろうまで。 */
-    private const val FADE_IN = .15
+    private const val FADE_IN = .05
 
     /** 字幕を出しておく長さ（コース内の分）。 */
-    private const val CAPTION = .4
+    private const val CAPTION = .12
 
-    private val HIDDEN = Stroke(0.0, 0.0)
+    /** 街明かりが1のとき、見える限界を何等級下げるか。 */
+    private const val CITY_GLARE = 3.5
+
+    /** 出す距離の境目から、この割合だけ遠い星までを薄く出す。 */
+    private const val HORIZON_EDGE = .15
+
+    /** 太陽系からここまで離れたら、天の川を薄くし始める（光年）。 */
+    private const val LEAVING = 1500.0
+    private const val GONE = 20_000.0
+
+    /** 天の川の中心までの距離（光年）。 */
+    private const val GALAXY = 26_000.0
 
     val JAPAN: ZoneId = ZoneId.of("Asia/Tokyo")
     private const val LONGITUDE = 139.7 // 東京
@@ -140,12 +218,22 @@ class Show(val course: Course, now: ZonedDateTime) {
     private val DATE = DateTimeFormatter.ofPattern("M月d日")
     private val TIME = DateTimeFormatter.ofPattern("H:mm")
 
+    /** 字幕の「西暦{year}年」に入る年。1万年からは「約1万4千」「約52万」のように丸める。 */
+    fun year(year: Double): String {
+      val sign = if (year < 0) "-" else ""
+      val hundreds = (abs(year) / 100).roundToInt()
+      if (hundreds < 100) return "$sign${hundreds * 100}"
+      val thousands = (abs(year) / 1000).roundToInt()
+      val rest = if (thousands < 100 && thousands % 10 != 0) "${thousands % 10}千" else ""
+      return "約$sign${if (thousands < 100) thousands / 10 else (thousands / 10.0).roundToInt()}万$rest"
+    }
+
     fun clamp(v: Double) = v.coerceIn(0.0, 1.0)
 
-    /** 19時から翌3時までなら今、それ以外は次の20時。2時間後の空を見せても夜のうちに収まる。 */
+    /** 19時から翌1時までなら今、それ以外は次の20時。4時間後の空を見せても夜のうちに収まる。 */
     fun tonight(now: ZonedDateTime): ZonedDateTime {
       val local = now.withZoneSameInstant(JAPAN)
-      return if (local.hour >= 19 || local.hour < 3) local
+      return if (local.hour >= 19 || local.hour < 1) local
       else local.withHour(20).withMinute(0).withSecond(0).withNano(0)
     }
 
@@ -156,22 +244,5 @@ class Show(val course: Course, now: ZonedDateTime) {
       val names = listOf("北", "北東", "東", "南東", "南", "南西", "西", "北西")
       return names[Math.floorMod((azimuth / 45).roundToInt(), 8)] + "の空"
     }
-
-    /** 上映していないときの、日没前の空。 */
-    val IDLE =
-        Show(
-                Course.parse(
-                    "idle",
-                    mapOf(
-                        "title" to "待機",
-                        "icon" to "CLOCK",
-                        "minutes" to 3,
-                        "sunset" to 245,
-                        "sky" to listOf(mapOf("at" to 0, "hour" to .3, "latitude" to 35)),
-                    ),
-                ),
-                ZonedDateTime.now(JAPAN),
-            )
-            .Scene(0.0)
   }
 }

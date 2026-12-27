@@ -1,0 +1,18 @@
+title: おやさいの空
+description: [プレイヤー1人にひとつずつ　星がある空, 誰かがログインすると　その人の星が灯る, 星を結んで　自分の星座を残せる]
+icon: GOLDEN_CARROT
+order: 60
+minutes: 5
+music: calm_sky
+music-loop: true
+sky: # プレイヤーの星は、この範囲のどこかで必ず高く昇るように置いてある（Resident.place）
+  - {at: 0, hour: 4, latitude: 35}
+  - {at: 5, hour: 13, latitude: 35}
+star-names: [シリウス, 北極星, レグルス, アルクトゥルス]
+players: true
+captions:
+  - {at: 0.02, text: ここは　おやさいサーバーの空}
+  - {at: 0.2, text: 息づくように光るのは　いまサーバーにいる人の星}
+  - {at: 0.4, text: 静かに光るのは　この空を見に来たことのある人の星}
+  - {at: 0.75, text: 結ばれた線は　みんなが描いた星座}
+  - {at: 4.8, text: 星は　次に来る夜も　同じ場所で待っている}

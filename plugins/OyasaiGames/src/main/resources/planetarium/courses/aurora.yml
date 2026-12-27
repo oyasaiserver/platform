@@ -1,0 +1,37 @@
+title: オーロラの下
+description: [北緯68度　北の空に灯る緑の弧, やがて頭上へ昇り　光の筋が降り注ぐ]
+icon: LIME_STAINED_GLASS
+order: 22
+minutes: 2.4
+milky-way: false
+music: aurora
+sky:
+  - {at: 0, hour: 24, latitude: 68}
+  - {at: 2.4, hour: 27.2, latitude: 68}
+star-names: [北極星, カペラ, ベガ, デネブ]
+figures:
+  - {constellations: [おおぐま座], from: 0.03, to: 0.5}
+aurora: # light は明るさ、rise は0で北の低い空、1で頭上
+  - {at: 0, light: 0, rise: 0}
+  - {at: 0.04, light: 0.1, rise: 0}
+  - {at: 0.2, light: 0.34, rise: 0}
+  - {at: 0.45, light: 0.55, rise: 0.12}
+  - {at: 0.75, light: 0.85, rise: 0.42}
+  - {at: 1.05, light: 1, rise: 0.85}
+  - {at: 1.25, light: 1, rise: 1}
+  - {at: 1.7, light: 1, rise: 0.96}
+  - {at: 1.95, light: 0.75, rise: 0.5}
+  - {at: 2.15, light: 0.4, rise: 0.12}
+  - {at: 2.32, light: 0.12, rise: 0}
+  - {at: 2.4, light: 0, rise: 0}
+captions:
+  - {at: 0.02, text: 北緯68度　北の低い空}
+  - {at: 0.17, text: 太陽から届いた粒が　空気を光らせる}
+  - {at: 0.36, text: 緑は酸素の光　高さ約100キロ}
+  - {at: 0.54, text: 赤紫のふちは　200キロより上}
+  - {at: 0.74, text: 磁力線に沿って　光の柱が並ぶ}
+  - {at: 0.94, text: 幕の真下へ　入っていく}
+  - {at: 1.18, text: ほぼ真上　平行な光が　一点へ集まって見える}
+  - {at: 1.42, text: 見えているのは　地球の磁気の形}
+  - {at: 1.76, text: 夜の側の空で　何度もくり返される}
+  - {at: 2.05, text: 光は北へ帰っていく}

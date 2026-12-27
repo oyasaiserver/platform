@@ -1,0 +1,35 @@
+title: 流星嵐の夜
+description: [しし座から　空いっぱいに降る光, 言葉は少なめ　寝転んで見上げるショー]
+icon: FIREWORK_ROCKET
+order: 30
+minutes: 2.4
+sunrise: 113
+music: meteor_storm
+sky: # しし座の放射点が、東の空から頭上へ昇る
+  - {at: 0, hour: 7.9, latitude: 35}
+  - {at: 2.4, hour: 10.4, latitude: 35}
+star-names: [レグルス, シリウス, 北極星]
+figures:
+  - {constellations: [しし座], from: 0.04, to: 0.72}
+streaks: # 最初のひとつと、最後のひとつ。[方位, 高度]
+  - {at: 0.066, from: [84, 60], to: [28, 24]}
+  - {at: 2.13, from: [200, 70], to: [262, 16]}
+meteors: # しし座流星群。1分あたりの数を増減させる
+  - radiant: [154, 22]
+    from: 0.12
+    to: 2.13
+    per-minute:
+      - {at: 0.12, count: 40}
+      - {at: 0.5, count: 200}
+      - {at: 0.95, count: 900}
+      - {at: 1.15, count: 4500}
+      - {at: 1.32, count: 6000}
+      - {at: 1.74, count: 6000}
+      - {at: 1.86, count: 4500}
+      - {at: 2, count: 200}
+      - {at: 2.1, count: 0}
+captions:
+  - {at: 0.02, text: 真夜中を過ぎて　しし座が昇る}
+  - {at: 0.66, text: 彗星の残した塵の中へ　地球が入っていく}
+  - {at: 1.2, text: 1833年の人々は　世界の終わりだと思った}
+  - {at: 2.02, text: 嵐は　ひと晩で去る}

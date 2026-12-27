@@ -1,0 +1,7 @@
+base: main
+title: 早回し
+description: [冬の空と星座の奥行きを2倍の速さで]
+icon: SPYGLASS
+order: 90
+speed: 2
+music: winter_depth_fast

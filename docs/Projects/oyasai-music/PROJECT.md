@@ -147,6 +147,27 @@ DBの構成・移行・バックアップ対象は [operator.md](https://github.
 - Geyserの登録状態は端末受諾完了を観測しない。最終確認はGeyser側classloaderのCumulusを反射で生成。XUID許可保存・再接続・旧設定移行は [operator.md](https://github.com/oyasaiserver/docs/blob/main/Projects/oyasai-music/operator.md) の該当節を参照。
 - 経済はOyasaiEconomyとOyasaiEconomyApi、AFKはOyasaiUtilities metadata、ヘッドはPaperキャッシュ→PlayerDB。Toastは26.2のCraftBukkit／NMS進捗packetを直接送り、サーバー進捗データへ保存しない。バージョン変更時はこの依存も確認する。
 
+### 他のプラグイン向けの公開サービス
+
+`api/OyasaiMusicApi.kt` の `OyasaiMusicApi` を ServicesManager へ登録する。観客を指定して1曲を同期再生する。利用側は `plugin.yml` の softdepend に `OyasaiMusic` を足し、未導入なら取得結果が null になる前提で扱う。
+
+| 呼び出し | 動作 |
+|---|---|
+| `startGroupPlayback(songId, initialListeners, loop = false)` | DBと音源を非同期で読み、準備でき次第その時点の観客へ先頭から流す。ID が1未満、または停止処理後は null |
+| `startGroupPlayback(oyasaiBytes, initialListeners, loop = false)` | `.oyasai`（OYMI v1〜v4）のバイト列を楽曲登録せずに流す。空の配列（警告あり）、または停止処理後は null |
+| `isActive` | 準備中・再生中は true。停止、曲の終了、読込失敗の後は false |
+| `addListener` / `removeListener` | 現在位置からの合流／退場。準備中に呼んだ場合は開始時の観客へ反映する |
+| `stop` | 停止して解放する。繰り返し呼んでもよい |
+
+- すべてメインスレッドから呼ぶ。別スレッドからの呼び出しは `IllegalStateException`。
+- 曲の有無は読込後に分かるため、存在しない曲でも戻り値はセッションになる。読込失敗はコンソールへ警告し、`isActive` を false にする。準備の待ち行列が満杯のときは1秒間隔で、最初の試行を含め5回まで試す。
+- バイト列は呼び出し時に複製し、別スレッドで変換する。形式が不正な場合も例外は投げず、警告して `isActive` を false にする。`songs` テーブルや音源フォルダには書かず、変換結果は内容の SHA-256 をキーにした `PlaybackPreparation` の上限付きキャッシュにだけ置く。仮の曲IDは負の値で、登録済みの曲とは重ならない。音の変換と再生経路は曲ID版と同じ。
+- 観客が0人でも曲は進む。`loop` は観客がいなくなっても続くので、利用側が必ず `stop` を呼ぶ。
+- 発音は環境BGMと同じ経路と枠を使う。OMMTの複数セッション対応クライアントはローカル再生、それ以外と上限超過はサーバー再生。個人再生は止めないため、聴いている人には両方が重なる。再生数・報酬には数えない。定位（Pan）のある曲は全員へ立体音響、ない曲は通常再生で流し、個人の再生方式の設定は見ない。
+- サーバーからの退出で観客から外れる。再参加した人は利用側が `addListener` し直す。`/oyasaimusic reload` と無効化では全セッションを停止し、自動再開しない。
+- 曲の公開状態とレコードの所持は検査しない。曲IDは削除後に再利用されるため、流す曲の確認は利用側で行う。
+- 配布jarは `kotlin.*` を再配置するので、公開シグネチャに `kotlin.*` の型（関数型など）を加えない。
+
 ### テストが保証する範囲・既知の制限
 
 3.0.6では25件の自動テストで、カタログの既存採番・パターン、能力通知、通信エンベロープの境界に加え、経済completion、SQLite移行・取引復旧、音源準備の共有・保持上限・キュー飽和、OYPB共通fixture、切り替え位置・終了境界、セッション枠と転送割り当てを確認した。OMMT 26.3の実デコーダーでも共通fixtureを確認した。隔離したWindows 26.3の開発クライアント接続では個人＋複数環境再生、枠超過、ACK喪失、MODなしへの代替、購入・報酬・宣伝と購入中断後の手動照合を確認した。これは通信・発音要求・保存結果の試験で、聴取による品質確認ではない。旧OMMT 3.0.5＋新Pluginは個人ローカル再生と環境サーバー再生の両立を確認した。配布JARは隔離modsへ配置し、開発クラスを除外したLoom/Fabricランタイムで26.3の実読込元と音声エンジン初期化を確認した。26.3では全枠使用中の個人曲切り替え・reload後の環境再生復帰も確認した。購入では外部応答返却前、支払成功保存後、アイテム保存後の停止からの照合・確定を確認した。Mac実機、Bedrock、50人の実接続負荷比較は未実施。新MOD＋旧Pluginの試験はPlugin先行更新の方針により今回の対象外。録音時刻・回路解析・全GUI・全移行世代を包括的に保証するテストではない。

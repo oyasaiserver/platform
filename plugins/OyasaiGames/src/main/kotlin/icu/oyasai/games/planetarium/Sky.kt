@@ -42,6 +42,17 @@ object Sky {
     return Quaternionf().setFromNormalized(m)
   }
 
+  /**
+   * 地球の軸の首振り。西暦2000年の赤道座標を、[years] 年後の赤道座標へ移す。
+   *
+   * 軸の傾きは変わらないとみなし、約2万5800年で1周させる。
+   */
+  fun precession(years: Double): Quaternionf {
+    val tilt = Math.toRadians(23.44).toFloat()
+    val turn = Math.toRadians(years * 50.29 / 3600).toFloat()
+    return Quaternionf().rotateX(tilt).rotateZ(turn).rotateX(-tilt)
+  }
+
   /** 方位（北=0、東=90）と高度からゲーム内の単位ベクトル。 */
   fun horizontal(azimuth: Double, altitude: Double): Vector3f {
     val a = Math.toRadians(azimuth)
@@ -63,6 +74,19 @@ object Sky {
     x.normalize()
     return Quaternionf().setFromNormalized(Matrix3f(x, Vector3f(z).cross(x), z))
   }
+
+  /** 向き [p] に水平に書いた文字の、右の向き。文字の上は天頂へ向け、天頂のすぐ近くでは南へ向ける。誰がどこを見ていても変わらない。 */
+  fun level(p: Vector3f): Vector3f {
+    val up = Vector3f(p).normalize().y
+    val u = ((up - LOW) / (HIGH - LOW)).coerceIn(0f, 1f)
+    val overhead = u * u * (3 - 2 * u)
+    val top = Vector3f(0f, 1f - overhead, overhead)
+    return top.cross(Vector3f(p).negate())
+  }
+
+  /** この高さ（sin 77°〜87°）の間で、天頂向きから南向きへ切り替える。低いと高く昇る星座の名前が傾き、狭いと天頂を横切る名前が急に回る。 */
+  private const val LOW = .974f
+  private const val HIGH = .9986f
 
   /** 銀経・銀緯から赤道座標（J2000）。 */
   fun galactic(longitude: Double, latitude: Double): Vector3f {

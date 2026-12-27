@@ -1,6 +1,9 @@
 package com.github.sahyuya.oyasaiMusic
 
+import com.github.sahyuya.oyasaiMusic.api.OyasaiMusicApi
 import com.github.sahyuya.oyasaiMusic.audio.AmbientPlaybackRegistry
+import com.github.sahyuya.oyasaiMusic.audio.EngineGroupPlaybackBackend
+import com.github.sahyuya.oyasaiMusic.audio.GroupPlaybackService
 import com.github.sahyuya.oyasaiMusic.audio.NotePlayListener
 import com.github.sahyuya.oyasaiMusic.audio.PlaybackEngine
 import com.github.sahyuya.oyasaiMusic.audio.PlaybackMode
@@ -42,6 +45,7 @@ import com.github.sahyuya.oyasaiMusic.resourcepack.BedrockTransferService
 import com.github.sahyuya.oyasaiMusic.resourcepack.OyasaiResourcePackService
 import java.io.File
 import org.bukkit.Bukkit
+import org.bukkit.plugin.ServicePriority
 import org.bukkit.plugin.java.JavaPlugin
 
 /**
@@ -107,6 +111,8 @@ class OyasaiMusic : JavaPlugin() {
 
   lateinit var ambientPlaybackRegistry: AmbientPlaybackRegistry
     private set
+
+  private lateinit var groupPlaybackService: GroupPlaybackService
 
   lateinit var musicTransactions: com.github.sahyuya.oyasaiMusic.economy.MusicTransactions
     private set
@@ -268,15 +274,28 @@ class OyasaiMusic : JavaPlugin() {
     val playbackParticleService = PlaybackParticleService(this)
     Bukkit.getScheduler().runTaskTimer(this, Runnable { playbackParticleService.tick() }, 20L, 20L)
     com.github.sahyuya.oyasaiMusic.gui.SongAccess.start(this)
+
+    // 他のプラグイン向けの公開API。
+    groupPlaybackService = GroupPlaybackService(EngineGroupPlaybackBackend(this))
+    server.pluginManager.registerEvents(groupPlaybackService, this)
+    Bukkit.getServicesManager()
+        .register(
+            OyasaiMusicApi::class.java,
+            groupPlaybackService,
+            this,
+            ServicePriority.Normal,
+        )
     logger.info("OyasaiMusic を有効化しました。")
   }
 
   override fun onDisable() {
+    Bukkit.getServicesManager().unregisterAll(this)
     playbackPreparation.close()
     if (::playbackController.isInitialized) playbackController.shutdown()
     // Import jobs that already crossed the persistence boundary must drain before DB close.
     val uploadsDrained = !::ommtUploadService.isInitialized || ommtUploadService.shutdown()
     if (::ambientPlaybackRegistry.isInitialized) ambientPlaybackRegistry.stopAll()
+    if (::groupPlaybackService.isInitialized) groupPlaybackService.shutdown()
     // Buffered sessions receive STOP while the outgoing channel is still registered.
     if (::playbackEngine.isInitialized) playbackEngine.shutdown()
     if (::ommtPlaybackClientRegistry.isInitialized) {
@@ -295,6 +314,8 @@ class OyasaiMusic : JavaPlugin() {
 
   /** `/oyasaimusic reload` 用。設定値を参照するサービスを現在のconfigで再構成する。 */
   fun reloadRuntimeConfiguration() {
+    // 再生中のエンジンを差し替える前に、そのエンジンで止める。
+    if (::groupPlaybackService.isInitialized) groupPlaybackService.stopAll()
     playbackPreparation.invalidate()
     if (::ommtUploadService.isInitialized) ommtUploadService.reloadReset()
     reloadConfig()

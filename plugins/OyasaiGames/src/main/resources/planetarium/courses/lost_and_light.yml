@@ -1,0 +1,47 @@
+title: 失われた夜空と光の年齢
+description: [街明かりに隠れた星を　取り戻す, その光は　いつ星を出たのか]
+icon: LANTERN
+order: 20
+minutes: 2.3
+music: lost_and_light
+sky:
+  - {at: 0, hour: 3.4, latitude: 35}
+  - {at: 2.3, hour: 4.6, latitude: 35}
+star-names: [シリウス, プロキオン, ポルックス, カペラ, アルデバラン, 北極星, ベテルギウス, リゲル]
+city-light: # 街明かりの強さ
+  - {at: 0, level: 1}
+  - {at: 0.08, level: 1}
+  - {at: 0.72, level: 0}
+horizon-distance: # 太陽系からこの距離（光年）までの星を出す
+  - {at: 0, limit: 30000}
+  - {at: 0.83, limit: 30000}
+  - {at: 0.93, limit: 0}
+  - {at: 0.97, limit: 0}
+  - {at: 1.05, limit: 9}
+  - {at: 1.12, limit: 9}
+  - {at: 1.18, limit: 15}
+  - {at: 1.25, limit: 15}
+  - {at: 1.47, limit: 100}
+  - {at: 1.53, limit: 100}
+  - {at: 1.71, limit: 550}
+  - {at: 1.76, limit: 550}
+  - {at: 1.95, limit: 3000}
+  - {at: 2.21, limit: 30000}
+captions:
+  - {at: 0.03, text: "街明かりの下の空　見えている星　{stars}個"}
+  - {at: 0.17, text: "街の明かりを落とす　{stars}個"}
+  - {at: 0.29, text: "3等星が見えてくる　{stars}個"}
+  - {at: 0.41, text: "4等星が見えてくる　{stars}個"}
+  - {at: 0.53, text: "地平線の白い霞が引く　{stars}個"}
+  - {at: 0.64, text: 頭上から南東へ　冬の天の川}
+  - {at: 0.74, text: 足元の光に　隠れていただけの空}
+  - {at: 0.84, text: いま見えた光は　いつ星を出たものか}
+  - {at: 0.99, text: 南東の空　シリウス　8.6年前の光}
+  - {at: 1.13, text: 東の空　プロキオン　11.5年前の光}
+  - {at: 1.27, text: 人の一生のあいだに届いた光}
+  - {at: 1.39, text: 赤いアルデバラン　約67年前の光}
+  - {at: 1.53, text: 100年より昔の光}
+  - {at: 1.65, text: ベテルギウス　約500年前　室町時代の光}
+  - {at: 1.79, text: リゲル　約860年前　平安時代の光}
+  - {at: 1.95, text: 天の川　数千年から数万年前の光}
+  - {at: 2.15, text: 今の光は　この空にひとつもない}
