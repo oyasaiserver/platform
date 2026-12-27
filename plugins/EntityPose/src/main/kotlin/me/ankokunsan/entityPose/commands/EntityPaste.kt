@@ -3,10 +3,12 @@ package me.ankokunsan.entityPose.commands
 import io.papermc.paper.registry.RegistryAccess
 import io.papermc.paper.registry.RegistryKey
 import me.ankokunsan.entityPose.EntityCopyClick.Companion.clipboard
+import me.ankokunsan.entityPose.EntityCopyData
 import me.ankokunsan.entityPose.EntityPose
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
+import org.bukkit.Location
 import org.bukkit.NamespacedKey
 import org.bukkit.attribute.Attribute
 import org.bukkit.command.Command
@@ -82,16 +84,13 @@ class EntityPaste : CommandExecutor {
       player.sendMessage("§6[EntityPose] §cクリップボードが空です。先にコピーしてください")
       return true
     }
-    val allowEquipmentPaste = player.gameMode == GameMode.CREATIVE
+    val pasteMode = player.gameMode
     var skippedEquipment = false
     player.sendMessage("§6[EntityPose] §a${snapshot1.size}体のエンティティを貼り付けます")
     val loc = player.location.block.location
     val world = player.world
     snapshot1.forEach { data ->
-      val spawnLoc = loc.clone().add(data.offset)
-
-      spawnLoc.yaw = data.yaw
-      spawnLoc.pitch = data.pitch
+      val spawnLoc = data.spawnLocation(loc)
 
       world.spawnEntity(spawnLoc, data.type).apply {
         setGravity(data.hasGravity)
@@ -120,15 +119,7 @@ class EntityPaste : CommandExecutor {
             container.set(EntityPose.ITEMLOCK, PersistentDataType.BYTE, 1.toByte())
           }
 
-          if (data.equipment.isNotEmpty()) {
-            if (allowEquipmentPaste) {
-              data.equipment.forEach { (slot, item) ->
-                this.equipment?.setItem(slot, item?.clone())
-              }
-            } else {
-              skippedEquipment = true
-            }
-          }
+          if (!pasteEquipment(data, pasteMode)) skippedEquipment = true
           applyVariant(this, data.variant, data.style)
           if (this is Ageable) {
             if (data.isMini) {
@@ -142,18 +133,7 @@ class EntityPaste : CommandExecutor {
             this.isSitting = data.isSitting
           }
 
-          if (this is ArmorStand) {
-            setBasePlate(data.hasBasePlate)
-            isSmall = data.isSmall
-            setArms(data.hasArms)
-
-            data.headPose?.let { headPose = it }
-            data.bodyPose?.let { bodyPose = it }
-            data.leftArmPose?.let { leftArmPose = it }
-            data.rightArmPose?.let { rightArmPose = it }
-            data.leftLegPose?.let { leftLegPose = it }
-            data.rightLegPose?.let { rightLegPose = it }
-          }
+          if (this is ArmorStand) restoreStand(data)
           if (this is Tameable) {
             isTamed = data.isTamed
           }
@@ -166,4 +146,32 @@ class EntityPaste : CommandExecutor {
     player.sendMessage("§6[EntityPose] §a貼り付けが完了しました！")
     return true
   }
+}
+
+internal fun EntityCopyData.spawnLocation(origin: Location): Location {
+  val spawnLoc = origin.clone().add(offset)
+  spawnLoc.yaw = yaw
+  spawnLoc.pitch = pitch
+  return spawnLoc
+}
+
+/** False only when the game mode prevents copying non-empty equipment. */
+internal fun LivingEntity.pasteEquipment(data: EntityCopyData, mode: GameMode): Boolean {
+  if (data.equipment.isEmpty()) return true
+  if (mode != GameMode.CREATIVE) return false
+  data.equipment.forEach { (slot, item) -> equipment?.setItem(slot, item?.clone()) }
+  return true
+}
+
+internal fun ArmorStand.restoreStand(data: EntityCopyData) {
+  setBasePlate(data.hasBasePlate)
+  isSmall = data.isSmall
+  setArms(data.hasArms)
+
+  data.headPose?.let { headPose = it }
+  data.bodyPose?.let { bodyPose = it }
+  data.leftArmPose?.let { leftArmPose = it }
+  data.rightArmPose?.let { rightArmPose = it }
+  data.leftLegPose?.let { leftLegPose = it }
+  data.rightLegPose?.let { rightLegPose = it }
 }

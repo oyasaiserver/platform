@@ -23,6 +23,7 @@ import org.bukkit.Sound
 import org.bukkit.attribute.Attribute
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Cat
+import org.bukkit.entity.Entity
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Horse
 import org.bukkit.entity.LivingEntity
@@ -70,6 +71,19 @@ class GUIClick : Listener {
     }
   }
 
+  internal fun outsideSettingRange(target: Entity, player: Player): Boolean =
+      target.world != player.world || target.location.distanceSquared(player.location) > 36.0
+
+  internal fun increaseScale(currentScale: Double): Double {
+    val newScale = (currentScale + 0.1).coerceAtMost(3.0)
+    return round(newScale * 10) / 10.0
+  }
+
+  internal fun decreaseScale(currentScale: Double): Double {
+    val newScale = (currentScale - 0.1).coerceAtLeast(0.3)
+    return round(newScale * 10) / 10.0
+  }
+
   @EventHandler
   fun onSettingClick(event: InventoryClickEvent) {
     val (player, holder) = validateGuiClick(event, EntityPoseGuiType.SETTING) ?: return
@@ -82,7 +96,7 @@ class GUIClick : Listener {
                 }
                 ?.hitEntity) ?: return
     if (!target.isValid || target is Player) return
-    if (target.world != player.world || target.location.distanceSquared(player.location) > 36.0) {
+    if (outsideSettingRange(target, player)) {
       player.closeInventory()
       return
     }
@@ -131,17 +145,11 @@ class GUIClick : Listener {
       5 -> livingEntity?.let { it.isInvisible = !it.isInvisible }
       6 -> {
         val attribute = livingEntity?.getAttribute(Attribute.SCALE) ?: return
-        val currentScale = attribute.baseValue
-        val newScale = (currentScale + 0.1).coerceAtMost(3.0)
-        val roundedScale = round(newScale * 10) / 10.0
-        attribute.baseValue = roundedScale
+        attribute.baseValue = increaseScale(attribute.baseValue)
       }
       7 -> {
         val attribute = livingEntity?.getAttribute(Attribute.SCALE) ?: return
-        val currentScale = attribute.baseValue
-        val newScale = (currentScale - 0.1).coerceAtLeast(0.3)
-        val roundedScale = round(newScale * 10) / 10.0
-        attribute.baseValue = roundedScale
+        attribute.baseValue = decreaseScale(attribute.baseValue)
       }
       8 -> {
         val container = target.persistentDataContainer
@@ -259,18 +267,14 @@ class GUIClick : Listener {
         6 -> {
           editableTargets.forEach { entity ->
             (entity as? LivingEntity)?.getAttribute(Attribute.SCALE)?.let { attribute ->
-              val newScale = (attribute.baseValue + 0.1).coerceAtMost(3.0)
-              val roundedScale = round(newScale * 10) / 10.0
-              attribute.baseValue = roundedScale
+              attribute.baseValue = increaseScale(attribute.baseValue)
             }
           }
         }
         7 -> {
           editableTargets.forEach { entity ->
             (entity as? LivingEntity)?.getAttribute(Attribute.SCALE)?.let { attribute ->
-              val newScale = (attribute.baseValue - 0.1).coerceAtLeast(0.3)
-              val roundedScale = round(newScale * 10) / 10.0
-              attribute.baseValue = roundedScale
+              attribute.baseValue = decreaseScale(attribute.baseValue)
             }
           }
         }
