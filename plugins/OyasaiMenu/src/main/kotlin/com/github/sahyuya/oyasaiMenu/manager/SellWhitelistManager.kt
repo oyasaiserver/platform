@@ -1,11 +1,9 @@
 package com.github.sahyuya.oyasaiMenu.manager
 
 import com.github.sahyuya.oyasaiMenu.OyasaiMenu
-import java.io.File
 import java.util.Base64
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Color
-import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BookMeta
 import org.bukkit.inventory.meta.Damageable
@@ -34,43 +32,18 @@ class SellWhitelistManager(private val plugin: OyasaiMenu) {
       val itemDataB64: String,
   )
 
-  private val entries: MutableList<WhitelistEntry> = mutableListOf()
   private val plain = PlainTextComponentSerializer.plainText()
-
-  private val file: File
-    get() = File(plugin.dataFolder, "sell-whitelist.yml")
-
-  // ============================
-  // ロード
-  // ============================
+  private val store =
+      SellWhitelistStore(
+          plugin.dataFolder.toPath().resolve("sell-whitelist.yml"),
+          plugin.logger::warning,
+          { bytes -> normalizeForComparison(ItemStack.deserializeBytes(bytes)) },
+          ::matchesComponents,
+      )
 
   fun loadAll() {
-    entries.clear()
-    if (!file.exists()) {
-      file.parentFile.mkdirs()
-      file.writeText(
-          """# sell-whitelist.yml
-# カスタム名付きアイテム・特殊アイテムの売却を許可するホワイトリスト。
-# /menuedit whitelist add hand <売値> でインゲームから追加できます。
-entries: []
-""",
-          Charsets.UTF_8,
-      )
-    }
-
-    val yaml = YamlConfiguration.loadConfiguration(file)
-    @Suppress("UNCHECKED_CAST")
-    (yaml.getList("entries") ?: emptyList<Any>()).filterIsInstance<Map<*, *>>().forEach { map ->
-      val id = map["id"]?.toString() ?: return@forEach
-      val displayName = map["display_name"]?.toString() ?: ""
-      val material = map["material"]?.toString() ?: ""
-      val sellPrice =
-          (map["sell_price"]?.takeIf { it is Int || it is Long } as? Number)?.toLong()
-              ?: return@forEach
-      val itemData = map["item_data"]?.toString() ?: return@forEach
-      entries.add(WhitelistEntry(id, displayName, material, sellPrice, itemData))
-    }
-    plugin.logger.info("売却ホワイトリスト: ${entries.size} 件")
+    store.load()
+    plugin.logger.info("売却ホワイトリスト: ${getEntries().size} 件")
   }
 
   fun reload() = loadAll()
@@ -104,19 +77,7 @@ entries: []
   // ============================
 
   /** アイテムがホワイトリストに一致する場合の売却価格を返す。 耐久値は無視して比較する。 */
-  fun getPrice(item: ItemStack): Long? {
-    val normalized = normalizeForComparison(item)
-    return entries
-        .firstOrNull { entry ->
-          runCatching {
-                val templateRaw = Base64.getDecoder().decode(entry.itemDataB64)
-                val template = normalizeForComparison(ItemStack.deserializeBytes(templateRaw))
-                matchesComponents(template, normalized)
-              }
-              .getOrElse { false }
-        }
-        ?.sellPrice
-  }
+  fun getPrice(item: ItemStack): Long? = store.price(normalizeForComparison(item))
 
   // ============================
   // 編集 API
@@ -128,17 +89,7 @@ entries: []
 
     val normalized = normalizeForComparison(item)
 
-    val alreadyExists = entries.any { entry ->
-      runCatching {
-            val bytes = Base64.getDecoder().decode(entry.itemDataB64)
-            matchesComponents(
-                normalizeForComparison(ItemStack.deserializeBytes(bytes)),
-                normalized,
-            )
-          }
-          .getOrElse { false }
-    }
-    if (alreadyExists) return "同じコンポーネントのアイテムは既に登録済みです。"
+    if (store.price(normalized) != null) return "同じコンポーネントのアイテムは既に登録済みです。"
 
     val meta = item.itemMeta
     val displayName = resolveDisplayName(item, meta)
@@ -150,9 +101,9 @@ entries: []
             }
 
     val baseId = "${item.type.name.lowercase()}_wl"
-    val newId = generateUniqueId(baseId, entries.map { it.id }.toSet())
+    val newId = generateUniqueId(baseId, getEntries().map { it.id }.toSet())
 
-    entries.add(
+    return store.add(
         WhitelistEntry(
             id = newId,
             displayName = displayName,
@@ -161,41 +112,11 @@ entries: []
             itemDataB64 = itemDataB64,
         )
     )
-    saveToFile()
-    return null
   }
 
-  fun removeEntry(index: Int): String? {
-    val zeroIdx = index - 1
-    if (zeroIdx !in entries.indices) return null
-    val removed = entries.removeAt(zeroIdx)
-    saveToFile()
-    return removed.displayName
-  }
+  fun removeEntry(index: Int): Result<String> = store.remove(index)
 
-  fun getEntries(): List<WhitelistEntry> = entries.toList()
-
-  // ============================
-  // 保存
-  // ============================
-
-  private fun saveToFile() {
-    val yaml = YamlConfiguration()
-    yaml.set(
-        "entries",
-        entries.map { e ->
-          linkedMapOf(
-              "id" to e.id,
-              "display_name" to e.displayName,
-              "material" to e.materialName,
-              "sell_price" to e.sellPrice,
-              "item_data" to e.itemDataB64,
-          )
-        },
-    )
-    runCatching { yaml.save(file) }
-        .onFailure { plugin.logger.warning("sell-whitelist.yml 保存失敗: ${it.message}") }
-  }
+  fun getEntries(): List<WhitelistEntry> = store.entries()
 
   // ============================
   // コンポーネント比較 (厳密化)
