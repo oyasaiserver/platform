@@ -6,9 +6,10 @@ import com.github.sahyuya.oyasaiMusic.audio.CircuitRecorder
 import com.github.sahyuya.oyasaiMusic.audio.GridRecorder
 import com.github.sahyuya.oyasaiMusic.audio.RecordingReplacementTarget
 import com.github.sahyuya.oyasaiMusic.audio.RecordingSessionManager
-import com.github.sahyuya.oyasaiMusic.audio.SongAudioFile
 import com.github.sahyuya.oyasaiMusic.audio.getClipboardOrNotify
+import com.github.sahyuya.oyasaiMusic.audio.isAudioRegistered
 import com.github.sahyuya.oyasaiMusic.audio.replaceRecordingAudio
+import com.github.sahyuya.oyasaiMusic.audio.saveDraftAudio
 import com.github.sahyuya.oyasaiMusic.audio.submitCircuit
 import com.github.sahyuya.oyasaiMusic.db.SongRepository
 import com.github.sahyuya.oyasaiMusic.gui.MenuManager
@@ -331,31 +332,27 @@ class RecordCommand(
   ): Song? {
     val fileName = "$authorDirectory/${UUID.randomUUID()}.bin"
     val file = File(audioDirectory, fileName)
-    SongAudioFile.write(file, notes)
     // Panが一度でも指定された音符があれば、その楽曲は立体音響再生に対応する。
     val supportsPositional = notes.any { it.pan != 0 }
-    if (ticket != null && !ticket.isCurrent()) {
-      if (file.exists() && !file.delete()) plugin.logger.warning("一時音源を削除できませんでした: ${file.name}")
-      return null
-    }
-    fun insert() =
-        songRepository.insertDraft(
-            authorUuid = authorUuid,
-            title = "無題の楽曲",
-            bpm = bpm,
-            recordMaterial = defaultRecordMaterial,
-            price = defaultPrice,
-            fileName = fileName,
-            supportsPositional = supportsPositional,
-        )
+    val db = plugin.databaseManager
     val songId =
-        try {
-          if (ticket == null) insert() else ticket.persist(plugin.databaseManager, ::insert)
-        } catch (cancelled: java.util.concurrent.CancellationException) {
-          runCatching { java.nio.file.Files.deleteIfExists(file.toPath()) }
-              .onFailure(cancelled::addSuppressed)
-          throw cancelled
+        saveDraftAudio(
+            file,
+            notes,
+            isRegistered = { db.isAudioRegistered(fileName) },
+            persist = { insert -> if (ticket == null) insert() else ticket.persist(db, insert) },
+        ) {
+          songRepository.insertDraft(
+              authorUuid = authorUuid,
+              title = "無題の楽曲",
+              bpm = bpm,
+              recordMaterial = defaultRecordMaterial,
+              price = defaultPrice,
+              fileName = fileName,
+              supportsPositional = supportsPositional,
+          )
         }
+    // 登録後の再取得や画面表示に失敗しても、保存済みの音源は残す。
     return songRepository.findById(songId)
   }
 
