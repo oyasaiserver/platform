@@ -40,7 +40,7 @@ class BarMenuGui(
   companion object {
     private const val SIZE = 27
 
-    /** ドリンクを並べ始める位置（AlcoholType の順に並ぶ） */
+    /** NOMERGE ドリンクを並べ始める位置（AlcoholType の順に並ぶ） */
     private const val FIRST_DRINK_SLOT = 10
 
     /** 影響を受ける・受けないを切り替えるボタンの位置 */
