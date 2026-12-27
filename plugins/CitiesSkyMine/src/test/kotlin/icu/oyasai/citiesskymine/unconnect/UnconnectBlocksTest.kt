@@ -52,6 +52,74 @@ class UnconnectBlocksTest {
     assertNull(unconnected(blockData(BlockData::class.java, Material.STONE)))
   }
 
+  @Test
+  fun wallWithoutArmsStillNeedsItsMissingPost() {
+    val input =
+        blockData(
+            Wall::class.java,
+            Material.BRICK_WALL,
+            heights = horizontalFaces.associateWith { Wall.Height.NONE }.toMutableMap(),
+            initialUp = false,
+        )
+            as Wall
+    val result = assertNotNull(unconnected(input)) as Wall
+    assertFalse(input.isUp)
+    assertTrue(result.isUp)
+    assertTrue(horizontalFaces.all { result.getHeight(it) == Wall.Height.NONE })
+    assertNull(unconnected(result))
+  }
+
+  @Test
+  fun existingPostDoesNotHideOneShortOrTallArm() {
+    for (side in horizontalFaces) for (height in listOf(Wall.Height.LOW, Wall.Height.TALL)) {
+      val input =
+          blockData(
+              Wall::class.java,
+              Material.COBBLESTONE_WALL,
+              heights =
+                  horizontalFaces
+                      .associateWith { if (it == side) height else Wall.Height.NONE }
+                      .toMutableMap(),
+              initialUp = true,
+          )
+              as Wall
+      val result = assertNotNull(unconnected(input)) as Wall
+      assertTrue(result.isUp)
+      assertTrue(horizontalFaces.all { result.getHeight(it) == Wall.Height.NONE })
+      assertEquals(height, input.getHeight(side))
+    }
+  }
+
+  @Test
+  fun oneSidedFencesAndPanesKeepTheirVariant() {
+    for ((type, material) in
+        listOf(
+            Fence::class.java to Material.NETHER_BRICK_FENCE,
+            GlassPane::class.java to Material.BLUE_STAINED_GLASS_PANE,
+        )) {
+      for (side in horizontalFaces) {
+        val input = blockData(type, material, faces = mutableSetOf(side)) as MultipleFacing
+        val result = assertNotNull(unconnected(input)) as MultipleFacing
+        assertEquals(setOf(side), input.faces)
+        assertTrue(result.faces.isEmpty())
+        assertEquals(material, result.material)
+      }
+    }
+  }
+
+  @Test
+  fun verticalChorusConnectionAloneCountsAsAChange() {
+    for (side in listOf(BlockFace.UP, BlockFace.DOWN)) {
+      val input =
+          blockData(MultipleFacing::class.java, Material.CHORUS_PLANT, faces = mutableSetOf(side))
+              as MultipleFacing
+      val result = assertNotNull(unconnected(input)) as MultipleFacing
+      assertTrue(result.faces.isEmpty())
+      assertEquals(setOf(side), input.faces)
+      assertNull(unconnected(result))
+    }
+  }
+
   // BlockData はサーバーの生成処理に依存させず、使う状態だけを保持する。
   private fun blockData(
       type: Class<out BlockData>,
