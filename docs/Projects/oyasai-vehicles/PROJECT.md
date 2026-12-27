@@ -24,7 +24,7 @@ CarBuilder2 と AircraftBuilder で車両・航空機を作成、試乗、購入
 |---|---|
 | 実装の正本 | `plugins/OyasaiVehicles/` |
 | 主要コード | `OyasaiVehicles.kt`（起動・登録）、`VehicleMenuCommand.kt`・`VehicleGarageService.kt`（共通 UI・ガレージ）、`anybuilder/carbuilder2/`・`anybuilder/aircraftbuilder/`（ビルダー、イベント、走行）、`anybuilder/runtime/`（共通エンティティ）、`milepoint/`・`race/TimeAttackCommand.kt` |
-| テスト | `src/test/` はありません。プラグイン固有のテストによる保証はありません |
+| テスト | `src/test/kotlin/io/oyasai/anybuilder/`。schematic の読み書きと、ビルダーの保存失敗時の扱いだけを検証します |
 | ビルド | `nix develop --command gradle :plugins:OyasaiVehicles:build`（`OyasaiVehicles.jar`） |
 | Nix package | `packages/oyasai-plugins.nix` の `passthru` が `oyasaivehicles` を公開します。`packages/oyasai-minecraft-main.nix` は同名プラグインを選択します。 |
 
@@ -89,7 +89,7 @@ CarBuilder2 と AircraftBuilder で車両・航空機を作成、試乗、購入
 
 - GUI、Bukkit イベント、走行タスク、距離計測、パケット tick カウンターは Bukkit scheduler の同期タスクで動きます。走行・距離計測の主な周期は 1 tick、座席への自動搭乗確認は 10 tick ごとです。
 - 車両キャッシュ再読込は専用 `Thread` でフォルダと schematic を読み、完了時に scheduler 経由でメインスレッド上のキャッシュを差し替えます。管理コマンドの戻り値は「開始しました」で、完了を待ちません。既存車両の `val baseData` は交換せず、表示エンティティも再生成しません。変更を反映するには車両を終了し、再読込完了後に出し直します（`BaseVehicleEntityList.kt`、両 EntityData）。
-- ビルダーの保存コマンドは WorldEdit clipboard を `.schem` へ同期的に書いた後、schematic 読み直しを非同期タスクで行います。完了時にメインスレッドで owner/config を保存し、プレイヤーへ結果を返します。ファイル書き込み例外を囲う処理や、全経路での busy 状態解除はありません。
+- ビルダーの保存コマンドは WorldEdit clipboard を `.schem` へ同期的に書いた後、schematic 読み直しを非同期タスクで行います。完了時にメインスレッドで owner/config を保存し、プレイヤーへ結果を返します。`.schem` は一時ファイルに書き終えてから置き換えます。書込・読み直し・完了処理の例外はログに出し、本人へ失敗を伝えて busy を解除します。clipboard が空のときは保存も読み直しもしません。
 - プレイヤー接続のパケット channel への handler 追加・削除は Netty event loop 上で実行します。送信済み `ClientboundSetEntityDataPacket` と Bundle 内の同 packet をモード別にフィルタします。
 
 ### イベント
@@ -110,14 +110,14 @@ CarBuilder2 と AircraftBuilder で車両・航空機を作成、試乗、購入
 
 ### テストが保証する範囲
 
-プラグイン内に `src/test/` がなく、OyasaiVehicles 固有の自動テストはありません。コマンド権限、購入・保存、YAML の失敗、車両物理、イベント、チャンク unload、NMS packet の動作はいずれもテストで保証されていません。ビルドが通ることと実ゲームでの動作確認は別です。
+`SchematicToDataTest` は schematic からのエンティティ除去、`BuilderSchematicTest` は書込失敗時に前の `.schem` を残すこと、`BuilderCommandBaseTest` は保存失敗後も次の保存を受け付けることを確認します。コマンド権限、購入、WorldEdit からの実際の保存、YAML の失敗、車両物理、イベント、チャンク unload、NMS packet の動作はいずれもテストで保証されていません。ビルドが通ることと実ゲームでの動作確認は別です。
 
 ### 既知の制限
 
 - `totalEntityLimit` は設定キー名をそのまま権限名として `hasPermission` で調べます。同梱 `default: 1000` は既定上限として特別扱いされず、どの設定キーにも権限一致しない場合は 0 を返します。スポーン対象プレイヤーが OP の場合はこの上限判定を迂回します。
 - `Body.Rotate` は AircraftBuilder の情報表示・設定 getter/setter に存在しますが、現行コードでは車体スポーン処理から参照されません。
 - `/realvehicle admin reload vehicles` は非同期でキャッシュを差し替えます。読み込み失敗、同時編集・削除との競合を示す利用者向け完了状態はありません。
-- YAML 保存失敗はログのみで、ゲーム内処理を巻き戻しません。schematic の保存例外は呼び出し側で処理されず、非同期完了処理に到達しない場合があります。`BuilderCommandBase.kt` は busy 解除を完了処理の末尾で行うため、書込・非同期読込等で例外になると同じプレイヤーの同じビルダーで保存が拒否され続ける場合があります。busy はプレイヤー UUID 単位で、車両名を変えても回避できません。
+- YAML 保存失敗はログのみで、ゲーム内処理を巻き戻しません。ビルダーの busy はプレイヤー UUID 単位で、保存中は別の車両名でも保存できません。
 - `/cbmenu <name>` / `/acmenu <name>` の試乗 helper はスポーン関数の成否にかかわらず成功文言を送るため、設計上限メッセージと成功文言が同時に見える場合があります。
 - 総合メニューには「統合版は非対応」と表示します。実機での互換性確認は未実施です。
 - 本資料と他の既存付属資料の調査時点で、車両プロジェクトの別仕様書は見つかっていません。個人用の試作・退避・未整理ログを公開資料へ混在させないでください。

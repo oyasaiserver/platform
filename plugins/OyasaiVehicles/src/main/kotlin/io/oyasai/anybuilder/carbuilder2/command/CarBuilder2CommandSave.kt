@@ -20,6 +20,7 @@ fun CarBuilder2Command.handleCarBuilder2Save(
     args: Array<out String>,
 ) {
   val name = args[0]
+  val failedMessage = "[CarBuilder2] Failed to save $name. Please contact an administrator."
   executeSaveFlow(
       sender = sender,
       name = name,
@@ -29,6 +30,7 @@ fun CarBuilder2Command.handleCarBuilder2Save(
       busyMessage = "[CarBuilder2] Saving process is already running. Please wait.",
       invalidNameMessage =
           "[CarBuilder2] Vehicle name can only contain alphanumeric characters and underscores!",
+      failedMessage = failedMessage,
       resolveData = { vehicleName ->
         existingData
             ?: CarBuilder2BaseData(vehicleName).also { CarBuilder2BaseCache.addBaseData(it) }
@@ -54,10 +56,14 @@ fun CarBuilder2Command.handleCarBuilder2Save(
             val ownerUUID = vehicleData.config.getOwnerUUID() ?: player.uniqueId
 
             player.sendMessage("[CarBuilder2] Saving $baseDataTypeName for $name...")
-            CarBuilder2Schematic.saveFile(player, vehicleData, baseDataType, size)
+            if (!CarBuilder2Schematic.saveFile(player, vehicleData, baseDataType, size)) {
+              endUserTask(player)
+              return@executeSaveFlow
+            }
 
             runSaveReloadTask(
                 player = player,
+                failedMessage = failedMessage,
                 reloadTask = { vehicleData.reloadData(baseDataType, WorldEdit.getInstance()) },
                 onComplete = {
                   if (!vehicleData.isEmpty()) {
