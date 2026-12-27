@@ -19,6 +19,9 @@ internal data class CircuitRegion(
 }
 
 internal data class CircuitPos(val x: Int, val y: Int, val z: Int) {
+  // 広い範囲では標準のハッシュ（乗数31）が衝突しやすいので、軸ごとにビットをずらす。
+  override fun hashCode(): Int = x xor (z shl 12) xor (y shl 24)
+
   fun add(dx: Int, dy: Int, dz: Int) = CircuitPos(x + dx, y + dy, z + dz)
 
   fun offset(face: CircuitDirection) = add(face.dx, face.dy, face.dz)
