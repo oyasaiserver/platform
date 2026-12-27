@@ -167,11 +167,11 @@ class MenuEditCommand(private val plugin: OyasaiMenu) : CommandExecutor, TabComp
           player.sendMessage(c("&c使い方: /menuedit whitelist remove <番号>"))
           return
         }
-        val removed = plugin.sellWhitelistManager.removeEntry(index)
-        if (removed != null) player.sendMessage(c("&aホワイトリストから削除しました: &f$removed"))
-        else
-            player.sendMessage(
-                c("&c番号が不正です。1〜${plugin.sellWhitelistManager.getEntries().size} で指定してください。")
+        plugin.sellWhitelistManager
+            .removeEntry(index)
+            .fold(
+                onSuccess = { player.sendMessage(c("&aホワイトリストから削除しました: &f$it")) },
+                onFailure = { player.sendMessage(c("&c${it.message}")) },
             )
       }
       else -> {
