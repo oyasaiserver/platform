@@ -2,8 +2,11 @@ package io.oyasai.directstate.whisk
 
 import io.oyasai.directstate.whisk.preview.BlockSnapshot
 import io.oyasai.directstate.whisk.preview.GreedyMesher
+import io.oyasai.directstate.whisk.tool.ScaleAnchor
+import io.oyasai.directstate.whisk.tool.ScaleFactors
 import org.bukkit.Axis
 import org.bukkit.World
+import org.bukkit.block.BlockFace
 import org.bukkit.entity.Player
 import org.bukkit.util.BlockVector
 
@@ -94,5 +97,42 @@ internal interface WhiskWorldEditBackend {
       copyEntities: Boolean,
       copyBiomes: Boolean,
       onCompleteSync: () -> Unit,
+  )
+
+  fun applySmearAsync(
+      player: Player,
+      world: World,
+      handle: WhiskClipboardHandle,
+      offsetX: Int,
+      offsetY: Int,
+      offsetZ: Int,
+      ignoreAir: Boolean,
+      keepExisting: Boolean,
+      onCompleteSync: () -> Unit,
+  )
+
+  fun applyExtrudeAsync(
+      player: Player,
+      world: World,
+      origin: BlockVector,
+      face: BlockFace,
+      isExpand: Boolean,
+      matchMaterialOnly: Boolean,
+      keepExisting: Boolean,
+      maxBlocks: Int,
+      maxRadius: Int,
+      onCompleteSync: (Int) -> Unit,
+  )
+
+  fun applyScaleAsync(
+      player: Player,
+      world: World,
+      handle: WhiskClipboardHandle,
+      scale: ScaleFactors,
+      anchor: ScaleAnchor,
+      ignoreAir: Boolean,
+      keepExisting: Boolean,
+      maxVolume: Long,
+      onCompleteSync: (Boolean) -> Unit,
   )
 }

@@ -29,6 +29,7 @@ internal class FastPlaceEngine(
           false
         },
     private val applyItem: (Player, Block, ItemStack) -> Unit = { _, _, _ -> },
+    private val tryAirPlace: (Player, EquipmentSlot, Boolean) -> BlockPos? = { _, _, _ -> null },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
   private data class TriedHit(val pos: BlockPos, val face: BlockFace)
@@ -131,8 +132,16 @@ internal class FastPlaceEngine(
       state.fastPlaceDelayCounter = if (rampUpTicks > 0) maxOf(minWait, 3) else 0
       state.updateView(player.world.uid, eye.toVector(), eye.direction.normalize())
       if (placeImmediately) {
-        val hit =
-            rayTraceBlock(player, eye, eye.direction.normalize(), getBlockReach(player)) ?: return
+        val hit = rayTraceBlock(player, eye, eye.direction.normalize(), getBlockReach(player))
+        if (hit == null) {
+          val airPlaced = tryAirPlace(player, EquipmentSlot.HAND, cfg.fastPlacePlaySound)
+          if (airPlaced != null) {
+            state.addPlacedPosition(airPlaced, eye.toVector(), cooldownTicks)
+            state.forceResetRightClickAfterSuccess = true
+            player.swingMainHand()
+          }
+          return
+        }
         val hitBlock = hit.hitBlock ?: return
         val hitFace = hit.hitBlockFace ?: return
         val hitPos = BlockPos.of(hitBlock)
@@ -245,7 +254,21 @@ internal class FastPlaceEngine(
       }
       state.fastPlaceDelayCounter =
           maxOf(minWait, kotlin.math.round(3.0 * state.fastPlaceCountdown / rampUpTicks).toInt())
-      val hit = rayTraceBlock(player, curEye.toLocation(world), curLook, reach) ?: return
+      val hit = rayTraceBlock(player, curEye.toLocation(world), curLook, reach)
+      if (hit == null) {
+        if (!replaceMode) {
+          val airPlaced = tryAirPlace(player, hand, cfg.fastPlacePlaySound)
+          if (airPlaced != null) {
+            state.addPlacedPosition(airPlaced, curEye, cooldownTicks)
+            state.forceResetRightClickAfterSuccess = true
+            player.swingMainHand()
+            if (player.inventory.getItem(hand).isEmpty) {
+              state.resetFastPlace()
+            }
+          }
+        }
+        return
+      }
       val hitBlock = hit.hitBlock ?: return
       val hitFace = hit.hitBlockFace ?: return
       val hitPos = BlockPos.of(hitBlock)
@@ -345,6 +368,23 @@ internal class FastPlaceEngine(
               cooldownTicks,
           )
       if (placed > 0) state.forceResetRightClickAfterSuccess = true
+    }
+    // Phase 3: AirPlace（ブロック未フォーカスかつ空中設置有効時）
+    if (
+        placed == 0 &&
+            !replaceMode &&
+            state.rightClickHolding &&
+            rayTraceBlock(player, curEye.toLocation(world), curLook, reach) == null
+    ) {
+      val airPlaced = tryAirPlace(player, hand, cfg.fastPlacePlaySound)
+      if (airPlaced != null) {
+        state.addPlacedPosition(airPlaced, curEye, cooldownTicks)
+        state.forceResetRightClickAfterSuccess = true
+        placed++
+        if (player.inventory.getItem(hand).isEmpty) {
+          state.resetFastPlace()
+        }
+      }
     }
     if (placed > 0) player.swingMainHand()
   }

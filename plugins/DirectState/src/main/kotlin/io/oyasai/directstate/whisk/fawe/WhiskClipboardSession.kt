@@ -55,8 +55,15 @@ internal class WhiskClipboardSession(
     }
   }
 
-  private fun applyTransform(step: Transform) {
-    transform = transform.combine(step)
+  private fun applyTransform(step: AffineTransform) {
+    transform =
+        when (val current = transform) {
+          // WorldEdit の AffineTransform.combine は concatenate (current * step) であり、
+          // 先に step・後に current が適用されるため、回転後の反転軸や反転後の回転方向がずれる。
+          // preConcatenate (step * current) にして現在の表示状態に対して world 軸で適用する。
+          is AffineTransform -> current.preConcatenate(step)
+          else -> current.combine(step)
+        }
     holder?.transform = transform
   }
 

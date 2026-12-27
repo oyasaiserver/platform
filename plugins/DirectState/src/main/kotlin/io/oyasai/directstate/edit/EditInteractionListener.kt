@@ -141,7 +141,7 @@ internal class EditInteractionListener(
     val wantsReplace =
         configured.replacementEnabled &&
             !configured.itemlessModesDisabled &&
-            !player.isSneaking &&
+            !(configured.replacePlaceOnShift && player.isSneaking) &&
             !tools.isTool(mainHand) &&
             !mainHand.type.isAir
     if (wantsReplace) {
@@ -337,7 +337,7 @@ internal class EditInteractionListener(
     if (
         !configured.replacementEnabled ||
             configured.itemlessModesDisabled ||
-            event.player.isSneaking ||
+            (configured.replacePlaceOnShift && event.player.isSneaking) ||
             event.action != Action.RIGHT_CLICK_BLOCK ||
             tools.isTool(item) ||
             item.type.isAir
@@ -358,13 +358,26 @@ internal class EditInteractionListener(
       leftClick: Boolean,
   ) {
     val player = event.player
-    val ray = player.rayTraceBlocks(blockReach(player), FluidCollisionMode.NEVER) ?: return
-    val block = ray.hitBlock ?: return
-    if (event.clickedBlock != block) return
+    val clickedBlock = event.clickedBlock
+    val interactionPoint = event.interactionPoint
+    val block: Block
+    val hitPosition: Vector
+    val hitFace: BlockFace?
+    if (!leftClick && clickedBlock != null && interactionPoint != null) {
+      block = clickedBlock
+      hitPosition = interactionPoint.toVector()
+      hitFace = event.blockFace
+    } else {
+      val ray = player.rayTraceBlocks(blockReach(player), FluidCollisionMode.NEVER) ?: return
+      block = ray.hitBlock ?: return
+      if (clickedBlock != block) return
+      hitPosition = ray.hitPosition
+      hitFace = ray.hitBlockFace
+    }
 
     if (directReplacement) {
       val item = event.item ?: return
-      replaceBlock(player, block, ray.hitBlockFace ?: BlockFace.UP, ray.hitPosition, item)
+      replaceBlock(player, block, hitFace ?: BlockFace.UP, hitPosition, item)
       return
     }
 
@@ -382,12 +395,12 @@ internal class EditInteractionListener(
       return
     }
     if (holdTool) {
-      holdEditor.start(player, block, data, ray.hitPosition, ray.hitBlockFace)
+      holdEditor.start(player, block, data, hitPosition, hitFace)
       return
     }
 
     holdEditor.stop(player.uniqueId)
-    val hitInsideBlock = ray.hitPosition.clone().subtract(block.location.toVector())
+    val hitInsideBlock = hitPosition.clone().subtract(block.location.toVector())
     if (handEditing) {
       val blockEntityPresent =
           when (data.material.name) {
@@ -396,15 +409,14 @@ internal class EditInteractionListener(
             else -> true
           }
       val reverse = playerSettings.get(player.uniqueId).inverseRotateOnShift && player.isSneaking
-      val result =
-          handEditor.edit(data, hitInsideBlock, ray.hitBlockFace, blockEntityPresent, reverse)
+      val result = handEditor.edit(data, hitInsideBlock, hitFace, blockEntityPresent, reverse)
       if (result != null) {
         recordHandEdit(player)
         applyHandEdit(player, block, result)
         player.swingHand(EquipmentSlot.HAND)
       }
     } else {
-      val edited = shapeEditor.edit(data, hitInsideBlock, ray.hitBlockFace, !leftClick)
+      val edited = shapeEditor.edit(data, hitInsideBlock, hitFace, !leftClick)
       edits.apply(player, listOf(BlockEdit(block, edited)))
     }
   }

@@ -9,6 +9,7 @@ internal object Permissions {
   const val REPLACE = "directstate.dsr"
   const val UPDATE = "directstate.dsu"
   const val PHASE = "directstate.dsp"
+  const val AIR_PLACE = "directstate.dsap"
   const val FAST_PLACE = "directstate.dsfp"
   const val FAST_BREAK = "directstate.dsfb"
   const val WHISK = "directstate.dsw"

@@ -172,6 +172,11 @@ internal class WhiskInteractListener(
     event.isCancelled = true
     packetHandler.flushSnapBack(player)
 
+    if (player.isSneaking) {
+      manager.openToolMenu(player)
+      return
+    }
+
     val session = manager.session(player)
     if (session.isPreviewing) {
       session.togglePreviewMode(player)
@@ -204,7 +209,7 @@ internal class WhiskInteractListener(
       if (player.isSneaking) {
         session.shiftLeftClick(player, hit.position, hit.face)
       } else {
-        session.leftClick(player, hit.position)
+        session.leftClick(player, hit.position, hit.face)
       }
     } else {
       session.rightClick(player, hit.position, hit.face)

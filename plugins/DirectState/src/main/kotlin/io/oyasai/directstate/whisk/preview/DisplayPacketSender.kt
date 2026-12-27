@@ -112,7 +112,11 @@ internal object DisplayPacketSender {
   }
 
   fun toNmsBlockState(material: Material): BlockState? =
-      (Bukkit.createBlockData(material) as? CraftBlockData)?.state
+      try {
+        (Bukkit.createBlockData(material) as? CraftBlockData)?.state
+      } catch (_: LinkageError) {
+        null
+      }
 
   fun createPlayerHeadItem(blockEntityTag: CompoundTag): ItemStack? {
     val profileTag = blockEntityTag.get("profile") ?: return null

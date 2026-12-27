@@ -151,14 +151,15 @@ internal class PrePacketHook(
     }
 
     override fun write(ctx: ChannelHandlerContext, msg: Any, promise: ChannelPromise) {
+      val afterPhase = phaseManager?.handleOutboundPacket(player, msg) ?: msg
       val outbound =
-          when (val result = fastBuild?.handleOutboundPacket(player, msg)) {
+          when (val result = fastBuild?.handleOutboundPacket(player, afterPhase)) {
             FastBuildManager.OutboundResult.Drop -> {
               promise.setSuccess()
               return
             }
             is FastBuildManager.OutboundResult.Forward -> result.packet
-            null -> msg
+            null -> afterPhase
           }
       super.write(ctx, outbound, promise)
     }

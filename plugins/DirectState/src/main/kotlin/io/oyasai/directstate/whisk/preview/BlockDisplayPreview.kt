@@ -42,9 +42,10 @@ internal class BlockDisplayPreview(private val config: WhiskConfig) {
       maxX: Int,
       maxY: Int,
       maxZ: Int,
+      edgeMaterial: Material = Material.LIGHT_BLUE_CONCRETE,
   ) {
     clearSelection(player)
-    val edgeState = DisplayPacketSender.toNmsBlockState(Material.LIGHT_BLUE_CONCRETE) ?: return
+    val edgeState = DisplayPacketSender.toNmsBlockState(edgeMaterial) ?: return
     val sizeX = (maxX - minX + 1).toFloat()
     val sizeY = (maxY - minY + 1).toFloat()
     val sizeZ = (maxZ - minZ + 1).toFloat()
@@ -87,6 +88,7 @@ internal class BlockDisplayPreview(private val config: WhiskConfig) {
       maxX: Int,
       maxY: Int,
       maxZ: Int,
+      edgeMaterial: Material = Material.LIGHT_BLUE_CONCRETE,
   ) {
     clearSelection(player)
     if (mask.isNullOrEmpty()) return
@@ -101,7 +103,7 @@ internal class BlockDisplayPreview(private val config: WhiskConfig) {
             maxZ,
             config.previewMaxEntities,
         )
-    val edgeState = DisplayPacketSender.toNmsBlockState(Material.LIGHT_BLUE_CONCRETE) ?: return
+    val edgeState = DisplayPacketSender.toNmsBlockState(edgeMaterial) ?: return
     val t = EDGE_THICKNESS
     val half = t * 0.5f
 
@@ -204,6 +206,40 @@ internal class BlockDisplayPreview(private val config: WhiskConfig) {
           offsetZ,
       )
     }
+  }
+
+  fun showOutlineBox(
+      player: Player,
+      world: World,
+      originX: Int,
+      originY: Int,
+      originZ: Int,
+      sizeX: Int,
+      sizeY: Int,
+      sizeZ: Int,
+      outlineMaterial: Material,
+  ) {
+    clearPreview(player)
+    isDecimatedPreview = false
+    val state = DisplayPacketSender.toNmsBlockState(outlineMaterial) ?: return
+    val baseX = originX - OUTLINE_INFLATE * 0.5
+    val baseY = originY - OUTLINE_INFLATE * 0.5
+    val baseZ = originZ - OUTLINE_INFLATE * 0.5
+    val entityId =
+        DisplayPacketSender.spawnBlockDisplay(
+            player,
+            world,
+            baseX,
+            baseY,
+            baseZ,
+            sizeX + OUTLINE_INFLATE,
+            sizeY + OUTLINE_INFLATE,
+            sizeZ + OUTLINE_INFLATE,
+            state,
+            config.previewViewRange,
+            interpTicks = 1,
+        )
+    if (entityId >= 0) previewDisplays.add(DisplayHandle(entityId, baseX, baseY, baseZ))
   }
 
   fun moveSinglePreview(player: Player, offsetX: Int, offsetY: Int, offsetZ: Int) {
@@ -385,7 +421,12 @@ internal class BlockDisplayPreview(private val config: WhiskConfig) {
       }
     }
 
-    val state = (blockData as? CraftBlockData)?.state ?: return
+    val state =
+        try {
+          (blockData as? CraftBlockData)?.state
+        } catch (_: LinkageError) {
+          null
+        } ?: return
     val entityId =
         DisplayPacketSender.spawnBlockDisplay(
             player,
