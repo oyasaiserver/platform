@@ -12,10 +12,11 @@ import org.bukkit.entity.Player
 internal const val PREFIX = "§6[HeadHunt] §r"
 
 class HeadHuntCommand(
-    internal val treasureManager: TreasureManager,
-    internal val teamManager: TeamManager,
-    internal val gameManager: GameManager,
+    treasureManager: TreasureManager,
+    private val teamManager: TeamManager,
+    gameManager: GameManager,
 ) : CommandExecutor, TabCompleter {
+  private val game = HeadHuntGameCommands(treasureManager, gameManager)
   private val teams = HeadHuntTeamCommands(teamManager, gameManager)
   private val treasures = HeadHuntTreasureCommands(treasureManager, gameManager)
 
@@ -35,10 +36,10 @@ class HeadHuntCommand(
     }
 
     when (args[0].lowercase()) {
-      "setmode" -> handleSetMode(sender, args)
-      "start" -> handleStart(sender, args)
-      "reset" -> handleReset(sender)
-      "stop" -> handleStop(sender)
+      "setmode" -> game.handleSetMode(sender, args)
+      "start" -> game.handleStart(sender, args)
+      "reset" -> game.handleReset(sender)
+      "stop" -> game.handleStop(sender)
       "list" -> treasures.handleList(sender)
       "deleteall" -> treasures.handleDeleteAll(sender, args)
       "validate" -> treasures.handleValidate(sender)
@@ -61,7 +62,7 @@ class HeadHuntCommand(
       alias: String,
       args: Array<out String>,
   ): List<String> {
-    return completeHeadHunt(sender, args)
+    return completeHeadHunt(sender, args, teamManager)
   }
 }
 

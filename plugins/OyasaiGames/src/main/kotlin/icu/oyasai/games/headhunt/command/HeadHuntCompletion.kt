@@ -1,11 +1,13 @@
 package icu.oyasai.games.headhunt.command
 
+import icu.oyasai.games.headhunt.manager.TeamManager
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-internal fun HeadHuntCommand.completeHeadHunt(
+internal fun completeHeadHunt(
     sender: CommandSender,
     args: Array<out String>,
+    teamManager: TeamManager,
 ): List<String> {
   if (!canUse(sender)) return emptyList()
   val isAdmin = sender.hasPermission("headhunt.admin")
