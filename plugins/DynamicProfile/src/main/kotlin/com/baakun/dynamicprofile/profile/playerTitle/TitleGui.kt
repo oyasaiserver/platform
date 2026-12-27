@@ -75,7 +75,7 @@ object TitleGui {
   }
 
   /** 総ページ数 */
-  private fun calculateTotalPages(totalItems: Int): Int =
+  internal fun calculateTotalPages(totalItems: Int): Int =
       maxOf(1, (totalItems + PAGE_SIZE - 1) / PAGE_SIZE)
 
   /** 称号の所有者リスト */
