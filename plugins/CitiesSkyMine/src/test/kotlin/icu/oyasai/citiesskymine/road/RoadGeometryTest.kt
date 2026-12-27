@@ -141,7 +141,6 @@ class RoadGeometryTest {
   }
 
   @Test
-  @org.junit.jupiter.api.Disabled("既存不具合: 曲がる直前に同じ経由点が続くと非有限座標が生じる")
   fun repeatedWaypointBeforeATurnNeverProducesNonFiniteCoordinates() {
     val points =
         listOf(
@@ -160,5 +159,42 @@ class RoadGeometryTest {
           "Non-finite sample after repeated waypoint: $point",
       )
     }
+  }
+
+  @Test
+  fun consecutiveDuplicatesLeaveTheEntireTurnUnchanged() {
+    val a = Location(null, 0.0, 2.0, -8.0)
+    val b = Location(null, 0.0, 4.0, 0.0)
+    val c = Location(null, 8.0, 6.0, 0.0)
+    val settings = RoadSettings(2.0, 1.0)
+    val expected = RoadGeometry.computePath(listOf(a, b, c), settings)
+    for (points in listOf(listOf(a, a, b, c), listOf(a, b, b, b, c), listOf(a, b, c, c))) {
+      assertEquals(expected, RoadGeometry.computePath(points, settings))
+    }
+    assertTrue(RoadGeometry.computePath(listOf(a, a, a), settings).isEmpty())
+  }
+
+  @Test
+  fun verticalStepRetainsBothGradesOnEitherSideOfTheBend() {
+    val points =
+        listOf(
+            Location(null, 0.0, 2.0, -8.0),
+            Location(null, 0.0, 2.0, 0.0),
+            Location(null, 0.0, 6.0, 0.0),
+            Location(null, 8.0, 6.0, 0.0),
+        )
+    val path = RoadGeometry.computePath(points, RoadSettings(2.0, 0.0))
+    assertTrue(path.any { it.x > 0.0 && it.z < -1.0 && it.y == 2.0 })
+    assertTrue(path.any { it.x > 1.0 && it.z < 0.0 && it.y == 6.0 })
+
+    val reverse = RoadGeometry.computePath(points.reversed(), RoadSettings(2.0, 0.0))
+    assertTrue(reverse.isNotEmpty())
+    assertTrue(
+        reverse.all {
+          it.x.isFinite() && it.y.isFinite() && it.z.isFinite() && it.heading.isFinite()
+        }
+    )
+    assertEquals(6.0, reverse.first().y)
+    assertEquals(2.0, reverse.last().y)
   }
 }
