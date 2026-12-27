@@ -1,6 +1,7 @@
 package io.oyasai.oyasaitab
 
 import com.baakun.dynamicprofile.model.Calculator
+import com.baakun.dynamicprofile.util.Tools
 import com.github.srain3.sociallikes.datas.Data
 import io.oyasai.economy.api.OyasaiEconomyApi
 import java.math.BigInteger
@@ -101,13 +102,14 @@ private class FullOyasaiTabRuntime(
     private val config: OyasaiTabConfig,
     private val isAfk: (Player) -> Boolean,
 ) : OyasaiTabRuntime, Listener, PluginMessageListener {
-  private val legacy = LegacyComponentSerializer.legacyAmpersand()
+  private val legacy = TablistFormatter.legacySerializer
   private val network = PaperTabSnapshotBridge(plugin, config)
   private val lastPlayerListNames = mutableMapOf<UUID, String>()
   private val teamNameOwners = mutableMapOf<String, String>()
   private var task: BukkitTask? = null
   private var networkPlayerCount: Int? = null
   private var networkPlayerCountReceivedAt = 0L
+  private var lastDpErrorLoggedAt = 0L
 
   override fun start(): OyasaiTabRuntime {
     network.start()
@@ -223,7 +225,21 @@ private class FullOyasaiTabRuntime(
         money = (economy.balance("yen", player.uniqueId) ?: 0L),
         tokens = (economy.balance("token", player.uniqueId) ?: 0L),
         afk = isAfk(player),
-        level = "Lv.${Calculator.getLevel(player)}",
+        level =
+            TablistFormatter.resolveDpLevel(
+                titleLookup = { Tools.validatedTitle(player.uniqueId)?.title },
+                levelLookup = { Calculator.getLevel(player) },
+                onError = { logDpLookupFailure(player, it) },
+            ),
+    )
+  }
+
+  private fun logDpLookupFailure(player: Player, error: Throwable) {
+    val now = System.nanoTime()
+    if (lastDpErrorLoggedAt != 0L && now - lastDpErrorLoggedAt < DP_ERROR_LOG_INTERVAL_NANOS) return
+    lastDpErrorLoggedAt = now
+    plugin.logger.warning(
+        "Failed to resolve DynamicProfile title/level for ${player.name}: ${error.message}"
     )
   }
 
@@ -324,6 +340,7 @@ private class FullOyasaiTabRuntime(
     private const val PING_OBJECTIVE = "oyasaitab_ping"
     private const val PING_TITLE = "TAB"
     private const val TEAM_NAME_MAX_LENGTH = 16
+    private const val DP_ERROR_LOG_INTERVAL_NANOS = 60_000_000_000L
   }
 }
 
@@ -448,7 +465,7 @@ object TablistFormatter {
   private val tokenFormat = DecimalFormat("#,##0", symbols)
   private val miniMessage = MiniMessage.miniMessage()
   // hex を &x&F&1&C&4&0&F 形式で書き出す。既定の legacyAmpersand() は hex を近い既定色へ丸める
-  private val legacy =
+  internal val legacySerializer: LegacyComponentSerializer =
       LegacyComponentSerializer.builder()
           .character('&')
           .hexColors()
@@ -500,7 +517,21 @@ object TablistFormatter {
 
   fun normalizeSuffix(suffix: String): String =
       if (miniMessage.stripTags(suffix) == suffix) suffix
-      else legacy.serialize(miniMessage.deserialize(suffix))
+      else legacySerializer.serialize(miniMessage.deserialize(suffix))
+
+  fun dpLevelLegacy(title: String?, level: Int): String =
+      if (title != null) "$title&r" else "Lv.$level"
+
+  fun resolveDpLevel(
+      titleLookup: () -> String?,
+      levelLookup: () -> Int,
+      onError: (Throwable) -> Unit = {},
+  ): String {
+    val title = runCatching(titleLookup).onFailure(onError).getOrNull()
+    if (title != null) return dpLevelLegacy(title, 0)
+    val level = runCatching(levelLookup).onFailure(onError).getOrNull() ?: 0
+    return dpLevelLegacy(null, level)
+  }
 
   fun formatTps(tps: Double): String = tpsFormat.format(tps.coerceAtMost(20.0))
 }
