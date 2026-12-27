@@ -1,167 +1,75 @@
 package icu.oyasai.games.kimodameshi
 
 import icu.oyasai.games.OyasaiGamesPlugin
-import icu.oyasai.games.inventory.InventoryProtection
-import java.util.UUID
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
-import org.bukkit.Location
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
-import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
-import org.bukkit.inventory.ItemStack
 
 /** 元 KimodameshiSystem.sk の状態遷移。旧ゲーム中状態は移行しない。 */
 class KimodameshiModule(val plugin: OyasaiGamesPlugin) : Listener, CommandExecutor {
-  internal lateinit var store: KimodameshiStore
-  internal lateinit var mechanics: KimodameshiMechanics
-  val teams = linkedMapOf<UUID, String>()
-  val discovery = linkedMapOf<UUID, Double>()
-  val kills = linkedMapOf<UUID, Double>()
-  val missions = mutableListOf<ItemStack>()
-  internal val joined = linkedMapOf<String, MutableList<UUID>>()
-  internal val participants = linkedSetOf<UUID>()
-  internal val recovery = linkedMapOf<UUID, YamlConfiguration>()
-  internal val restoring = mutableSetOf<UUID>()
-  internal var state = "waiting"
-  internal var inventoryCheckpointed = false
-  internal var timer = 0
-  internal var pending = 0
-  internal var failed = false
-  internal var ticks = 0L
-  internal var enabled = false
+  private val session = KimodameshiSession(plugin)
+  val teams = session.teams
+  val discovery = session.discovery
+  val kills = session.kills
+  val missions = session.missions
 
   fun enable() {
-    store = KimodameshiStore(java.io.File(plugin.dataFolder, "kimodameshi.db"))
-    store.importLegacy(
-        java.io.File(plugin.dataFolder.parentFile, "Skript/variables.csv"),
-        plugin.logger,
-    )
-    store.recoveries().forEach { (id, text) ->
-      InventoryProtection.acquire(id, "kimodameshi")
-      recovery[id] = YamlConfiguration().apply { loadFromString(text) }
-    }
-    mechanics = KimodameshiMechanics(this)
-    enabled = true
-    joined["normal"] = mutableListOf()
-    joined["hunter"] = mutableListOf()
-    joined["spectator"] = mutableListOf()
-    loadRuntime()
-    // Legacy runs have no proof that game items reached player data before a crash.
-    state = recoveredKimodameshiState(state, inventoryCheckpointed)
-    if (!active())
-        recovery.forEach { (id, data) ->
-          if (!data.getBoolean("pending")) {
-            data.set("pending", true)
-            data.set("earned", 0)
-            data.set("reward", 0)
-            persist(id)
-          }
-        }
+    session.open(this)
     for (name in COMMANDS) plugin.getCommand(name)!!.setExecutor(this)
     plugin.server.pluginManager.registerEvents(this, plugin)
-    mechanics.enable()
-    console("minecraft:team add mg_name_hidden")
-    console("minecraft:team modify mg_name_hidden nametagVisibility never")
-    console("minecraft:team modify mg_name_hidden seeFriendlyInvisibles false")
-    console("scoreboard objectives remove minigame_left")
-    console("scoreboard objectives add minigame_left dummy \"§6残り探索者\"")
-    later(2) {
-      if (active()) {
-        updateScoreboard()
-        players().filter { team(it) == "runner" }.forEach { nameHidden(it) }
-      } else {
-        hideScoreboard()
-        Bukkit.getOnlinePlayers().forEach { finalize(it) }
+    with(session) {
+      mechanics.enable()
+      console("minecraft:team add mg_name_hidden")
+      console("minecraft:team modify mg_name_hidden nametagVisibility never")
+      console("minecraft:team modify mg_name_hidden seeFriendlyInvisibles false")
+      console("scoreboard objectives remove minigame_left")
+      console("scoreboard objectives add minigame_left dummy \"§6残り探索者\"")
+      later(2) {
+        if (active()) {
+          updateScoreboard()
+          players().filter { team(it) == "runner" }.forEach { nameHidden(it) }
+        } else {
+          hideScoreboard()
+          Bukkit.getOnlinePlayers().forEach { finalize(it) }
+        }
       }
-    }
-    Bukkit.getScheduler().runTaskTimer(plugin, Runnable { tick() }, 1, 1)
-    plugin.logger.info("肝試しを有効化しました。")
-  }
-
-  fun disable() {
-    // 待機中・退出中のプレイヤーもSQLite退避を残す。次回有効化後に復元。
-    enabled = false
-    if (::store.isInitialized) {
-      if (::mechanics.isInitialized) persistRuntime()
-      store.close()
+      Bukkit.getScheduler().runTaskTimer(plugin, Runnable { tick() }, 1, 1)
+      plugin.logger.info("肝試しを有効化しました。")
     }
   }
 
-  fun later(ticks: Long, action: () -> Unit) {
-    Bukkit.getScheduler().runTaskLater(plugin, Runnable { if (enabled) action() }, ticks)
-  }
+  fun disable() = session.disable()
 
-  fun active() = state == "grace" || state == "playing"
+  fun later(ticks: Long, action: () -> Unit) = session.later(ticks, action)
 
-  fun participant(p: Player) = p.uniqueId in participants
+  fun active() = session.active()
 
-  fun team(p: Player) = teams[p.uniqueId]?.lowercase()
+  fun participant(p: Player) = session.participant(p)
 
-  fun location(x: Double, y: Double, z: Double) = Location(Bukkit.getWorld("flat"), x, y, z)
+  fun team(p: Player) = session.team(p)
 
-  internal fun start() = location(1325.0, 26.0, -3059.0)
+  fun location(x: Double, y: Double, z: Double) = session.location(x, y, z)
 
-  internal fun console(command: String) {
-    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)
-  }
+  fun clearItems(p: Player) = session.clearItems(p)
 
-  internal fun broadcast(message: String) {
-    Bukkit.broadcast(LegacyComponentSerializer.legacySection().deserialize(message))
-  }
+  fun checkRunnerCount() = session.checkRunnerCount()
 
-  internal fun players() = participants.mapNotNull { Bukkit.getPlayer(it) }
-
-  internal fun nameHidden(p: Player) {
-    console("minecraft:team join mg_name_hidden ${p.name}")
-  }
-
-  internal fun updateScoreboard() {
-    console(
-        "scoreboard players set \"§f生存中\" minigame_left ${players().count { team(it) == "runner" }}"
-    )
-    console("scoreboard objectives setdisplay sidebar minigame_left")
-  }
-
-  internal fun hideScoreboard() {
-    console("scoreboard objectives setdisplay sidebar")
-    console("scoreboard players reset \"§f生存中\" minigame_left")
-  }
-
-  fun clearItems(p: Player) {
-    p.inventory.clear()
-  }
+  fun giveMission(p: Player, last: String) = session.giveMission(p, last)
 
   @EventHandler
   fun onQuit(event: PlayerQuitEvent) {
-    val p = event.player
-    if (participant(p) && active() && team(p) == "runner") {
-      teams[p.uniqueId] = "spectator"
-      broadcast("§c${p.name} は途中退出のため脱落しました。")
-      persistRuntime()
-      later(1) { checkRunnerCount() }
-    }
+    session.handleQuit(event)
   }
 
   @EventHandler
   fun onJoin(event: PlayerJoinEvent) {
-    handleJoin(event)
-  }
-
-  fun checkRunnerCount() {
-    if (!active()) return
-    updateScoreboard()
-    if (players().none { team(it) == "runner" }) endGame("runners_eliminated", true)
-  }
-
-  fun giveMission(p: Player, last: String) {
-    mechanics.giveMission(p, last)
+    session.handleJoin(event)
   }
 
   override fun onCommand(
@@ -170,8 +78,8 @@ class KimodameshiModule(val plugin: OyasaiGamesPlugin) : Listener, CommandExecut
       label: String,
       args: Array<out String>,
   ): Boolean {
-    val result = handleCommand(sender, command, args)
-    persistRuntime()
+    val result = session.handleCommand(sender, command, args)
+    session.persistRuntime()
     return result
   }
 

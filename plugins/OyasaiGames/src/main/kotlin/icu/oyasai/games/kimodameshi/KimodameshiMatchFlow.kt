@@ -5,8 +5,19 @@ import icu.oyasai.games.kimodameshi.KimodameshiModule.Companion.hunterLimit
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.command.CommandSender
+import org.bukkit.event.player.PlayerQuitEvent
 
-private fun KimodameshiModule.control(x: Int, on: Boolean) {
+internal fun KimodameshiSession.handleQuit(event: PlayerQuitEvent) {
+  val p = event.player
+  if (participant(p) && active() && team(p) == "runner") {
+    teams[p.uniqueId] = "spectator"
+    broadcast("§c${p.name} は途中退出のため脱落しました。")
+    persistRuntime()
+    later(1) { checkRunnerCount() }
+  }
+}
+
+private fun KimodameshiSession.control(x: Int, on: Boolean) {
   if (Bukkit.getWorld("flat") == null) return
   val first = location(x.toDouble(), 4.0, -3028.0).block
   val second = location(x + 1.0, 4.0, -3028.0).block
@@ -15,7 +26,7 @@ private fun KimodameshiModule.control(x: Int, on: Boolean) {
   later(1) { (if (on) first else second).type = Material.REDSTONE_BLOCK }
 }
 
-private fun KimodameshiModule.validate(): String {
+private fun KimodameshiSession.validate(): String {
   if (Bukkit.getWorld("flat") == null) return "ゲームワールド 'flat' が見つかりません。"
   joined.values.forEach { ids -> ids.removeIf { Bukkit.getPlayer(it) == null } }
   val total = joined.getValue("normal").size + joined.getValue("hunter").size
@@ -29,7 +40,7 @@ private fun KimodameshiModule.validate(): String {
   return "ok"
 }
 
-internal fun KimodameshiModule.startGame(sender: CommandSender) {
+internal fun KimodameshiSession.startGame(sender: CommandSender) {
   if (state != "waiting") {
     sender.sendMessage("§c現在の状態は $state です。開始処理は実行できません。")
     return
@@ -69,7 +80,7 @@ internal fun KimodameshiModule.startGame(sender: CommandSender) {
   onlineParticipants.forEach { prepare(it, team(it)!!) }
 }
 
-internal fun KimodameshiModule.tick() {
+internal fun KimodameshiSession.tick() {
   if (!enabled) return
   ticks++
   if (state == "preparing" && pending <= 0) {
@@ -116,7 +127,13 @@ internal fun KimodameshiModule.tick() {
   if (ticks % 20L == 0L || state == "preparing") persistRuntime()
 }
 
-internal fun KimodameshiModule.endGame(reason: String, award: Boolean) {
+internal fun KimodameshiSession.checkRunnerCount() {
+  if (!active()) return
+  updateScoreboard()
+  if (players().none { team(it) == "runner" }) endGame("runners_eliminated", true)
+}
+
+internal fun KimodameshiSession.endGame(reason: String, award: Boolean) {
   if (state == "waiting" || state == "ending") return
   state = "ending"
   timer = 0

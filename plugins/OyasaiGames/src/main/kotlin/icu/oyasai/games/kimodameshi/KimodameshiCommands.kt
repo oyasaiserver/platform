@@ -19,7 +19,7 @@ private val ADMIN =
     )
 private val PLAYER = setOf("joingame", "leavegame", "points")
 
-internal fun KimodameshiModule.handleCommand(
+internal fun KimodameshiSession.handleCommand(
     sender: CommandSender,
     command: Command,
     args: Array<out String>,
@@ -195,7 +195,7 @@ internal fun KimodameshiModule.handleCommand(
   return true
 }
 
-private fun KimodameshiModule.eventStats(sender: CommandSender) {
+private fun KimodameshiSession.eventStats(sender: CommandSender) {
   val points = store.allPoints().filterValues { it > 0 }
   if (points.isEmpty()) {
     sender.sendMessage("§eイベントポイントを持っているプレイヤーはいません。")

@@ -3,7 +3,7 @@ package icu.oyasai.games.kimodameshi
 import java.util.UUID
 import org.bukkit.configuration.file.YamlConfiguration
 
-internal fun KimodameshiModule.loadRuntime() {
+internal fun KimodameshiSession.loadRuntime() {
   val text = store.runtime() ?: return
   val data = YamlConfiguration().apply { loadFromString(text) }
   state = data.getString("state", "waiting")!!
@@ -30,7 +30,7 @@ internal fun KimodameshiModule.loadRuntime() {
   mechanics.loadRuntime(data)
 }
 
-internal fun KimodameshiModule.persistRuntime() {
+internal fun KimodameshiSession.persistRuntime() {
   val data = YamlConfiguration()
   data.set("state", state)
   data.set("inventory-checkpointed", inventoryCheckpointed)

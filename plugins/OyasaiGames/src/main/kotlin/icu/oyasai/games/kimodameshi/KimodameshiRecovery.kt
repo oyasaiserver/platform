@@ -15,21 +15,21 @@ import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.inventory.ItemStack
 
-private fun KimodameshiModule.lobby() = location(1234.0, 4.0, -3035.0)
+private fun KimodameshiSession.lobby() = location(1234.0, 4.0, -3035.0)
 
-private fun KimodameshiModule.nameShown(p: Player) {
+private fun KimodameshiSession.nameShown(p: Player) {
   console("minecraft:team leave @a[name=${p.name},team=mg_name_hidden]")
 }
 
-private fun KimodameshiModule.giveItem(p: Player, item: ItemStack) {
+private fun KimodameshiSession.giveItem(p: Player, item: ItemStack) {
   p.inventory.addItem(item).values.forEach { p.world.dropItemNaturally(p.location, it) }
 }
 
-internal fun KimodameshiModule.persist(id: UUID) {
+internal fun KimodameshiSession.persist(id: UUID) {
   recovery[id]?.let { store.saveRecovery(id, it.saveToString()) }
 }
 
-private fun KimodameshiModule.snapshot(p: Player): Boolean {
+private fun KimodameshiSession.snapshot(p: Player): Boolean {
   val id = p.uniqueId
   store.setName(id, p.name)
   if (recovery.containsKey(id)) return false
@@ -50,7 +50,7 @@ private fun KimodameshiModule.snapshot(p: Player): Boolean {
   return true
 }
 
-internal fun KimodameshiModule.prepare(p: Player, role: String) {
+internal fun KimodameshiSession.prepare(p: Player, role: String) {
   try {
     if (!p.isOnline || !snapshot(p)) {
       failed = true
@@ -126,19 +126,19 @@ internal fun KimodameshiModule.prepare(p: Player, role: String) {
   }
 }
 
-private fun KimodameshiModule.hunterAttributes(p: Player) {
+private fun KimodameshiSession.hunterAttributes(p: Player) {
   console("attribute ${p.name} minecraft:movement_speed base set 0.06")
   console("effect give ${p.name} minecraft:invisibility infinite 1 true")
 }
 
-private fun KimodameshiModule.runnerAttributes(p: Player) {
+private fun KimodameshiSession.runnerAttributes(p: Player) {
   console("attribute ${p.name} minecraft:movement_speed base set 0.09")
   console("attribute ${p.name} minecraft:entity_interaction_range base set 0")
   console("effect give ${p.name} minecraft:weakness infinite 1 true")
   nameHidden(p)
 }
 
-internal fun KimodameshiModule.finalize(p: Player) {
+internal fun KimodameshiSession.finalize(p: Player) {
   val id = p.uniqueId
   val data = recovery[id] ?: return
   if (!data.getBoolean("pending") || !p.isOnline || !restoring.add(id)) return
@@ -204,7 +204,7 @@ internal fun KimodameshiModule.finalize(p: Player) {
   }
 }
 
-private fun KimodameshiModule.recoveryFailed(p: Player, e: Exception) {
+private fun KimodameshiSession.recoveryFailed(p: Player, e: Exception) {
   plugin.logger.log(
       java.util.logging.Level.SEVERE,
       "Kimodameshi recovery failed; journal and protection retained",
@@ -213,7 +213,7 @@ private fun KimodameshiModule.recoveryFailed(p: Player, e: Exception) {
   if (p.isOnline) p.kick(Component.text("肝試しの持ち物の復元が未完了です。管理者に連絡してください。"))
 }
 
-internal fun KimodameshiModule.handleJoin(event: PlayerJoinEvent) {
+internal fun KimodameshiSession.handleJoin(event: PlayerJoinEvent) {
   val p = event.player
   store.setName(p.uniqueId, p.name)
   later(2) {
