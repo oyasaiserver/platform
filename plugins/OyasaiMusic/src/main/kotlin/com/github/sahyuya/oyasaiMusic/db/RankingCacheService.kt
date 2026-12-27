@@ -5,9 +5,11 @@ import com.google.gson.GsonBuilder
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFileAttributeView
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 import java.util.logging.Logger
 import org.bukkit.Bukkit
 
@@ -244,24 +246,29 @@ internal class RankingCache(
           pending = null
           batch to state
         }
+    var completed = false
     try {
       val updated = recompute(previous, batch) ?: return
       synchronized(this) {
-        if (state !== previous) {
-          // A synchronous reload invalidated the old calculation. Its queued rebuild
-          // also needs to finish any pending visibility changes (newer tokens win).
-          val next = checkNotNull(pending)
-          batch.restores.forEach { (id, token) -> next.restores.putIfAbsent(id, token) }
-          return
-        }
+        if (state !== previous) return // reload queued a new request.
         state = updated
         save(updated)
       }
       if (batch.restores.isNotEmpty()) restored(batch.restores)
+      completed = true
     } finally {
       synchronized(this) {
         scheduled = false
-        if (pending != null) scheduleNext()
+        // Keep failed or invalidated restores for the next request. Never schedule
+        // a retry solely because a query failed, and prefer newer visibility tokens.
+        val requested = pending != null
+        if (!completed && batch.restores.isNotEmpty()) {
+          val next = pending ?: Request().also { pending = it }
+          next.periods = true
+          next.total = true
+          batch.restores.forEach { (id, token) -> next.restores.putIfAbsent(id, token) }
+        }
+        if (requested) scheduleNext()
       }
     }
   }
@@ -328,8 +335,13 @@ internal class RankingCache(
     try {
       val path = file.toPath()
       Files.createDirectories(path.parent)
-      val temp = Files.createTempFile(path.parent, file.name, ".tmp")
+      val temp = Files.createFile(path.resolveSibling("${file.name}.${UUID.randomUUID()}.tmp"))
       try {
+        // Use the normal umask for a new cache and preserve explicit permissions on replacement.
+        val permissions = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
+        if (permissions != null && Files.exists(path)) {
+          Files.setPosixFilePermissions(temp, permissions.readAttributes().permissions())
+        }
         Files.writeString(temp, gson.toJson(updated))
         Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
       } finally {

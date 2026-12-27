@@ -1,7 +1,10 @@
 package com.github.sahyuya.oyasaiMusic.db
 
 import com.google.gson.Gson
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFileAttributeView
+import java.nio.file.attribute.PosixFilePermissions
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -133,5 +136,72 @@ class RankingCacheTest {
     work.remove().run()
     assertTrue(file.exists())
     assertEquals(cache.state, Gson().fromJson(file.readText(), RankingCacheFile::class.java))
+  }
+
+  @Test
+  fun `failed restores wait for a normal check and rebuild all three periods`() {
+    var fail = false
+    val cache = cache { check(!fail) }
+    cache.request()
+    work.remove().run()
+    calls.clear()
+    val first = Any()
+    val latest = Any()
+    fail = true
+    cache.request(restore = "a" to first)
+    cache.request(restore = "b" to first)
+    repeat(2) {
+      assertFailsWith<IllegalStateException> { work.remove().run() }
+      assertTrue(work.isEmpty())
+      assertTrue(restored.isEmpty())
+      cache.request()
+    }
+    fail = false
+    work.remove().run()
+    assertEquals(3, calls.size)
+    assertEquals(mapOf("a" to first, "b" to first), restored.single())
+    assertTrue(work.isEmpty())
+    cache.request(restore = "a" to latest)
+    work.remove().run()
+    assertEquals(mapOf("a" to latest), restored.last())
+  }
+
+  @Test
+  fun `a newer request queued during a failed rebuild wins for that song only`() {
+    val first = Any()
+    val latest = Any()
+    lateinit var subject: RankingCache
+    var fail = true
+    subject = cache {
+      if (fail) {
+        fail = false
+        subject.request(restore = "b" to latest)
+        error("read failed")
+      }
+    }
+    subject.request(restore = "a" to first)
+    subject.request(restore = "b" to first)
+    assertFailsWith<IllegalStateException> { work.remove().run() }
+    assertEquals(1, work.size)
+    work.remove().run()
+    assertEquals(mapOf("a" to first, "b" to latest), restored.single())
+    assertTrue(work.isEmpty())
+  }
+
+  @Test
+  fun `atomic replacement respects default and existing POSIX permissions`() {
+    if (Files.getFileAttributeView(directory, PosixFileAttributeView::class.java) == null) return
+    val ordinary = Files.createFile(directory.resolve("ordinary.json"))
+    val cache = cache()
+    cache.request()
+    work.remove().run()
+    val path = file.toPath()
+    assertEquals(Files.getPosixFilePermissions(ordinary), Files.getPosixFilePermissions(path))
+    val restricted = PosixFilePermissions.fromString("rw-r-----")
+    Files.setPosixFilePermissions(path, restricted)
+    cache.request(total = true)
+    work.remove().run()
+    assertEquals(restricted, Files.getPosixFilePermissions(path))
+    assertEquals(2, directory.toFile().listFiles()?.size)
   }
 }
