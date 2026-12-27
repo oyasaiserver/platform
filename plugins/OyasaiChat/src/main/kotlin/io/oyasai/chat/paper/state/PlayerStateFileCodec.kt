@@ -35,6 +35,7 @@ object PlayerStateFileCodec {
               joinedChannels = yaml.getStringList("joined-channels").toMutableSet(),
               privateMessagesEnabled =
                   yaml.getBoolean("private-messages-enabled", defaultPrivateMessagesEnabled),
+              leftChannels = yaml.getStringList("left-channels").toMutableSet(),
           )
         }
         .getOrElse {
@@ -58,6 +59,7 @@ object PlayerStateFileCodec {
       privateMessagesEnabled: Boolean,
       japanizeEnabled: Boolean = true,
       languageMode: String = if (japanizeEnabled) "auto" else "off",
+      leftChannels: List<String> = emptyList(),
   ) {
     val directory = file.parentFile ?: error("Player state file has no parent directory")
     if (!directory.exists() && !directory.mkdirs() && !directory.isDirectory)
@@ -66,6 +68,7 @@ object PlayerStateFileCodec {
         YamlConfiguration().apply {
           set("active-channel", activeChannel)
           set("joined-channels", joinedChannels)
+          set("left-channels", leftChannels)
           set("private-messages-enabled", privateMessagesEnabled)
           set("japanize-enabled", japanizeEnabled)
           set("language-mode", if (japanizeEnabled) languageMode else "off")
