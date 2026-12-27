@@ -21,6 +21,7 @@ import org.bukkit.event.player.PlayerQuitEvent
 class PlaybackController(private val plugin: OyasaiMusic, private val menuManager: MenuManager) :
     Listener {
 
+  // Retain PlaybackController.Companion for binary compatibility.
   companion object {}
 
   private val presentation = PlaybackPresentation(plugin, menuManager)
@@ -48,13 +49,7 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
 
   fun shutdown() {
     navigation.shutdown()
-    presentation.nowPlayingBars.forEach { (id, bar) -> Bukkit.getPlayer(id)?.hideBossBar(bar) }
-    presentation.bossBarTasks.values.forEach { it.cancel() }
-    presentation.bossBarTasks.clear()
-    presentation.pauseAutoFinishTasks.values.forEach { it.cancel() }
-    presentation.pauseAutoFinishTasks.clear()
-    presentation.nowPlayingBars.clear()
-    presentation.nowPlayingDurations.clear()
+    presentation.shutdown()
   }
 
   /**
@@ -198,8 +193,7 @@ class PlaybackController(private val plugin: OyasaiMusic, private val menuManage
                                           presentation.cancelPauseAutoFinish(viewer.uniqueId)
                                           s2.isPlaying = false
                                           s2.activeSession = null
-                                          presentation.nowPlayingDurations.remove(viewer.uniqueId)
-                                          presentation.hideNowPlayingBar(viewer)
+                                          presentation.finishNowPlayingBar(viewer)
                                           menuManager.refreshCurrent(viewer.uniqueId)
                                           if (navigation.isCurrent(playerId, request))
                                               onCompletion?.invoke()

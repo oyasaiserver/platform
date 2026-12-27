@@ -1,6 +1,7 @@
 package com.github.sahyuya.oyasaiMusic.gui
 
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
+import com.github.sahyuya.oyasaiMusic.audio.PlaybackSession
 import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.util.MusicText
 import java.util.UUID
@@ -22,18 +23,33 @@ internal class PlaybackPresentation(
   }
 
   /** 一時停止の放置終了タイマー。キー=プレイヤー。発火・解除の全経路で除去する。 */
-  val pauseAutoFinishTasks = ConcurrentHashMap<UUID, BukkitTask>()
+  private val pauseAutoFinishTasks = ConcurrentHashMap<UUID, BukkitTask>()
 
-  val nowPlayingBars = ConcurrentHashMap<UUID, BossBar>()
-  val bossBarTasks = ConcurrentHashMap<UUID, BukkitTask>()
+  private val nowPlayingBars = ConcurrentHashMap<UUID, BossBar>()
+  private val bossBarTasks = ConcurrentHashMap<UUID, BukkitTask>()
   /** Kept while a personal playback session survives a disconnect, so its bar can be reattached. */
-  val nowPlayingDurations = ConcurrentHashMap<UUID, Int>()
+  private val nowPlayingDurations = ConcurrentHashMap<UUID, Int>()
 
   /**
    * Minecraft のボスバー色はクライアント仕様により7色の列挙値だけであり、任意の RGB 値には できない。そのため文字色は指定 RGB
    * をそのまま使い、バー本体は最も近い標準色へ対応付ける。
    */
   private data class RecordBossBarStyle(val textColor: TextColor, val barColor: BossBar.Color)
+
+  fun shutdown() {
+    nowPlayingBars.forEach { (id, bar) -> Bukkit.getPlayer(id)?.hideBossBar(bar) }
+    bossBarTasks.values.forEach { it.cancel() }
+    bossBarTasks.clear()
+    pauseAutoFinishTasks.values.forEach { it.cancel() }
+    pauseAutoFinishTasks.clear()
+    nowPlayingBars.clear()
+    nowPlayingDurations.clear()
+  }
+
+  fun finishNowPlayingBar(viewer: Player) {
+    nowPlayingDurations.remove(viewer.uniqueId)
+    hideNowPlayingBar(viewer)
+  }
 
   fun cancelPauseAutoFinish(playerId: UUID) {
     pauseAutoFinishTasks.remove(playerId)?.cancel()
@@ -42,7 +58,7 @@ internal class PlaybackPresentation(
   /** 一時停止のまま20秒経過したら、その曲を再生終了扱いにする。ボスバーと再生進捗を 自然終了と同一にリセットする（`nowPlayingSong`/履歴は残し、再再生は可能）。 */
   fun schedulePauseAutoFinish(
       viewer: Player,
-      session: com.github.sahyuya.oyasaiMusic.audio.PlaybackSession,
+      session: PlaybackSession,
   ) {
     cancelPauseAutoFinish(viewer.uniqueId)
     val playerId = viewer.uniqueId
@@ -54,9 +70,7 @@ internal class PlaybackPresentation(
                 Runnable {
                   pauseAutoFinishTasks.remove(playerId)
                   val state = plugin.controllerStateService.stateFor(playerId)
-                  val current = state.activeSession
-                  if (current == null || current.sessionId != sessionId) return@Runnable
-                  if (current.isCancelled || !current.isPaused || state.isPlaying) return@Runnable
+                  val current = state.pausedSessionForTimeout(sessionId) ?: return@Runnable
                   plugin.playbackEngine.stop(current)
                   state.isPlaying = false
                   state.activeSession = null
@@ -108,7 +122,7 @@ internal class PlaybackPresentation(
   fun showNowPlayingBar(
       viewer: Player,
       song: Song,
-      session: com.github.sahyuya.oyasaiMusic.audio.PlaybackSession,
+      session: PlaybackSession,
       durationMs: Int,
   ) {
     bossBarTasks.remove(viewer.uniqueId)?.cancel()
@@ -250,4 +264,11 @@ internal class PlaybackPresentation(
 
   private fun recordBossBarStyle(textHex: String, barColor: BossBar.Color): RecordBossBarStyle =
       RecordBossBarStyle(TextColor.color(textHex.toInt(16)), barColor)
+}
+
+internal fun PlayerControllerState.pausedSessionForTimeout(sessionId: UUID): PlaybackSession? {
+  val current = activeSession
+  if (current == null || current.sessionId != sessionId) return null
+  if (current.isCancelled || !current.isPaused || isPlaying) return null
+  return current
 }

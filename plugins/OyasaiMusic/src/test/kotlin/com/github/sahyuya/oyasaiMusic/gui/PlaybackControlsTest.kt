@@ -1,5 +1,6 @@
 package com.github.sahyuya.oyasaiMusic.gui
 
+import com.github.sahyuya.oyasaiMusic.audio.PlaybackSession
 import com.github.sahyuya.oyasaiMusic.audio.playbackTimeLabel
 import com.github.sahyuya.oyasaiMusic.model.Song
 import java.util.UUID
@@ -10,6 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class PlaybackControlsTest {
@@ -73,16 +75,6 @@ class PlaybackControlsTest {
 
   @Test
   fun `only a new song id replaces forward history and advances the index`() {
-    fun song(id: Long) =
-        Song(
-            id = id,
-            authorUuid = UUID(0L, 1L),
-            title = "Track $id",
-            createdAt = 0L,
-            bpm = 120,
-            recordMaterial = "MUSIC_DISC_13",
-            fileName = "$id.bin",
-        )
     val state = PlayerControllerState()
     state.rememberSong(song(1L))
     state.rememberSong(song(1L).copy(title = "Renamed"))
@@ -101,10 +93,44 @@ class PlaybackControlsTest {
   }
 
   @Test
+  fun `timeout only accepts the same session while it remains paused`() {
+    val state = PlayerControllerState()
+    val id = UUID(0L, 2L)
+    val session = PlaybackSession(id, song(1L), initialRecipients = emptyList())
+    assertNull(state.pausedSessionForTimeout(id))
+
+    state.activeSession = session
+    state.isPlaying = true
+    assertNull(state.pausedSessionForTimeout(id))
+    session.markPaused()
+    assertNull(state.pausedSessionForTimeout(id))
+    state.isPlaying = false
+    assertNull(state.pausedSessionForTimeout(UUID(0L, 1L)))
+    assertSame(session, state.pausedSessionForTimeout(id))
+
+    session.markResumed()
+    assertNull(state.pausedSessionForTimeout(id))
+    session.markPaused()
+    session.cancel()
+    assertNull(state.pausedSessionForTimeout(id))
+  }
+
+  @Test
   fun `time label clamps position and duration and truncates fractional seconds`() {
     assertEquals("[00:00 / 00:00]", playbackTimeLabel(1000L, -1L))
     assertEquals("[00:00 / 01:00]", playbackTimeLabel(-1L, 60000L))
     assertEquals("[00:59 / 01:00]", playbackTimeLabel(59999L, 60000L))
     assertEquals("[01:00 / 01:00]", playbackTimeLabel(61000L, 60000L))
   }
+
+  private fun song(id: Long) =
+      Song(
+          id = id,
+          authorUuid = UUID(0L, 1L),
+          title = "Track $id",
+          createdAt = 0L,
+          bpm = 120,
+          recordMaterial = "MUSIC_DISC_13",
+          fileName = "$id.bin",
+      )
 }

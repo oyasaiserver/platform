@@ -11,7 +11,10 @@ internal class PlaybackNavigation(
     private val plugin: OyasaiMusic,
     private val play:
         (
-            viewer: Player, song: Song, onCompletion: (() -> Unit)?, rememberInHistory: Boolean,
+            viewer: Player,
+            song: Song,
+            onCompletion: (() -> Unit)?,
+            rememberInHistory: Boolean,
         ) -> Unit,
 ) {
   companion object {
