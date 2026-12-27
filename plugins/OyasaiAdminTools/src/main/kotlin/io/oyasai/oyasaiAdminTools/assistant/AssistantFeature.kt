@@ -3,10 +3,14 @@ package io.oyasai.oyasaiAdminTools.assistant
 import io.oyasai.oyasaiAdminTools.OyasaiAdminTools
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import kotlinx.coroutines.*
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickCallback
 import net.kyori.adventure.text.event.ClickEvent
@@ -29,8 +33,9 @@ internal class AssistantFeature(
             plugin.config.getLong("assistant.selection-lock-minutes", 10),
         ),
 ) : CommandExecutor, PluginMessageListener, Listener, AutoCloseable {
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-  private val jobs = ConcurrentHashMap<UUID, Job>()
+  private val executor = Executors.newVirtualThreadPerTaskExecutor()
+  private val current = ThreadLocal<Future<*>>()
+  private val jobs = ConcurrentHashMap<UUID, Future<*>>()
   private val requestIds = mutableMapOf<UUID, String>()
   private val pending = mutableMapOf<UUID, Pending>()
   private val settings = plugin.config.getConfigurationSection("assistant")
@@ -118,68 +123,76 @@ internal class AssistantFeature(
             }
             .toString(),
     )
-    val job =
-        scope.launch(start = CoroutineStart.LAZY) {
-          try {
-            val result =
-                when (request.tool) {
-                  "get_context" ->
-                      onMain {
-                        context(player(id)) +
-                            (lastOutput[id]?.let { "\n直近のコマンド結果（観測データ）: ${it}" } ?: "")
-                      }
-                  "get_selection" -> onMain { AssistantSelection.read(player(id)) }
-                  "lock_selection" -> onMain { lockSelection(player(id), operator) }
-                  "unlock_selection" ->
-                      onMain {
-                        val result = locks.unlock(player(id).uniqueId)
-                        audit(operator, "selection-unlock", result)
-                        result
-                      }
-                  "run_commands" ->
-                      runCommands(
-                          id,
-                          operator,
-                          request.args.getValue("commands"),
-                          request.args.getValue("summary"),
-                      )
-                  "run_command" ->
-                      runCommand(
-                          id,
-                          operator,
-                          request.args.getValue("command"),
-                          request.args.getValue("summary"),
-                      )
-                  "search_memory" ->
-                      memory.search(
-                          request.args.getValue("query"),
-                          request.args.getValue("days").toInt(),
-                      )
-                  "record_memory" -> {
-                    val summary = request.args.getValue("summary")
-                    require(summary.length <= 2000 && summary.none { it.isISOControl() })
-                    memory.append(record, summary)
-                    records.remove(operator, record)
-                    "記録しました。"
+    lateinit var job: FutureTask<Unit>
+    job = FutureTask {
+      current.set(job)
+      try {
+        val result =
+            when (request.tool) {
+              "get_context" ->
+                  onMain {
+                    context(player(id)) +
+                        (lastOutput[id]?.let { "\n直近のコマンド結果（観測データ）: ${it}" } ?: "")
                   }
-                  else -> error("Unknown tool")
+              "get_selection" -> onMain { AssistantSelection.read(player(id)) }
+              "lock_selection" -> onMain { lockSelection(player(id), operator) }
+              "unlock_selection" ->
+                  onMain {
+                    val result = locks.unlock(player(id).uniqueId)
+                    audit(operator, "selection-unlock", result)
+                    result
+                  }
+              "run_commands" ->
+                  runCommands(
+                      id,
+                      operator,
+                      request.args.getValue("commands"),
+                      request.args.getValue("summary"),
+                  )
+              "run_command" ->
+                  runCommand(
+                      id,
+                      operator,
+                      request.args.getValue("command"),
+                      request.args.getValue("summary"),
+                  )
+              "search_memory" ->
+                  memory.search(
+                      request.args.getValue("query"),
+                      request.args.getValue("days").toInt(),
+                  )
+              "record_memory" -> {
+                val summary = request.args.getValue("summary")
+                require(summary.length <= 2000 && summary.none { it.isISOControl() })
+                // An interrupt from cancellation would close the FileChannel mid-write.
+                val write = FutureTask { memory.append(record, summary) }
+                Thread.ofVirtual().start(write)
+                try {
+                  write.get()
+                } catch (e: ExecutionException) {
+                  throw e.cause ?: e
                 }
-            onMain {
-              finishCall(id)
-              reply(player, request.id, result, false)
+                records.remove(operator, record)
+                "記録しました。"
+              }
+              else -> error("Unknown tool")
             }
-          } catch (failure: CancellationException) {
-            throw failure
-          } catch (failure: Throwable) {
-            audit(operator, "failed", AssistantFailure.describe(failure))
-            onMain {
-              finishCall(id)
-              reply(player, request.id, "道具の呼び出しに失敗しました（${failure.javaClass.simpleName}）。", true)
-            }
+        onMain {
+          finishCall(id)
+          reply(player, request.id, result, false)
+        }
+      } catch (failure: Throwable) {
+        if (!cancelled(failure)) {
+          audit(operator, "failed", AssistantFailure.describe(failure))
+          onMain {
+            finishCall(id)
+            reply(player, request.id, "道具の呼び出しに失敗しました（${failure.javaClass.simpleName}）。", true)
           }
         }
+      }
+    }
     jobs[id] = job
-    job.start()
+    executor.execute(job)
   }
 
   private fun finishCall(id: UUID) {
@@ -200,7 +213,7 @@ internal class AssistantFeature(
     locks.unlock(id)
     requestIds.remove(id)?.let { reply(event.player, it, "拒否: 本人が実行しませんでした", false) }
     pending.remove(id)?.decision?.complete(0)
-    jobs.remove(id)?.cancel()
+    jobs.remove(id)?.cancel(true)
     calls.finish(id)
     // Never replay a disconnected operator's request on rejoin.
     lastOutput.remove(id)
@@ -377,7 +390,7 @@ internal class AssistantFeature(
     return null
   }
 
-  private suspend fun runCommand(
+  private fun runCommand(
       id: UUID,
       operator: String,
       text: String,
@@ -448,7 +461,7 @@ internal class AssistantFeature(
     }
   }
 
-  private suspend fun runCommands(
+  private fun runCommands(
       id: UUID,
       operator: String,
       text: String,
@@ -505,25 +518,24 @@ internal class AssistantFeature(
     return results.joinToString("\n") + "\n全${checked.size}個の実行受付が終わりました。成功・結果は各項目で確認してください。"
   }
 
-  private suspend fun transfer(id: UUID, operator: String, command: NormalizedCommand): String =
-      onMain {
-        val player = player(id)
-        val fresh = resolve(player, operator, command.text)
-        if (
-            fresh == null ||
-                fresh.registration !== command.registration ||
-                fresh.faweRegistration !== command.faweRegistration
-        )
-            return@onMain "拒否: 入力欄へ移す前の再確認に失敗しました。"
-        player.sendMessage(
-            Component.text("[クリックして入力欄へ]", NamedTextColor.AQUA)
-                .clickEvent(ClickEvent.suggestCommand("/${command.text}"))
-        )
-        audit(operator, "input-transfer", command.text)
-        "本人が入力欄への移動を選びました。入力用リンクを表示しました。送ったかどうかと結果は minecraft_get_chat で確かめてください。"
-      }
+  private fun transfer(id: UUID, operator: String, command: NormalizedCommand): String = onMain {
+    val player = player(id)
+    val fresh = resolve(player, operator, command.text)
+    if (
+        fresh == null ||
+            fresh.registration !== command.registration ||
+            fresh.faweRegistration !== command.faweRegistration
+    )
+        return@onMain "拒否: 入力欄へ移す前の再確認に失敗しました。"
+    player.sendMessage(
+        Component.text("[クリックして入力欄へ]", NamedTextColor.AQUA)
+            .clickEvent(ClickEvent.suggestCommand("/${command.text}"))
+    )
+    audit(operator, "input-transfer", command.text)
+    "本人が入力欄への移動を選びました。入力用リンクを表示しました。送ったかどうかと結果は minecraft_get_chat で確かめてください。"
+  }
 
-  private suspend fun execute(
+  private fun execute(
       id: UUID,
       operator: String,
       command: NormalizedCommand,
@@ -627,7 +639,7 @@ internal class AssistantFeature(
 
       return result
     } catch (failure: Throwable) {
-      if (failure is CancellationException) throw failure
+      if (cancelled(failure)) throw failure
       audit(
           operator,
           "execution-failed",
@@ -641,7 +653,7 @@ internal class AssistantFeature(
     }
   }
 
-  private suspend fun confirm(
+  private fun confirm(
       id: UUID,
       operator: String,
       commands: List<NormalizedCommand>,
@@ -727,26 +739,44 @@ internal class AssistantFeature(
       )
       player.sendMessage(Component.text(summary).append(Component.newline()).append(proposal.card))
     }
-    val action = withTimeoutOrNull(45_000) { proposal.decision.await() } ?: 0
+    val action =
+        try {
+          proposal.decision.get(45, TimeUnit.SECONDS)
+        } catch (_: TimeoutException) {
+          0
+        }
     onMain { if (pending[id] === proposal) pending.remove(id) }
     if (action == 0) audit(operator, "cancel", commands.joinToString { it.text })
     return action
   }
 
-  private suspend fun <T> onMain(action: () -> T): T = suspendCancellableCoroutine { continuation ->
+  private fun <T> onMain(action: () -> T): T {
+    val owner = current.get()
+    val result = CompletableFuture<T>()
     plugin.server.scheduler.runTask(
         plugin,
         Runnable {
-          if (continuation.isActive) {
+          if (owner?.isCancelled != true && !result.isDone) {
             try {
-              continuation.resume(action())
+              result.complete(action())
             } catch (failure: Throwable) {
-              continuation.resumeWithException(failure)
+              result.completeExceptionally(failure)
             }
           }
         },
     )
+    try {
+      return result.get()
+    } catch (failure: ExecutionException) {
+      throw failure.cause ?: failure
+    } catch (failure: InterruptedException) {
+      result.cancel(false)
+      throw failure
+    }
   }
+
+  private fun cancelled(failure: Throwable) =
+      failure is InterruptedException || current.get()?.isCancelled == true
 
   private fun audit(operator: String, event: String, detail: String) {
     records[operator]?.add(event, detail)
@@ -762,7 +792,8 @@ internal class AssistantFeature(
     requestIds.forEach { (id, requestId) ->
       plugin.server.getPlayer(id)?.let { reply(it, requestId, "拒否: 本人が実行しませんでした", false) }
     }
-    scope.cancel()
+    jobs.values.forEach { it.cancel(true) }
+    executor.shutdownNow()
     pending.clear()
     requestIds.clear()
     jobs.clear()
@@ -774,7 +805,7 @@ internal class AssistantFeature(
   private data class Pending(
       val expiresAt: Long,
       var card: Component = Component.empty(),
-      val decision: CompletableDeferred<Int> = CompletableDeferred(),
+      val decision: CompletableFuture<Int> = CompletableFuture(),
   )
 
   companion object {

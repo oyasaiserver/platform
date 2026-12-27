@@ -27,7 +27,7 @@ last_validated: "2026-10-13"
 |---|---|
 | 実装の正本 | `plugins/SocialLikes3/`。以下のKotlinパスは `src/main/kotlin/com/github/srain3/sociallikes/` からの相対パス |
 | 主要コード | `SocialLikes.kt`（enable/disable・バックアップ）、`Events.kt`（登録・いいね・報酬・保護・アイテム設置）、`Tools.kt`（移動・報酬API・通知）、`WorldLocationListener.kt` |
-| 永続化 | `datas/Data.kt`（キャッシュ・YAML・主保存選択）、`datas/SLDatabase.kt`（Exposed/JDBC）、`datas/DirtyBuildManager.kt`、`datas/BuildTimestamps.kt`、`OfflineLikePointStore.kt` |
+| 永続化 | `datas/Data.kt`（キャッシュ・YAML・主保存選択）、`datas/SLDatabase.kt`（JDBC）、`datas/DirtyBuildManager.kt`、`datas/BuildTimestamps.kt`、`OfflineLikePointStore.kt` |
 | 画面・ガイド | `command/`・`gui/`、`GuidebookService.kt`・`GuidebookListener.kt`、`stats/SLDataStatsService.kt`、`discord/SLDiscord.kt` |
 | テスト | `src/test/kotlin/com/github/srain3/sociallikes/`。下の保証範囲を参照 |
 | ビルド | `nix develop --command gradle :plugins:SocialLikes3:build`（`build/libs/SocialLikes3.jar`）。テスト単独は `:plugins:SocialLikes3:test`。本作業では実行していない |
@@ -41,7 +41,7 @@ last_validated: "2026-10-13"
 
 `SocialLikes : JavaPlugin` を `plugin.yml` で登録（名前SocialLikes3、version 0.5.3、api-version 1.20）。これは実際に対応検証したMinecraftバージョンの証明ではない。Purpur開発bundleを使い、Paper Dialog API、CraftBukkit/NMSの書見台・進捗パケットに直接依存する。
 
-ビルドはPurpur、DiscordSRV、LuckPerms、OyasaiEconomy、FAWEをcompileOnly、Kotlin stdlib・InventoryFramework・Javacord・Exposed core/jdbc・SQLite JDBCをimplementationに指定。FAWE由来のAdventureを除外してPaperとのバイナリ不一致を避ける。ルート `build.gradle.kts` がShadowJarの名前を `SocialLikes3.jar` にし、通常jarを無効化する。プラグイン固有ビルド定義は統計文言mdをresourcesへ追加する。旧設計にあるCoroutinesとライブラリrelocateは現行の固有定義にない。
+ビルドはPurpur、LuckPerms、OyasaiEconomy、FAWEをcompileOnly、Kotlin stdlib・InventoryFrameworkをimplementation、SQLite JDBC（サーバー同梱）をcompileOnlyに指定。Discord通知はJDKの`HttpClient`でDiscord REST APIを直接呼ぶ。FAWE由来のAdventureを除外してPaperとのバイナリ不一致を避ける。ルート `build.gradle.kts` がShadowJarの名前を `SocialLikes3.jar` にし、通常jarを無効化する。プラグイン固有ビルド定義は統計文言mdをresourcesへ追加する。旧設計にあるCoroutinesとライブラリrelocateは現行の固有定義にない。
 
 メインはobject単位のコマンド・イベント・画面を登録する。設定、画面、権限、外部サービスの起動条件は [operator.md](https://github.com/oyasaiserver/docs/blob/main/Projects/social-likes3/operator.md) が一覧。
 
@@ -99,7 +99,7 @@ SQLiteは `SocialLikesShadow.db`、WAL、busy_timeout=5000、foreign_keys=ON、s
 
 - `Data.save` はメモリとランク候補数を先行更新。主保存成功でcallbackをメインへ戻す。YAML主ならYAMLの実保存成功、SQLite主ならDBトランザクション成功が基準。副保存はbest effortで、双方成功の一括保証はない。
 - YAMLはID別のCompletableFuture連鎖で順序を揃え、保存時にLocation・likes・timestampをコピーする。Bukkit非同期タスクで保存し、停止時の全排出待ちはない。
-- SQLiteは単一書込み・単一読込みexecutor。Exposed通常transactionを使う。submitWriteの最大5試行と制約違反打切りは建築保存等の経路だけ。一般submitのイベントログ・名前・全件同期は例外をログに出すのみ。blocking読取/書込はFuture.getで最大30秒呼出元を止め、失敗はnull等を返す。
+- SQLiteは単一書込み・単一読込みexecutor。JDBCのtransaction（接続ごとにautocommit無効、SQLException時は最大3回再実行）を使う。submitWriteの最大5試行と制約違反打切りは建築保存等の経路だけ。一般submitのイベントログ・名前・全件同期は例外をログに出すのみ。blocking読取/書込はFuture.getで最大30秒呼出元を止め、失敗はnull等を返す。
 - dirtyはSQLite保存失敗IDをファイルに持ち、起動時YAML優先・定期メモリ優先で1tick25件をメインでスナップショット化してSQLiteへ再投入。SQLite主でも起動時YAML優先なのに注意。元データ欠落3回でdirtyから削除する。
 - delIDはソフトデリートしキャッシュ・画面から外し、DBフラグ更新とYAMLミラーを非同期実行。看板除去と成功表示は保存確定を待たない。復元コマンドなし。建築の通常削除で宣伝履歴を消す呼出はない。
 - オフラインポイントファイルはロード成功前には書かず、同じディレクトリの一時ファイルをATOMIC_MOVE・REPLACE_EXISTINGで置換する。原子的置換に対応しない環境では保存失敗。確定報酬を消すファイル保存が失敗すればメモリの未受取額を復元する。
@@ -123,7 +123,7 @@ SQLiteは `SocialLikesShadow.db`、WAL、busy_timeout=5000、foreign_keys=ON、s
 
 ### 外部APIと保護範囲
 
-OyasaiEconomyApi、LuckPerms、WorldEdit、Javacord、PlayerDB、floodgateの反射APIを使う。経済APIの反射探索や旧APIへのフォールバックは行わない。
+OyasaiEconomyApi、LuckPerms、WorldEdit、Discord REST API（Bot トークン。Bot は一度 Gateway に接続済みである必要がある）、PlayerDB、floodgateの反射APIを使う。経済APIの反射探索や旧APIへのフォールバックは行わない。
 
 保護は看板と一部の支えの破壊・爆発・ピストン。建築や土地全体の保護ではなく、キャンセル済みイベントの処理もある。移動の所有者検査なし、supportの分岐不足、SLTPの判定まで到達しない早期returnの範囲は [operator.md](https://github.com/oyasaiserver/docs/blob/main/Projects/social-likes3/operator.md) を参照。
 

@@ -3,12 +3,9 @@ dependencies {
   compileOnly(libs.fawe.bukkit)
   compileOnly(libs.luckperms.api)
   compileOnly(project(":plugins:OyasaiEconomy"))
-  implementation(libs.kotlin.stdlib)
-  implementation(libs.gson)
-  implementation(libs.discord.webhooks)
   implementation(libs.inventoryframework)
-  implementation(libs.sqlite.jdbc)
-  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+  compileOnly(libs.sqlite.jdbc)
+  testImplementation(libs.sqlite.jdbc)
   testImplementation(libs.purpur.api)
   testImplementation(project(":plugins:OyasaiEconomy"))
   testImplementation(libs.fawe.bukkit)
@@ -16,19 +13,9 @@ dependencies {
 
 // Kotlin stdlib/reflection retain their names: relocating them breaks built-in type lookup.
 tasks.shadowJar {
-  listOf(
-          "kotlinx",
-          "okhttp3",
-          "okio",
-          "_COROUTINE",
-          "org.slf4j",
-          "com.typesafe.config",
-          "org.jetbrains.annotations",
-          "org.intellij.lang.annotations",
-          "org.reactivestreams",
-          "org.jspecify",
-      )
-      .forEach { relocate(it, "io.oyasai.oyasaiAdminTools.libs.$it") }
+  listOf("org.jetbrains.annotations", "org.intellij.lang.annotations").forEach {
+    relocate(it, "io.oyasai.oyasaiAdminTools.libs.$it")
+  }
   filesMatching("META-INF/services/**") { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
   filesMatching("META-INF/*.kotlin_module") { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
   mergeServiceFiles()

@@ -6,12 +6,12 @@ import io.oyasai.oyasaiAdminTools.storage.AdminDb
 import java.lang.reflect.Proxy
 import java.nio.file.Files
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.logging.Handler
 import java.util.logging.LogRecord
 import java.util.logging.Logger
 import kotlin.test.*
-import kotlinx.coroutines.CompletableDeferred
 import org.bukkit.Server
 import org.bukkit.command.Command
 import org.bukkit.command.CommandMap
@@ -271,7 +271,7 @@ class AssistantFeatureTest {
       while (main.isNotEmpty()) main.poll()?.run()
     }
 
-    fun decision(): CompletableDeferred<Int> {
+    fun decision(): CompletableFuture<Int> {
       val pending =
           AssistantFeature::class
               .java
@@ -283,7 +283,7 @@ class AssistantFeatureTest {
       return proposal.javaClass
           .getDeclaredField("decision")
           .apply { isAccessible = true }
-          .get(proposal) as CompletableDeferred<Int>
+          .get(proposal) as CompletableFuture<Int>
     }
 
     override fun close() {

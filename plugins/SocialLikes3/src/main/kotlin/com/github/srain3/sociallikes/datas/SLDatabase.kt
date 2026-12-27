@@ -3,6 +3,9 @@ package com.github.srain3.sociallikes.datas
 import com.github.srain3.sociallikes.Tools
 import java.io.File
 import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.PreparedStatement
+import java.sql.SQLException
 import java.sql.Statement
 import java.sql.Types
 import java.time.DayOfWeek
@@ -26,21 +29,6 @@ import kotlin.math.floor
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.plugin.java.JavaPlugin
-import org.jetbrains.exposed.v1.core.ReferenceOption
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.notInList
-import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.deleteAll
-import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-import org.jetbrains.exposed.v1.jdbc.update
-import org.jetbrains.exposed.v1.jdbc.upsert
 import org.sqlite.SQLiteErrorCode
 import org.sqlite.SQLiteException
 
@@ -50,8 +38,10 @@ object SLDatabase {
   private const val BLOCKING_TIMEOUT_SECONDS = 30L
   private const val SLOW_WRITE_THRESHOLD_MS = 50L
   private const val SQLITE_PRIMARY_READY_KEY = "sqlite_primary_id_migration_complete"
+  private const val TRANSACTION_MAX_ATTEMPTS = 3
 
-  @Volatile private var database: Database? = null
+  @Volatile private var databaseUrl: String? = null
+  private val currentConnection = ThreadLocal<Connection>()
   @Volatile private var initializationFailure: Throwable? = null
   private var initLatch = CountDownLatch(1)
   private var writeExecutor: ExecutorService? = null
@@ -136,127 +126,6 @@ object SLDatabase {
       val idMigrationMap: Map<Int, Int>,
   )
 
-  private object Builds : Table("builds") {
-    val id = integer("id")
-    val worldName = varchar("world_name", 255)
-    val locX = double("loc_x")
-    val locY = double("loc_y")
-    val locZ = double("loc_z")
-    val chunkX = integer("chunk_x")
-    val chunkZ = integer("chunk_z")
-    val createdAt = varchar("created_at", 64)
-    val ownerUuid = varchar("owner_uuid", 36)
-    val title = text("title")
-    val checked = bool("checked")
-    val comment = text("comment")
-    val discordTextId = long("discord_text_id")
-    val deletedAt = varchar("deleted_at", 64).nullable()
-    val deletedBy = varchar("deleted_by", 36).nullable()
-    val signMaterial = varchar("sign_material", 64).nullable()
-
-    override val primaryKey = PrimaryKey(id)
-  }
-
-  private object Players : Table("players") {
-    val id = integer("id")
-    val uuid = varchar("uuid", 36).uniqueIndex()
-    val lastKnownName = text("last_known_name").nullable()
-    val lastSeenAt = long("last_seen_at").nullable()
-
-    override val primaryKey = PrimaryKey(id)
-  }
-
-  private object BuildLikes : Table("build_likes") {
-    val buildId = integer("build_id").references(Builds.id, onDelete = ReferenceOption.CASCADE)
-    val playerId = integer("player_id").references(Players.id)
-    val likedAt = long("liked_at").nullable()
-
-    override val primaryKey = PrimaryKey(buildId, playerId)
-  }
-
-  private object PublicityHistoryRows : Table("publicity_history") {
-    val id = integer("id").autoIncrement()
-    val timestamp = varchar("timestamp", 64)
-    val userUuid = varchar("user_uuid", 36)
-    val slId = integer("sl_id")
-
-    override val primaryKey = PrimaryKey(id)
-  }
-
-  private object SlEventLog : Table("sl_event_log") {
-    val id = integer("id").autoIncrement()
-    val buildId = integer("build_id")
-    val eventType = varchar("event_type", 32)
-    val actorUuid = varchar("actor_uuid", 36).nullable()
-    val beforeJson = text("before_json").nullable()
-    val afterJson = text("after_json").nullable()
-    val occurredAt = varchar("occurred_at", 64)
-
-    override val primaryKey = PrimaryKey(id)
-  }
-
-  private object IdMigrationMap : Table("id_migration_map") {
-    val oldId = integer("old_id")
-    val newId = integer("new_id").uniqueIndex()
-
-    override val primaryKey = PrimaryKey(oldId)
-  }
-
-  private object MigrationState : Table("migration_state") {
-    val key = varchar("key", 128)
-    val value = varchar("value", 128)
-
-    override val primaryKey = PrimaryKey(key)
-  }
-
-  private object Guidebooks : Table("guidebooks") {
-    val id = integer("id").autoIncrement()
-    val type = varchar("type", 16)
-    val creatorUuid = varchar("creator_uuid", 36)
-    val title = text("title")
-    val description = text("description").default("")
-    val published = bool("published")
-    val createdAt = long("created_at")
-    val announced = bool("announced").default(false)
-    val editedSinceAnnounce = integer("edited_since_announce").default(0)
-
-    override val primaryKey = PrimaryKey(id)
-  }
-
-  private object GuidebookEntries : Table("guidebook_entries") {
-    val guidebookId =
-        integer("guidebook_id").references(Guidebooks.id, onDelete = ReferenceOption.CASCADE)
-    val buildId = integer("build_id").references(Builds.id, onDelete = ReferenceOption.CASCADE)
-    val position = integer("position")
-
-    override val primaryKey = PrimaryKey(guidebookId, buildId)
-  }
-
-  private object GuidebookCompletions : Table("guidebook_completions") {
-    val guidebookId =
-        integer("guidebook_id").references(Guidebooks.id, onDelete = ReferenceOption.CASCADE)
-    val playerUuid = varchar("player_uuid", 36)
-    val completedAt = long("completed_at")
-
-    override val primaryKey = PrimaryKey(guidebookId, playerUuid)
-  }
-
-  private object GuidebookExtraSlots : Table("guidebook_extra_slots") {
-    val playerUuid = varchar("player_uuid", 36)
-    val slots = integer("slots").default(0)
-    override val primaryKey = PrimaryKey(playerUuid)
-  }
-
-  private object GuidebookPublicity : Table("guidebook_publicity") {
-    val id = integer("id").autoIncrement()
-    val guidebookId = integer("guidebook_id")
-    val userUuid = varchar("user_uuid", 36)
-    val price = integer("price")
-    val createdAt = long("created_at")
-
-    override val primaryKey = PrimaryKey(id)
-  }
-
   data class MigrationReadiness(val sqlitePrimaryReady: Boolean, val negativeBuildCount: Int)
 
   private data class BuildSnapshot(
@@ -313,24 +182,12 @@ object SLDatabase {
                 "&foreign_keys=ON" +
                 "&synchronous=NORMAL"
 
-        database = Database.connect(dbUrl, driver = "org.sqlite.JDBC")
+        Class.forName("org.sqlite.JDBC")
+        databaseUrl = dbUrl
 
-        transaction(database) {
-          SchemaUtils.create(
-              Builds,
-              PublicityHistoryRows,
-              SlEventLog,
-              IdMigrationMap,
-              MigrationState,
-              Guidebooks,
-              GuidebookEntries,
-              GuidebookCompletions,
-              GuidebookExtraSlots,
-              GuidebookPublicity,
-          )
-        }
+        transaction(dbUrl) { rawConnection()?.let { conn -> createBaseTables(conn) } }
 
-        transaction(database) {
+        transaction(dbUrl) {
           rawConnection()?.let { conn ->
             migrateBuildsColumns(conn)
             migrateGuidebookColumns(conn)
@@ -338,16 +195,16 @@ object SLDatabase {
           }
         }
 
-        transaction(database) { rawConnection()?.let { conn -> createViews(conn) } }
+        transaction(dbUrl) { rawConnection()?.let { conn -> createViews(conn) } }
 
-        transaction(database) {
+        transaction(dbUrl) {
           rawConnection()?.let { conn ->
             createPerformanceIndexes(conn)
             createUniqueLocationIndex(conn)
           }
         }
 
-        transaction(database) {
+        transaction(dbUrl) {
           rawConnection()?.let { conn ->
             logStartupSummary(plugin, conn)
             loadIdMigrationMapDirect(conn)
@@ -376,7 +233,7 @@ object SLDatabase {
           failure,
       )
     }
-    check(database != null) { "SocialLikes3 SQLite database is unavailable" }
+    check(databaseUrl != null) { "SocialLikes3 SQLite database is unavailable" }
   }
 
   fun createGuidebookBlocking(
@@ -761,6 +618,69 @@ object SLDatabase {
         }
   }
 
+  private val baseTableDdl =
+      listOf(
+          "builds" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS builds (id INT NOT NULL PRIMARY KEY, world_name VARCHAR(255) NOT NULL, loc_x DOUBLE PRECISION NOT NULL, loc_y DOUBLE PRECISION NOT NULL, loc_z DOUBLE PRECISION NOT NULL, chunk_x INT NOT NULL, chunk_z INT NOT NULL, created_at VARCHAR(64) NOT NULL, owner_uuid VARCHAR(36) NOT NULL, title TEXT NOT NULL, \"checked\" BOOLEAN NOT NULL, comment TEXT NOT NULL, discord_text_id BIGINT NOT NULL, deleted_at VARCHAR(64) NULL, deleted_by VARCHAR(36) NULL, sign_material VARCHAR(64) NULL, CONSTRAINT chk_builds_signed_integer_id CHECK (id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_builds_signed_integer_chunk_x CHECK (chunk_x BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_builds_signed_integer_chunk_z CHECK (chunk_z BETWEEN -2147483648 AND 2147483647))"
+              ),
+          "publicity_history" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS publicity_history (id INTEGER PRIMARY KEY AUTOINCREMENT, \"timestamp\" VARCHAR(64) NOT NULL, user_uuid VARCHAR(36) NOT NULL, sl_id INT NOT NULL, CONSTRAINT chk_publicity_history_signed_integer_id CHECK (id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_publicity_history_signed_integer_sl_id CHECK (sl_id BETWEEN -2147483648 AND 2147483647))"
+              ),
+          "sl_event_log" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS sl_event_log (id INTEGER PRIMARY KEY AUTOINCREMENT, build_id INT NOT NULL, event_type VARCHAR(32) NOT NULL, actor_uuid VARCHAR(36) NULL, before_json TEXT NULL, after_json TEXT NULL, occurred_at VARCHAR(64) NOT NULL, CONSTRAINT chk_sl_event_log_signed_integer_id CHECK (id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_sl_event_log_signed_integer_build_id CHECK (build_id BETWEEN -2147483648 AND 2147483647))"
+              ),
+          "id_migration_map" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS id_migration_map (old_id INT NOT NULL PRIMARY KEY, new_id INT NOT NULL, CONSTRAINT chk_id_migration_map_signed_integer_old_id CHECK (old_id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_id_migration_map_signed_integer_new_id CHECK (new_id BETWEEN -2147483648 AND 2147483647))",
+                  "CREATE UNIQUE INDEX IF NOT EXISTS id_migration_map_new_id ON id_migration_map (new_id)",
+              ),
+          "migration_state" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS migration_state (\"key\" VARCHAR(128) NOT NULL PRIMARY KEY, \"value\" VARCHAR(128) NOT NULL)"
+              ),
+          "guidebooks" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS guidebooks (id INTEGER PRIMARY KEY AUTOINCREMENT, \"type\" VARCHAR(16) NOT NULL, creator_uuid VARCHAR(36) NOT NULL, title TEXT NOT NULL, description TEXT DEFAULT '' NOT NULL, published BOOLEAN NOT NULL, created_at BIGINT NOT NULL, announced BOOLEAN DEFAULT 0 NOT NULL, edited_since_announce INT DEFAULT 0 NOT NULL, CONSTRAINT chk_guidebooks_signed_integer_id CHECK (id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_guidebooks_signed_integer_edited_since_announce CHECK (edited_since_announce BETWEEN -2147483648 AND 2147483647))"
+              ),
+          "guidebook_entries" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS guidebook_entries (guidebook_id INT NOT NULL, build_id INT NOT NULL, \"position\" INT NOT NULL, CONSTRAINT pk_guidebook_entries PRIMARY KEY (guidebook_id, build_id), CONSTRAINT fk_guidebook_entries_guidebook_id__id FOREIGN KEY (guidebook_id) REFERENCES guidebooks(id) ON DELETE CASCADE ON UPDATE RESTRICT, CONSTRAINT fk_guidebook_entries_build_id__id FOREIGN KEY (build_id) REFERENCES builds(id) ON DELETE CASCADE ON UPDATE RESTRICT, CONSTRAINT chk_guidebook_entries_signed_integer_guidebook_id CHECK (guidebook_id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_guidebook_entries_signed_integer_build_id CHECK (build_id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_guidebook_entries_signed_integer_position CHECK (\"position\" BETWEEN -2147483648 AND 2147483647))"
+              ),
+          "guidebook_completions" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS guidebook_completions (guidebook_id INT NOT NULL, player_uuid VARCHAR(36) NOT NULL, completed_at BIGINT NOT NULL, CONSTRAINT pk_guidebook_completions PRIMARY KEY (guidebook_id, player_uuid), CONSTRAINT fk_guidebook_completions_guidebook_id__id FOREIGN KEY (guidebook_id) REFERENCES guidebooks(id) ON DELETE CASCADE ON UPDATE RESTRICT, CONSTRAINT chk_guidebook_completions_signed_integer_guidebook_id CHECK (guidebook_id BETWEEN -2147483648 AND 2147483647))"
+              ),
+          "guidebook_extra_slots" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS guidebook_extra_slots (player_uuid VARCHAR(36) NOT NULL PRIMARY KEY, slots INT DEFAULT 0 NOT NULL, CONSTRAINT chk_guidebook_extra_slots_signed_integer_slots CHECK (slots BETWEEN -2147483648 AND 2147483647))"
+              ),
+          "guidebook_publicity" to
+              listOf(
+                  "CREATE TABLE IF NOT EXISTS guidebook_publicity (id INTEGER PRIMARY KEY AUTOINCREMENT, guidebook_id INT NOT NULL, user_uuid VARCHAR(36) NOT NULL, price INT NOT NULL, created_at BIGINT NOT NULL, CONSTRAINT chk_guidebook_publicity_signed_integer_id CHECK (id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_guidebook_publicity_signed_integer_guidebook_id CHECK (guidebook_id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_guidebook_publicity_signed_integer_price CHECK (price BETWEEN -2147483648 AND 2147483647))"
+              ),
+      )
+
+  /**
+   * Creates the tables originally defined through Exposed with its exact DDL. Like Exposed's
+   * `SchemaUtils.create`, a table's indexes are only created together with a missing table.
+   */
+  internal fun createBaseTables(conn: Connection) {
+    val existingTables = mutableSetOf<String>()
+    conn.prepareStatement("SELECT name FROM sqlite_master WHERE type = 'table'").use { statement ->
+      statement.executeQuery().use { rows ->
+        while (rows.next()) existingTables += rows.getString("name").lowercase(Locale.ROOT)
+      }
+    }
+    conn.createStatement().use { statement ->
+      for ((table, ddl) in baseTableDdl) {
+        if (table !in existingTables) ddl.forEach(statement::execute)
+      }
+    }
+  }
+
   private fun migrateBuildsColumns(conn: Connection) {
     val existingColumns = mutableSetOf<String>()
     conn.createStatement().use { stmt ->
@@ -951,18 +871,10 @@ object SLDatabase {
     initLatch.countDown()
     val wService = writeExecutor
     val rService = readExecutor
-    val db = database
 
     try {
-      wService
-          ?.submit {
-            try {
-              db?.let { TransactionManager.closeAndUnregister(it) }
-            } catch (e: Exception) {
-              loggerWarning("close", e)
-            }
-          }
-          ?.get(10, TimeUnit.SECONDS)
+      // Waits for queued writes; each transaction closes its own connection.
+      wService?.submit {}?.get(10, TimeUnit.SECONDS)
     } catch (e: Exception) {
       loggerWarning("close", e)
     } finally {
@@ -970,7 +882,7 @@ object SLDatabase {
       rService?.shutdown()
       writeExecutor = null
       readExecutor = null
-      database = null
+      databaseUrl = null
       initializationFailure = null
     }
   }
@@ -1047,10 +959,14 @@ object SLDatabase {
         onFinalFailure = onFinalFailure,
         onSuccess = { DirtyBuildManager.markClean(id) },
     ) {
-      Builds.update({ Builds.id eq id }) {
-        it[Builds.deletedAt] = deletedAtStr
-        it[Builds.deletedBy] = deletedByStr
-      }
+      checkNotNull(rawConnection())
+          .prepareStatement("UPDATE builds SET deleted_at = ?, deleted_by = ? WHERE id = ?")
+          .use { statement ->
+            statement.setNullableString(1, deletedAtStr)
+            statement.setNullableString(2, deletedByStr)
+            statement.setInt(3, id)
+            statement.executeUpdate()
+          }
     }
   }
 
@@ -1064,13 +980,9 @@ object SLDatabase {
     submit("syncBuilds") {
       val ids = snapshots.map { it.id }
 
-      if (ids.isEmpty()) {
-        BuildLikes.deleteAll()
-        Builds.deleteAll()
-      } else {
-        BuildLikes.deleteWhere { buildId notInList ids }
-        Builds.deleteWhere { id notInList ids }
-      }
+      val connection = checkNotNull(rawConnection())
+      deleteRowsNotIn(connection, "build_likes", "build_id", ids)
+      deleteRowsNotIn(connection, "builds", "id", ids)
 
       snapshots.forEach { upsertBuild(it) }
     }
@@ -1101,31 +1013,47 @@ object SLDatabase {
                 }
               }
 
-          Builds.selectAll()
-              .where { Builds.deletedAt.isNull() }
-              .orderBy(Builds.id)
-              .mapNotNull { row ->
-                BuildSnapshot(
-                        id = row[Builds.id],
-                        worldName = row[Builds.worldName],
-                        locX = row[Builds.locX],
-                        locY = row[Builds.locY],
-                        locZ = row[Builds.locZ],
-                        chunkX = row[Builds.chunkX],
-                        chunkZ = row[Builds.chunkZ],
-                        createdAt = row[Builds.createdAt],
-                        ownerUuid = row[Builds.ownerUuid],
-                        title = row[Builds.title],
-                        checked = row[Builds.checked],
-                        comment = row[Builds.comment],
-                        discordTextId = row[Builds.discordTextId],
-                        deletedAt = row[Builds.deletedAt],
-                        deletedBy = row[Builds.deletedBy],
-                        signMaterial = row[Builds.signMaterial],
-                        likes = likesByBuildId[row[Builds.id]].orEmpty(),
-                    )
-                    .toSLData()
+          val snapshots = mutableListOf<BuildSnapshot>()
+          checkNotNull(rawConnection())
+              .prepareStatement(
+                  """
+                  SELECT id, world_name, loc_x, loc_y, loc_z, chunk_x, chunk_z, created_at,
+                    owner_uuid, title, "checked", comment, discord_text_id, deleted_at, deleted_by,
+                    sign_material
+                  FROM builds
+                  WHERE deleted_at IS NULL
+                  ORDER BY id
+                  """
+                      .trimIndent()
+              )
+              .use { statement ->
+                statement.executeQuery().use { rows ->
+                  while (rows.next()) {
+                    val id = rows.getInt("id")
+                    snapshots +=
+                        BuildSnapshot(
+                            id = id,
+                            worldName = rows.getString("world_name"),
+                            locX = rows.getDouble("loc_x"),
+                            locY = rows.getDouble("loc_y"),
+                            locZ = rows.getDouble("loc_z"),
+                            chunkX = rows.getInt("chunk_x"),
+                            chunkZ = rows.getInt("chunk_z"),
+                            createdAt = rows.getString("created_at"),
+                            ownerUuid = rows.getString("owner_uuid"),
+                            title = rows.getString("title"),
+                            checked = rows.getBoolean("checked"),
+                            comment = rows.getString("comment"),
+                            discordTextId = rows.getLong("discord_text_id"),
+                            deletedAt = rows.getString("deleted_at"),
+                            deletedBy = rows.getString("deleted_by"),
+                            signMaterial = rows.getString("sign_material"),
+                            likes = likesByBuildId[id].orEmpty(),
+                        )
+                  }
+                }
               }
+          snapshots.mapNotNull { it.toSLData() }
         }
         .orEmpty()
   }
@@ -1141,14 +1069,24 @@ object SLDatabase {
     val occurredAtStr = BuildTimestamps.toStored(occurredAt)
     val actorStr = actorUuid?.toString()
     submit("recordEvent") {
-      SlEventLog.insert {
-        it[SlEventLog.buildId] = buildId
-        it[SlEventLog.eventType] = eventType
-        it[SlEventLog.actorUuid] = actorStr
-        it[SlEventLog.beforeJson] = beforeJson
-        it[SlEventLog.afterJson] = afterJson
-        it[SlEventLog.occurredAt] = occurredAtStr
-      }
+      checkNotNull(rawConnection())
+          .prepareStatement(
+              """
+              INSERT INTO sl_event_log
+                (build_id, event_type, actor_uuid, before_json, after_json, occurred_at)
+              VALUES (?, ?, ?, ?, ?, ?)
+              """
+                  .trimIndent()
+          )
+          .use { statement ->
+            statement.setInt(1, buildId)
+            statement.setString(2, eventType)
+            statement.setNullableString(3, actorStr)
+            statement.setNullableString(4, beforeJson)
+            statement.setNullableString(5, afterJson)
+            statement.setString(6, occurredAtStr)
+            statement.executeUpdate()
+          }
     }
   }
 
@@ -1173,10 +1111,14 @@ object SLDatabase {
   fun migrationReadiness(): MigrationReadiness {
     return submitBlocking("migrationReadiness") {
       val ready =
-          MigrationState.selectAll()
-              .where { MigrationState.key eq SQLITE_PRIMARY_READY_KEY }
-              .firstOrNull()
-              ?.get(MigrationState.value) == "true"
+          checkNotNull(rawConnection())
+              .prepareStatement("SELECT \"value\" FROM migration_state WHERE \"key\" = ?")
+              .use { statement ->
+                statement.setString(1, SQLITE_PRIMARY_READY_KEY)
+                statement.executeQuery().use { rows ->
+                  if (rows.next()) rows.getString(1) else null
+                }
+              } == "true"
       val negativeCount =
           rawConnection()?.prepareStatement("SELECT COUNT(*) FROM builds WHERE id < 0")?.use {
               statement ->
@@ -1207,9 +1149,9 @@ object SLDatabase {
         return@submit
       }
       try {
-        val db = database ?: throw IllegalStateException("database is not connected")
+        val url = databaseUrl ?: throw IllegalStateException("database is not connected")
         val input =
-            transaction(db) {
+            transaction(url) {
               val map = rawConnection()?.let { loadIdMigrationMapDirect(it) }.orEmpty()
               val targets = mutableListOf<SignPdcTarget>()
               rawConnection()
@@ -1293,11 +1235,7 @@ object SLDatabase {
     submit("syncPublicityHistory") {
       val ids = snapshots.map { it.id }
 
-      if (ids.isEmpty()) {
-        PublicityHistoryRows.deleteAll()
-      } else {
-        PublicityHistoryRows.deleteWhere { id notInList ids }
-      }
+      deleteRowsNotIn(checkNotNull(rawConnection()), "publicity_history", "id", ids)
 
       snapshots.forEach { upsertPublicityHistory(it) }
     }
@@ -1484,8 +1422,8 @@ object SLDatabase {
         return@submit
       }
       try {
-        val db =
-            database
+        val url =
+            databaseUrl
                 ?: run {
                   Tools.plugin.logger.warning(
                       "[SL3] SQLite shadow $taskName skipped: database is not connected"
@@ -1493,7 +1431,7 @@ object SLDatabase {
                   return@submit
                 }
 
-        transaction(db) { block() }
+        transaction(url) { block() }
       } catch (e: Exception) {
         loggerWarning(taskName, e)
       }
@@ -1535,9 +1473,9 @@ object SLDatabase {
       for (attempt in 1..MAX_WRITE_RETRIES) {
         val startedAt = System.nanoTime()
         try {
-          val db = database ?: throw IllegalStateException("database is not connected")
+          val url = databaseUrl ?: throw IllegalStateException("database is not connected")
 
-          transaction(db) { block() }
+          transaction(url) { block() }
           warnIfSlowWrite(taskName, waitMs, startedAt, attempt)
           writeFailureRetries.remove(taskName)
           try {
@@ -1649,8 +1587,8 @@ object SLDatabase {
                 return@Callable null
               }
               try {
-                val db =
-                    database
+                val url =
+                    databaseUrl
                         ?: run {
                           Tools.plugin.logger.warning(
                               "[SL3] SQLite shadow $taskName skipped: database is not connected"
@@ -1658,7 +1596,7 @@ object SLDatabase {
                           return@Callable null
                         }
 
-                transaction(db) { block() }
+                transaction(url) { block() }
               } catch (e: Exception) {
                 loggerWarning(taskName, e)
                 null
@@ -1680,8 +1618,61 @@ object SLDatabase {
     }
   }
 
-  private fun rawConnection(): Connection? =
-      TransactionManager.current().connection.connection as? Connection
+  /**
+   * Runs [block] in one SQLite transaction on a fresh connection, re-running the whole block on
+   * [SQLException] up to [TRANSACTION_MAX_ATTEMPTS] times.
+   */
+  private fun <T> transaction(url: String, block: () -> T): T {
+    var attempts = 0
+    while (true) {
+      val connection =
+          try {
+            DriverManager.getConnection(url)
+          } catch (e: SQLException) {
+            if (++attempts >= TRANSACTION_MAX_ATTEMPTS) throw e
+            continue
+          }
+      try {
+        connection.autoCommit = false
+        currentConnection.set(connection)
+        return block().also { connection.commit() }
+      } catch (e: Throwable) {
+        try {
+          connection.rollback()
+        } catch (rollbackFailure: SQLException) {
+          e.addSuppressed(rollbackFailure)
+        }
+        if (e !is SQLException || ++attempts >= TRANSACTION_MAX_ATTEMPTS) throw e
+      } finally {
+        currentConnection.remove()
+        try {
+          connection.close()
+        } catch (e: SQLException) {
+          Tools.plugin.logger.warning("[SL3] SQLite connection close failed: ${e.message}")
+        }
+      }
+    }
+  }
+
+  private fun rawConnection(): Connection? = currentConnection.get()
+
+  private fun deleteRowsNotIn(
+      connection: Connection,
+      table: String,
+      column: String,
+      ids: List<Int>,
+  ) {
+    if (ids.isEmpty()) {
+      connection.prepareStatement("DELETE FROM $table").use { it.executeUpdate() }
+      return
+    }
+    val placeholders = ids.joinToString(",") { "?" }
+    connection.prepareStatement("DELETE FROM $table WHERE $column NOT IN ($placeholders)").use {
+        statement ->
+      ids.forEachIndexed { index, id -> statement.setInt(index + 1, id) }
+      statement.executeUpdate()
+    }
+  }
 
   private fun countQuery(sql: String, bind: (java.sql.PreparedStatement) -> Unit = {}): Int {
     val db = rawConnection() ?: return 0
@@ -1758,33 +1749,62 @@ object SLDatabase {
   private fun upsertBuild(snapshot: BuildSnapshot) {
     // A Phase 1 mirror sync must not turn a pre-existing legacy value into epoch milliseconds.
     // Creation time is immutable, so preserve the row's stored value when it already exists.
+    val connection = checkNotNull(rawConnection()) { "SQLite connection is unavailable" }
     val toPersist =
-        Builds.selectAll()
-            .where { Builds.id eq snapshot.id }
-            .firstOrNull()
-            ?.get(Builds.createdAt)
-            ?.let { snapshot.copy(createdAt = it) } ?: snapshot
-    Builds.upsert {
-      it[id] = toPersist.id
-      it[worldName] = toPersist.worldName
-      it[locX] = toPersist.locX
-      it[locY] = toPersist.locY
-      it[locZ] = toPersist.locZ
-      it[chunkX] = toPersist.chunkX
-      it[chunkZ] = toPersist.chunkZ
-      it[createdAt] = toPersist.createdAt
-      it[ownerUuid] = toPersist.ownerUuid
-      it[title] = toPersist.title
-      it[checked] = toPersist.checked
-      it[comment] = toPersist.comment
-      it[discordTextId] = toPersist.discordTextId
-      it[deletedAt] = toPersist.deletedAt
-      it[deletedBy] = toPersist.deletedBy
-      it[signMaterial] = toPersist.signMaterial
-    }
+        connection.prepareStatement("SELECT created_at FROM builds WHERE id = ?").use { statement ->
+          statement.setInt(1, snapshot.id)
+          statement.executeQuery().use { rows ->
+            if (rows.next()) snapshot.copy(createdAt = rows.getString("created_at")) else snapshot
+          }
+        }
+    connection
+        .prepareStatement(
+            """
+            INSERT INTO builds (id, world_name, loc_x, loc_y, loc_z, chunk_x, chunk_z, created_at,
+              owner_uuid, title, "checked", comment, discord_text_id, deleted_at, deleted_by,
+              sign_material)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET
+              world_name = EXCLUDED.world_name,
+              loc_x = EXCLUDED.loc_x,
+              loc_y = EXCLUDED.loc_y,
+              loc_z = EXCLUDED.loc_z,
+              chunk_x = EXCLUDED.chunk_x,
+              chunk_z = EXCLUDED.chunk_z,
+              created_at = EXCLUDED.created_at,
+              owner_uuid = EXCLUDED.owner_uuid,
+              title = EXCLUDED.title,
+              "checked" = EXCLUDED."checked",
+              comment = EXCLUDED.comment,
+              discord_text_id = EXCLUDED.discord_text_id,
+              deleted_at = EXCLUDED.deleted_at,
+              deleted_by = EXCLUDED.deleted_by,
+              sign_material = EXCLUDED.sign_material
+            """
+                .trimIndent()
+        )
+        .use { statement ->
+          statement.setInt(1, toPersist.id)
+          statement.setString(2, toPersist.worldName)
+          statement.setDouble(3, toPersist.locX)
+          statement.setDouble(4, toPersist.locY)
+          statement.setDouble(5, toPersist.locZ)
+          statement.setInt(6, toPersist.chunkX)
+          statement.setInt(7, toPersist.chunkZ)
+          statement.setString(8, toPersist.createdAt)
+          statement.setString(9, toPersist.ownerUuid)
+          statement.setString(10, toPersist.title)
+          statement.setBoolean(11, toPersist.checked)
+          statement.setString(12, toPersist.comment)
+          statement.setLong(13, toPersist.discordTextId)
+          statement.setNullableString(14, toPersist.deletedAt)
+          statement.setNullableString(15, toPersist.deletedBy)
+          statement.setNullableString(16, toPersist.signMaterial)
+          statement.executeUpdate()
+        }
 
     syncBuildLikes(
-        checkNotNull(rawConnection()) { "SQLite connection is unavailable" },
+        connection,
         toPersist.id,
         toPersist.likes.map { it.playerUuid to it.likedAt },
     )
@@ -1861,6 +1881,10 @@ object SLDatabase {
     if (value == null) setNull(index, Types.BIGINT) else setLong(index, value)
   }
 
+  private fun PreparedStatement.setNullableString(index: Int, value: String?) {
+    if (value == null) setNull(index, Types.VARCHAR) else setString(index, value)
+  }
+
   private fun ensurePlayerIds(connection: Connection, uuids: List<String>): Map<String, Int> {
     if (uuids.isEmpty()) return emptyMap()
     connection
@@ -1890,18 +1914,36 @@ object SLDatabase {
 
   private fun upsertPublicityHistory(snapshot: PublicityHistorySnapshot) {
     // As with builds, syncs may update metadata but must not rewrite legacy promotion timestamps.
+    val connection = checkNotNull(rawConnection()) { "SQLite connection is unavailable" }
     val toPersist =
-        PublicityHistoryRows.selectAll()
-            .where { PublicityHistoryRows.id eq snapshot.id }
-            .firstOrNull()
-            ?.get(PublicityHistoryRows.timestamp)
-            ?.let { snapshot.copy(timestamp = it) } ?: snapshot
-    PublicityHistoryRows.upsert {
-      it[id] = toPersist.id
-      it[timestamp] = toPersist.timestamp
-      it[userUuid] = toPersist.userUuid
-      it[slId] = toPersist.slId
-    }
+        connection
+            .prepareStatement("SELECT \"timestamp\" FROM publicity_history WHERE id = ?")
+            .use { statement ->
+              statement.setInt(1, snapshot.id)
+              statement.executeQuery().use { rows ->
+                if (rows.next()) snapshot.copy(timestamp = rows.getString("timestamp"))
+                else snapshot
+              }
+            }
+    connection
+        .prepareStatement(
+            """
+            INSERT INTO publicity_history (id, "timestamp", user_uuid, sl_id)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET
+              "timestamp" = EXCLUDED."timestamp",
+              user_uuid = EXCLUDED.user_uuid,
+              sl_id = EXCLUDED.sl_id
+            """
+                .trimIndent()
+        )
+        .use { statement ->
+          statement.setInt(1, toPersist.id)
+          statement.setString(2, toPersist.timestamp)
+          statement.setString(3, toPersist.userUuid)
+          statement.setInt(4, toPersist.slId)
+          statement.executeUpdate()
+        }
   }
 
   private fun SLData.toBuildSnapshot(): BuildSnapshot {

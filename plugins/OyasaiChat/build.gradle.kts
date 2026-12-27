@@ -1,7 +1,6 @@
 dependencies {
-  implementation(libs.sqlite.jdbc)
-  implementation(libs.gson)
-  implementation(libs.kotlin.stdlib)
+  compileOnly(libs.sqlite.jdbc)
+  testImplementation(libs.sqlite.jdbc)
 
   compileOnly(libs.purpur.api)
   compileOnly(libs.discordsrv)

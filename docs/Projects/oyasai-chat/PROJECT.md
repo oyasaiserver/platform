@@ -36,7 +36,7 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 ### 構成と設定の読み込み
 
 - Paper descriptor は `plugin.yml`、Velocity descriptor は `velocity-plugin.json`。それぞれの実行環境が対応する entrypoint を読み込む。
-- Gradle module の implementation dependency は SQLite JDBC、Gson、Kotlin stdlib。Purpur API、DiscordSRV、Velocity API、LuckPerms API は compileOnly。Essentials は compile-time dependency にせず、mute 連携で reflection を使う。
+- Gradle module の implementation dependency は Kotlin stdlib。Purpur API、DiscordSRV、Velocity API、LuckPerms API、SQLite JDBC は compileOnly。SQLite は Paper 側だけで使い、Paper 同梱のものを使う。Gson は Paper・Velocity 同梱のものを使う。Essentials は compile-time dependency にせず、mute 連携で reflection を使う。
 - Paper の初回起動では resource の `config.yml` を plugin data folder に作る。既存設定は起動時に既定値で上書きしない。Velocity は `velocity-config.yml` resource から plugin data の `config.yml` を用意する。
 - Paper の runtime は `PaperConfigLoader` が設定を読み、チャンネル default の個数、network group の参照、サウンド値、日本語変換 format などを検証して構築する。不正なら Paper plugin の有効化を止める。Velocity は group/backend、channel/group、login message format を検証する。
 - 同梱 Paper 設定にも `login-messages` があるが、PaperConfigLoader は読まない。接続・移動通知の実設定は Velocity の plugin data `config.yml`。
@@ -113,7 +113,7 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 | LuckPerms | optional。prefix/suffix provider。未導入なら空表示 |
 | LuckPerms | optional。LunaChat import の名前 UUID 解決 |
 | Essentials | optional。mute 設定・旧 userdata の初回移行、/mute 共存 |
-| SQLite JDBC / Gson | runtime implementation dependency |
+| SQLite JDBC / Gson | サーバー同梱のものを使う（compileOnly） |
 | Google translate / transliterate endpoint | 非同期 HTTP の外部境界。endpoint の稼働・応答互換性は本作業では未確認 |
 
 ### テストが保証する範囲

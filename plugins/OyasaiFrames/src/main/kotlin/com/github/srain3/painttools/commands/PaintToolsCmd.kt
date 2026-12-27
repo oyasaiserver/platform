@@ -291,7 +291,7 @@ object PaintToolsCmd : CommandExecutor {
     fMeta?.lore(
         listOf(
                 "canvas用 色が自由なペン(非推奨)",
-                "左クリックで名前決定用AnvilGUIを開く",
+                "左クリックで色入力ダイアログを開く",
                 "[255,255,255]か[#FFFFFF]で指定して下さい",
                 "1,1,1の色だと透過します",
                 "マイクラのマップカラーにない色は描けませんが",

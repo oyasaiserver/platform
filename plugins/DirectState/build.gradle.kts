@@ -8,5 +8,4 @@ dependencies {
   compileOnly(libs.coreprotect.api) { isTransitive = false }
   compileOnly(libs.worldguard.bukkit) { isTransitive = false }
   compileOnly(libs.worldguard.core) { isTransitive = false }
-  implementation(libs.kotlin.stdlib)
 }

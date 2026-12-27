@@ -5,7 +5,6 @@ dependencies {
   testImplementation(project(":plugins:OyasaiEconomy"))
   paperweightDevelopmentBundle(libs.purpur.dev.bundle)
 
-  implementation(libs.kotlin.stdlib)
   implementation(libs.sqlite.jdbc)
 
   compileOnly(libs.fawe.bukkit)
