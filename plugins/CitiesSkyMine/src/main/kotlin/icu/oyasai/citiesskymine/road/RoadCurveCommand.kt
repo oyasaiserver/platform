@@ -3,6 +3,7 @@ package icu.oyasai.citiesskymine.road
 import icu.oyasai.citiesskymine.Main
 import icu.oyasai.citiesskymine.access.CsmAccessController.CommandKey
 import icu.oyasai.citiesskymine.shared.ArgSuggest
+import icu.oyasai.citiesskymine.shared.matchModernMaterial
 import icu.oyasai.citiesskymine.util.MessageUtil
 import icu.oyasai.citiesskymine.worldedit.CsmEditSession
 import org.bukkit.Material
@@ -378,7 +379,7 @@ class RoadCurveCommand(private val plugin: Main) : CommandExecutor, TabCompleter
         }
         "roadmat" -> {
           val mat =
-              Material.matchMaterial(value)?.takeIf { it.isBlock && !it.isAir }
+              matchModernMaterial(value)?.takeIf { it.isBlock && !it.isAir }
                   ?: run {
                     MessageUtil.error(player, "不明または配置できない素材: $value")
                     return false
@@ -388,7 +389,7 @@ class RoadCurveCommand(private val plugin: Main) : CommandExecutor, TabCompleter
         }
         "sidewalkmat" -> {
           val mat =
-              Material.matchMaterial(value)?.takeIf { it.isBlock && !it.isAir }
+              matchModernMaterial(value)?.takeIf { it.isBlock && !it.isAir }
                   ?: run {
                     MessageUtil.error(player, "不明または配置できない素材: $value")
                     return false
@@ -398,7 +399,7 @@ class RoadCurveCommand(private val plugin: Main) : CommandExecutor, TabCompleter
         }
         "linemat" -> {
           val mat =
-              Material.matchMaterial(value)?.takeIf { it.isBlock && !it.isAir }
+              matchModernMaterial(value)?.takeIf { it.isBlock && !it.isAir }
                   ?: run {
                     MessageUtil.error(player, "不明または配置できない素材: $value")
                     return false

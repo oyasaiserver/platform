@@ -7,6 +7,7 @@ import com.sk89q.worldedit.regions.selector.CuboidRegionSelector
 import icu.oyasai.citiesskymine.Main
 import icu.oyasai.citiesskymine.access.CsmAccessController.CommandKey
 import icu.oyasai.citiesskymine.shared.ArgSuggest
+import icu.oyasai.citiesskymine.shared.matchModernMaterial
 import icu.oyasai.citiesskymine.util.MessageUtil
 import icu.oyasai.citiesskymine.worldedit.CsmEditSession
 import java.util.LinkedHashMap
@@ -241,7 +242,7 @@ class WindowCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
   private fun materialFromArg(raw: String?, fallback: Material): Material? {
     val material =
         if (raw != null) {
-          Material.matchMaterial(raw) ?: return null
+          matchModernMaterial(raw) ?: return null
         } else {
           fallback
         }
@@ -254,7 +255,7 @@ class WindowCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
 
   private fun materialFromConfig(path: String, fallback: Material): Material {
     val configured = plugin.config.getString(path)
-    return configured?.let { Material.matchMaterial(it) } ?: fallback
+    return configured?.let { matchModernMaterial(it) } ?: fallback
   }
 
   private fun windowFillMaterial(): Material =
@@ -302,7 +303,7 @@ class WindowCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
   private fun materialFromPlayerData(player: Player, path: String): Material? =
       plugin.playerDataStore
           .getString(player, path)
-          ?.let { Material.matchMaterial(it) }
+          ?.let { matchModernMaterial(it) }
           ?.takeIf { it.isBlock }
 
   private fun frameData(material: Material, facing: BlockFace): BlockData {
