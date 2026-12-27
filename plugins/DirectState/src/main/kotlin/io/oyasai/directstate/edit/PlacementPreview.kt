@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.phys.Vec3
 import org.bukkit.FluidCollisionMode
 import org.bukkit.GameMode
+import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.Server
 import org.bukkit.attribute.Attribute
@@ -32,16 +33,29 @@ import org.bukkit.craftbukkit.entity.CraftPlayer
 import org.bukkit.craftbukkit.inventory.CraftItemStack
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import org.bukkit.util.RayTraceResult
+import org.bukkit.util.Vector
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** DSR置換先および状態付きブロックアイテムの通常設置先を、クライアント専用の BlockDisplay でプレビュー表示する。 */
+/** DSR置換先、状態付きブロックアイテムの通常設置先、および空中設置(AirPlace)の設置先を、 クライアント専用の BlockDisplay でプレビュー表示する。 */
 internal class PlacementPreview(
     private val server: Server,
     private val playerSettings: PlayerSettingsStore,
     private val tools: ToolItems,
     private val blockReplacement: BlockReplacement,
     private val pickBlockCopy: PickBlockCopy,
+    private val airPlace: AirPlace? = null,
+    private val rayTraceBlock: (Player, Location, Vector, Double) -> RayTraceResult? =
+        { _, origin, direction, maxDistance ->
+          origin.world?.rayTraceBlocks(
+              origin,
+              direction,
+              maxDistance,
+              FluidCollisionMode.NEVER,
+              false,
+          )
+        },
 ) {
   private data class PreviewEntry(
       val pos: BlockPos,
@@ -115,10 +129,43 @@ internal class PlacementPreview(
     return true
   }
 
+  internal data class PreviewSnapshot(val x: Int, val y: Int, val z: Int, val data: BlockData)
+
+  internal fun computePreviewEntries(player: Player): List<PreviewSnapshot> =
+      computePreview(player).map { PreviewSnapshot(it.pos.x, it.pos.y, it.pos.z, it.data) }
+
   private fun computePreview(player: Player): List<PreviewEntry> {
     if (!player.isOnline || player.isDead) return emptyList()
     val settings = playerSettings.get(player.uniqueId)
     if (settings.itemlessModesDisabled) return emptyList()
+    val airPlacePossible =
+        airPlace != null &&
+            settings.airPlaceEnabled &&
+            Permissions.has(player, Permissions.AIR_PLACE)
+    if (!settings.replacePreview && !settings.itemStatePreview && !airPlacePossible)
+        return emptyList()
+
+    val eye = player.eyeLocation
+    val ray = rayTraceBlock(player, eye, eye.direction, blockReach(player))
+    val hitBlock = ray?.hitBlock
+
+    // ブロックへフォーカスしていないときは空中設置(AirPlace)のプレビューを表示する
+    if (hitBlock == null) {
+      val plan = airPlace?.resolvePlan(player) ?: return emptyList()
+      return plan.parts.map { part ->
+        val targetPos = BlockPos(part.block.x, part.block.y, part.block.z)
+        val scale = if (part.block.type.isAir) 1.0f else REPLACE_SCALE
+        PreviewEntry(
+            targetPos,
+            targetPos,
+            previewKey(part.data, plan.item),
+            scale,
+            part.data,
+            plan.item,
+        )
+      }
+    }
+
     if (!settings.replacePreview && !settings.itemStatePreview) return emptyList()
 
     val item = player.inventory.itemInMainHand
@@ -126,7 +173,7 @@ internal class PlacementPreview(
 
     val dsrActive =
         settings.replacementEnabled &&
-            !player.isSneaking &&
+            !(settings.replacePlaceOnShift && player.isSneaking) &&
             Permissions.has(player, Permissions.REPLACE)
 
     if (!item.type.isBlock && !(dsrActive && TypeReplacement.isCushion(item.type.name)))
@@ -135,16 +182,6 @@ internal class PlacementPreview(
     if (dsrActive && !settings.replacePreview) return emptyList()
     if (!dsrActive && !settings.itemStatePreview) return emptyList()
 
-    val eye = player.eyeLocation
-    val ray =
-        player.world.rayTraceBlocks(
-            eye,
-            eye.direction,
-            blockReach(player),
-            FluidCollisionMode.NEVER,
-            false,
-        ) ?: return emptyList()
-    val hitBlock = ray.hitBlock ?: return emptyList()
     val hitFace = ray.hitBlockFace ?: BlockFace.UP
 
     if (dsrActive) {

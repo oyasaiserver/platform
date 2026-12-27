@@ -5,12 +5,14 @@ import net.minecraft.core.Direction
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.level.block.WallHangingSignBlock
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.BlockData
+import org.bukkit.craftbukkit.CraftWorld
 import org.bukkit.craftbukkit.block.CraftBlock
 import org.bukkit.craftbukkit.block.data.CraftBlockData
 import org.bukkit.craftbukkit.entity.CraftPlayer
@@ -86,5 +88,18 @@ internal object PlacementStateAccess {
       if (itemData.material == data.material) return itemData
     }
     return data
+  }
+
+  /**
+   * 壁吊り看板のバニラ設置可否を判定する。 WallHangingSignBlockはcanSurviveを上書きしないため、BlockData.isSupportedだけでは
+   * フェンスやガラス側面への設置失敗を検知できない。
+   */
+  fun canPlaceWallHangingSign(data: BlockData, target: Block): Boolean? {
+    val craftData = data as? CraftBlockData ?: return null
+    val craftWorld = target.world as? CraftWorld ?: return null
+    val wallSign = craftData.state.block as? WallHangingSignBlock ?: return null
+    val pos = BlockPos(target.x, target.y, target.z)
+    return wallSign.canPlace(craftData.state, craftWorld.handle, pos) &&
+        craftData.state.canSurvive(craftWorld.handle, pos)
   }
 }

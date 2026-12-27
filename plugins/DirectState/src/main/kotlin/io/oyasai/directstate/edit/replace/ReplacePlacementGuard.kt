@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.phys.Vec3
 import org.bukkit.FluidCollisionMode
+import org.bukkit.Location
 import org.bukkit.Server
 import org.bukkit.attribute.Attribute
 import org.bukkit.block.Block
@@ -25,6 +26,7 @@ import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.craftbukkit.CraftWorld
 import org.bukkit.craftbukkit.entity.CraftPlayer
 import org.bukkit.entity.Player
+import org.bukkit.util.RayTraceResult
 import org.bukkit.util.Vector
 
 /**
@@ -36,6 +38,16 @@ internal class ReplacePlacementGuard(
     private val playerSettings: PlayerSettingsStore,
     private val tools: ToolItems,
     private val config: Config = Config(),
+    private val rayTraceBlock: (Player, Location, Vector, Double) -> RayTraceResult? =
+        { _, origin, direction, maxDistance ->
+          origin.world?.rayTraceBlocks(
+              origin,
+              direction,
+              maxDistance,
+              FluidCollisionMode.NEVER,
+              false,
+          )
+        },
 ) {
   data class Config(
       val fastLookThreshold: Double = 2.0,
@@ -122,7 +134,7 @@ internal class ReplacePlacementGuard(
             ?: (player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE)?.value ?: 4.5)
 
     val sourceBlocks = LinkedHashSet<Block>()
-    val primary = world.rayTraceBlocks(eye, eye.direction, range, FluidCollisionMode.NEVER, false)
+    val primary = rayTraceBlock(player, eye, eye.direction, range)
     val isMovingFast = angularSpeed >= config.fastLookThreshold
     if (primary?.hitBlock != null) {
       val hitBlock = primary.hitBlock!!
@@ -139,7 +151,7 @@ internal class ReplacePlacementGuard(
         val predictedYaw = yaw + deltaYaw * t
         val predictedPitch = (pitch + deltaPitch * t).coerceIn(-90f, 90f)
         val dir = directionFromAngles(predictedYaw, predictedPitch)
-        val hit = world.rayTraceBlocks(eye, dir, range, FluidCollisionMode.NEVER, false) ?: continue
+        val hit = rayTraceBlock(player, eye, dir, range) ?: continue
         val hitBlock = hit.hitBlock ?: continue
         sourceBlocks += hitBlock
         if (config.lineThickness > 0) {
@@ -248,7 +260,7 @@ internal class ReplacePlacementGuard(
   }
 
   private fun shouldGuard(player: Player): Boolean {
-    if (!player.isOnline || player.isDead || player.isSneaking) return false
+    if (!player.isOnline || player.isDead) return false
     val settings = playerSettings.get(player.uniqueId)
     if (
         !settings.replacementEnabled ||
@@ -257,6 +269,7 @@ internal class ReplacePlacementGuard(
     ) {
       return false
     }
+    if (settings.replacePlaceOnShift && player.isSneaking) return false
     if (!Permissions.has(player, Permissions.REPLACE)) return false
     val item = player.inventory.itemInMainHand
     return item.type.isBlock && !item.type.isAir && !tools.isTool(item)

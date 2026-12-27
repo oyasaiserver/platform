@@ -14,6 +14,9 @@ internal data class WhiskConfig(
     val maxRaycastRange: Double = 64.0,
     val defaultBigStep: Int = 5,
     val maxBigStep: Int = 64,
+    val extrudeMaxBlocks: Int = 16_384,
+    val extrudeMaxRadius: Int = 64,
+    val scaleMaxVolume: Long = 1_000_000L,
 ) {
   companion object {
     fun fromSection(section: ConfigurationSection?): WhiskConfig {
@@ -32,6 +35,10 @@ internal data class WhiskConfig(
       val maxStep = maxOf(1, section.getInt("controls.max-big-step", 64))
       val defStep = minOf(maxStep, section.getInt("controls.default-big-step", 5))
 
+      val extrudeMaxBlk = maxOf(1, section.getInt("extrude.max-blocks", 16_384))
+      val extrudeMaxRad = maxOf(1, section.getInt("extrude.max-radius", 64))
+      val scaleMaxVol = maxOf(4096L, section.getLong("scale.max-volume", 1_000_000L))
+
       return WhiskConfig(
           previewMaxEntities = maxEntities,
           previewFullCaptureLimit = fullCapture,
@@ -43,6 +50,9 @@ internal data class WhiskConfig(
           maxRaycastRange = rayRange,
           defaultBigStep = defStep,
           maxBigStep = maxStep,
+          extrudeMaxBlocks = extrudeMaxBlk,
+          extrudeMaxRadius = extrudeMaxRad,
+          scaleMaxVolume = scaleMaxVol,
       )
     }
   }

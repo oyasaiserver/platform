@@ -33,6 +33,7 @@ internal object CommandHelp {
         sender.sendMessage(helpLine("/dsr", "ブロック置換モード"))
         sender.sendMessage(helpLine("/dsr type", "素材置換モード"))
         sender.sendMessage(helpLine("/dsp", "ブロック貫通モード"))
+        sender.sendMessage(helpLine("/dsap", "空中設置モード"))
         sender.sendMessage(helpLine("/dsfp", "高速設置モード"))
         sender.sendMessage(helpLine("/dsfb", "高速破壊モード"))
       }

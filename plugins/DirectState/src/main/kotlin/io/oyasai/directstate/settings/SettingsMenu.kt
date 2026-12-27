@@ -1,6 +1,7 @@
 package io.oyasai.directstate.settings
 
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.*
 import org.bukkit.entity.Player
 import org.bukkit.event.*
@@ -23,6 +24,8 @@ internal class SettingsMenu(
     private val onReset: (Player) -> Unit = {},
     private val canUsePhase: (Player) -> Boolean = { true },
     private val onTogglePhase: (Player) -> Unit = {},
+    private val canUseAirPlace: (Player) -> Boolean = { true },
+    private val onToggleAirPlace: (Player) -> Unit = {},
     private val canUseFastPlace: (Player) -> Boolean = { true },
     private val onToggleFastPlace: (Player) -> Unit = {},
     private val canUseFastBreak: (Player) -> Boolean = { true },
@@ -61,6 +64,7 @@ internal class SettingsMenu(
     PHASE,
     PHASE_SCALE,
     PHASE_MARGIN,
+    AIR_PLACE_DISTANCE,
     WHISK,
     WHISK_MAGIC_RADIUS,
     WHISK_BIG_STEP,
@@ -70,10 +74,23 @@ internal class SettingsMenu(
   /** 現在設定から27枠のメニューを作り、プレイヤーへ表示する。 */
   fun open(player: Player) {
     val holder = SettingsHolder()
-    val menu = Bukkit.createInventory(holder, 27, Component.text("DirectState"))
-    holder.menu = menu
     val configured = settings(player)
     val itemlessDisabled = configured.itemlessModesDisabled
+    val title =
+        if (itemlessDisabled) {
+          Component.text("DirectState [一括停止中]", NamedTextColor.RED)
+        } else {
+          Component.text("DirectState")
+        }
+    val menu = Bukkit.createInventory(holder, 27, title)
+    holder.menu = menu
+    if (itemlessDisabled) {
+      if (canUse(player, 22)) {
+        menu.setItem(22, pausedToggleItem())
+      }
+      player.openInventory(menu)
+      return
+    }
     if (canUse(player, 10))
         menu.setItem(
             10,
@@ -114,7 +131,7 @@ internal class SettingsMenu(
             settingItem(
                 Material.LEVER,
                 "一括停止",
-                if (itemlessDisabled) "ON" else "OFF",
+                "OFF",
                 "各DS機能を一時停止",
                 "/ds tgl",
             ),
@@ -122,6 +139,21 @@ internal class SettingsMenu(
     menu.setItem(18, link(Material.CONDUIT, "設定"))
     player.openInventory(menu)
   }
+
+  private fun pausedToggleItem() =
+      ItemStack(Material.LEVER).apply {
+        editMeta {
+          it.displayName(Component.text("一括停止中 (クリックで再開)", NamedTextColor.RED))
+          it.lore(
+              listOf(
+                  Component.text("現在すべてのDS機能が一括停止中です。", NamedTextColor.GRAY),
+                  Component.text("クリックで一括停止を解除します。", NamedTextColor.YELLOW),
+                  Component.text("/ds tgl", NamedTextColor.DARK_GRAY),
+              )
+          )
+          it.setEnchantmentGlintOverride(true)
+        }
+      }
 
   private fun link(material: Material, name: String, vararg description: String) =
       ItemStack(material).apply {
@@ -160,6 +192,7 @@ internal class SettingsMenu(
                   Page.PHASE -> "Phase Settings"
                   Page.PHASE_SCALE -> "Phase Scale"
                   Page.PHASE_MARGIN -> "Phase Margin"
+                  Page.AIR_PLACE_DISTANCE -> "AirPlace Distance"
                   Page.WHISK -> "Whisk 設定"
                   Page.WHISK_MAGIC_RADIUS -> "Whisk Magic半径"
                   Page.WHISK_BIG_STEP -> "Whisk Shift+ホイール移動量"
@@ -227,12 +260,22 @@ internal class SettingsMenu(
           val lore =
               if (itemlessDisabled) arrayOf("一括停止中", "/dsp")
               else arrayOf("ブロックをすり抜けて建築します。", "/dsp")
+          val phaseOn = isPhaseActive(player) || configured.phaseEnabled
           menu.setItem(
               14,
+              settingItem(Material.ENDER_EYE, "PhaseBuild", if (phaseOn) "ON" else "OFF", *lore),
+          )
+        }
+        if (canUseAirPlace(player)) {
+          val lore =
+              if (itemlessDisabled) arrayOf("一括停止中", "/dsap")
+              else arrayOf("視線の先（空中）にブロックを設置します。", "/dsap")
+          menu.setItem(
+              15,
               settingItem(
-                  Material.ENDER_EYE,
-                  "PhaseBuild",
-                  if (isPhaseActive(player)) "ON" else "OFF",
+                  Material.FEATHER,
+                  "空中設置",
+                  if (configured.airPlaceEnabled) "ON" else "OFF",
                   *lore,
               ),
           )
@@ -288,7 +331,7 @@ internal class SettingsMenu(
       }
       Page.REPLACE -> {
         boolean(
-            11,
+            10,
             Material.BARRIER,
             "仮置きガード",
             configured.replacePlacementGuard,
@@ -298,7 +341,7 @@ internal class SettingsMenu(
         val type = configured.typeReplacementMode
         val itemlessDisabled = configured.itemlessModesDisabled
         menu.setItem(
-            13,
+            12,
             settingItem(
                 Material.COMPARATOR,
                 "タイプ置換",
@@ -312,12 +355,20 @@ internal class SettingsMenu(
             ),
         )
         boolean(
-            15,
+            14,
             Material.GLASS,
             "置換プレビュー",
             configured.replacePreview,
             "DSR有効時、置換後の状態を",
             "BlockDisplayでプレビュー表示",
+        )
+        boolean(
+            16,
+            Material.BRICKS,
+            "Shiftで設置",
+            configured.replacePlaceOnShift,
+            "ON: Shift中は置換せず通常設置",
+            "OFF: Shift中もブロックを置換",
         )
       }
       Page.GENERAL -> {
@@ -341,6 +392,16 @@ internal class SettingsMenu(
         boolean(12, Material.SPYGLASS, "状態付きアイテムプレビュー", configured.itemStatePreview, *previewLore)
         menu.setItem(14, link(Material.ENDER_EYE, "Phase設定", "PhaseBuildの詳細設定"))
         menu.setItem(16, link(Material.SCAFFOLDING, "FastBuild設定", "FastPlace / FastBreak の詳細設定"))
+        if (canUseAirPlace(player)) {
+          menu.setItem(
+              20,
+              link(
+                  Material.FEATHER,
+                  "空中設置距離: ${configured.airPlaceDistance} ブロック",
+                  "ブロック未フォーカス時の設置距離",
+              ),
+          )
+        }
         if (canUseWhisk(player)) {
           menu.setItem(22, link(Material.BREEZE_ROD, "Whisk設定", "モード・フラグ・Magic半径など"))
         }
@@ -505,13 +566,22 @@ internal class SettingsMenu(
                 },
             )
           }
+      Page.AIR_PLACE_DISTANCE ->
+          PlayerSettingsStore.AIR_PLACE_DISTANCE_OPTIONS.forEachIndexed { index, dist ->
+            menu.setItem(
+                9 + index * 2,
+                link(Material.PAPER, "$dist ブロック").apply {
+                  editMeta { it.setEnchantmentGlintOverride(configured.airPlaceDistance == dist) }
+                },
+            )
+          }
       Page.WHISK -> {
         menu.setItem(
             10,
             link(
                 Material.BREEZE_ROD,
                 "ツールモード: ${configured.whiskToolType.displayName}",
-                "クリックで 移動 → 複製 → スタック",
+                "クリックでツールモードを切替",
             ),
         )
         menu.setItem(
@@ -617,6 +687,7 @@ internal class SettingsMenu(
     val slot = event.rawSlot
     if (slot !in 0..26 || event.view.topInventory.getItem(slot) == null) return
     if (slot == 18) {
+      if (holder.page == Page.MAIN && settings(player).itemlessModesDisabled) return
       openPage(
           player,
           when (holder.page) {
@@ -627,6 +698,7 @@ internal class SettingsMenu(
             Page.HAND_DEBOUNCE -> Page.HAND
             Page.FAST_BUILD,
             Page.PHASE,
+            Page.AIR_PLACE_DISTANCE,
             Page.WHISK -> Page.OTHER_SETTINGS
             Page.FAST_PLACE_COOLDOWN,
             Page.FAST_PLACE_RAMP_UP,
@@ -643,6 +715,13 @@ internal class SettingsMenu(
     }
     when (holder.page) {
       Page.MAIN -> {
+        if (settings(player).itemlessModesDisabled) {
+          if (slot == 22 && canUse(player, 22)) {
+            toggle(player, 22)
+            open(player)
+          }
+          return
+        }
         if (slot == 16) {
           openPage(player, Page.OTHER_FEATURES)
           return
@@ -682,6 +761,10 @@ internal class SettingsMenu(
             14 -> {
               if (!canUsePhase(player)) return
               onTogglePhase(player)
+            }
+            15 -> {
+              if (!canUseAirPlace(player)) return
+              onToggleAirPlace(player)
             }
             16 -> save(player) { it.pickBlockState = !it.pickBlockState }
             else -> return
@@ -723,6 +806,11 @@ internal class SettingsMenu(
             }
             16 -> {
               openPage(player, Page.FAST_BUILD)
+              return
+            }
+            20 -> {
+              if (!canUseAirPlace(player)) return
+              openPage(player, Page.AIR_PLACE_DISTANCE)
               return
             }
             22 -> {
@@ -812,6 +900,11 @@ internal class SettingsMenu(
         val margin = PHASE_MARGINS[index]
         save(player) { it.phaseMargin = margin }
       }
+      Page.AIR_PLACE_DISTANCE -> {
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val dist = PlayerSettingsStore.AIR_PLACE_DISTANCE_OPTIONS[(slot - 9) / 2]
+        save(player) { it.airPlaceDistance = dist }
+      }
       Page.WHISK ->
           when (slot) {
             10 -> {
@@ -883,13 +976,14 @@ internal class SettingsMenu(
           }
       Page.REPLACE ->
           when (slot) {
-            11 -> save(player) { it.replacePlacementGuard = !it.replacePlacementGuard }
-            13 -> {
+            10 -> save(player) { it.replacePlacementGuard = !it.replacePlacementGuard }
+            12 -> {
               val custom = onCycleTypeReplace
               if (custom != null) custom(player)
               else save(player) { it.typeReplacementMode = it.typeReplacementMode.next() }
             }
-            15 -> save(player) { it.replacePreview = !it.replacePreview }
+            14 -> save(player) { it.replacePreview = !it.replacePreview }
+            16 -> save(player) { it.replacePlaceOnShift = !it.replacePlaceOnShift }
             else -> return
           }
     }

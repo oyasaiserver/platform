@@ -70,3 +70,11 @@ whisk:
     default-big-step: 5
     # /dsw step <数値> で設定できる最大値
     max-big-step: 64
+  extrude:
+    # 1回の押し出し・削り取りで編集できる最大ブロック数
+    max-blocks: 16384
+    # 1回の押し出し・削り取りで探索する最大半径（ブロック数）
+    max-radius: 64
+  scale:
+    # スケール後の最大バウンディング体積
+    max-volume: 1000000

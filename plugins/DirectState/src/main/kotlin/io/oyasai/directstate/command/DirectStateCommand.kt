@@ -72,6 +72,10 @@ internal class DirectStateCommand(
           onReset = ::resetSettings,
           canUsePhase = { phaseManager != null && Permissions.has(it, Permissions.PHASE) },
           onTogglePhase = { phaseManager?.toggle(it) },
+          canUseAirPlace = { Permissions.has(it, Permissions.AIR_PLACE) },
+          onToggleAirPlace = { player ->
+            writeAirPlaceMode(player, !playerSettings.get(player.uniqueId).airPlaceEnabled)
+          },
           canUseFastPlace = { Permissions.has(it, Permissions.FAST_PLACE) },
           onToggleFastPlace = { player ->
             writeFastBuildMode(
@@ -122,7 +126,7 @@ internal class DirectStateCommand(
     val alias = label.lowercase()
     // 短縮コマンドでは先頭引数が操作名ではないため、引数の読み始めが異なる。
     val commandArgs =
-        if (alias in setOf("dsh", "dsr", "dsu", "dsp", "dsfp", "dsfb", "dsw")) args.toList()
+        if (alias in setOf("dsh", "dsr", "dsu", "dsp", "dsap", "dsfp", "dsfb", "dsw")) args.toList()
         else args.drop(1)
     val operation =
         when (alias) {
@@ -130,6 +134,7 @@ internal class DirectStateCommand(
           "dsr" -> "replace"
           "dsu" -> "update"
           "dsp" -> "phase"
+          "dsap" -> "airplace"
           "dsfp" -> "fplace"
           "dsfb" -> "fbreak"
           "dsw" -> "whisk"
@@ -149,6 +154,7 @@ internal class DirectStateCommand(
                   "replace" -> Permissions.REPLACE
                   "update" -> Permissions.UPDATE
                   "phase" -> Permissions.PHASE
+                  "airplace" -> Permissions.AIR_PLACE
                   "fplace" -> Permissions.FAST_PLACE
                   "fbreak" -> Permissions.FAST_BREAK
                   "whisk" -> Permissions.WHISK
@@ -198,6 +204,7 @@ internal class DirectStateCommand(
       "sstick" -> handleTool(sender, commandArgs, ToolItems.Kind.SIMPLE)
       "hstick" -> handleTool(sender, commandArgs, ToolItems.Kind.HOLD)
       "phase" -> handlePhase(sender, commandArgs)
+      "airplace" -> setAirPlaceMode(sender, commandArgs.firstOrNull(), argumentCount)
       "fplace" ->
           setFastBuildMode(sender, commandArgs.firstOrNull(), argumentCount, isBreak = false)
       "fbreak" -> setFastBuildMode(sender, commandArgs.firstOrNull(), argumentCount, isBreak = true)
@@ -296,6 +303,7 @@ internal class DirectStateCommand(
       alias == "dsp" && args.size == 1 ->
           matches(args[0], "on", "off", "toggle", "scale", "margin", "ghost", "status")
       alias == "dsp" && args.size == 2 -> completePhaseArgument(args[0], args[1])
+      alias == "dsap" && args.size == 1 -> matches(args[0], "on", "off", "toggle")
       alias == "dsfp" && args.size == 1 -> matches(args[0], "on", "off", "toggle")
       alias == "dsfb" && args.size == 1 -> matches(args[0], "on", "off", "toggle")
       alias == "dsw" ->
@@ -317,6 +325,7 @@ internal class DirectStateCommand(
               "update",
               "replace",
               "phase",
+              "airplace",
               "fplace",
               "fbreak",
               "whisk",
@@ -336,7 +345,8 @@ internal class DirectStateCommand(
       args.size == 2 && args[0].equals("help", true) -> matches(args[1], "1", "2", "3")
       args.size == 2 && args[0].equals("replace", true) ->
           matches(args[1], "on", "off", "toggle", "type")
-      args.size == 2 && args[0].lowercase() in setOf("hand", "update", "fplace", "fbreak") ->
+      args.size == 2 &&
+          args[0].lowercase() in setOf("hand", "update", "airplace", "fplace", "fbreak") ->
           matches(args[1], "on", "off", "toggle")
       args.size == 2 && args[0].equals("phase", true) ->
           matches(args[1], "on", "off", "toggle", "scale", "margin", "ghost", "status")
@@ -381,6 +391,7 @@ internal class DirectStateCommand(
       Permissions.has(player, Permissions.HAND) ||
           Permissions.has(player, Permissions.UPDATE) ||
           Permissions.has(player, Permissions.REPLACE) ||
+          Permissions.has(player, Permissions.AIR_PLACE) ||
           Permissions.has(player, Permissions.FAST_PLACE) ||
           Permissions.has(player, Permissions.FAST_BREAK) ||
           (phaseManager != null && Permissions.has(player, Permissions.PHASE))
@@ -393,7 +404,9 @@ internal class DirectStateCommand(
       it.playerName = player.name
     }
     if (disabled) {
-      phaseManager?.disable(player, notify = false)
+      phaseManager?.disable(player, notify = false, persist = false)
+    } else {
+      phaseManager?.syncPlayer(player)
     }
     fastBuildManager?.syncPlayer(player)
     player.sendMessage(if (disabled) "DSを無効化しました。" else "DSを有効化しました。")
@@ -402,10 +415,30 @@ internal class DirectStateCommand(
   /** プレイヤーの全設定を初期値へ戻し、PhaseBuildも有効なら解除する。 */
   private fun resetSettings(player: Player) {
     playerSettings.reset(player.uniqueId)
-    phaseManager?.disable(player, notify = false)
+    phaseManager?.disable(player, notify = false, persist = false)
     fastBuildManager?.syncPlayer(player)
     whiskManager?.onSettingsChanged(player)
     player.sendMessage("設定をリセットしました。")
+  }
+
+  /** AirPlace設定を保存し、変更後の状態をプレイヤーへ通知する。 */
+  private fun writeAirPlaceMode(player: Player, enabled: Boolean) {
+    playerSettings.update(player.uniqueId) {
+      it.airPlaceEnabled = enabled
+      it.playerName = player.name
+    }
+    player.sendMessage("DS AirPlace: ${if (enabled) "ON" else "OFF"}")
+  }
+
+  /** airplaceの引数をON/OFFへ解釈し、不正なら使用法を表示する。 */
+  private fun setAirPlaceMode(player: Player, argument: String?, argumentCount: Int) {
+    val enabled =
+        booleanSetting(playerSettings.get(player.uniqueId).airPlaceEnabled, argument, argumentCount)
+            ?: run {
+              player.sendMessage("/ds airplace [on|off|toggle]")
+              return
+            }
+    writeAirPlaceMode(player, enabled)
   }
 
   /** FastPlace / FastBreak設定を保存し、ランタイム状態と通知を更新する。 */

@@ -6,6 +6,10 @@ import io.oyasai.directstate.whisk.WhiskToolType
 import io.oyasai.directstate.whisk.preview.BlockSnapshot
 import io.oyasai.directstate.whisk.selection.BlockOffset
 import io.oyasai.directstate.whisk.selection.WhiskSelection
+import io.oyasai.directstate.whisk.tool.ScaleAnchor
+import io.oyasai.directstate.whisk.tool.ScaleBounds
+import io.oyasai.directstate.whisk.tool.ScaleFactors
+import java.util.Locale
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.NamedTextColor
@@ -25,6 +29,11 @@ internal object WhiskActionBar {
       isDecimatedPreview: Boolean,
       magicRadius: Int,
       unboundFaweSelection: WhiskSelectionBounds? = null,
+      smearOffset: BlockOffset = BlockOffset.ZERO,
+      scaleFactors: ScaleFactors = ScaleFactors.ONE,
+      scaleBounds: ScaleBounds? = null,
+      scaleAxisMode: Boolean = false,
+      scaleAnchor: ScaleAnchor = ScaleAnchor.BOTTOM_CENTER,
   ): Component {
     val tool = settings.whiskToolType
     val builder = Component.text()
@@ -36,7 +45,9 @@ internal object WhiskActionBar {
 
     // 選択サイズ・状態
     builder.append(SEPARATOR)
-    if (isPasteMode && snapshot != null) {
+    if (!isPasteMode && tool == WhiskToolType.EXTRUDE) {
+      builder.append(Component.text("左:削る / 右:押し出す", NamedTextColor.GRAY))
+    } else if (isPasteMode && snapshot != null) {
       appendDimensions(builder, snapshot.sizeX, snapshot.sizeY, snapshot.sizeZ)
     } else if (selection.isComplete) {
       val mask = selection.magicMask
@@ -69,14 +80,43 @@ internal object WhiskActionBar {
       builder.append(Component.text("未選択", NamedTextColor.GRAY))
     }
 
-    // プレビュー中の移動量・スタック・表示方式
+    // プレビュー中の移動量・スタック・スメア・スケール・表示方式
     if (isPreviewing) {
       builder.append(SEPARATOR)
-      if (!isPasteMode && tool == WhiskToolType.STACK) {
-        builder.append(Component.text("スタック ", NamedTextColor.YELLOW))
-        appendAxisOffset(builder, stackCount, zeroLabel = "0回")
-      } else {
-        appendAxisOffset(builder, moveOffset, zeroLabel = "±0")
+      when {
+        !isPasteMode && tool == WhiskToolType.STACK -> {
+          builder.append(Component.text("スタック ", NamedTextColor.YELLOW))
+          appendAxisOffset(builder, stackCount, zeroLabel = "0回")
+        }
+        !isPasteMode && tool == WhiskToolType.SMEAR -> {
+          builder.append(Component.text("スメア ", NamedTextColor.GOLD))
+          appendAxisOffset(builder, smearOffset, zeroLabel = "±0")
+        }
+        !isPasteMode && tool == WhiskToolType.SCALE -> {
+          if (scaleBounds != null) {
+            builder.append(Component.text("→ ", NamedTextColor.GRAY))
+            appendDimensions(builder, scaleBounds.sizeX, scaleBounds.sizeY, scaleBounds.sizeZ)
+            builder.append(Component.text(" ", NamedTextColor.WHITE))
+          }
+          val factorText =
+              if (scaleFactors.isUniform) {
+                String.format(Locale.ROOT, "×%.2f", scaleFactors.x)
+              } else {
+                String.format(
+                    Locale.ROOT,
+                    "X%.2f Y%.2f Z%.2f",
+                    scaleFactors.x,
+                    scaleFactors.y,
+                    scaleFactors.z,
+                )
+              }
+          val modeText = if (scaleAxisMode) "軸別" else "均等"
+          builder.append(Component.text(factorText, NamedTextColor.LIGHT_PURPLE))
+          builder.append(
+              Component.text(" ($modeText/${scaleAnchor.displayName})", NamedTextColor.GRAY)
+          )
+        }
+        else -> appendAxisOffset(builder, moveOffset, zeroLabel = "±0")
       }
 
       builder.append(SEPARATOR)
@@ -86,7 +126,13 @@ internal object WhiskActionBar {
         builder.append(Component.text(settings.whiskPreviewMode.displayName, NamedTextColor.GRAY))
       }
 
-      if (settings.whiskCopyEntities && snapshot != null && snapshot.entityCount > 0) {
+      if (
+          settings.whiskCopyEntities &&
+              snapshot != null &&
+              snapshot.entityCount > 0 &&
+              (isPasteMode ||
+                  tool in setOf(WhiskToolType.MOVE, WhiskToolType.CLONE, WhiskToolType.STACK))
+      ) {
         builder.append(Component.text(" +${snapshot.entityCount}体", NamedTextColor.GREEN))
       }
     }
@@ -112,6 +158,9 @@ internal object WhiskActionBar {
         tool == WhiskToolType.MOVE -> NamedTextColor.AQUA
         tool == WhiskToolType.CLONE -> NamedTextColor.GREEN
         tool == WhiskToolType.STACK -> NamedTextColor.YELLOW
+        tool == WhiskToolType.SMEAR -> NamedTextColor.GOLD
+        tool == WhiskToolType.EXTRUDE -> NamedTextColor.BLUE
+        tool == WhiskToolType.SCALE -> NamedTextColor.LIGHT_PURPLE
         else -> NamedTextColor.WHITE
       }
 

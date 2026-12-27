@@ -34,9 +34,14 @@ internal class WhiskCommandHandler(
     val session = manager.session(player)
     when (firstArg.lowercase()) {
       "wand" -> manager.giveWand(player)
+      "menu",
+      "tools" -> manager.openToolMenu(player)
       "move" -> switchTool(player, session, WhiskToolType.MOVE)
       "clone" -> switchTool(player, session, WhiskToolType.CLONE)
       "stack" -> switchTool(player, session, WhiskToolType.STACK)
+      "smear" -> switchTool(player, session, WhiskToolType.SMEAR)
+      "extrude" -> switchTool(player, session, WhiskToolType.EXTRUDE)
+      "scale" -> switchTool(player, session, WhiskToolType.SCALE)
       "paste" -> runPaste(player, session)
       "magic" -> handleMagic(player, session, args)
       "step" -> handleStep(player, session, args)
@@ -52,7 +57,7 @@ internal class WhiskCommandHandler(
       else ->
           WhiskFeedback.sendChatUsage(
               player,
-              "/dsw [wand|move|clone|stack|paste|magic|step|preview|outline|bind|clear|-a|-e|-b|-s|-k|help]",
+              "/dsw [wand|menu|move|clone|stack|smear|extrude|scale|paste|magic|step|preview|outline|bind|clear|-a|-e|-b|-s|-k|help]",
           )
     }
   }
@@ -290,8 +295,8 @@ internal class WhiskCommandHandler(
             .append(Component.text("  Whisk Toolを取得", NamedTextColor.GRAY))
     )
     player.sendMessage(
-        Component.text("/dsw move|clone|stack|paste", NamedTextColor.YELLOW)
-            .append(Component.text("  モード切替・クリップボード貼付", NamedTextColor.GRAY))
+        Component.text("/dsw move|clone|stack|smear|extrude|scale|paste", NamedTextColor.YELLOW)
+            .append(Component.text("  モード切替・貼付", NamedTextColor.GRAY))
     )
     player.sendMessage(
         Component.text("/dsw -a|-e|-b|-s|-k|-", NamedTextColor.YELLOW)
@@ -345,9 +350,13 @@ internal class WhiskCommandHandler(
     private val TAB_SUBCOMMANDS =
         listOf(
             "wand",
+            "menu",
             "move",
             "clone",
             "stack",
+            "smear",
+            "extrude",
+            "scale",
             "paste",
             "magic",
             "step",

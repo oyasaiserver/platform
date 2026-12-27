@@ -83,6 +83,7 @@ internal class FastBuildManager(
           false
         },
     private val shouldDeferToForcePlacement: (PlayerInteractEvent) -> Boolean = { false },
+    tryAirPlace: (Player, EquipmentSlot, Boolean) -> BlockPos? = { _, _, _ -> null },
     private val fakeGameModeSender: ((Player, Boolean) -> Unit)? = null,
     private val fakeBreakSpeedSender: ((Player, Double) -> Unit)? = null,
     private val heldSlotsSyncer: ((Player) -> Unit)? = null,
@@ -101,6 +102,7 @@ internal class FastBuildManager(
           canReplaceBlock = canReplaceBlock,
           replaceBlock = replaceBlock,
           applyItem = BlockEntityAccess::applyItem,
+          tryAirPlace = tryAirPlace,
       )
   private val fastBreakEngine =
       FastBreakEngine(

@@ -139,6 +139,18 @@ internal class UpdateMode(
 
   fun isPlaceThroughSelfEnabled(player: Player): Boolean = placeThroughSelfEnabled(player)
 
+  fun isUpdateSuppressed(player: Player): Boolean = enabled(player)
+
+  fun isForcePlacementEnabled(player: Player): Boolean = forcePlacementEnabled(player)
+
+  fun protectExternalPlacement(player: Player, parts: Map<Block, BlockData>) =
+      protectPlacement(player, parts)
+
+  fun retainHiddenBodyAfterPlace(player: Player, block: Block, data: BlockData) {
+    if (!enabled(player)) return
+    guard.retain(position(block), Saved(block, data.clone(), bodyPresent = false), tick)
+  }
+
   fun shouldDeferFastPlace(event: PlayerInteractEvent): Boolean =
       forcePlacementEnabled(event.player) && forcePlacement.wouldHandle(event)
 
