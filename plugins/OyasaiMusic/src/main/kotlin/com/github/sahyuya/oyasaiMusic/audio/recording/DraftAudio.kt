@@ -55,7 +55,11 @@ internal fun <T : Any> saveRecordingAudio(
         Files.deleteIfExists(path)
       } catch (cleanup: Throwable) {
         if (cleanup !== error) error.addSuppressed(cleanup)
-        runCatching { onDeleteFailure(file) }
+        try {
+          onDeleteFailure(file)
+        } catch (warning: Throwable) {
+          if (warning !== error) error.addSuppressed(warning)
+        }
       }
     }
     throw error

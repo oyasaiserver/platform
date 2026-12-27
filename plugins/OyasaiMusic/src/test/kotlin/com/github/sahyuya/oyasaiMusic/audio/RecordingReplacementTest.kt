@@ -94,7 +94,7 @@ class RecordingReplacementTest {
             assertFailsWith<SQLException> {
               target.replaceAudio(directory.toFile(), db, songs, replacement, null, logger) {
                   replace ->
-                replace()
+                assertEquals(target.songId, replace().id)
                 throw failure
               }
             }
@@ -116,7 +116,7 @@ class RecordingReplacementTest {
             assertFailsWith<CancellationException> {
               target.replaceAudio(directory.toFile(), db, songs, replacement, 90, logger) { replace
                 ->
-                replace()
+                assertEquals(target.songId, replace().id)
                 db.close()
                 throw failure
               }
@@ -185,7 +185,7 @@ class RecordingReplacementTest {
         assertFailsWith<CancellationException> {
           target.replaceAudio(directory.toFile(), db, songs, replacement, null, logger) { replace ->
             db.transaction {
-              replace()
+              assertEquals(target.songId, replace().id)
               throw CancellationException()
             }
           }

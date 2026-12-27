@@ -156,12 +156,14 @@ class DraftAudioTest {
   @Test
   fun `cleanup failure is suppressed on the original exception`() {
     val failure = IOException("write interrupted")
+    val warning = IllegalStateException("warning failed")
     val thrown =
         assertFailsWith<IOException> {
           saveRecordingAudio<Long>(
               file,
               notes,
               isRegistered = { error("unexpected lookup") },
+              onDeleteFailure = { throw warning },
               write = { output, _ ->
                 val path = output.toPath()
                 Files.delete(path)
@@ -174,7 +176,9 @@ class DraftAudioTest {
           }
         }
     assertSame(failure, thrown)
-    assertIs<DirectoryNotEmptyException>(thrown.suppressed.single())
+    assertEquals(2, thrown.suppressed.size)
+    assertIs<DirectoryNotEmptyException>(thrown.suppressed[0])
+    assertSame(warning, thrown.suppressed[1])
   }
 
   @Test
