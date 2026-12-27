@@ -114,7 +114,9 @@ Popup の actions / fallback_actions は type ではなく、1要素につき1�
 
 `player_cmd`、`console_cmd`、`op_player_cmd`、`suggest_command` だけ `%player%` を置換します。title/name/lore（fallback 側を含む）に通常メニューの置換はありません。閉じるタイミングは [同期・非同期処理](#同期非同期処理) を参照。URL・chat_paste はその場で送信し、残りの列を予約実行します。
 
-item / fallback_item の対応範囲は次のとおりです。任意の Minecraft コンポーネントを適用する実装ではありません。正本は `loader/PopupMenuLoader.kt` の parseItemSpec と `engine/PopupMenuEngine.kt` の buildBaseItemStack / applySpecToMeta / applyDataComponents です。
+Popup の `enchanted: true` は通常表示のボタンに `setEnchantmentGlintOverride(true)` で光沢だけを付けます。`applyTooltipDisplay` は `TOOLTIP_DISPLAY` を置き換えるため、演出用のエンチャントを `HIDE_ENCHANTS` で隠してもその指定は残りません。`item.components.minecraft:enchantments` で明示した効果は表示されます。
+
+item / fallback_item の対応範囲は次のとおりです。任意の Minecraft コンポーネントを適用する実装ではありません。正本は `loader/PopupMenuLoader.kt` の parseItemSpec と `engine/PopupMenuEngine.kt` の buildBaseItemStack / applySpecToMeta / applyTooltipDisplay です。
 
 | 設定 | 適用内容 |
 |---|---|
