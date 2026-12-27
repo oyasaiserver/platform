@@ -244,7 +244,7 @@ blocks:
     - polished_blackstone_bricks 5 1
     - polished_blackstone_brick_stairs 5 1
     - polished_blackstone_brick_slab 5 1
-    - waxed_copper_block 5 1
+    - waxed_copper_block 450 1
     - waxed_chiseled_copper 5 1
     - waxed_copper_grate 5 1
     - waxed_cut_copper 5 1

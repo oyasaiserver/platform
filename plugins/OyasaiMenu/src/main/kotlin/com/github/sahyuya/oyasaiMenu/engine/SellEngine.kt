@@ -48,11 +48,17 @@ class SellEngine(private val plugin: OyasaiMenu) : Listener {
     if (item.type.isAir) return null
     val isCustom = plugin.sellWhitelistManager.hasCustomContent(item)
     return if (!isCustom) {
-      plugin.shopLoader.getSellPrice(item.type)
+      plugin.shopLoader.getSellPrice(item.type)?.takeUnless { item.hasContents() }
     } else {
       plugin.sellWhitelistManager.getPrice(item)
     }
   }
+
+  /** 中身さえなければショップ価格で売れるか。断る理由の表示に使う。 */
+  fun isBlockedByContents(item: ItemStack): Boolean =
+      !plugin.sellWhitelistManager.hasCustomContent(item) &&
+          plugin.shopLoader.getSellPrice(item.type) != null &&
+          item.hasContents()
 
   // ============================
   // インベントリ構築
@@ -176,7 +182,7 @@ class SellEngine(private val plugin: OyasaiMenu) : Listener {
       player.sendMessage(
           c(
               "&c売却可能なアイテムがありませんでした。" +
-                  if (unsellable > 0) " &7(未登録/ホワイトリスト対象外: ${unsellable}種)" else ""
+                  if (unsellable > 0) " &7(未登録/ホワイトリスト対象外/中身入り: ${unsellable}種)" else ""
           )
       )
       return
