@@ -2,7 +2,9 @@ package me.ankokunsan.entityPose
 
 import java.util.UUID
 import org.bukkit.Bukkit
+import org.bukkit.Location
 import org.bukkit.Material
+import org.bukkit.Server
 import org.bukkit.Sound
 import org.bukkit.block.Block
 import org.bukkit.entity.Entity
@@ -42,8 +44,11 @@ object AirBlock {
 
   fun isEnabled(player: Player): Boolean = enabledPlayers.contains(player.uniqueId)
 
-  private fun isSpawnProtected(player: Player, block: Block): Boolean {
-    val server = Bukkit.getServer()
+  internal fun isSpawnProtected(
+      player: Player,
+      block: Block,
+      server: Server = Bukkit.getServer(),
+  ): Boolean {
     if (player.isOp || server.operators.isEmpty() || block.world != server.worlds.firstOrNull()) {
       return false
     }
@@ -54,6 +59,12 @@ object AirBlock {
             kotlin.math.abs(block.x - spawn.blockX),
             kotlin.math.abs(block.z - spawn.blockZ),
         ) <= radius
+  }
+
+  internal fun hasLeftScaffold(pLoc: Location, centerLoc: Location): Boolean {
+    val dx = pLoc.x - centerLoc.x
+    val dz = pLoc.z - centerLoc.z
+    return dx * dx + dz * dz >= 1.1 * 1.1
   }
 
   private fun removeScaffoldBlock(block: Block, player: Player?) {
@@ -124,9 +135,7 @@ object AirBlock {
                   return
                 }
                 val pLoc = player.location
-                val dx = pLoc.x - centerLoc.x
-                val dz = pLoc.z - centerLoc.z
-                if (dx * dx + dz * dz >= 1.1 * 1.1 || !isScaffoldBlock(block)) {
+                if (hasLeftScaffold(pLoc, centerLoc) || !isScaffoldBlock(block)) {
                   cleanupEntry()
                   centerLoc.world?.playSound(centerLoc, Sound.BLOCK_GLASS_BREAK, 2.0f, 1.0f)
                   return
