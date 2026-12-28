@@ -150,7 +150,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
             SUB_RELOAD -> mutableListOf("all", "config", "vehicles")
             SUB_ROTATION -> mutableListOf("optimized", "legacy", "smooth", "reset")
             SUB_PACK -> mutableListOf("status", "rebuild", "send", "on", "off")
-            SUB_FALLBACK -> mutableListOf("status", "full", "compact", "lite")
+            SUB_FALLBACK -> mutableListOf("status", "full", "medium", "compact", "lite")
             else -> mutableListOf()
           }
       else -> mutableListOf()
@@ -250,8 +250,8 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
     for (choice in CarDisplaySetting.entries) {
       val description =
           when (choice) {
-            CarDisplaySetting.STANDARD -> "遠くの車を簡略表示"
-            CarDisplaySetting.FULL -> "遠くの車も全部品を表示"
+            CarDisplaySetting.STANDARD -> "近くは中くらい、遠くは簡略表示"
+            CarDisplaySetting.FULL -> "距離にかかわらず全部品を表示"
             CarDisplaySetting.PACK -> if (available) "パックを受け取る。未適用時は標準" else "現在は利用できません"
           }
       val selected = if (manager.setting(player) == choice) "（選択中）" else ""
@@ -403,19 +403,19 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
   private fun handleFallbackCommand(sender: CommandSender, action: String?) {
     if (action == null || action == "status") {
       sender.sendMessage(
-          "[CarBuilder2 Fallback] 現在の遠距離表示モード: ${CarFallbackSimplifier.mode.configName} (既定: compact)"
+          "[CarBuilder2 Fallback] 現在の標準の表示モード: ${CarFallbackSimplifier.mode.configName} (既定: compact)"
       )
       return
     }
     val next = FallbackDisplayMode.parse(action)
     if (next == null) {
       sender.sendMessage(
-          Tools.color("[OyasaiVehicles] full / compact / lite / status のどれかを指定してください")
+          Tools.color("[OyasaiVehicles] full / medium / compact / lite / status のどれかを指定してください")
       )
       return
     }
     CarFallbackSimplifier.mode = next
-    sender.sendMessage("[CarBuilder2 Fallback] 遠距離表示モードを ${next.configName} に切り替えました（次回の距離判定から反映）")
+    sender.sendMessage("[CarBuilder2 Fallback] 標準の表示モードを ${next.configName} に切り替えました（次回の距離判定から反映）")
   }
 
   private fun handleBreakCommand(sender: CommandSender): Boolean {

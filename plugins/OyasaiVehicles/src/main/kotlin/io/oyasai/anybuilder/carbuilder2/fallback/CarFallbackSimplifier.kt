@@ -25,6 +25,7 @@ enum class FallbackDisplayMode(
 ) {
   /** Exact Stage 1+2 BlockDisplay representation. */
   FULL("full", Int.MAX_VALUE, 0.0, false),
+  MEDIUM("medium", Int.MAX_VALUE, 0.0, false),
 
   /** Adaptive voxel coarsening + 4-box octagonal wheels. */
   COMPACT("compact", 144, 0.22, false),
@@ -44,7 +45,7 @@ data class SimplifiedBoxEntry(
     val blockData: BlockData,
     val localTranslation: Vector,
     val scale: Vector,
-    val rightRotation: Quaternionf = Quaternionf(),
+    val rotation: Quaternionf = Quaternionf(),
 )
 
 /** 車体は粗いセルにまとめる。薄い外板・窓・灯火を優先し、車輪は交差する箱で近似する。 */
@@ -92,6 +93,89 @@ object CarFallbackSimplifier {
       val boxes: List<SchematicToData.CompressedBox>,
   )
 
+  // Count the first occupied voxel from both ends of each axis. Open windows otherwise
+  // give every exposed interior partition a vote for the color of the outer panel.
+  private fun exteriorVotes(
+      width: Int,
+      height: Int,
+      length: Int,
+      grid: IntArray,
+      silhouette: BooleanArray? = null,
+  ): ByteArray {
+    val votes = ByteArray(grid.size)
+    fun scan(start: Int, step: Int, count: Int) {
+      var left = start
+      var right = start + step * (count - 1)
+      while (left <= right && grid[left] == 0) left += step
+      if (left > right) return
+      while (grid[right] == 0) right -= step
+      if (silhouette != null && grid[left] == grid[right]) silhouette[grid[left]] = true
+      votes[left]++
+      votes[right]++
+    }
+    val layer = width * length
+    for (y in 0 until height) {
+      for (x in 0 until width) scan(y * layer + x * length, 1, length)
+      for (z in 0 until length) scan(y * layer + z, length, width)
+    }
+    for (i in 0 until layer) scan(i, layer, height)
+    return votes
+  }
+
+  // Side windows can be open. Keep the outer edge above the opening even when
+  // a sloping pillar only exposes a single voxel per step.
+  internal fun protectCabin(
+      w: Int,
+      h: Int,
+      l: Int,
+      grid: IntArray,
+      decks: BooleanArray,
+      keep: BooleanArray,
+  ) {
+    val layer = w * l
+    for (y in 0 until h) {
+      if (decks[y]) {
+        for (i in y * layer until (y + 1) * layer) keep[grid[i]] = true
+      }
+      if (h >= w || l <= w || y <= h / 2 || y == h - 1) continue
+      for (z in 0 until l) for (side in 0..1) {
+        val step = if (side == 0) l else -l
+        var i = y * layer + z + if (side == 0) 0 else (w - 1) * l
+        for (x in 0 until w / 4) {
+          if (grid[i] != 0) {
+            val aboveGap =
+                (1..min(3, y)).any { dy ->
+                  val below = i - dy * layer
+                  grid[below] == 0 ||
+                      (z > 0 && grid[below - 1] == 0) ||
+                      (z + 1 < l && grid[below + 1] == 0)
+                }
+            if (aboveGap) {
+              for (depth in 0..3) {
+                val id = grid[i + depth * step]
+                if (id == 0) break
+                keep[id] = true
+              }
+            }
+            break
+          }
+          i += step
+        }
+      }
+    }
+  }
+
+  internal fun selectExterior(area: IntArray): BooleanArray {
+    val keep = BooleanArray(area.size)
+    // Small parts have fewer boxes to absorb a missing detail.
+    val percent = if (area.size <= 501) 5 else 6
+    var budget = area.sum() * percent / 100
+    for (id in (1 until area.size).sortedBy { area[it] }) {
+      if (area[id] <= budget) budget -= area[id] else keep[id] = true
+    }
+    return keep
+  }
+
   internal fun coarsenVoxelGrid(
       width: Int,
       height: Int,
@@ -100,6 +184,7 @@ object CarFallbackSimplifier {
       palette: Array<String?>,
       fixWidth: Double,
       mode: FallbackDisplayMode,
+      exterior: ByteArray = exteriorVotes(width, height, length, grid),
   ): CoarseGridResult {
     // A coarser grid can fragment large flat panels at cell boundaries.
     if (mode == FallbackDisplayMode.LITE) {
@@ -112,6 +197,7 @@ object CarFallbackSimplifier {
               palette,
               fixWidth,
               FallbackDisplayMode.COMPACT,
+              exterior,
           )
       if (compact.boxes.size <= mode.targetBodyBoxes) return compact
     }
@@ -147,11 +233,36 @@ object CarFallbackSimplifier {
               unifyNonLampMinority = mode.unifySolidMaterials,
           )
       lastResult = res
-      if (res.boxes.size <= mode.targetBodyBoxes) {
-        return res
-      }
+      if (res.boxes.size <= mode.targetBodyBoxes) break
     }
-    return lastResult!!
+    // Recolor after compression: changing the merge keys would also move the edges of
+    // windows, wheel wells and lamps, and could force a different grid resolution.
+    val result = requireNotNull(lastResult)
+    val stride = result.stride
+    val votes = IntArray(palette.size)
+    return result.copy(
+        boxes =
+            result.boxes.map { b ->
+              if (lampPal[b.paletteId] || glassPal[b.paletteId]) return@map b
+              votes.fill(0)
+              var best = b.paletteId
+              val endX = min(width, (b.x + b.sizeX) * stride)
+              val endY = min(height, (b.y + b.sizeY) * stride)
+              val endZ = min(length, (b.z + b.sizeZ) * stride)
+              for (y in b.y * stride until endY) for (x in b.x * stride until endX) {
+                val row = (y * width + x) * length
+                for (z in b.z * stride until endZ) {
+                  val i = row + z
+                  if (exterior[i].toInt() == 0) continue
+                  val pid = grid[i]
+                  if (lampPal[pid] || glassPal[pid]) continue
+                  votes[pid] += exterior[i].toInt()
+                  if (votes[pid] > votes[best]) best = pid
+                }
+              }
+              if (votes[best] == votes[b.paletteId]) b else b.copy(paletteId = best)
+            }
+    )
   }
 
   private fun coarsenOnce(
@@ -219,9 +330,9 @@ object CarFallbackSimplifier {
             val c = counts[pid]
             val vc = visCounts[pid]
 
-            if (vc > 0 && lampPal[pid] && vc > bestLampCnt) {
+            if (lampPal[pid] && c > bestLampCnt) {
               bestLamp = pid
-              bestLampCnt = vc
+              bestLampCnt = c
             }
             if (vc > 0 && glassPal[pid] && vc > bestGlassCnt) {
               bestGlass = pid
@@ -310,7 +421,15 @@ object CarFallbackSimplifier {
       System.arraycopy(smoothed, 0, cgrid, 0, cgrid.size)
     }
 
-    val boxes = SchematicToData.compressGrid(cw, ch, cl, cgrid, opaquePal, cullHidden = true)
+    // A coarse solid next to a narrow light strip can falsely enclose it.
+    val lights = IntArray(cgrid.size)
+    for (i in cgrid.indices) if (lampPal[cgrid[i]]) {
+      lights[i] = cgrid[i]
+      cgrid[i] = 0
+    }
+    val boxes =
+        SchematicToData.compressGrid(cw, ch, cl, cgrid, opaquePal, cullHidden = true) +
+            SchematicToData.compressGrid(cw, ch, cl, lights, opaquePal, cullHidden = false)
     return CoarseGridResult(stride, cw, ch, cl, boxes)
   }
 
@@ -335,6 +454,7 @@ object CarFallbackSimplifier {
     val extraY = if (isHeadLight) center.y else 0.0
     val extraZ = if (isHeadLight) center.z else 0.0
 
+    val medium = mode == FallbackDisplayMode.MEDIUM
     val palList = ArrayList<BlockData?>()
     palList.add(null)
     val palStrList = ArrayList<String?>()
@@ -345,12 +465,14 @@ object CarFallbackSimplifier {
     for ((pos, pair) in source) {
       val bd = pair.first
       val pid =
-          palMap.getOrPut(bd) {
-            val id = palList.size
-            palList.add(bd)
-            palStrList.add(bd.asString)
-            id
-          }
+          if (medium) palList.size.also { palList.add(bd) }
+          else
+              palMap.getOrPut(bd) {
+                val id = palList.size
+                palList.add(bd)
+                palStrList.add(bd.asString)
+                id
+              }
       val x0 = (pos.x + center.x).roundToInt().coerceIn(0, w - 1)
       val y0 = (pos.y + center.y - extraY).roundToInt().coerceIn(0, h - 1)
       val z0 = (pos.z + center.z - extraZ).roundToInt().coerceIn(0, l - 1)
@@ -368,6 +490,30 @@ object CarFallbackSimplifier {
     }
 
     val fixWidth = partSize / max(1.0, box.maxX)
+    val silhouette = if (medium) BooleanArray(source.size + 1) else null
+    val exterior = exteriorVotes(w, h, l, grid, silhouette)
+    if (silhouette != null) {
+      // Keep the original coordinates of the boxes that carry the exterior silhouette.
+      val area = IntArray(source.size + 1)
+      for (i in grid.indices) area[grid[i]] += exterior[i].toInt()
+      val keep = selectExterior(area)
+      val decks = BooleanArray(h)
+      if (h >= w && l >= 2 * w)
+          for ((pos, pair) in source) {
+            val size = pair.second
+            val y = (pos.y + center.y).roundToInt()
+            if (y in h / 3..2 * h / 3 && size.x >= w * 0.4 && size.z >= l * 0.4 && size.y <= 2) {
+              for (level in max(0, y - h / 12)..min(h - 1, y + 1)) decks[level] = true
+            }
+          }
+      protectCabin(w, h, l, grid, decks, keep)
+      val result = LinkedHashMap<Vector, Pair<BlockData, Vector>>()
+      source.entries.forEachIndexed { i, (pos, part) ->
+        val id = VanillaBlockTextures.parseBlockId(part.first.asString)
+        if (keep[i + 1] || silhouette[i + 1] || id in LAMP_IDS || "glass" in id) result[pos] = part
+      }
+      return result
+    }
     val coarse =
         coarsenVoxelGrid(
             width = w,
@@ -376,6 +522,7 @@ object CarFallbackSimplifier {
             grid = grid,
             palette = palStrList.toTypedArray(),
             fixWidth = fixWidth,
+            exterior = exterior,
             mode = mode,
         )
 
@@ -383,6 +530,10 @@ object CarFallbackSimplifier {
     val lamp =
         BooleanArray(palList.size) { i ->
           palStrList[i]?.let { VanillaBlockTextures.parseBlockId(it) in LAMP_IDS } == true
+        }
+    val glass =
+        BooleanArray(palList.size) { i ->
+          palStrList[i]?.let { "glass" in VanillaBlockTextures.parseBlockId(it) } == true
         }
     val stride = coarse.stride
     for (b in coarse.boxes) {
@@ -418,18 +569,25 @@ object CarFallbackSimplifier {
         val length = maxZ - minZ
         val panel = IntArray(width * height * length)
         val counts = IntArray(lamp.size)
+        val outerCounts = IntArray(lamp.size)
         var dominant = 0
+        var outer = 0
         var cursor = 0
         for (y in minY until maxY) for (x in minX until maxX) for (z in minZ until maxZ) {
           val pid = grid[(y * w + x) * l + z]
           panel[cursor] = pid
-          if (pid != 0 && !lamp[pid]) {
+          if (pid != 0 && !lamp[pid] && !glass[pid]) {
             counts[pid]++
             if (counts[pid] > counts[dominant]) dominant = pid
+            outerCounts[pid] += exterior[(y * w + x) * l + z].toInt()
+            if (outerCounts[pid] > outerCounts[outer]) outer = pid
           }
           cursor++
         }
-        for (i in panel.indices) if (panel[i] != 0 && !lamp[panel[i]]) panel[i] = dominant
+        // Don't turn an opaque lamp surround into a window (or the reverse).
+        if (outerCounts[outer] > outerCounts[dominant]) dominant = outer
+        for (i in panel.indices) if (panel[i] != 0 && !lamp[panel[i]] && !glass[panel[i]])
+            panel[i] = dominant
         for (part in
             SchematicToData.compressGrid(
                 width,
@@ -456,15 +614,22 @@ object CarFallbackSimplifier {
     return if (out.isEmpty() || out.size >= source.size) LinkedHashMap(source) else out
   }
 
+  // Some models put an entire track or decorative assembly in a wheel slot.
+  fun canRoundWheel(box: BoundingBox?, size: Double, bodySize: Double): Boolean {
+    if (box == null || box.maxX <= 0 || box.maxZ <= 0) return false
+    val diameter = box.maxY * size / box.maxX
+    return box.maxY / box.maxZ in 0.9..1.1 && diameter <= bodySize * 0.52 && box.maxY > box.maxX
+  }
+
   /**
-   * Builds a 4-box octagonal wheel (2 crossed 0°/45° tire boxes + 2 crossed 0°/45° rim boxes) in
-   * world-scaled coordinates matching the exact bounding cylinder & dominant tire/rim materials of
-   * the original voxel wheel.
+   * Builds a 4-box wheel or a rounded wheel of up to 12 boxes in world-scaled coordinates matching
+   * the exact bounding cylinder & dominant tire/rim materials of the original voxel wheel.
    */
-  fun buildOctagonalWheel(
+  fun buildWheel(
       source: Map<Vector, Pair<BlockData, Vector>>,
       box: BoundingBox?,
       partSize: Double,
+      rounded: Boolean = false,
   ): List<SimplifiedBoxEntry> {
     if (source.isEmpty()) return emptyList()
     val fixWidth = partSize / (box?.maxX?.takeIf { it > 0.0 } ?: 1.0)
@@ -529,24 +694,75 @@ object CarFallbackSimplifier {
             ?.key
             ?.let { normalizeWheelBlock(it) }
 
+    if (rounded) {
+      // Each strip joins two opposite sides of a regular polygon. Vary the axial
+      // thickness slightly so the overlapping end faces never share a plane.
+      return buildList {
+        fun disc(material: BlockData, size: Double, width: Double, strips: Int) {
+          val angle = PI / strips
+          for (i in 0 until strips) {
+            add(
+                centeredWheelBox(
+                    material,
+                    cx,
+                    cy,
+                    cz,
+                    width * (1 - i * 0.001),
+                    size * kotlin.math.cos(angle / 2),
+                    Quaternionf().rotateX((angle * i).toFloat()),
+                    size * kotlin.math.sin(angle / 2),
+                )
+            )
+          }
+        }
+        disc(tireBlock, diameter, widthX, 6)
+        if (rimBlock != null) {
+          // Stagger the spoke depths so their faces do not flicker at the hub.
+          for (i in 0 until 5) add(
+              centeredWheelBox(
+                  rimBlock,
+                  cx,
+                  cy,
+                  cz,
+                  widthX * (1.012 - i * 0.001),
+                  diameter * 0.64,
+                  Quaternionf().rotateX((i * PI / 5).toFloat()),
+                  diameter * 0.05,
+              )
+          )
+          add(
+              centeredWheelBox(
+                  tireBlock,
+                  cx,
+                  cy,
+                  cz,
+                  widthX * 1.018,
+                  diameter * 0.105,
+                  Quaternionf(),
+              )
+          )
+        }
+      }
+    }
+
     // Regular octagon from two crossed squares: side = diameter / sqrt(2) * 1.04 so tips touch
     // the exact wheel diameter.
     val tireSide = diameter * (1.0 / sqrt(2.0)) * 1.02
     val rot45 = Quaternionf().rotateX((PI / 4.0).toFloat())
     val entries = ArrayList<SimplifiedBoxEntry>(4)
 
-    entries.add(centeredOctagonBox(tireBlock, cx, cy, cz, widthX, tireSide, Quaternionf()))
-    entries.add(centeredOctagonBox(tireBlock, cx, cy, cz, widthX * 0.994, tireSide, rot45))
+    entries.add(centeredWheelBox(tireBlock, cx, cy, cz, widthX, tireSide, Quaternionf()))
+    entries.add(centeredWheelBox(tireBlock, cx, cy, cz, widthX * 0.994, tireSide, rot45))
 
     if (rimBlock != null) {
       val rimSide = tireSide * 0.56
-      entries.add(centeredOctagonBox(rimBlock, cx, cy, cz, widthX * 1.012, rimSide, Quaternionf()))
-      entries.add(centeredOctagonBox(rimBlock, cx, cy, cz, widthX * 1.006, rimSide, rot45))
+      entries.add(centeredWheelBox(rimBlock, cx, cy, cz, widthX * 1.012, rimSide, Quaternionf()))
+      entries.add(centeredWheelBox(rimBlock, cx, cy, cz, widthX * 1.006, rimSide, rot45))
     }
     return entries
   }
 
-  private fun centeredOctagonBox(
+  private fun centeredWheelBox(
       blockData: BlockData,
       cx: Double,
       cy: Double,
@@ -554,9 +770,10 @@ object CarFallbackSimplifier {
       wx: Double,
       side: Double,
       rotX: Quaternionf,
+      depth: Double = side,
   ): SimplifiedBoxEntry {
     // Rotate half-extents by rotX so the box's geometric center sits at exact (cx, cy, cz).
-    val half = Vector3f((wx * 0.5).toFloat(), (side * 0.5).toFloat(), (side * 0.5).toFloat())
+    val half = Vector3f((wx * 0.5).toFloat(), (side * 0.5).toFloat(), (depth * 0.5).toFloat())
     rotX.transform(half)
     val tx = cx - half.x.toDouble()
     val ty = cy - half.y.toDouble()
@@ -564,8 +781,8 @@ object CarFallbackSimplifier {
     return SimplifiedBoxEntry(
         blockData = blockData.clone(),
         localTranslation = Vector(tx, ty, tz),
-        scale = Vector(wx, side, side),
-        rightRotation = Quaternionf(rotX),
+        scale = Vector(wx, side, depth),
+        rotation = Quaternionf(rotX),
     )
   }
 

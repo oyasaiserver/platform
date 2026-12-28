@@ -85,7 +85,7 @@ object CarResourcePackManager : Listener {
   val currentSnapshot: CarPackSnapshot?
     get() = snapshotRef.get()
 
-  private lateinit var settingsFile: CustomYaml
+  private lateinit var writer: PreferenceWriter
   private lateinit var preferences: CarDisplayPreferences
 
   fun setting(player: Player) = preferences[player.uniqueId]
@@ -99,6 +99,7 @@ object CarResourcePackManager : Listener {
 
   fun select(player: Player, next: CarDisplaySetting) {
     preferences[player.uniqueId] = next
+    writer.save(preferences.snapshot())
     if (next == CarDisplaySetting.PACK) sendPackToPlayer(player)
     else {
       pendingSha.remove(player.uniqueId)
@@ -109,8 +110,9 @@ object CarResourcePackManager : Listener {
   }
 
   fun enable(plugin: Plugin) {
-    settingsFile = CustomYaml("CarDisplaySetting.yml")
-    preferences = CarDisplayPreferences(settingsFile)
+    val name = "CarDisplaySetting.yml"
+    preferences = CarDisplayPreferences(CustomYaml(name))
+    writer = PreferenceWriter(plugin.dataFolder.toPath().resolve(name), plugin.logger)
     this.plugin = plugin
     this.runtimeEnabledOverride = null
     this.executor = Executors.newSingleThreadExecutor { r ->
@@ -121,7 +123,7 @@ object CarResourcePackManager : Listener {
   }
 
   fun disable() {
-    if (::settingsFile.isInitialized) settingsFile.save()
+    if (::writer.isInitialized) writer.close()
     stopHttpServer()
     executor?.shutdownNow()
     executor = null

@@ -6,6 +6,26 @@ import kotlin.test.assertTrue
 
 class CarFallbackSimplifierTest {
   @Test
+  fun openWindowsKeepBothSteppedEdgesAndIntermediateCeiling() {
+    val w = 12
+    val h = 10
+    val l = 24
+    val grid = IntArray(w * h * l)
+    fun put(x: Int, y: Int, z: Int, id: Int) {
+      grid[(y * w + x) * l + z] = id
+    }
+    put(1, 6, 0, 1)
+    put(2, 7, 1, 2)
+    put(10, 6, 23, 3)
+    put(9, 7, 22, 4)
+    put(6, 4, 12, 5)
+    put(6, 1, 12, 6)
+    val keep = BooleanArray(7)
+    CarFallbackSimplifier.protectCabin(w, h, l, grid, BooleanArray(h) { it == 4 }, keep)
+    assertEquals(listOf(1, 2, 3, 4, 5), (1..6).filter { keep[it] })
+  }
+
+  @Test
   fun defaultModeIsCompactAndParseHandlesAllModes() {
     assertEquals(FallbackDisplayMode.COMPACT, CarFallbackSimplifier.mode)
     assertEquals(FallbackDisplayMode.FULL, FallbackDisplayMode.parse("full"))
@@ -118,5 +138,70 @@ class ThinPanelTest {
             FallbackDisplayMode.COMPACT,
         )
     assertEquals(setOf(1, 2, 3), result.boxes.map { it.paletteId }.toSet())
+  }
+}
+
+class ExteriorColorTest {
+  @Test
+  fun windowedShellOutvotesExposedInteriorPartitions() {
+    val n = 24
+    val grid = IntArray(n * n * n)
+    for (y in 0 until n) for (x in 0 until n) for (z in 0 until n) {
+      grid[(y * n + x) * n + z] =
+          when {
+            x == 0 && y in 6..11 && z in 6..11 -> 3
+            x == n - 1 && y in 6..11 && z in 6..11 -> 0
+            x == 0 || y == 0 || z == 0 || x == n - 1 || y == n - 1 || z == n - 1 -> 1
+            z == 10 -> 0
+            y % 2 == 0 -> 2
+            else -> 0
+          }
+    }
+    val result =
+        CarFallbackSimplifier.coarsenVoxelGrid(
+            n,
+            n,
+            n,
+            grid,
+            arrayOf(null, "minecraft:red_concrete", "minecraft:gray_concrete", "minecraft:glass"),
+            0.037,
+            FallbackDisplayMode.COMPACT,
+        )
+    assertEquals(6, result.stride)
+    assertTrue(result.boxes.any { it.paletteId == 3 })
+    val roof = result.boxes.filter { it.y + it.sizeY == result.ch }
+    assertTrue(roof.isNotEmpty() && roof.all { it.paletteId == 1 })
+  }
+
+  @Test
+  fun recessedLampStripSurvivesClosedCoarseShell() {
+    val grid = IntArray(12 * 12 * 12) { 1 }
+    for (x in 2..9) {
+      grid[(6 * 12 + x) * 12 + 5] = 2
+      for (z in 0..4) grid[(6 * 12 + x) * 12 + z] = 0
+    }
+    val result =
+        CarFallbackSimplifier.coarsenVoxelGrid(
+            12,
+            12,
+            12,
+            grid,
+            arrayOf(null, "minecraft:white_concrete", "minecraft:sea_lantern"),
+            0.11,
+            FallbackDisplayMode.COMPACT,
+        )
+    assertEquals(4, result.boxes.filter { it.paletteId == 2 }.sumOf { it.sizeX })
+  }
+
+  @Test
+  fun mediumKeepsLargeVisiblePanelsAndRecognizesWheelAssemblies() {
+    assertEquals(FallbackDisplayMode.MEDIUM, FallbackDisplayMode.parse("medium"))
+    val keep = CarFallbackSimplifier.selectExterior(intArrayOf(0, 0, 3, 2, 95))
+    assertEquals(listOf(false, false, false, false, true), keep.toList())
+    val wheel = org.bukkit.util.BoundingBox(0.0, 0.0, 0.0, 8.0, 24.0, 24.0)
+    assertTrue(CarFallbackSimplifier.canRoundWheel(wheel, 0.4, 3.5))
+    assertTrue(!CarFallbackSimplifier.canRoundWheel(wheel, 0.4, 1.5))
+    val track = org.bukkit.util.BoundingBox(0.0, 0.0, 0.0, 8.0, 24.0, 60.0)
+    assertTrue(!CarFallbackSimplifier.canRoundWheel(track, 0.4, 3.5))
   }
 }

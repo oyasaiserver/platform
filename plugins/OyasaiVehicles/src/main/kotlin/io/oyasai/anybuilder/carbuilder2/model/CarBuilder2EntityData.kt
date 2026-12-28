@@ -2,6 +2,7 @@ package io.oyasai.anybuilder.carbuilder2.model
 
 import io.oyasai.anybuilder.carbuilder2.CarBuilder2Spawn
 import io.oyasai.anybuilder.carbuilder2.CarView
+import io.oyasai.anybuilder.carbuilder2.CarViewOrigins
 import io.oyasai.anybuilder.carbuilder2.CarViewers
 import io.oyasai.anybuilder.carbuilder2.controller.startImpl
 import io.oyasai.anybuilder.carbuilder2.fallback.CarFallbackSimplifier
@@ -96,6 +97,7 @@ class CarBuilder2EntityData(
     ) {
   internal val renderState = CarRenderState()
   private val viewers = CarViewers()
+  private val origins = CarViewOrigins<Entity>(bodyArmorStands[0], displayAnchor)
   private var packHash: String? = null
   private val groups = mutableMapOf<CarView, Set<Display>>()
   internal val packItemDisplays = linkedSetOf<ItemDisplay>()
@@ -161,37 +163,40 @@ class CarBuilder2EntityData(
       this.display.values.flatMap { it.values }
 
   override fun removeTrackedPlayer(uuid: UUID) {
-    val old = viewers.change(uuid, null) ?: return
+    val visible = viewers.remove(uuid)
     Bukkit.getPlayer(uuid)?.let { player ->
-      for (part in groups[old].orEmpty()) player.hideEntity(plugin, part)
+      for (old in visible) for (part in groups[old].orEmpty()) player.hideEntity(plugin, part)
     }
+  }
+
+  private fun viewerDistanceSquared(player: Player) = origins.nearbyDistanceSquared { body ->
+    val loc = body.location
+    if (player.world == loc.world) loc.distanceSquared(player.location)
+    else Double.POSITIVE_INFINITY
   }
 
   override fun joinBody() {
     if (exit) return
-    val loc = bodyArmorStands[0].location
-    val nearby =
-        loc.world.getNearbyPlayers(loc, 64.0).filter {
-          it.location.distanceSquared(loc) <= 64.0 * 64.0
-        }
-    for (id in viewers.departed(nearby.mapTo(hashSetOf()) { it.uniqueId })) removeTrackedPlayer(id)
+    val loc = origins.center.location
+    val nearby = loc.world.getNearbyPlayers(loc, CarViewOrigins.RADIUS)
+    val seen = hashSetOf<UUID>()
     val spec = CarResourcePackManager.getCarSpec(baseData.name)
-    if (CarView.PACK in groups && packHash != spec?.modelHash) {
-      for (player in nearby) if (viewers[player.uniqueId] == CarView.PACK)
-          removeTrackedPlayer(player.uniqueId)
-      releaseUnused()
+    for (player in nearby) {
+      val distance = viewerDistanceSquared(player) ?: continue
+      seen.add(player.uniqueId)
+      syncViewer(player, distance, spec)
     }
-    for (player in nearby) syncViewer(player, loc, spec)
+    for (id in viewers.departed(seen)) removeTrackedPlayer(id)
     releaseUnused()
   }
 
   fun syncViewerPresentationIfNearby(player: Player) {
     if (exit) return
-    val loc = bodyArmorStands[0].location
-    if (player.world == loc.world && loc.distanceSquared(player.location) <= 64.0 * 64.0) {
+    val distance = viewerDistanceSquared(player)
+    if (distance != null) {
       val spec = CarResourcePackManager.getCarSpec(baseData.name)
       if (CarView.PACK in groups && packHash != spec?.modelHash) return joinBody()
-      syncViewer(player, loc, spec)
+      syncViewer(player, distance, spec)
     } else if (viewers[player.uniqueId] != null) {
       joinBody()
       return
@@ -199,7 +204,7 @@ class CarBuilder2EntityData(
     releaseUnused()
   }
 
-  private fun syncViewer(player: Player, loc: Location, spec: BakedCarSpec?) {
+  private fun syncViewer(player: Player, distanceSquared: Double, spec: BakedCarSpec?) {
     val id = player.uniqueId
     val previous = viewers[id]
     val vehicleId = player.vehicle?.uniqueId
@@ -207,35 +212,60 @@ class CarBuilder2EntityData(
         CarFallbackSimplifier.policy.choose(
             CarResourcePackManager.setting(player),
             previous,
-            loc.distanceSquared(player.location),
+            distanceSquared,
             vehicleId != null && seatArmorStands.keys.any { it.second.uniqueId == vehicleId },
             spec != null &&
+                (CarView.PACK !in groups || packHash == spec.modelHash) &&
                 CarResourcePackManager.canPlayerSeePackCar(player, baseData.name, spec.modelHash),
             CarView.valueOf(CarFallbackSimplifier.mode.name),
         )
     if (previous == next) return
     val parts = groups.getOrPut(next) { spawnView(next, spec) }
-    viewers.change(id, next)
-    for (part in groups[previous].orEmpty()) player.hideEntity(plugin, part)
-    for (part in parts) player.showEntity(plugin, part)
-    val root = displayAnchor ?: bodyArmorStands[0]
-    val ids = parts.map { it.entityId }.toIntArray()
-    NmsMountBridge.sendMountPacket(player, root.entityId, ids)
-    Bukkit.getScheduler()
-        .runTaskLater(
-            plugin,
-            Runnable {
-              if (
-                  !exit &&
-                      player.isOnline &&
-                      player.world == root.world &&
-                      viewers[id] == next &&
-                      groups[next] === parts
+    val root = origins.mount
+    val tree =
+        NmsMountBridge.buildPassengerTree(root.entityId, parts.map { it.entityId }.toIntArray())
+    viewers.change(
+        id,
+        next,
+        show = { for (part in parts) player.showEntity(plugin, part) },
+        mount = { visible ->
+          // A root passenger packet replaces the list. Keep the previous branches attached
+          // while the new tree is arriving, even when the vehicle is moving.
+          val oldRoots =
+              (visible - next).flatMap { view ->
+                groups[view].orEmpty().take(NmsMountBridge.MAX_PASSENGERS_PER_NODE).map {
+                  it.entityId
+                }
+              }
+          val edges =
+              if (oldRoots.isEmpty()) tree
+              else listOf(root.entityId to (tree.first().second + oldRoots)) + tree.drop(1)
+          NmsMountBridge.sendMountTreePacket(player, edges)
+        },
+        later = { delay, action ->
+          Bukkit.getScheduler()
+              .runTaskLater(
+                  plugin,
+                  Runnable {
+                    if (
+                        !exit &&
+                            viewers[id] == next &&
+                            groups[next] === parts &&
+                            Bukkit.getPlayer(id) === player
+                    ) {
+                      if (viewerDistanceSquared(player) != null) action()
+                      else {
+                        removeTrackedPlayer(id)
+                        releaseUnused()
+                      }
+                    }
+                  },
+                  delay,
               )
-                  NmsMountBridge.sendMountPacket(player, root.entityId, ids)
-            },
-            1L,
-        )
+        },
+        hide = { old -> for (part in groups[old].orEmpty()) player.hideEntity(plugin, part) },
+        release = ::releaseUnused,
+    )
   }
 
   private fun releaseUnused() {
@@ -272,17 +302,30 @@ class CarBuilder2EntityData(
       val offsets = offsetGroups.keys.associateTo(linkedMapOf()) { it.first to it.second }
       val original = baseData.simplifiedPartData(base, FallbackDisplayMode.FULL)
       val blocks =
-          if (wheel && mode != FallbackDisplayMode.FULL && original.size > 4) {
+          if (
+              wheel &&
+                  mode != FallbackDisplayMode.FULL &&
+                  (if (mode == FallbackDisplayMode.MEDIUM)
+                      original.size > 10 &&
+                          CarFallbackSimplifier.canRoundWheel(
+                              box,
+                              size,
+                              baseData.config.getSize(CarBuilder2BaseDataType.Body),
+                          )
+                  else original.size > 4)
+          ) {
             CarBuilder2Spawn.spawnSimplifiedWheelDisplays(
                 loc,
-                baseData.simplifiedWheelEntries(base),
+                baseData.simplifiedWheelEntries(base, mode == FallbackDisplayMode.MEDIUM),
                 offsets,
                 cullingWidth,
                 cullingHeight,
                 false,
             )
           } else {
-            val raw = if (wheel) original else baseData.simplifiedPartData(base, mode)
+            val raw =
+                if (wheel && mode != FallbackDisplayMode.MEDIUM) original
+                else baseData.simplifiedPartData(base, mode)
             val source =
                 if (pack == null) raw
                 else
@@ -344,7 +387,7 @@ class CarBuilder2EntityData(
         parts.addAll(added)
       }
     }
-    BuilderSpawnSupport.mountPassengerTree(displayAnchor ?: bodyArmorStands[0], parts)
+    BuilderSpawnSupport.mountPassengerTree(origins.mount, parts)
     refreshParts(true)
     return parts
   }

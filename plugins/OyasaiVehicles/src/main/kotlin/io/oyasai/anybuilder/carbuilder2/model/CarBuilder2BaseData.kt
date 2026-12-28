@@ -34,7 +34,7 @@ class CarBuilder2BaseData(name: String) :
     val size = config.getSize(type)
     if (cachedSizes.put(type, size) != size) {
       simplifiedBodyCache.keys.removeIf { it.first == type }
-      simplifiedWheelCache.remove(type)
+      simplifiedWheelCache.keys.removeIf { it.first == type }
     }
     return size
   }
@@ -45,7 +45,8 @@ class CarBuilder2BaseData(name: String) :
           MutableMap<Vector, Pair<BlockData, Vector>>,
       > =
       LinkedHashMap()
-  private val simplifiedWheelCache: MutableMap<CarBuilder2BaseDataType, List<SimplifiedBoxEntry>> =
+  private val simplifiedWheelCache:
+      MutableMap<Pair<CarBuilder2BaseDataType, Boolean>, List<SimplifiedBoxEntry>> =
       LinkedHashMap()
 
   fun simplifiedPartData(
@@ -72,7 +73,10 @@ class CarBuilder2BaseData(name: String) :
     }
   }
 
-  fun simplifiedWheelEntries(type: CarBuilder2BaseDataType): List<SimplifiedBoxEntry> {
+  fun simplifiedWheelEntries(
+      type: CarBuilder2BaseDataType,
+      rounded: Boolean,
+  ): List<SimplifiedBoxEntry> {
     val raw =
         when (type) {
           CarBuilder2BaseDataType.Wheel -> wheel
@@ -81,8 +85,8 @@ class CarBuilder2BaseData(name: String) :
         }
     if (raw.isEmpty()) return emptyList()
     val size = currentSize(type)
-    return simplifiedWheelCache.getOrPut(type) {
-      CarFallbackSimplifier.buildOctagonalWheel(raw, boxSize[type], size)
+    return simplifiedWheelCache.getOrPut(type to rounded) {
+      CarFallbackSimplifier.buildWheel(raw, boxSize[type], size, rounded)
     }
   }
 
@@ -131,7 +135,7 @@ class CarBuilder2BaseData(name: String) :
       CarBuilder2BaseDataType.HeadLight -> headLight.clear()
     }
     simplifiedBodyCache.keys.removeIf { it.first == type }
-    simplifiedWheelCache.remove(type)
+    simplifiedWheelCache.keys.removeIf { it.first == type }
 
     val raw: MutableMap<Vector, BlockData> =
         SchematicToData.fileToRawBlockData(

@@ -111,9 +111,10 @@ fun CarBuilder2Spawn.spawnSimplifiedWheelDisplays(
       bd.transformation =
           Transformation(
               trans.toVector3f(),
-              Quaternionf(),
+              // Rotate after scaling so a rectangular wheel strip keeps its aspect ratio.
+              Quaternionf(entry.rotation),
               entry.scale.toVector3f(),
-              Quaternionf(entry.rightRotation),
+              Quaternionf(),
           )
       bd.interpolationDuration = 2
       bd.interpolationDelay = 0
