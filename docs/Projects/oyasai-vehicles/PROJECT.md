@@ -24,7 +24,7 @@ CarBuilder2 と AircraftBuilder で車両・航空機を作成、試乗、購入
 |---|---|
 | 実装の正本 | `plugins/OyasaiVehicles/` |
 | 主要コード | `OyasaiVehicles.kt`（起動・登録）、`VehicleMenuCommand.kt`・`VehicleGarageService.kt`（共通 UI・ガレージ）、`anybuilder/carbuilder2/`・`anybuilder/aircraftbuilder/`（ビルダー、イベント、走行）、`anybuilder/runtime/`（共通エンティティ）、`milepoint/`・`race/TimeAttackCommand.kt` |
-| テスト | `src/test/kotlin/io/oyasai/anybuilder/`。schematic の読み書きと、ビルダーの保存失敗時の扱いだけを検証します |
+| テスト | `src/test/kotlin/io/oyasai/anybuilder/`。schematic の読み書き、保存失敗時の扱い、車両の索引、表示切替、パック生成などを検証します |
 | ビルド | `nix develop --command gradle :plugins:OyasaiVehicles:build`（`OyasaiVehicles.jar`） |
 | Nix package | `packages/oyasai-plugins.nix` の `passthru` が `oyasaivehicles` を公開します。`packages/oyasai-minecraft-main.nix` は同名プラグインを選択します。 |
 
@@ -34,7 +34,7 @@ CarBuilder2 と AircraftBuilder で車両・航空機を作成、試乗、購入
 
 - `plugin.yml` の名前は `OyasaiVehicles`、メインクラスは `io.oyasai.OyasaiVehicles`、API 宣言は `1.21.8`。コマンドは `/realvehicle` (`rvmenu`)、`/carbuilder2` (`cbmenu`)、`/aircraftbuilder` (`acmenu`)、`/milepoint`、`/timeattack` (`ta`) です。
 - `onEnable` で標準設定を用意し、`Tools` を初期化して設定・カスタム頭アイテムを読み込みます。共通コマンド、ガレージ、ポイント、GUI listener、各ビルダーのコマンド・イベントを登録し、車両キャッシュ、ポイント、パケット処理を開始します。
-- CarBuilder2 と AircraftBuilder は車両ごとの YAML と schematic を読み、座席用 ArmorStand、車体用 ArmorStand、表示用 BlockDisplay を組み立てます。車両ごとに BossBar と 1 tick 周期の走行タスクを持ちます。
+- CarBuilder2 と AircraftBuilder は車両ごとの YAML と schematic を読み、物理判定用の不可視 ArmorStand、表示基準の BlockDisplay、座席用 BlockDisplay + Interaction、表示用 Display（BlockDisplay またはリソースパック有効時の ItemDisplay）を組み立てます。表示エンティティは浅い乗客木（1ノード最大12子）で連結します。車両ごとに BossBar と 1 tick 周期の走行タスクを持ちます。
 - `EntityRuntime` は運転者の WASD 入力、速度・旋回、座席・表示位置を更新します。`MileageTracker` は乗車中の距離を計測し、車両終了・降車などの精算時にポイントへ加算します。
 - `TimeAttackCommand` はコマンドブロックから近くの CarBuilder2 車両と運転者を探し、開始・区間・周回・ゴールを処理します。プレイヤーからは自己ベスト表示を受け付けます。
 
@@ -54,14 +54,24 @@ CarBuilder2 と AircraftBuilder で車両・航空機を作成、試乗、購入
 
 ### モデル変換・表示制御
 
-- `SchematicToData.kt` は同じ BlockData の連続ブロックを直方体へ圧縮する。YXZ と XZY の拡張順を試し、表示数の少ない方（同数ならYXZ）を採用する。
+- `SchematicToData.kt` は同じ BlockData の連続ブロックを直方体へ圧縮する。`cullHidden = true` 時は外気からの 6 近傍到達判定で完全に隠れた直方体を除外し、6 通りの軸拡張順から最小のものを採用する。
+- CarBuilder2 の表示には視界外カリング用の `displayWidth` / `displayHeight` と、部品サイズに応じた距離別 `viewRange` を設定する。`optimized` モードの車体旋回は `BlockDisplay` / `ItemDisplay` のエンティティ回転（`setRotation`）と補間（`teleportDuration = 2`、パックなし大型表示は 4 tick 周期・`teleportDuration = 4`）で更新する。
+- `config.yml` の `carResourcePack.enabled`（既定 `false`）を有効化すると、CarBuilder2 および AircraftBuilder の各車両を非同期かつ車種単位キャッシュ付きで 26.3 形式（`min_format: [97, 0]`）のリソースパック ZIP へ焼き込み、数個の `ItemDisplay`（CarBuilder2 は通常・ライト・ブレーキ・左右ウインカー層と車輪・格納式ライト、AircraftBuilder は単一モデル）として表示できる。パック未適用プレイヤー・統合版（`bedrockPrefix` 該当）・未対応ブロック・未反映の新規保存車両は自動で `BlockDisplay` へフォールバックし、パック未適用者が離れたらフォールバック表示を破棄する。既存車両もパック読込完了後に自動で `ItemDisplay` へ切り替わる。`/realvehicle admin pack [status|rebuild|send|on|off]` で確認・再構築・配布・切替が可能。
+- 車の表示設定は `/realvehicle` の「車の表示設定」または `/realvehicle display [standard|full|pack]` で本人が変更する。`CarDisplaySetting.yml` に UUID ごとに記録し、起動時に読み込み、変更ごとに別スレッドで一時ファイルを書いて原子的に差し替える。保存失敗時は次の変更で全員分の最新設定を書き直し、停止時にも未保存分を再試行する。停止時の待機は最大5秒で、保存先の障害が続く場合や時間切れでは最新の変更が失われ得る。未設定・不明な値は標準。
+- パックの配布は手動の `admin pack send`、参加時の `autoSendOnJoin`、再構築時の `autoPushOnRebuild` とも、リソースパックを選択した Java 版だけが対象。パック機能が無効、配布 URL が未設定、生成待ち、統合版の場合は選択不可。読み込み成功と車両モデルの一致を確認するまで標準で表示し、拒否・失敗しても選択内容は保持する。選択を戻すと既存車両の表示も切り替わり、以後配布しない。パックは航空機と共通で、距離判定は車のみ。
+- 標準では車ごとに周囲 64 ブロックのプレイヤーを生成時と定期処理（初回 20 tick 後、以降 10 tick ごと）で調べる。設定変更とパックの応答時にも再判定する。表示範囲、詳細度、切替後の再判定はすべて車体の基準位置からの3次元距離を使う。切替先を先に表示し、乗客情報を直後と次の tick に送り、3 tick 後に旧表示を隠す。乗員は全部品。ほかの人は近くでも中くらいで表示し、離れると `fallbackDisplay.far`（既定40）以上で簡略表示、近づくと `near`（既定32）以下で中くらいに戻す。`0 < near < far ≤ 64` 以外では既定値を使う。
+- `fallbackDisplay.mode`（既定 `compact`）と `/realvehicle admin fallback [full|medium|compact|lite|status]` で標準の表示を指定する。計測用の `medium` は近距離・遠距離も中くらいに固定する（乗員を除く）。`compact` で通常の距離判定に戻す。コマンドの指定は次回の判定から反映し、設定再読込で解除する。
+- 中くらいでは上下・左右・前後から見える面積の大きい部品と輪郭、ガラス、灯火を元の位置と素材で残す。幅より低く前後に長い車は側面の開口部上の柱を、高く長い車は中間の床とその下の天井を優先して残す。通常の車輪は最大12個の箱で近似し、中心部に別素材があればスポークを付ける。斜めから見た細部、車内、車輪の模様は省略されることがある。`compact` と `lite` は車体を粗い格子にまとめ、窓と灯火を優先し、複雑な車輪を最大 4 箱で近似する。箱の結合後に、上下・左右・前後の各方向から最初に当たるブロックの投票で外板の素材を選ぶ。窓と灯火は塗り替えず、外から見えない箱は従来の代表素材を使う。細部の色や輪郭は変わる。`full` は簡略化を止める。個人設定の「くっきり」は距離によらず従来の全部品表示。
+- 表示ごとに非公開の乗客木を作り、各プレイヤーには必要な木だけを公開する。最後の利用者が離れた表示は部品、姿勢、灯火、通信対象 ID をまとめて除去する。座席、当たり判定、車輪の配置、操作状態は共通で維持する。
 - `CarBuilder2Schematic.kt` の車体保存では、スケルトン頭から Wheel、ゾンビ頭から Wheel2、クリーパー頭から HeadLight の offset を生成する（壁付きも対象）。マーカーが存在する種類の offset を全置換し、不在の種類は残す。`CarBuilder2BaseData.kt` の車体読込ではこれらの頭を表示データから除外する。
 - 車の `save [size]` は車体マーカーの offset 計算に使い、設定の Size を変更しない。`vehicleSizeLimit` は両ビルダーの `size` コマンドの上側だけを制限し、0・負数を拒否せず、スポーン時にもサイズを検証しない。飛行機の保存時 size は未使用。
 - `CarBuilder2SpawnGeometry.kt` は offset のXが負のパーツを左右反転する。位置を `-x - scale.x` とし、Directional・Rotatable の東西と MultipleFacing の東西面を入れ替える。Wheel・Wheel2・HeadLight に使う。
 - `CarBuilder2EntityDataParticles.kt` は素材で表示用途を判定する。ライトは3種の FROGLIGHT、LANTERN、SOUL_LANTERN、SEA_LANTERN、END_ROD。車体だけで判定するブレーキは REDSTONE_BLOCK、RED_NETHER_BRICKS とその SLAB/STAIRS、CHISELED_NETHER_BRICKS。ウインカーは ORANGE/YELLOW の TERRACOTTA・SHULKER_BOX で、ローカルXが0以上なら左、それ以外は右。
 - イベントモードは通常の明るさ更新、車輪アニメーション、前方 LIGHT ブロック更新を抑止する。走行・音・煙・ライト素材・ブレーキ・ウインカーなどの処理は続く（各 controller / presentation）。
-- 表示の向き（車体・車輪・ヘッドライト・飛行機）は `EntityRuntime.applyTransformation` を通して変換行列で送る。旧方式（legacy、既定）は変換行列を書き換えるだけで、`interpolationDelay` を送り直さないためクライアントは補間せず毎 tick 新しい向きへ飛ぶ。smooth は OyasaiGames の戦車と同じく、変換が変わった表示だけ変換と `interpolationDelay = 0` を送り、`interpolationDuration`（2 tick）で補間させる。切り替えは全車両共通でメモリ上のみ（再起動で legacy）。比較用に、走行ループの処理時間と、車両の表示へ送ったメタデータのパケット数（`NmsMetadataFilterService` で数える。全プレイヤー分の合計と、net 設定で間引いた数）を `EntityRuntime.Stats` に集める。
-- `NmsMetadataFilterService.kt` は登録済み displayEntityIds のメタデータだけを対象とする。4tick周期の packetTick（0〜3）に対し、Ultra はフィルタなし、High は3、Medium は偶数、Low は0以外でフィルタを試みる。さらに packedItems の文字列表現が15文字より長く、14・15番目が `2,` でない場合だけ破棄する。Bundle 内にも同じ条件を適用する。属性IDを構造的に判定しているわけではない。
+- 管理者は `/realvehicle admin rotation [optimized|legacy|smooth|reset]` で表示更新を比較できる。既定の `optimized` は車体の向きと傾き、車輪の回転と操舵、格納式ライトの角度などが変わったときだけ該当部品を更新する。操舵だけなら前輪のみ更新する。灯火の明るさと前方の光源ブロックも差分を反映し、障害物は毎 tick 調べる。飛行機の変換は legacy と同じ。
+- `legacy` は毎 tick 変換を書き込む。どちらも角度の精度と更新周期は同じで、変換が同じなら通常はメタデータが送信されない。`smooth` は変換が変わった表示に `interpolationDelay = 0` も送り、2 tick で補間する。方式は全車両共通で再起動時に既定へ戻る。車体・座席の UUID は車両の登録時に索引へ追加し、撤去時に削除する。
+- 方式の変更と `reset` で計測を開始し直し、引数なしで走行ループの平均時間と表示メタデータの送信数・概算 KB/秒・間引き数を確認できる。送信量は受信者全員の合計で、変換や明るさの値、項目とパケットのヘッダーを圧縮前のサイズで概算する。初期表示の名前など可変長の値は簡略化しており、移動・乗客・音などは含まない。
+- `NmsMetadataFilterService.kt` は登録済み displayEntityIds のメタデータだけを対象とする。4 tick 周期の packetTick（0〜3）に対し、Ultra は間引きなし、High は3、Medium は偶数、Low は0以外で間引く。空の更新と先頭の属性 ID が2の更新は通す。Bundle 内も同じ条件で判定し、除外がなければ元の Bundle を送る。
 
 ### 走行・計測条件
 
@@ -109,6 +119,8 @@ CarBuilder2 と AircraftBuilder で車両・航空機を作成、試乗、購入
 - OyasaiEconomy などの経済 API や公開 Java API は使いません。ポイント処理は同梱の `MileagePoint` に閉じています。
 
 ### テストが保証する範囲
+
+表示関連のテストでは、車体と座席の索引、乗客木の構造、姿勢の更新判定、距離と乗車状態による表示選択、簡略化、パック用モデル生成、配布対象の判定を確認します。実際のクライアントでの見え方やパックの受信は対象外です。
 
 `SchematicToDataTest` は schematic からのエンティティ除去、`BuilderSchematicTest` は書込失敗時に前の `.schem` を残すこと、`BuilderCommandBaseTest` は保存失敗後も次の保存を受け付けることを確認します。コマンド権限、購入、WorldEdit からの実際の保存、YAML の失敗、車両物理、イベント、チャンク unload、NMS packet の動作はいずれもテストで保証されていません。ビルドが通ることと実ゲームでの動作確認は別です。
 
