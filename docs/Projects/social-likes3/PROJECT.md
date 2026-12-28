@@ -29,8 +29,11 @@ last_validated: "2026-10-13"
 | 主要コード | `SocialLikes.kt`（enable/disable・バックアップ）、`Events.kt`（登録・いいね・報酬・保護・アイテム設置）、`Tools.kt`（移動・報酬API・通知）、`WorldLocationListener.kt` |
 | 永続化 | `datas/Data.kt`（キャッシュ・YAML・主保存選択）、`datas/SLDatabase.kt`（Exposed/JDBC）、`datas/DirtyBuildManager.kt`、`datas/BuildTimestamps.kt`、`OfflineLikePointStore.kt` |
 | 画面・ガイド | `command/`・`gui/`、`GuidebookService.kt`・`GuidebookListener.kt`、`stats/SLDataStatsService.kt`、`discord/SLDiscord.kt` |
+| 統計コマンド | `command/SLData.kt`（コマンド・補完・イベント受付）、`command/SLDataOp.kt`（管理用）、`command/DialogRequest.kt`（期間引数）、`command/SLDataDialogs.kt`（画面遷移・プレイヤー別の状態・非同期処理） |
+| 詳細統計 | `command/` の `DialogCategory.kt`・`DialogStatsContent.kt`・`DialogStatsSections.kt`（カテゴリと表示部品）、`DialogComparison.kt`（概要）、`DialogPersonalStats.kt`・`DialogSocialStats.kt`・`DialogServerStats.kt`（各タブ）、`DialogStatsCache.kt`（集計キャッシュ）、`DialogStatsDump.kt`（テキスト出力） |
+| 統計の描画 | `command/` の `DialogSettings.kt`（YAML・文言読込）、`DialogFormat.kt`（数値・期間）、`DialogWidths.kt`（文字幅）、`DialogGraph.kt`・`DialogRows.kt`・`DialogHeatmap.kt`（グラフ・順位と横棒・活動分布） |
 | テスト | `src/test/kotlin/com/github/srain3/sociallikes/`。下の保証範囲を参照 |
-| ビルド | `nix develop --command gradle :plugins:SocialLikes3:build`（`build/libs/SocialLikes3.jar`）。テスト単独は `:plugins:SocialLikes3:test`。本作業では実行していない |
+| ビルド | `nix develop --command gradle :plugins:SocialLikes3:build`（`build/libs/SocialLikes3.jar`）。テスト単独は `:plugins:SocialLikes3:test`。 |
 | Nix package | `packages/oyasai-plugins.nix` がGradleで各プラグインjarを作り、`sociallikes3` の個別出力も公開。`packages/oyasai-minecraft-main.nix` はプラットフォーム構成でその出力を選択 |
 | 既定値・登録 | `src/main/resources/plugin.yml`・`config.yml`・`DiscordConfig.yml`、`build.gradle.kts`。`paper-plugin.yml` はない |
 | 補助資料・ツール | `COMMANDS.md`、`DIALOG_STYLE.md`、`GRAPH_SHAPES.md`、`sldata-stats2-text.md`、`tools/`、`resourcepack-poc/`、`dialog-json/`。資料の観測・設計と現行コードを区別する |
@@ -137,6 +140,7 @@ OyasaiEconomyApi、LuckPerms、WorldEdit、Javacord、PlayerDB、floodgateの反
 | `GuidebookRulesTest` | 有効IDによる進捗、初回/再完成、告知、上限・重複、設定既定・部分上書き、追加枠価格、価格の整数上限、タイトル、文字幅と改行による説明切詰め |
 | `GuidebookTeleportRulesTest` | 未発見案内の待機境界、既いいね例外、0・負の待機時間 |
 | `GuidebookBookRulesTest`・`GuidebookStyleTest` | ページ分割、コメントの先頭と省略、印、Next、削除確認期限、しおり補正、配色フォールバック・置換 |
+| `SLDataOutputTest` | 固定データでのダンプ文字列・色名、グラフとヒートマップの行幅、比較表のラベル余白、数値・経過時間、描画設定の既定値と不正値、期間・カテゴリ解釈、補完 |
 | `SLtpYawTest`・`TabCompletionTest` | 16方位のyaw変換、補完の前方一致・空引数だけのヒント |
 | `VacantTeleportSearchTest` | `/vtp` の負座標ボーダー境界・探索半径上限・重複/密集除外・着地地点バイオーム再確認・中心起点フォールバック・33回目成功時の挙動・失敗種別 |
 | `BuildTimestampsTest` | epoch/JST、旧NYの夏冬・重複時刻、旧JST/UTC、正規化・往復 |
