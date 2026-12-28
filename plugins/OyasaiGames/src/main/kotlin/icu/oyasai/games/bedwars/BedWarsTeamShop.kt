@@ -29,7 +29,7 @@ internal class BedWarsTeamShop(
   fun openShop(
       player: Player,
       upgrades: Boolean,
-      name: String = if (upgrades) "upgradeShop.yml" else "shop.yml",
+      name: String,
   ) {
     val p = members[player.uniqueId] ?: error("試合に参加してください")
     check(combatReady(p)) { "今は購入できません" }

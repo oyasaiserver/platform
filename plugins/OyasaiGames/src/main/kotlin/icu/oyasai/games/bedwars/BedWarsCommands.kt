@@ -17,7 +17,8 @@ internal class BedWarsCommands(
     private val commandLeave: (Player) -> Unit,
     private val commandRejoin: (Player) -> Unit,
     private val equipLobby: (BwMember) -> Unit,
-    private val openShop: (Player, Boolean) -> Unit,
+    private val stores: BedWarsStores,
+    private val chat: BedWarsChat,
 ) : TabExecutor {
   private val enabled
     get() = currentEnabled()
@@ -51,7 +52,7 @@ internal class BedWarsCommands(
         return true
       }
       if (command.name == "shout") {
-        shout(sender as? Player ?: error("プレイヤー専用です"), args.joinToString(" "))
+        chat.shout(sender as? Player ?: error("プレイヤー専用です"), args.joinToString(" "))
         return true
       }
       when (args.firstOrNull()?.lowercase()) {
@@ -80,8 +81,8 @@ internal class BedWarsCommands(
             "gui" ->
                 if (args.size > 1) display.openMode(player, args[1], views())
                 else display.openModes(player, views())
-            "shop" -> openShop(player, false)
-            "upgrades" -> openShop(player, true)
+            "shop" -> stores.openShop(player, false)
+            "upgrades" -> stores.openShop(player, true)
             "team" -> {
               val p = members[player.uniqueId] ?: error("試合に参加してください")
               check(!p.spectator && p.match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)) {
@@ -177,19 +178,6 @@ internal class BedWarsCommands(
           player.sendMessage(
               "/bwparty invite <player> | accept <leader> | leave | kick <player> | disband"
           )
-    }
-  }
-
-  fun shout(player: Player, message: String) {
-    val p = members[player.uniqueId] ?: error("試合に参加してください")
-    check(message.isNotBlank()) { "メッセージを入力してください" }
-    val session = p.match.chatSession
-    if (session != null) {
-      val color = if (p.spectator || p.team.isEmpty()) "§7" else teamColor(p.match, p.team)
-      session.shout(player, color, message)
-    } else {
-      val color = if (p.spectator || p.team.isEmpty()) "§7" else teamColor(p.match, p.team)
-      broadcast(p.match, "§6[ALL] $color${player.name}§f: $message")
     }
   }
 

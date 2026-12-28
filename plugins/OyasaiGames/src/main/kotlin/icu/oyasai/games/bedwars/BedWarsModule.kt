@@ -25,12 +25,6 @@ import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
 import org.bukkit.scheduler.BukkitTask
 
-private class EnderChestHolder(val matchId: String, val owner: UUID) : InventoryHolder {
-  lateinit var contents: Inventory
-
-  override fun getInventory(): Inventory = contents
-}
-
 /** Paper API only. Persistent player/terrain/payment journals are shared with PvP. */
 class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecutor {
   private val folder = File(plugin.dataFolder, "bedwars")
@@ -44,74 +38,70 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   private var recoveryTask: BukkitTask? = null
   private var economy: PvpEconomy? = null
   private var explosion: BedWarsExplosion? = null
-  private val chatPlayers = java.util.concurrent.ConcurrentHashMap.newKeySet<UUID>()
-  private val chatBridge = BedWarsChatBridge(plugin)
+
   private val lobbyItemKey = NamespacedKey(plugin, "bedwars_lobby_item")
   private lateinit var stats: BedWarsStats
   private lateinit var display: BedWarsDisplay
   private lateinit var party: BedWarsParty
-  private val shoutUntil = mutableMapOf<UUID, Long>()
-  private val catalogs = linkedMapOf<String, BedWarsShopCatalog>()
-  private val entityKey = NamespacedKey(plugin, "bedwars_match")
-  private val ownerKey = NamespacedKey(plugin, "bedwars_owner")
 
-  private val generators =
-      BedWarsGenerators({ files }, entityKey, { match, entity -> own(match, entity) }, ::drop)
-  private val equipment =
-      BedWarsEquipment(plugin, members, { files }, lobbyItemKey, ::catalog, ::setting)
-  private val teamShop = BedWarsTeamShop(members, { files }, ::catalog)
-  private val presentation = BedWarsPresentation({ files }, { display }, ::configuredSchedule)
-  private val commands =
-      BedWarsCommands(
-          { enabled },
-          matches,
-          members,
-          { files },
-          { stats },
-          { display },
-          { party },
-          ::commandJoin,
-          ::commandLeave,
-          ::commandRejoin,
-          ::equipLobby,
-          { player, upgrades -> openShop(player, upgrades) },
-      )
+  // Look up files, stats, display and party on each call because enable() replaces them.
+  private val worldObjects = BedWarsWorld(plugin) { files }
+  private val chatEvents = BedWarsChat(plugin, members) { files }
+  private val generators = BedWarsGenerators({ files }, worldObjects)
+  private val presentation =
+      BedWarsPresentation({ files }, { display }, generators::configuredSchedule)
   private val arenaEvents =
       BedWarsArenaEvents(
-          plugin,
-          matches,
-          members,
-          { files },
-          { stats },
-          entityKey,
-          ::guarded,
-          ::reward,
+          plugin = plugin,
+          matches = matches,
+          members = members,
+          currentFiles = { files },
+          currentStats = { stats },
+          entityKey = worldObjects.entityKey,
+          guarded = ::guarded,
+          reward = ::reward,
+      )
+  private val stores =
+      BedWarsStores(plugin, folder, members, { files }, worldObjects, arenaEvents, ::guarded)
+  private val equipment =
+      BedWarsEquipment(plugin, members, { files }, lobbyItemKey, stores::catalog)
+  private val commands =
+      BedWarsCommands(
+          currentEnabled = { enabled },
+          matches = matches,
+          members = members,
+          currentFiles = { files },
+          currentStats = { stats },
+          currentDisplay = { display },
+          currentParty = { party },
+          commandJoin = ::commandJoin,
+          commandLeave = ::commandLeave,
+          commandRejoin = ::commandRejoin,
+          equipLobby = equipment::equipLobby,
+          stores = stores,
+          chat = chatEvents,
       )
   private val combatEvents =
       BedWarsCombatEvents(
-          plugin,
-          members,
-          { files },
-          entityKey,
-          ownerKey,
-          ::guarded,
-          ::arenaAt,
-          { match, key -> setting(match, key) },
-          ::own,
-          ::death,
+          plugin = plugin,
+          members = members,
+          currentFiles = { files },
+          worldObjects = worldObjects,
+          guarded = ::guarded,
+          arenaAt = arenaEvents::arenaAt,
+          onDeath = ::death,
       )
   private val inventoryEvents =
       BedWarsInventoryEvents(
-          members,
-          { files },
-          { display },
-          entityKey,
-          ::guarded,
-          ::arenaAt,
-          { match, key -> setting(match, key) },
-          ::isOwnEnderChest,
-          ::cleanupWoodenSword,
-          ::ensureWoodenSword,
+          plugin = plugin,
+          members = members,
+          currentFiles = { files },
+          currentDisplay = { display },
+          worldObjects = worldObjects,
+          guarded = ::guarded,
+          arenaAt = arenaEvents::arenaAt,
+          equipment = equipment,
+          generators = generators,
       )
 
   private val restoreListener =
@@ -138,14 +128,14 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                             p.player.gameMode = GameMode.SPECTATOR
                             p.player.teleport(p.match.config.spec.location())
                             if (p.spectator) {
-                              equipSpectator(p)
+                              equipment.equipSpectator(p)
                               p.match.chatSession?.moveToSpectator(p.player)
                             }
                           } else if (p.respawnAt > 0) {
                             afterDeath(p)
                           } else {
                             p.player.teleport(team(p.match, p.team).spawn.location())
-                            equip(p)
+                            equipment.equip(p)
                           }
                         } else leave(p, false)
                       }
@@ -200,7 +190,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       "BedWars terrain recovery is pending; cannot restart the module"
     }
     matches.clear()
-    catalogs.clear()
+    stores.clearCatalogs()
     economy = null
     if (!plugin.config.getBoolean("games.bedwars.enabled", false)) {
       if (folder.isDirectory && !externalEnabled()) {
@@ -209,7 +199,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           runCatching {
                 val match = BwMatch(config, folder)
                 match.terrain.restore()
-                cleanupEntities(match)
+                worldObjects.cleanupEntities(match)
               }
               .onFailure {
                 plugin.logger.severe(
@@ -253,9 +243,9 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       try {
         val match = BwMatch(arena, folder)
         match.terrain.restore()
-        cleanupEntities(match)
+        worldObjects.cleanupEntities(match)
         match.dirty = false
-        for (store in arena.stores) catalog(store.shop)
+        for (store in arena.stores) stores.catalog(store.shop)
         matches[arena.name] = match
       } catch (e: Exception) {
         plugin.logger.warning(
@@ -279,7 +269,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                     if (
                         !combatReady(victim) ||
                             entity.persistentDataContainer.get(
-                                entityKey,
+                                worldObjects.entityKey,
                                 PersistentDataType.STRING,
                             ) != victim.match.id ||
                             victim.protectedUntil > System.currentTimeMillis()
@@ -287,7 +277,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                         return@let false
                     val ownerId =
                         entity.persistentDataContainer
-                            .get(ownerKey, PersistentDataType.STRING)
+                            .get(worldObjects.ownerKey, PersistentDataType.STRING)
                             ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
                     val ownerMember = ownerId?.let { members[it] }
                     val ownerTeam =
@@ -300,7 +290,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                     ownerTeam == null ||
                         ownerMember === victim ||
                         ownerTeam != victim.team ||
-                        setting(victim.match, "friendlyfire")
+                        files.setting(victim.match, "friendlyfire")
                   } == true
                 },
                 { player -> members[player.uniqueId]?.let { combatReady(it) } == true },
@@ -457,22 +447,6 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     }
   }
 
-  private fun shout(player: Player, message: String) = commands.shout(player, message)
-
-  private fun ensureChatSession(match: BwMatch): BedWarsChatBridge.MatchChatSession? {
-    if (!chatBridge.isAvailable()) return null
-    val existing = match.chatSession
-    if (existing != null) return existing
-    val teams = match.config.teams.map { it.name to teamColor(match, it.name) }
-    val created = chatBridge.createSession(match.id, match.config.mode == "solo", teams)
-    match.chatSession = created
-    return created
-  }
-
-  private fun openTeamSelector(p: BwMember) = commands.openTeamSelector(p)
-
-  private fun equipLobby(p: BwMember) = equipment.equipLobby(p)
-
   private fun commandRejoin(player: Player) {
     val previous = rejoin[player.uniqueId] ?: error("再参加できる試合がありません")
     val match = matches[previous.first] ?: error("試合がありません")
@@ -515,7 +489,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       "このアリーナは利用できません"
     }
     val spectate = match.phase == BwPhase.RUNNING && returningTeam == null
-    check(!spectate || setting(match, "allow-spectator-join", true)) { "試合中です" }
+    check(!spectate || files.setting(match, "allow-spectator-join", true)) { "試合中です" }
     val lobbyJoin = match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN) && !spectate
     val team = if (spectate || lobbyJoin) "" else returningTeam ?: error("満員です")
     if (!spectate && !lobbyJoin)
@@ -542,7 +516,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     }
     members[player.uniqueId] = p
     match.members[player.uniqueId] = p
-    chatPlayers.add(player.uniqueId)
+    chatEvents.add(player.uniqueId)
     try {
       player.inventory.clear()
       player.setItemOnCursor(null)
@@ -551,9 +525,9 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           if (spectate || returningTeam != null) GameMode.SPECTATOR else GameMode.ADVENTURE
       resetHealth(player)
       check(player.teleport(target)) { "テレポートできませんでした" }
-      val session = ensureChatSession(match)
+      val session = chatEvents.ensureChatSession(match)
       if (spectate) {
-        equipSpectator(p)
+        equipment.equipSpectator(p)
         session?.moveToSpectator(player)
       } else if (returningTeam != null) {
         check(match.rules.rejoin(player.uniqueId.toString(), team, respawning = true))
@@ -567,7 +541,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         session?.moveToTeam(player, team)
         sendTitle(player, "§e再参加しました", "§f${kotlin.math.ceil(respawnSec).toInt()}秒後に復活します", 1500L)
       } else {
-        equipLobby(p)
+        equipment.equipLobby(p)
         player.inventory.heldItemSlot = 0
         session?.joinLobby(player)
         val count = match.members.values.count { !it.spectator }
@@ -579,14 +553,6 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       throw e
     }
   }
-
-  private fun setting(match: BwMatch, key: String, default: Boolean = false): Boolean {
-    val override = match.config.yaml.getString("constant.$key", "inherit")
-    return if (override == "inherit") files.config.getBoolean(key, default)
-    else override.equals("true", true)
-  }
-
-  private fun equip(p: BwMember) = equipment.equip(p)
 
   private fun evaluateLobbyStart(match: BwMatch): Map<UUID, String>? {
     val activeMembers =
@@ -690,7 +656,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                 match.members.values
                     .filter { !it.spectator && it.respawnAt == 0.0 && it.team != p.team }
                     .minByOrNull { it.player.location.distanceSquared(p.player.location) }
-            if (target != null && setting(match, "compass-enabled", true)) {
+            if (target != null && files.setting(match, "compass-enabled", true)) {
               p.player.compassTarget = target.player.location
               if (p.player.inventory.itemInMainHand.type == Material.COMPASS) {
                 val dist = p.player.location.distance(target.player.location).toInt()
@@ -728,8 +694,8 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
             updateInvisibilityArmor(p)
           }
         }
-        generate(match)
-        traps(match)
+        generators.generate(match)
+        stores.traps(match)
         match.specials?.tick()
         if (match.rules.canFinish()) finish(match, match.rules.winner())
         else if (match.elapsed >= match.config.gameTime) finish(match, null)
@@ -740,7 +706,8 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       }
       BwPhase.FAILED -> Unit
     }
-    if ((match.elapsed * 4).toInt() % 4 == 0 || match.phase != BwPhase.RUNNING) show(match)
+    if ((match.elapsed * 4).toInt() % 4 == 0 || match.phase != BwPhase.RUNNING)
+        presentation.show(match)
   }
 
   private fun start(match: BwMatch) {
@@ -784,12 +751,12 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       match.rules.add(p.player.uniqueId.toString(), finalTeam)
       match.roster[p.player.uniqueId] = finalTeam
     }
-    acquireTickets(match)
+    worldObjects.acquireTickets(match)
     match.chatSession?.close()
     match.chatSession = null
-    val session = ensureChatSession(match)
+    val session = chatEvents.ensureChatSession(match)
     // Capture both halves before touching an unused bed; physics stays disabled.
-    if (setting(match, "remove-unused-target-blocks", true))
+    if (files.setting(match, "remove-unused-target-blocks", true))
         match.config.teams
             .filter { t -> t.name !in match.roster.values }
             .forEach { removeBed(match, it) }
@@ -806,11 +773,11 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       match.generatorLevel[i] = match.config.generators[i].startLevel
       match.generatorNext[i] =
           if (files.config.getBoolean("spawn-resources-on-game-start")) 0.0
-          else resourceInterval(match, i)
+          else generators.resourceInterval(match, i)
     }
     activeMembers.forEach { p ->
       check(p.player.teleport(team(match, p.team).spawn.location()))
-      equip(p)
+      equipment.equip(p)
       session?.moveToTeam(p.player, p.team)
       sendTitle(p.player, "§a試合開始！", "§e相手のベッドを破壊してください", 2000L)
       p.player.playSound(p.player.location, Sound.ENTITY_ENDER_DRAGON_GROWL, 0.7f, 1.0f)
@@ -821,8 +788,8 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           p.player.name,
       )
     }
-    spawnStores(match)
-    createDisplays(match)
+    stores.spawnStores(match)
+    generators.createDisplays(match)
     broadcast(match, "§a§l試合開始！§e相手のベッドを破壊してください。")
   }
 
@@ -875,7 +842,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       )
       reward(killer.player.uniqueId, event, if (final) "final-kill" else "kill")
     }
-    removeEnderPearls(match, p.player)
+    worldObjects.removeEnderPearls(match, p.player)
     p.player.closeInventory()
     p.player.inventory.clear()
     p.player.setItemOnCursor(null)
@@ -887,7 +854,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       p.player.gameMode = GameMode.SPECTATOR
       check(p.player.teleport(match.config.spec.location()))
       if (final) {
-        equipSpectator(p)
+        equipment.equipSpectator(p)
         sendTitle(p.player, "§c脱落しました！", "§7観戦モードになりました", 2500L)
       } else {
         val sec = kotlin.math.ceil(p.respawnAt - match.elapsed).toInt().coerceAtLeast(1)
@@ -942,7 +909,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
                 .filterNotNull()
                 .filter { !it.type.isAir }
                 .forEach { item ->
-                  drop(match, dumpLocation, item.clone())
+                  worldObjects.drop(match, dumpLocation, item.clone())
                 }
             chest.clear()
           }
@@ -956,7 +923,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       p.lastRespawnSecond = -1
       p.player.gameMode = GameMode.SPECTATOR
       p.player.teleport(p.match.config.spec.location())
-      equipSpectator(p)
+      equipment.equipSpectator(p)
       return
     }
     if (p.respawnAt == 0.0 || p.match.elapsed < p.respawnAt) return
@@ -966,7 +933,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     p.attacker = null
     p.attackedAt = 0L
     check(p.player.teleport(team(p.match, p.team).spawn.location()))
-    equip(p)
+    equipment.equip(p)
     sendTitle(p.player, "§aリスポーン！", "", 1000L)
     p.player.playSound(p.player.location, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.0f)
   }
@@ -983,7 +950,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         .forEach { item ->
           gained[item.type] = (gained[item.type] ?: 0) + item.amount
           killer.player.inventory.addItem(item.clone()).values.forEach {
-            drop(killer.match, killer.player.location, it)
+            worldObjects.drop(killer.match, killer.player.location, it)
           }
         }
     gained.forEach { (mat, amount) ->
@@ -1083,7 +1050,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
         p.armorHidden = false
         sendArmorVisibility(p, false)
       }
-      removeEnderPearls(match, p.player)
+      worldObjects.removeEnderPearls(match, p.player)
       if (
           !store.restore(
               p.player,
@@ -1094,7 +1061,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       match.chatSession?.removePlayer(p.player)
       match.members.remove(p.player.uniqueId)
       members.remove(p.player.uniqueId)
-      chatPlayers.remove(p.player.uniqueId)
+      chatEvents.remove(p.player.uniqueId)
       explosion?.forget(p.player.uniqueId)
       runCatching { display.restore(p.player) }
       if (remember && match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)) {
@@ -1116,33 +1083,6 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     }
   }
 
-  private fun removeEnderPearls(match: BwMatch, player: Player) {
-    val playerId = player.uniqueId.toString()
-    match.entities.toList().forEach { entityId ->
-      val entity = Bukkit.getEntity(entityId)
-      if (
-          entity is EnderPearl &&
-              ((entity.shooter as? Player)?.uniqueId == player.uniqueId ||
-                  entity.persistentDataContainer.get(ownerKey, PersistentDataType.STRING) ==
-                      playerId)
-      ) {
-        entity.remove()
-        match.entities.remove(entityId)
-      }
-    }
-    listOfNotNull(player.world, Bukkit.getWorld(match.config.world))
-        .distinct()
-        .flatMap { it.getEntitiesByClass(EnderPearl::class.java) }
-        .filter {
-          (it.shooter as? Player)?.uniqueId == player.uniqueId ||
-              it.persistentDataContainer.get(ownerKey, PersistentDataType.STRING) == playerId
-        }
-        .forEach {
-          it.remove()
-          match.entities.remove(it.uniqueId)
-        }
-  }
-
   private fun reset(match: BwMatch) {
     match.members.values.toList().forEach { p ->
       runCatching { leave(p, false) }
@@ -1160,9 +1100,9 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     match.enderChests.values.forEach { it.clear() }
     match.enderChests.clear()
     match.gear.clear()
-    cleanupEntities(match)
+    worldObjects.cleanupEntities(match)
     match.terrain.restore()
-    releaseTickets(match)
+    worldObjects.releaseTickets(match)
     match.placed.clear()
     match.upgrades.clear()
     match.traps.clear()
@@ -1194,298 +1134,8 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     reset(match)
   }
 
-  private fun own(match: BwMatch, entity: Entity, owner: Player? = null) {
-    entity.isPersistent = false
-    entity.persistentDataContainer.set(entityKey, PersistentDataType.STRING, match.id)
-    if (owner != null)
-        entity.persistentDataContainer.set(
-            ownerKey,
-            PersistentDataType.STRING,
-            owner.uniqueId.toString(),
-        )
-    match.entities.add(entity.uniqueId)
-  }
-
-  private val splitterKey = NamespacedKey(plugin, "bedwars_splitter")
-
-  private fun drop(
-      match: BwMatch,
-      location: Location,
-      item: ItemStack,
-      splittable: Boolean = false,
-  ) {
-    val entity = location.world!!.dropItem(location, item)
-    entity.velocity = org.bukkit.util.Vector(0, 0, 0)
-    own(match, entity)
-    val allowed =
-        files.sba.getStringList("generator-splitter.allowed-materials").ifEmpty {
-          listOf("IRON_INGOT", "GOLD_INGOT")
-        }
-    if (splittable && item.type.name in allowed)
-        entity.persistentDataContainer.set(splitterKey, PersistentDataType.BYTE, 1.toByte())
-  }
-
-  private fun cleanupEntities(match: BwMatch) {
-    // Tagged resources/NPCs must never survive a crashed match and leak into normal play.
-    Bukkit.getWorld(match.config.world)
-        ?.entities
-        ?.filter {
-          it.persistentDataContainer.has(entityKey, PersistentDataType.STRING) &&
-              (it.uniqueId in match.entities || match.config.contains(it.location))
-        }
-        ?.forEach { it.remove() }
-    match.entities.forEach { Bukkit.getEntity(it)?.remove() }
-    match.entities.clear()
-  }
-
-  private fun acquireTickets(match: BwMatch) {
-    val world = Bukkit.getWorld(match.config.world) ?: error("Arena world unavailable")
-    if (!files.config.getBoolean("use-chunk-tickets-if-available", true)) return
-    val x1 =
-        minOf(
-            kotlin.math.floor(match.config.pos1.x).toInt(),
-            kotlin.math.floor(match.config.pos2.x).toInt(),
-        ) shr 4
-    val x2 =
-        maxOf(
-            kotlin.math.floor(match.config.pos1.x).toInt(),
-            kotlin.math.floor(match.config.pos2.x).toInt(),
-        ) shr 4
-    val z1 =
-        minOf(
-            kotlin.math.floor(match.config.pos1.z).toInt(),
-            kotlin.math.floor(match.config.pos2.z).toInt(),
-        ) shr 4
-    val z2 =
-        maxOf(
-            kotlin.math.floor(match.config.pos1.z).toInt(),
-            kotlin.math.floor(match.config.pos2.z).toInt(),
-        ) shr 4
-    require((x2 - x1 + 1).toLong() * (z2 - z1 + 1) <= 1024) { "Arena too large for chunk tickets" }
-    for (x in x1..x2) for (z in z1..z2) {
-      world.addPluginChunkTicket(x, z, plugin)
-      match.tickets.add(x to z)
-    }
-  }
-
-  private fun releaseTickets(match: BwMatch) {
-    Bukkit.getWorld(match.config.world)?.let { world ->
-      match.tickets.forEach { world.removePluginChunkTicket(it.first, it.second, plugin) }
-    }
-    match.tickets.clear()
-  }
-
-  private fun resourceInterval(match: BwMatch, index: Int): Double =
-      generators.resourceInterval(match, index)
-
-  private fun configuredSchedule(): Map<String, Int> = generators.configuredSchedule()
-
-  private fun generatorCap(generator: BwGenerator, tier: Int): Int =
-      generators.generatorCap(generator, tier)
-
-  private fun nearbyResourceCount(match: BwMatch, generator: BwGenerator): Int =
-      generators.nearbyResourceCount(match, generator)
-
-  private fun generate(match: BwMatch) = generators.generate(match)
-
-  private fun createDisplays(match: BwMatch) = generators.createDisplays(match)
-
-  private fun spawnStores(match: BwMatch) {
-    val specials =
-        BedWarsSpecials(
-            plugin,
-            { id ->
-              val teamName =
-                  members[id]?.takeIf { it.match === match }?.team?.takeIf { it.isNotEmpty() }
-                      ?: match.roster[id]
-              teamName?.let { team(match, it).color }
-            },
-            { player ->
-              members[player.uniqueId]
-                  ?.let { member ->
-                    match.members.values
-                        .filter { !it.spectator && it.team != member.team && it.respawnAt == 0.0 }
-                        .map { it.player }
-                  }
-                  .orEmpty()
-            },
-            { player, loc, material -> placeSpecial(player, loc, material) },
-            { player ->
-              members[player.uniqueId]?.let { it.match === match && combatReady(it) } == true
-            },
-            files.config.getConfigurationSection("specials"),
-            { entity, owner -> own(match, entity, Bukkit.getPlayer(owner)) },
-            { _, loc -> match.config.contains(loc) && !protectedArea(match, loc) },
-            { error -> guarded(match) { throw error } },
-            { id ->
-              val teamName =
-                  members[id]?.takeIf { it.match === match }?.team?.takeIf { it.isNotEmpty() }
-                      ?: match.roster[id]
-              teamName?.let { teamColor(match, it) } ?: "§f"
-            },
-            { dyeColor ->
-              val teamName = match.config.teams.firstOrNull { it.color == dyeColor }?.name
-              if (teamName == null) emptyList()
-              else
-                  match.members.values
-                      .filter { combatReady(it) && it.team != teamName }
-                      .map { it.player }
-            },
-            { match.phase == BwPhase.RUNNING },
-            { _, location, material ->
-              if (
-                  match.phase != BwPhase.RUNNING ||
-                      !match.config.contains(location) ||
-                      protectedArea(match, location) ||
-                      (material == Material.AIR && key(location.block) !in match.placed)
-              )
-                  false
-              else {
-                match.terrain.beforeChange(location.block)
-                location.block.setType(material, false)
-                if (material == Material.AIR) match.placed.remove(key(location.block))
-                else match.placed.add(key(location.block))
-                true
-              }
-            },
-            { dyeColor, message ->
-              val teamName = match.config.teams.firstOrNull { it.color == dyeColor }?.name
-              if (teamName != null) {
-                match.members.values
-                    .filter { it.team == teamName }
-                    .forEach { it.player.sendMessage(message) }
-              }
-            },
-        )
-    match.specials = specials
-    plugin.server.pluginManager.registerEvents(specials, plugin)
-    match.shop =
-        BedWarsShop(plugin, specials, File(folder, "SBA/quickbuy")).also {
-          plugin.server.pluginManager.registerEvents(it, plugin)
-        }
-    for (store in match.config.stores) {
-      val storeLoc = store.point.location()
-      val villager = storeLoc.world!!.spawn(storeLoc, Villager::class.java)
-      villager.setRotation(storeLoc.yaw, storeLoc.pitch)
-      villager.setAdult()
-      villager.setAI(false)
-      villager.setAware(false)
-      villager.removeWhenFarAway = false
-      villager.isInvulnerable = true
-      villager.isSilent = true
-      villager.isCollidable = false
-      val npc =
-          files.sba.getBoolean("npc.enabled", true) &&
-              files.sba.getBoolean("replace-stores-with-npc", true)
-      val label = if (store.shop == "upgradeShop.yml") "upgrade-shop" else "normal-shop"
-      val storeName =
-          (if (npc)
-                  files.sba.getStringList("shop.$label.entity-name").joinToString(" ").ifBlank {
-                    if (store.shop == "upgradeShop.yml") "TEAM UPGRADES" else "ITEM SHOP"
-                  }
-              else store.name)
-              .replace('&', '§')
-      villager.customName(LegacyComponentSerializer.legacySection().deserialize(storeName))
-      villager.isCustomNameVisible = true
-      villager.persistentDataContainer.set(
-          NamespacedKey(plugin, "bedwars_shop"),
-          PersistentDataType.STRING,
-          store.shop,
-      )
-      own(match, villager)
-    }
-  }
-
-  private fun catalog(name: String) =
-      catalogs.getOrPut(name) {
-        check(name.matches(Regex("[A-Za-z0-9_-]+\\.yml")))
-        val source = File(folder, name)
-        check(source.isFile) { "Shop file is unavailable" }
-        BedWarsShopCatalog.load(source) { plugin.logger.warning(it) }
-      }
-
-  private fun openShop(
-      player: Player,
-      upgrades: Boolean,
-      name: String = if (upgrades) "upgradeShop.yml" else "shop.yml",
-  ) = teamShop.openShop(player, upgrades, name)
-
-  private fun equipSpectator(p: BwMember) = equipment.equipSpectator(p)
-
-  private fun traps(match: BwMatch) = teamShop.traps(match)
-
-  private fun protectedArea(match: BwMatch, location: Location): Boolean =
-      arenaEvents.protectedArea(match, location)
-
-  private fun placeSpecial(player: Player, location: Location, material: Material): Boolean =
-      arenaEvents.placeSpecial(player, location, material)
-
-  private fun show(match: BwMatch) = presentation.show(match)
-
   @EventHandler(ignoreCancelled = true)
-  fun chat(event: io.papermc.paper.event.player.AsyncChatEvent) {
-    if (event.player.uniqueId !in chatPlayers) return
-    if (chatBridge.isAvailable()) return
-    event.isCancelled = true
-    val message =
-        net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
-            .serialize(event.message())
-    Bukkit.getScheduler()
-        .runTask(
-            plugin,
-            Runnable {
-              val p = members[event.player.uniqueId] ?: return@Runnable
-              val lobby = p.match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)
-              val solo = p.match.config.mode == "solo"
-              val all =
-                  solo ||
-                      message.startsWith(
-                          files.sba.getString("chat-format.game-chat.all-chat-prefix", "@a")!!
-                      )
-              val path =
-                  if (lobby) "chat-format.lobby-chat.format"
-                  else if (p.spectator) "chat-format.game-chat.format-spectator"
-                  else if (all) "chat-format.game-chat.all-chat-format"
-                  else "chat-format.game-chat.format"
-              val chatEnabled =
-                  files.sba.getBoolean(
-                      if (lobby) "chat-format.lobby-chat.enabled"
-                      else "chat-format.game-chat.enabled",
-                      true,
-                  )
-              val template =
-                  (if (chatEnabled) files.sba.getString(path, "%color%%player% §8> §f%message%")!!
-                      else "%color%%player% §8> §f%message%")
-                      .replace('&', '§')
-              val text =
-                  template
-                      .replace("%player%", p.player.name)
-                      .replace("%team%", p.team)
-                      .replace(
-                          "%color%",
-                          if (p.spectator || p.team.isEmpty()) "§7" else teamColor(p.match, p.team),
-                      )
-                      .replace(
-                          "%message%",
-                          if (!solo && all)
-                              message.removePrefix(
-                                  files.sba.getString(
-                                      "chat-format.game-chat.all-chat-prefix",
-                                      "@a",
-                                  )!!
-                              )
-                          else message,
-                      )
-              p.match.members.values
-                  .filter {
-                    lobby ||
-                        all ||
-                        if (p.spectator) it.spectator else !it.spectator && it.team == p.team
-                  }
-                  .forEach { it.player.sendMessage(text) }
-            },
-        )
-  }
+  fun chat(event: io.papermc.paper.event.player.AsyncChatEvent) = chatEvents.chat(event)
 
   @EventHandler
   fun pluginEnabled(event: PluginEnableEvent) {
@@ -1502,7 +1152,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     // A disconnected death screen cannot block everyone else's terrain recovery.
     if (members.remove(event.player.uniqueId) != null) {
       p.match.chatSession?.removePlayer(event.player)
-      chatPlayers.remove(event.player.uniqueId)
+      chatEvents.remove(event.player.uniqueId)
       explosion?.forget(event.player.uniqueId)
       p.match.members.remove(event.player.uniqueId)
       p.match.rules.eliminate(event.player.uniqueId.toString())
@@ -1534,21 +1184,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   fun teleport(event: PlayerTeleportEvent) = combatEvents.teleport(event)
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-  fun command(event: PlayerCommandPreprocessEvent) {
-    val p = members[event.player.uniqueId] ?: return
-    val name = event.message.substringBefore(' ').removePrefix("/").substringAfter(':').lowercase()
-    if (
-        name !in setOf("bw", "bedwars", "bwparty", "party", "shout") &&
-            !chatBridge.isChatCommand(name)
-    )
-        event.isCancelled = true
-    else if (name == "shout") {
-      event.isCancelled = true
-      val message = event.message.substringAfter(' ', "")
-      runCatching { shout(event.player, message) }
-          .onFailure { event.player.sendMessage(it.message ?: "発言できません") }
-    }
-  }
+  fun command(event: PlayerCommandPreprocessEvent) = chatEvents.command(event)
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
   fun place(event: BlockPlaceEvent) = arenaEvents.place(event)
@@ -1559,8 +1195,6 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun breakBlock(event: BlockBreakEvent) = arenaEvents.breakBlock(event)
 
-  private fun arenaAt(location: Location) = arenaEvents.arenaAt(location)
-
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun explode(event: EntityExplodeEvent) = arenaEvents.explode(event)
 
@@ -1568,102 +1202,13 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   fun blockExplosion(event: BlockExplodeEvent) = arenaEvents.blockExplosion(event)
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-  fun pickup(event: EntityPickupItemEvent) {
-    val p = members[event.entity.uniqueId]
-    val tagged = event.item.persistentDataContainer.get(entityKey, PersistentDataType.STRING)
-    if (p == null) {
-      if (tagged != null) event.isCancelled = true
-      return
-    }
-    if (!combatReady(p) || tagged != p.match.id) {
-      event.isCancelled = true
-      return
-    }
-    if (
-        event.entity is Player &&
-            event.item.itemStack.type.name.let { it.endsWith("_SWORD") && it != "WOODEN_SWORD" }
-    ) {
-      cleanupWoodenSword(p)
-    }
-    if (files.config.getBoolean("reset-full-spawner-countdown-after-picking", true)) {
-      p.match.config.generators.forEachIndexed { i, g ->
-        if (
-            p.match.generatorFull[i] &&
-                g.point.location().distanceSquared(event.item.location) <= 4.0 &&
-                event.item.itemStack.type == BedWarsShop.resource(g.type)
-        ) {
-          val cap = generatorCap(g, p.match.generatorTier[i])
-          val remaining =
-              nearbyResourceCount(p.match, g) - (event.item.itemStack.amount - event.remaining)
-          if (cap >= 0 && remaining < cap) {
-            p.match.generatorFull[i] = false
-            p.match.generatorNext[i] = p.match.elapsed + resourceInterval(p.match, i)
-          }
-        }
-      }
-    }
-  }
+  fun pickup(event: EntityPickupItemEvent) = inventoryEvents.pickup(event)
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-  fun splitPickup(event: EntityPickupItemEvent) {
-    val player = event.entity as? Player ?: return
-    val p = members[player.uniqueId] ?: return
-    if (
-        !combatReady(p) ||
-            !event.item.persistentDataContainer.has(splitterKey, PersistentDataType.BYTE)
-    )
-        return
-    event.item.persistentDataContainer.remove(splitterKey)
-    val picked = event.item.itemStack.clone().also { it.amount -= event.remaining }
-    if (picked.amount <= 0) return
-    val near =
-        p.match.members.values.filter {
-          it !== p &&
-              combatReady(it) &&
-              it.team == p.team &&
-              withinSplitterCube(
-                  it.player.location.x - player.location.x,
-                  it.player.location.y - player.location.y,
-                  it.player.location.z - player.location.z,
-              )
-        }
-    Bukkit.getScheduler()
-        .runTask(
-            plugin,
-            Runnable {
-              if (members[player.uniqueId] !== p || !combatReady(p)) return@Runnable
-              near
-                  .filter { members[it.player.uniqueId] === it && combatReady(it) }
-                  .forEach { member ->
-                    member.player.inventory.addItem(picked.clone()).values.forEach {
-                      drop(p.match, member.player.location, it)
-                    }
-                  }
-            },
-        )
-  }
+  fun splitPickup(event: EntityPickupItemEvent) = inventoryEvents.splitPickup(event)
 
   @EventHandler(ignoreCancelled = true)
-  fun dropItem(event: PlayerDropItemEvent) {
-    val p = members[event.player.uniqueId] ?: return
-    val droppedType = event.itemDrop.itemStack.type
-    val allowed =
-        if (files.sba.contains("allowed-item-drops")) {
-          droppedType.name in files.sba.getStringList("allowed-item-drops")
-        } else {
-          !isRestrictedContainerItem(droppedType)
-        }
-    if (!combatReady(p) || (files.sba.getBoolean("block-item-drops", true) && !allowed))
-        event.isCancelled = true
-    else {
-      own(p.match, event.itemDrop)
-      if (droppedType.name.endsWith("_SWORD")) ensureWoodenSword(p)
-    }
-  }
-
-  private fun cleanupWoodenSword(p: BwMember) = equipment.cleanupWoodenSword(p)
-
-  private fun ensureWoodenSword(p: BwMember) = equipment.ensureWoodenSword(p)
+  fun dropItem(event: PlayerDropItemEvent) = inventoryEvents.dropItem(event)
 
   @EventHandler(priority = EventPriority.HIGHEST)
   fun interact(event: PlayerInteractEvent) {
@@ -1700,7 +1245,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       }
       if (
           block != null &&
-              arenaAt(block.location) != null &&
+              arenaEvents.arenaAt(block.location) != null &&
               event.useInteractedBlock() != Event.Result.DENY
       )
           event.isCancelled = true
@@ -1724,7 +1269,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
               p.match.phase in setOf(BwPhase.WAITING, BwPhase.COUNTDOWN)
       ) {
         when (lobbyAction) {
-          "team" -> openTeamSelector(p)
+          "team" -> commands.openTeamSelector(p)
           "leave" -> commandLeave(event.player)
         }
         return
@@ -1762,13 +1307,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
     if (block?.type == Material.ENDER_CHEST) {
       event.isCancelled = true
       if (!p.match.config.contains(block.location)) return
-      val chest =
-          p.match.enderChests.getOrPut(p.player.uniqueId) {
-            val holder = EnderChestHolder(p.match.id, p.player.uniqueId)
-            Bukkit.createInventory(holder, 27, Component.text("エンダーチェスト")).also {
-              holder.contents = it
-            }
-          }
+      val chest = enderChest(p)
       event.player.openInventory(chest)
       event.player.playSound(block.location, Sound.BLOCK_ENDER_CHEST_OPEN, 0.7f, 1.0f)
     } else if (block?.state is Container) {
@@ -1810,38 +1349,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
   }
 
   @EventHandler(ignoreCancelled = true)
-  fun entityInteract(event: PlayerInteractEntityEvent) {
-    val p = members[event.player.uniqueId]
-    if (p == null) {
-      if (event.rightClicked.persistentDataContainer.has(entityKey, PersistentDataType.STRING))
-          event.isCancelled = true
-      return
-    }
-    val store =
-        event.rightClicked.persistentDataContainer.get(
-            NamespacedKey(plugin, "bedwars_shop"),
-            PersistentDataType.STRING,
-        )
-    if (store != null) {
-      event.isCancelled = true
-      if (
-          event.hand != EquipmentSlot.HAND ||
-              !combatReady(p) ||
-              event.rightClicked.persistentDataContainer.get(
-                  entityKey,
-                  PersistentDataType.STRING,
-              ) != p.match.id
-      )
-          return
-      guarded(p.match) {
-        check(
-            event.rightClicked.persistentDataContainer.get(entityKey, PersistentDataType.STRING) ==
-                p.match.id
-        )
-        openShop(event.player, store == "upgradeShop.yml", store)
-      }
-    } else event.isCancelled = true
-  }
+  fun entityInteract(event: PlayerInteractEntityEvent) = stores.entityInteract(event)
 
   @EventHandler(ignoreCancelled = true)
   fun openInventory(event: InventoryOpenEvent) = inventoryEvents.openInventory(event)
@@ -1859,14 +1367,6 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun click(event: InventoryClickEvent) = inventoryEvents.click(event)
-
-  private fun isRestrictedContainerItem(material: Material?) =
-      inventoryEvents.isRestrictedContainerItem(material)
-
-  private fun isOwnEnderChest(p: BwMember, inventory: Inventory): Boolean {
-    val holder = inventory.holder as? EnderChestHolder ?: return false
-    return holder.matchId == p.match.id && holder.owner == p.player.uniqueId
-  }
 
   @EventHandler(ignoreCancelled = true)
   fun drag(event: InventoryDragEvent) = inventoryEvents.drag(event)

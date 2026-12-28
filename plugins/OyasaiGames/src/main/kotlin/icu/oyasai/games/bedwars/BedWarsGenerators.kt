@@ -3,6 +3,7 @@ package icu.oyasai.games.bedwars
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.*
 import org.bukkit.entity.*
+import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.inventory.*
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.util.Transformation
@@ -11,9 +12,7 @@ import org.joml.Vector3f
 
 internal class BedWarsGenerators(
     private val currentFiles: () -> BedWarsFiles,
-    private val entityKey: NamespacedKey,
-    private val own: (BwMatch, Entity) -> Unit,
-    private val drop: (BwMatch, Location, ItemStack, Boolean) -> Unit,
+    private val worldObjects: BedWarsWorld,
 ) {
   private val files
     get() = currentFiles()
@@ -44,7 +43,7 @@ internal class BedWarsGenerators(
     return effectiveGeneratorSchedule(configured)
   }
 
-  fun generatorCap(generator: BwGenerator, tier: Int): Int {
+  private fun generatorCap(generator: BwGenerator, tier: Int): Int {
     if (generator.maxSpawnedResources >= 0) return generator.maxSpawnedResources
     val roman = listOf("I", "II", "III", "IV")[tier.coerceIn(1, 4) - 1]
     val key =
@@ -53,7 +52,7 @@ internal class BedWarsGenerators(
     return files.sba.getInt("upgrades.limit.$key", defaultGeneratorCap(generator.type))
   }
 
-  fun nearbyResourceCount(match: BwMatch, generator: BwGenerator): Int {
+  private fun nearbyResourceCount(match: BwMatch, generator: BwGenerator): Int {
     val location = generator.point.location()
     val material = BedWarsShop.resource(generator.type)
     return location.world!!
@@ -61,9 +60,30 @@ internal class BedWarsGenerators(
         .filterIsInstance<Item>()
         .filter {
           it.itemStack.type == material &&
-              it.persistentDataContainer.get(entityKey, PersistentDataType.STRING) == match.id
+              it.persistentDataContainer.get(worldObjects.entityKey, PersistentDataType.STRING) ==
+                  match.id
         }
         .sumOf { it.itemStack.amount }
+  }
+
+  fun afterPickup(p: BwMember, event: EntityPickupItemEvent) {
+    if (files.config.getBoolean("reset-full-spawner-countdown-after-picking", true)) {
+      p.match.config.generators.forEachIndexed { i, g ->
+        if (
+            p.match.generatorFull[i] &&
+                g.point.location().distanceSquared(event.item.location) <= 4.0 &&
+                event.item.itemStack.type == BedWarsShop.resource(g.type)
+        ) {
+          val cap = generatorCap(g, p.match.generatorTier[i])
+          val remaining =
+              nearbyResourceCount(p.match, g) - (event.item.itemStack.amount - event.remaining)
+          if (cap >= 0 && remaining < cap) {
+            p.match.generatorFull[i] = false
+            p.match.generatorNext[i] = p.match.elapsed + resourceInterval(p.match, i)
+          }
+        }
+      }
+    }
   }
 
   fun generate(match: BwMatch) {
@@ -133,7 +153,7 @@ internal class BedWarsGenerators(
         while (match.elapsed >= match.generatorNext[index] && drops < 4) {
           val spawn = if (cap >= 0) minOf(1, (cap - curNearby).coerceAtLeast(0)) else 1
           if (spawn > 0) {
-            drop(match, location, ItemStack(material, spawn), true)
+            worldObjects.drop(match, location, ItemStack(material, spawn), true)
             curNearby += spawn
           }
           match.generatorNext[index] += resourceInterval(match, index)
@@ -221,11 +241,13 @@ internal class BedWarsGenerators(
                   .filterIsInstance<Item>()
                   .filter {
                     it.itemStack.type == Material.EMERALD &&
-                        it.persistentDataContainer.get(entityKey, PersistentDataType.STRING) ==
-                            match.id
+                        it.persistentDataContainer.get(
+                            worldObjects.entityKey,
+                            PersistentDataType.STRING,
+                        ) == match.id
                   }
                   .sumOf { it.itemStack.amount }
-          if (nearby < cap) drop(match, baseGen, ItemStack(Material.EMERALD, 1), true)
+          if (nearby < cap) worldObjects.drop(match, baseGen, ItemStack(Material.EMERALD, 1), true)
         }
         match.baseEmeraldNext[t.name] = match.elapsed + interval
       }
@@ -266,14 +288,14 @@ internal class BedWarsGenerators(
               Vector3f(0.65f, 0.65f, 0.65f),
               AxisAngle4f(),
           )
-      own(match, floating)
+      worldObjects.own(match, floating)
       match.floatingDisplays[index] = floating
     }
     if (existingText == null || !existingText.isValid) {
       val text = point.world!!.spawn(point.clone().add(0.0, 0.85, 0.0), TextDisplay::class.java)
       text.billboard = Display.Billboard.CENTER
       text.text(LegacyComponentSerializer.legacySection().deserialize(generator.type))
-      own(match, text)
+      worldObjects.own(match, text)
       match.displays[index] = text
     }
   }

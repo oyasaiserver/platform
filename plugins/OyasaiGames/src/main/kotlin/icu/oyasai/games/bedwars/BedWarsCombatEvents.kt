@@ -15,12 +15,9 @@ internal class BedWarsCombatEvents(
     private val plugin: OyasaiGamesPlugin,
     private val members: Map<UUID, BwMember>,
     private val currentFiles: () -> BedWarsFiles,
-    private val entityKey: NamespacedKey,
-    private val ownerKey: NamespacedKey,
+    private val worldObjects: BedWarsWorld,
     private val guarded: (BwMatch, () -> Unit) -> Unit,
     private val arenaAt: (Location) -> BwMatch?,
-    private val setting: (BwMatch, String) -> Boolean,
-    private val own: (BwMatch, Entity, Player?) -> Unit,
     private val onDeath: (BwMember, UUID?, Boolean) -> Unit,
 ) {
   private val files
@@ -28,8 +25,6 @@ internal class BedWarsCombatEvents(
 
   private fun death(p: BwMember, killerId: UUID?, voidDeath: Boolean = false) =
       onDeath(p, killerId, voidDeath)
-
-  private fun own(match: BwMatch, entity: Entity) = own.invoke(match, entity, null)
 
   fun damage(event: EntityDamageEvent) {
     val victim = event.entity as? Player
@@ -39,32 +34,44 @@ internal class BedWarsCombatEvents(
         when (damager) {
           is Player -> damager.uniqueId
           is Fireball ->
-              damager.persistentDataContainer.get(ownerKey, PersistentDataType.STRING)?.let {
-                runCatching { UUID.fromString(it) }.getOrNull()
-              } ?: (damager.shooter as? Player)?.uniqueId
+              damager.persistentDataContainer
+                  .get(worldObjects.ownerKey, PersistentDataType.STRING)
+                  ?.let {
+                    runCatching { UUID.fromString(it) }.getOrNull()
+                  } ?: (damager.shooter as? Player)?.uniqueId
           is Projectile ->
               (damager.shooter as? Player)?.uniqueId
-                  ?: damager.persistentDataContainer.get(ownerKey, PersistentDataType.STRING)?.let {
+                  ?: damager.persistentDataContainer
+                      .get(worldObjects.ownerKey, PersistentDataType.STRING)
+                      ?.let {
+                        runCatching { UUID.fromString(it) }.getOrNull()
+                      }
+          else ->
+              damager
+                  ?.persistentDataContainer
+                  ?.get(worldObjects.ownerKey, PersistentDataType.STRING)
+                  ?.let {
                     runCatching { UUID.fromString(it) }.getOrNull()
                   }
-          else ->
-              damager?.persistentDataContainer?.get(ownerKey, PersistentDataType.STRING)?.let {
-                runCatching { UUID.fromString(it) }.getOrNull()
-              }
         }
     val attacker = attackId?.let { members[it] }
     if (p == null) {
       if (
           event.entity is Fireball &&
-              event.entity.persistentDataContainer.has(entityKey, PersistentDataType.STRING) &&
+              event.entity.persistentDataContainer.has(
+                  worldObjects.entityKey,
+                  PersistentDataType.STRING,
+              ) &&
               damager is Player &&
               attacker != null &&
               combatReady(attacker) &&
-              event.entity.persistentDataContainer.get(entityKey, PersistentDataType.STRING) ==
-                  attacker.match.id
+              event.entity.persistentDataContainer.get(
+                  worldObjects.entityKey,
+                  PersistentDataType.STRING,
+              ) == attacker.match.id
       ) {
         event.entity.persistentDataContainer.set(
-            ownerKey,
+            worldObjects.ownerKey,
             PersistentDataType.STRING,
             attacker.player.uniqueId.toString(),
         )
@@ -73,14 +80,22 @@ internal class BedWarsCombatEvents(
       }
       if (
           (event.entity is IronGolem || event.entity is Silverfish) &&
-              event.entity.persistentDataContainer.has(entityKey, PersistentDataType.STRING)
+              event.entity.persistentDataContainer.has(
+                  worldObjects.entityKey,
+                  PersistentDataType.STRING,
+              )
       ) {
         val mobMatchId =
-            event.entity.persistentDataContainer.get(entityKey, PersistentDataType.STRING)
+            event.entity.persistentDataContainer.get(
+                worldObjects.entityKey,
+                PersistentDataType.STRING,
+            )
         val ownerId =
-            event.entity.persistentDataContainer.get(ownerKey, PersistentDataType.STRING)?.let {
-              runCatching { UUID.fromString(it) }.getOrNull()
-            }
+            event.entity.persistentDataContainer
+                .get(worldObjects.ownerKey, PersistentDataType.STRING)
+                ?.let {
+                  runCatching { UUID.fromString(it) }.getOrNull()
+                }
         val ownerTeam =
             if (attacker != null && mobMatchId == attacker.match.id) {
               ownerId?.let { id ->
@@ -102,13 +117,17 @@ internal class BedWarsCombatEvents(
             event.isCancelled = true
       } else if (
           attacker != null ||
-              event.entity.persistentDataContainer.has(entityKey, PersistentDataType.STRING)
+              event.entity.persistentDataContainer.has(
+                  worldObjects.entityKey,
+                  PersistentDataType.STRING,
+              )
       )
           event.isCancelled = true
       return
     }
     val directPlayerAttack = damager is Player
-    val damagerMatchId = damager?.persistentDataContainer?.get(entityKey, PersistentDataType.STRING)
+    val damagerMatchId =
+        damager?.persistentDataContainer?.get(worldObjects.entityKey, PersistentDataType.STRING)
     val attackerTeam =
         attacker?.takeIf { it.match === p.match }?.team?.takeIf { it.isNotEmpty() }
             ?: if (damagerMatchId == p.match.id) attackId?.let { p.match.roster[it] } else null
@@ -121,7 +140,9 @@ internal class BedWarsCombatEvents(
                         (attacker == null ||
                             attacker.match !== p.match ||
                             !combatReady(attacker))) ||
-                    attacker !== p && attackerTeam == p.team && !setting(p.match, "friendlyfire"))
+                    attacker !== p &&
+                        attackerTeam == p.team &&
+                        !files.setting(p.match, "friendlyfire"))
     ) {
       event.isCancelled = true
       return
@@ -244,7 +265,7 @@ internal class BedWarsCombatEvents(
   fun blockDropItem(event: BlockDropItemEvent) {
     val p = members[event.player.uniqueId] ?: return
     if (p.match.phase == BwPhase.RUNNING) {
-      event.items.forEach { own(p.match, it) }
+      event.items.forEach { worldObjects.own(p.match, it) }
     }
   }
 
@@ -298,7 +319,7 @@ internal class BedWarsCombatEvents(
       event.isCancelled = true
       return
     }
-    own(p.match, event.entity, player)
+    worldObjects.own(p.match, event.entity, player)
   }
 
   fun egg(event: PlayerEggThrowEvent) {
@@ -306,7 +327,9 @@ internal class BedWarsCombatEvents(
   }
 
   fun mobDeath(event: EntityDeathEvent) {
-    if (event.entity.persistentDataContainer.has(entityKey, PersistentDataType.STRING)) {
+    if (
+        event.entity.persistentDataContainer.has(worldObjects.entityKey, PersistentDataType.STRING)
+    ) {
       event.drops.clear()
       event.droppedExp = 0
     }
@@ -314,14 +337,16 @@ internal class BedWarsCombatEvents(
 
   fun arrowPickup(event: PlayerPickupArrowEvent) {
     val tagged =
-        event.arrow.persistentDataContainer.get(entityKey, PersistentDataType.STRING) ?: return
+        event.arrow.persistentDataContainer.get(worldObjects.entityKey, PersistentDataType.STRING)
+            ?: return
     val p = members[event.player.uniqueId]
     if (p == null || !combatReady(p) || p.match.id != tagged) event.isCancelled = true
   }
 
   fun splash(event: PotionSplashEvent) {
     val tagged =
-        event.potion.persistentDataContainer.get(entityKey, PersistentDataType.STRING) ?: return
+        event.potion.persistentDataContainer.get(worldObjects.entityKey, PersistentDataType.STRING)
+            ?: return
     event.affectedEntities.forEach { target ->
       if (members[target.uniqueId]?.match?.id != tagged) event.setIntensity(target, 0.0)
     }

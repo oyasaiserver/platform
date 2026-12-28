@@ -108,3 +108,9 @@ internal fun combatReady(p: BwMember) =
         p.respawnAt == 0.0 &&
         !p.recovering &&
         !p.player.isDead
+
+internal fun BedWarsFiles.setting(match: BwMatch, key: String, default: Boolean = false): Boolean {
+  val override = match.config.yaml.getString("constant.$key", "inherit")
+  return if (override == "inherit") config.getBoolean(key, default)
+  else override.equals("true", true)
+}

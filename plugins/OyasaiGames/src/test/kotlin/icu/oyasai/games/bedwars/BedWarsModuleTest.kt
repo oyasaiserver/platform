@@ -20,9 +20,11 @@ import org.bukkit.entity.TextDisplay
 import org.bukkit.event.Event
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBurnEvent
+import org.bukkit.event.player.PlayerCommandPreprocessEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerTeleportEvent
 import org.bukkit.inventory.*
+import org.bukkit.plugin.PluginManager
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.util.Transformation
 import org.junit.jupiter.api.io.TempDir
@@ -81,6 +83,10 @@ class BedWarsModuleTest {
         proxy<Server> { name, args ->
           when (name) {
             "getWorld" -> world
+            "getPluginManager" ->
+                proxy<PluginManager> { method, _ ->
+                  if (method == "getPlugin") null else error(method)
+                }
             "createInventory" -> {
               assertEquals(27, args[1])
               proxy<Inventory> { method, _ ->
@@ -153,10 +159,7 @@ class BedWarsModuleTest {
 
   @Test
   fun `both emeralds advance even when one is full and only one announcement is due`() = withArena {
-    val generate =
-        BedWarsModule::class.java.getDeclaredMethod("generate", BwMatch::class.java).apply {
-          isAccessible = true
-        }
+    val generators = field("generators").get(game) as BedWarsGenerators
     val labels = mutableMapOf<Int, String>()
     val transforms = mutableMapOf<Int, Transformation>()
     for (i in match.config.generators.indices) {
@@ -188,12 +191,12 @@ class BedWarsModuleTest {
     }
     match.generatorNext.fill(780.0)
     match.elapsed = 719.75
-    generate.invoke(game, match)
+    generators.generate(match)
     assertContentEquals(intArrayOf(1, 1), match.generatorTier)
     assertTrue(match.announcedTiers.isEmpty())
     val previous = transforms.getValue(0)
     match.elapsed = 720.0
-    generate.invoke(game, match)
+    generators.generate(match)
     assertContentEquals(intArrayOf(2, 2), match.generatorTier)
     assertContentEquals(doubleArrayOf(1.5, 1.5), match.generatorLevel)
     assertContentEquals(doubleArrayOf(760.0, 760.0), match.generatorNext)
@@ -206,7 +209,7 @@ class BedWarsModuleTest {
     assertNotEquals(previous.leftRotation, current.leftRotation)
     match.elapsed = 1440.0
     match.generatorNext.fill(1500.0)
-    generate.invoke(game, match)
+    generators.generate(match)
     assertContentEquals(intArrayOf(3, 3), match.generatorTier)
     assertContentEquals(doubleArrayOf(1470.0, 1470.0), match.generatorNext)
     assertEquals(setOf("emerald" to 2, "emerald" to 3), match.announcedTiers)
@@ -215,19 +218,53 @@ class BedWarsModuleTest {
   // Stop at the server boundary before the sound is played.
   private class Opened(val inventory: Inventory) : RuntimeException()
 
+  @Suppress("UNCHECKED_CAST")
+  private fun addMember(who: Player, team: String): BwMember {
+    val member = BwMember(who, match, team, false)
+    (field("members").get(game) as MutableMap<UUID, BwMember>)[who.uniqueId] = member
+    match.members[who.uniqueId] = member
+    return member
+  }
+
+  @Test
+  fun `match chat allows chat aliases and broadcasts shout exactly once per participant`() =
+      withArena {
+        val sender = player(1)
+        addMember(sender, "Red")
+        addMember(player(2), "Blue")
+        fun blocked(command: String) =
+            PlayerCommandPreprocessEvent(sender, command, mutableSetOf())
+                .also { game.command(it) }
+                .isCancelled
+        assertTrue(blocked("/spawn"))
+        assertFalse(blocked("/bw team"))
+        assertFalse(blocked("/minecraft:tell Player2 hello"))
+        assertTrue(blocked("/shout hello"))
+        assertEquals(List(2) { "§6[ALL] §cPlayer1§f: hello" }, messages)
+      }
+
+  @Test
+  fun `arena overrides take precedence over inherited settings and defaults`() = withArena {
+    val key = "friendlyfire"
+    assertFalse(files.setting(match, key))
+    assertTrue(files.setting(match, key, true))
+    files.config.set(key, true)
+    assertTrue(files.setting(match, key))
+    match.config.yaml.set("constant.$key", "false")
+    assertFalse(files.setting(match, key))
+    match.config.yaml.set("constant.$key", "inherit")
+    assertTrue(files.setting(match, key))
+  }
+
   @Test
   fun `ender chests follow the player and match across blocks and teams`() = withArena {
     match.phase = BwPhase.RUNNING
     val first = player(1)
     val ally = player(2)
     val enemy = player(3)
-    @Suppress("UNCHECKED_CAST")
-    val members = field("members").get(game) as MutableMap<UUID, BwMember>
-    for (who in listOf(first, ally, enemy)) {
-      val p = BwMember(who, match, if (who === enemy) "Blue" else "Red", false)
-      members[who.uniqueId] = p
-      match.members[who.uniqueId] = p
-    }
+    addMember(first, "Red")
+    addMember(ally, "Red")
+    addMember(enemy, "Blue")
     fun open(who: Player, x: Int): Inventory {
       val event =
           PlayerInteractEvent(
@@ -243,13 +280,8 @@ class BedWarsModuleTest {
       return opened.inventory
     }
     // InventoryType requires a live menu registry. Exercise the ownership check directly.
-    val owns =
-        BedWarsModule::class
-            .java
-            .getDeclaredMethod("isOwnEnderChest", BwMember::class.java, Inventory::class.java)
-            .apply { isAccessible = true }
     fun allowed(who: Player, chest: Inventory) =
-        owns.invoke(game, members.getValue(who.uniqueId), chest) as Boolean
+        isOwnEnderChest(match.members.getValue(who.uniqueId), chest)
     val own = open(first, 4)
     assertSame(own, open(first, 14))
     assertNotSame(own, open(ally, 4))
@@ -292,6 +324,10 @@ class BedWarsModuleTest {
         assertFalse(burn(21))
         assertTrue(burn(20))
         files.config.set("preventArenaFromGriefing", false)
+        assertFalse(burn(20))
+        field("files").set(game, BedWarsFiles(directory, Logger.getAnonymousLogger()))
+        assertTrue(burn(20))
+        field("files").set(game, files)
         assertFalse(burn(20))
         match.phase = BwPhase.RUNNING
         assertTrue(burn(20))

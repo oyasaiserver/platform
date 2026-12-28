@@ -119,7 +119,6 @@ internal class BedWarsEquipment(
     private val currentFiles: () -> BedWarsFiles,
     private val lobbyItemKey: NamespacedKey,
     private val catalog: (String) -> BedWarsShopCatalog,
-    private val setting: (BwMatch, String, Boolean) -> Boolean,
 ) {
   private val files
     get() = currentFiles()
@@ -214,7 +213,7 @@ internal class BedWarsEquipment(
     var gaveSword = false
     for (material in
         gameStartMaterials(
-            setting(p.match, "game-start-items", true),
+            files.setting(p.match, "game-start-items", true),
             files.config.getStringList("gived-game-start-items"),
         )) {
       val item = ItemStack(Material.matchMaterial(material) ?: error("Invalid game start item"))
@@ -250,7 +249,7 @@ internal class BedWarsEquipment(
         player.inventory.setBoots(ItemStack(bootsMat).also { makeUnbreakable(it, unbreakable) })
       }
     }
-    if (!gaveSword && setting(p.match, "game-start-items", true)) {
+    if (!gaveSword && files.setting(p.match, "game-start-items", true)) {
       val sword = ItemStack(Material.WOODEN_SWORD).also { makeUnbreakable(it, unbreakable) }
       if (player.inventory.getItem(0) == null) player.inventory.setItem(0, sword)
       else player.inventory.addItem(sword)
