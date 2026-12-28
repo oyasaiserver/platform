@@ -44,10 +44,7 @@ class DataLoadConcurrencyTest {
   @BeforeTest
   @AfterTest
   fun clearCache() {
-    buckets.clear()
-    nearIndex.clear()
-    Data.userLikesInt.clear()
-    Data.lastID = 0
+    Data::class.java.getDeclaredMethod("clearForLoad").apply { isAccessible = true }.invoke(Data)
     Data.loading = false
   }
 
@@ -176,6 +173,42 @@ class DataLoadConcurrencyTest {
     assertEquals(null, Data.getSLData(2))
     assertEquals(2, Data.getSLDataDirect(2)?.id)
     assertEquals(1, Data.userLikesInt.values.sum())
+  }
+
+  @Test
+  fun mutablePositionMovesBetweenWorlds() {
+    val update =
+        Data::class.java.getDeclaredMethod("addToCacheInMemory", SLData::class.java).apply {
+          isAccessible = true
+        }
+    val item = build(1)
+    load(item)
+    buildNearIndex.invoke(Data)
+    item.worldName = "other"
+    item.loc.x = -1.0
+    update.invoke(Data, item)
+    assertTrue(nearIndex.getValue("world").getValue(0).getValue(0).isEmpty())
+    assertEquals(listOf(item), nearIndex.getValue("other").getValue(-1).getValue(0))
+  }
+
+  @Test
+  fun lateLoadCannotUndoReplacementOrRemoval() {
+    val update =
+        Data::class.java.getDeclaredMethod("addToCacheInMemory", SLData::class.java).apply {
+          isAccessible = true
+        }
+    val item = build(1).apply { worldName = "other" }
+    update.invoke(Data, item)
+    Data.removeFromCache(build(2))
+    load(build(1))
+    load(build(2))
+    buildNearIndex.invoke(Data)
+    assertEquals(listOf(item), Data.getSLDataAll().toList())
+    val bucket = nearIndex.getValue("other").getValue(0).getValue(0)
+    assertEquals(listOf(item), bucket)
+    item.loc.x = 999.0
+    Data.removeFromCache(item)
+    assertTrue(bucket.isEmpty())
   }
 
   private fun load(data: SLData, ids: MutableSet<Int> = mutableSetOf()) {

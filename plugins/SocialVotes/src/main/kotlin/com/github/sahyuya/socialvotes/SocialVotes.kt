@@ -19,14 +19,16 @@ class SocialVotes : JavaPlugin() {
     lateinit var SV_SIGN_ID_KEY: NamespacedKey
   }
 
+  private var loaded = false
+
   override fun onEnable() {
 
     instance = this
 
     SV_SIGN_ID_KEY = NamespacedKey(this, "sv_sign_id")
 
-    dataManager = DataManager(this)
-    dataManager.load()
+    dataManager = DataManager(this).also { it.load() }
+    loaded = true
 
     // --- Commands ---
     registerPaperCommand(
@@ -51,7 +53,10 @@ class SocialVotes : JavaPlugin() {
   }
 
   override fun onDisable() {
-    dataManager.save()
+    if (loaded) {
+      loaded = false
+      dataManager.saveAndClose()
+    }
     logger.info("SocialVotes disabled.")
   }
 

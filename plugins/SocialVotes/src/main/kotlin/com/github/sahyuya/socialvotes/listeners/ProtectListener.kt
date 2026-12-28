@@ -1,7 +1,6 @@
 package com.github.sahyuya.socialvotes.listeners
 
 import com.github.sahyuya.socialvotes.SocialVotes
-import kotlin.math.abs
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.Sign
@@ -80,44 +79,43 @@ class ProtectListener : Listener {
     }
   }
 
+  private val neighbors =
+      arrayOf(
+          BlockFace.NORTH,
+          BlockFace.SOUTH,
+          BlockFace.WEST,
+          BlockFace.EAST,
+          BlockFace.UP,
+          BlockFace.DOWN,
+      )
+
   private fun isProtectedBlock(block: Block): Boolean {
     val dm = SocialVotes.dataManager
 
-    // =========================
-    // ① 看板自体の破壊防止
-    // =========================
-    val state = block.state
-    if (state is Sign) {
-      if (dm.getSignAt(block.location) != null) {
-        return true
-      }
-      val signId = dm.readSignIdFromBlock(state)
-      if (signId != null && dm.signById.containsKey(signId)) {
-        return true
+    val world = block.world
+    val name = world.name
+    val x = block.x
+    val y = block.y
+    val z = block.z
+    if (dm.registered(name, x, y, z)) return true
+    // A moved sign can still carry a registered ID, even far from its old position.
+    when (block.blockData) {
+      is org.bukkit.block.data.type.Sign,
+      is WallSign,
+      is HangingSign,
+      is WallHangingSign -> {
+        val state = block.state as? Sign
+        if (state != null && dm.readSignIdFromBlock(state)?.let(dm.signById::containsKey) == true)
+            return true
       }
     }
-
-    // =========================
-    // ② 依存ブロック破壊防止（未ロードチャンクの同期ロードを防ぐため座標距離を先に比較）
-    // =========================
-    val worldName = block.world.name
-    val bx = block.x
-    val by = block.y
-    val bz = block.z
-
-    for (sv in dm.signById.values) {
-      if (sv.world != worldName) continue
-      if (sv.x == bx && sv.y == by && sv.z == bz) return true
-
-      // 看板と隣接（マンハッタン距離1）していないブロックは支持ブロックになり得ない
-      if (abs(sv.x - bx) + abs(sv.y - by) + abs(sv.z - bz) != 1) continue
-
-      val signBlock = block.world.getBlockAt(sv.x, sv.y, sv.z)
-      val data = signBlock.blockData
-
-      if (isAttachedBlock(signBlock, data, block)) {
-        return true
-      }
+    for (face in neighbors) {
+      val nx = x + face.modX
+      val ny = y + face.modY
+      val nz = z + face.modZ
+      if (!dm.registered(name, nx, ny, nz)) continue
+      val signBlock = world.getBlockAt(nx, ny, nz)
+      if (isAttachedBlock(signBlock, signBlock.blockData, block)) return true
     }
     return false
   }

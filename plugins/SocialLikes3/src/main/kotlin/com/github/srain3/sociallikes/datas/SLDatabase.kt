@@ -351,6 +351,7 @@ object SLDatabase {
           rawConnection()?.let { conn ->
             logStartupSummary(plugin, conn)
             loadIdMigrationMapDirect(conn)
+            guideIndex = loadGuideIndex(conn)
           }
         }
       } catch (e: Exception) {
@@ -502,11 +503,11 @@ object SLDatabase {
           .orEmpty()
 
   fun addGuidebookEntryBlocking(guidebookId: Int, buildId: Int, limit: Int): Boolean =
-      submitWriteBlocking("addGuidebookEntry") {
-        val connection = rawConnection() ?: return@submitWriteBlocking false
+      editGuide("addGuidebookEntry", guidebookId) {
+        val connection = rawConnection() ?: return@editGuide false
         val entries = loadGuidebookEntryIds(connection, guidebookId)
         if (!GuidebookRules.canAddEntry(entries.size, limit, buildId in entries)) {
-          return@submitWriteBlocking false
+          return@editGuide false
         }
         connection
             .prepareStatement(
@@ -521,8 +522,8 @@ object SLDatabase {
       } ?: false
 
   fun removeGuidebookEntryBlocking(guidebookId: Int, buildId: Int): Boolean =
-      submitWriteBlocking("removeGuidebookEntry") {
-        val connection = rawConnection() ?: return@submitWriteBlocking false
+      editGuide("removeGuidebookEntry", guidebookId) {
+        val connection = rawConnection() ?: return@editGuide false
         val removed =
             connection
                 .prepareStatement(
@@ -542,19 +543,19 @@ object SLDatabase {
       buildId: Int,
       offset: Int,
   ): Boolean =
-      submitWriteBlocking("moveGuidebookEntry") {
-        val connection = rawConnection() ?: return@submitWriteBlocking false
+      editGuide("moveGuidebookEntry", guidebookId) {
+        val connection = rawConnection() ?: return@editGuide false
         val entries = loadGuidebookEntryIds(connection, guidebookId).toMutableList()
         val from = entries.indexOf(buildId)
         val to = from + offset
-        if (from < 0 || to !in entries.indices) return@submitWriteBlocking false
+        if (from < 0 || to !in entries.indices) return@editGuide false
         java.util.Collections.swap(entries, from, to)
         writeGuidebookPositions(connection, guidebookId, entries)
         true
       } ?: false
 
   fun setGuidebookPublishedBlocking(guidebookId: Int, published: Boolean): Boolean =
-      submitWriteBlocking("setGuidebookPublished") {
+      editGuide("setGuidebookPublished", guidebookId) {
         rawConnection()
             ?.prepareStatement("UPDATE guidebooks SET published = ? WHERE id = ?")
             ?.use { statement ->
@@ -565,7 +566,7 @@ object SLDatabase {
       } ?: false
 
   fun setGuidebookTitleBlocking(guidebookId: Int, title: String): Boolean =
-      submitWriteBlocking("setGuidebookTitle") {
+      editGuide("setGuidebookTitle", guidebookId) {
         rawConnection()
             ?.prepareStatement(
                 "UPDATE guidebooks SET title = ?, edited_since_announce = 1 WHERE id = ?"
@@ -578,7 +579,7 @@ object SLDatabase {
       } ?: false
 
   fun setGuidebookDescriptionBlocking(guidebookId: Int, description: String): Boolean =
-      submitWriteBlocking("setGuidebookDescription") {
+      editGuide("setGuidebookDescription", guidebookId) {
         rawConnection()
             ?.prepareStatement("UPDATE guidebooks SET description = ? WHERE id = ?")
             ?.use { statement ->
@@ -632,7 +633,7 @@ object SLDatabase {
       } ?: GuidebookAnnouncement.NONE
 
   fun deleteGuidebookBlocking(guidebookId: Int): Boolean =
-      submitWriteBlocking("deleteGuidebook") {
+      editGuide("deleteGuidebook", guidebookId) {
         rawConnection()?.prepareStatement("DELETE FROM guidebooks WHERE id = ?")?.use { statement ->
           statement.setInt(1, guidebookId)
           statement.executeUpdate() == 1
@@ -654,20 +655,90 @@ object SLDatabase {
             } ?: false
       } ?: false
 
-  fun loadPublishedGuidebooksContainingBuildBlocking(buildId: Int): List<GuidebookData> =
-      loadGuidebooksBlocking(
-          "loadGuidebooksContainingBuild",
-          """
-          SELECT g.id, g.type, g.creator_uuid, g.title, g.description, g.published, g.created_at
-          FROM guidebooks g
-          JOIN guidebook_entries e ON e.guidebook_id = g.id
-          WHERE g.published = 1 AND e.build_id = ?
-          ORDER BY g.id
-          """
-              .trimIndent(),
-      ) {
-        it.setInt(1, buildId)
+  internal data class PublishedGuide(val book: GuidebookData, val ids: List<Int>)
+
+  internal class GuideIndex {
+    private val byBook = mutableMapOf<Int, PublishedGuide>()
+    private val byBuild = mutableMapOf<Int, java.util.SortedMap<Int, PublishedGuide>>()
+
+    @Synchronized fun containing(buildId: Int) = byBuild[buildId]?.values?.toList().orEmpty()
+
+    @Synchronized
+    fun replace(id: Int, guide: PublishedGuide?) {
+      byBook.remove(id)?.ids?.forEach { build ->
+        val books = byBuild.getValue(build)
+        books.remove(id)
+        if (books.isEmpty()) byBuild.remove(build)
       }
+      if (guide == null) return
+      byBook[id] = guide
+      guide.ids.forEach { build -> byBuild.getOrPut(build) { sortedMapOf() }[id] = guide }
+    }
+  }
+
+  @Volatile private var guideIndex = GuideIndex()
+
+  internal fun publishedGuidesForLike(buildId: Int) = guideIndex.containing(buildId)
+
+  internal fun loadGuideIndex(
+      conn: Connection,
+      warn: (String) -> Unit = { Tools.plugin.logger.warning(it) },
+  ): GuideIndex {
+    val index = GuideIndex()
+    conn.createStatement().use { stmt ->
+      stmt
+          .executeQuery(
+              "SELECT g.*, e.build_id FROM guidebooks g JOIN guidebook_entries e ON e.guidebook_id=g.id WHERE g.published=1 ORDER BY g.id,e.position,e.build_id"
+          )
+          .use { rows ->
+            var bookId: Int? = null
+            var book: GuidebookData? = null
+            var ids = mutableListOf<Int>()
+            while (rows.next()) {
+              if (bookId != rows.getInt("id")) {
+                book?.let { index.replace(it.id, PublishedGuide(it, ids)) }
+                bookId = rows.getInt("id")
+                // One unreadable guide must not keep the whole plugin from starting.
+                book =
+                    try {
+                      rows.toGuidebookData()
+                    } catch (e: IllegalArgumentException) {
+                      warn("[SL3] ガイド $bookId を読めないため、いいねの達成判定から外します: ${e.message}")
+                      null
+                    }
+                ids = mutableListOf()
+              }
+              ids.add(rows.getInt("build_id"))
+            }
+            book?.let { index.replace(it.id, PublishedGuide(it, ids)) }
+          }
+    }
+    return index
+  }
+
+  // Read the edited book inside the transaction, publish only after commit on the single writer.
+  private fun editGuide(taskName: String, id: Int, block: () -> Boolean): Boolean? {
+    var updated: PublishedGuide? = null
+    return executeBlocking(
+        writeExecutor,
+        taskName,
+        {
+          val changed = block()
+          if (changed) {
+            val conn = checkNotNull(rawConnection())
+            val book =
+                conn.prepareStatement("SELECT * FROM guidebooks WHERE id=? AND published=1").use {
+                    stmt ->
+                  stmt.setInt(1, id)
+                  stmt.executeQuery().use { if (it.next()) it.toGuidebookData() else null }
+                }
+            updated = book?.let { PublishedGuide(it, loadGuidebookEntryIds(conn, id)) }
+          }
+          changed
+        },
+        afterCommit = { changed -> if (changed) guideIndex.replace(id, updated) },
+    )
+  }
 
   fun recordGuidebookCompletion(
       guidebookId: Int,
@@ -1061,7 +1132,8 @@ object SLDatabase {
 
   fun syncBuilds(dataList: Collection<SLData>) {
     val snapshots = dataList.map { it.toBuildSnapshot() }
-    submit("syncBuilds") {
+    var refreshed: GuideIndex? = null
+    submit("syncBuilds", afterCommit = { guideIndex = checkNotNull(refreshed) }) {
       val ids = snapshots.map { it.id }
 
       if (ids.isEmpty()) {
@@ -1073,6 +1145,7 @@ object SLDatabase {
       }
 
       snapshots.forEach { upsertBuild(it) }
+      refreshed = loadGuideIndex(checkNotNull(rawConnection()))
     }
   }
 
@@ -1466,7 +1539,7 @@ object SLDatabase {
     }
   }
 
-  private fun submit(taskName: String, block: () -> Unit) {
+  private fun submit(taskName: String, afterCommit: () -> Unit = {}, block: () -> Unit) {
     val service =
         writeExecutor
             ?: run {
@@ -1494,6 +1567,7 @@ object SLDatabase {
                 }
 
         transaction(db) { block() }
+        afterCommit()
       } catch (e: Exception) {
         loggerWarning(taskName, e)
       }
@@ -1631,6 +1705,7 @@ object SLDatabase {
       service: ExecutorService?,
       taskName: String,
       block: () -> T,
+      afterCommit: (T) -> Unit = {},
   ): T? {
     if (service == null) {
       Tools.plugin.logger.warning(
@@ -1658,7 +1733,7 @@ object SLDatabase {
                           return@Callable null
                         }
 
-                transaction(db) { block() }
+                transaction(db) { block() }.also(afterCommit)
               } catch (e: Exception) {
                 loggerWarning(taskName, e)
                 null
