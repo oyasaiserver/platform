@@ -43,6 +43,11 @@ object LeaderBoardCommandCompleter : TabCompleter {
 }
 
 object LeaderBoardCommand : CommandExecutor {
+  internal fun sortPlaytime(ids: List<UUID>, ticks: (UUID) -> Int): List<UUID> {
+    val snapshot = ids.associateWith(ticks)
+    return ids.sortedByDescending { snapshot.getValue(it) }
+  }
+
   override fun onCommand(
       p0: CommandSender,
       p1: Command,
@@ -100,16 +105,18 @@ object LeaderBoardCommand : CommandExecutor {
                   }
               }  page ${page+1}"
       )
-      val sorted = hi.sortedByDescending {
-        when (type) {
-          LEVEL -> Bukkit.getOfflinePlayer(it).getExp()
-          LIKE -> getSenderStatsRef(it).like
-          RECEIVE_LIKE -> getSenderStatsRef(it).receiveLike
-          CHAT -> getSenderStatsRef(it).chat
-          MOVE -> getSenderStatsRef(it).move
-          PLAYTIME -> Bukkit.getOfflinePlayer(it).getStatistic(Statistic.PLAY_ONE_MINUTE)
-        }
-      }
+      val sorted =
+          when (type) {
+            PLAYTIME ->
+                sortPlaytime(hi) {
+                  Bukkit.getOfflinePlayer(it).getStatistic(Statistic.PLAY_ONE_MINUTE)
+                }
+            LEVEL -> hi.sortedByDescending { Bukkit.getOfflinePlayer(it).getExp() }
+            LIKE -> hi.sortedByDescending { getSenderStatsRef(it).like }
+            RECEIVE_LIKE -> hi.sortedByDescending { getSenderStatsRef(it).receiveLike }
+            CHAT -> hi.sortedByDescending { getSenderStatsRef(it).chat }
+            MOVE -> hi.sortedByDescending { getSenderStatsRef(it).move }
+          }
       for (i in getIndexes(page, 11, sorted.size)) {
         val data = getSenderStatsRef(sorted.get(i))
         val name = Bukkit.getOfflinePlayer(sorted.get(i)).name ?: "Unknown"
