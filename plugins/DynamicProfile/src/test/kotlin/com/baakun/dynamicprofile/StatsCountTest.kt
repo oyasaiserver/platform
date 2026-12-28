@@ -1,5 +1,6 @@
 package com.baakun.dynamicprofile
 
+import com.baakun.dynamicprofile.command.PlaytimeRanking
 import com.baakun.dynamicprofile.data.Stats
 import com.baakun.dynamicprofile.model.BehType
 import java.util.UUID
@@ -60,13 +61,64 @@ class PlaytimeOrderTest {
     val ids = List(6) { UUID.randomUUID() }
     val ticks = ids.zip(listOf(1, 1200, 1199, 1200, 0, 500000)).toMap()
     val reads = mutableListOf<UUID>()
-    val order =
-        com.baakun.dynamicprofile.command.LeaderBoardCommand.sortPlaytime(ids) {
-          reads.add(it)
-          ticks.getValue(it)
-        }
+    var order = listOf<UUID>()
+    PlaytimeRanking(
+            {
+              reads.add(it)
+              ticks.getValue(it)
+            },
+            { it() },
+            { _, job -> job() },
+            {},
+        )
+        .request(ids) { order = it }
     assertEquals(ids.sortedByDescending { ticks.getValue(it) }, order)
     assertEquals(ids.size, reads.size)
     assertEquals(ids.toSet(), reads.toSet())
+  }
+
+  @Test
+  fun requestsShareWorkAndExpireAfterCompletion() {
+    val ids = List(4) { UUID.randomUUID() }
+    val jobs = ArrayDeque<() -> Unit>()
+    var time = 0L
+    var reads = 0
+    val ranking =
+        PlaytimeRanking(
+            {
+              time += 1_000_000L
+              reads++
+              1
+            },
+            { jobs.add(it) },
+            { _, job -> jobs.add(job) },
+            {},
+            { time },
+        )
+    val results = mutableListOf<List<UUID>>()
+    fun request(players: List<UUID>) {
+      ranking.request(players) { results.add(it) }
+    }
+    request(ids)
+    assertEquals(0, reads)
+    jobs.removeFirst()()
+    assertEquals(4, reads)
+    assertTrue(results.isEmpty())
+    request(ids.toList())
+    while (jobs.isNotEmpty()) jobs.removeFirst()()
+    assertEquals(4, reads)
+    assertEquals(listOf(ids, ids), results)
+    time += 29_999_999_999L
+    request(ids)
+    assertEquals(3, results.size)
+    time++
+    request(ids)
+    request(ids.reversed())
+    while (jobs.isNotEmpty()) jobs.removeFirst()()
+    assertEquals(12, reads)
+    assertEquals(listOf(ids, ids.reversed()), results.takeLast(2))
+    request(emptyList())
+    while (jobs.isNotEmpty()) jobs.removeFirst()()
+    assertTrue(results.last().isEmpty())
   }
 }
