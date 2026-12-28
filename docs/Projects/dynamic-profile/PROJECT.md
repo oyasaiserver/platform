@@ -69,7 +69,7 @@ SQLite は `plugins/DynamicProfile/dynamicprofile.db` です。接続時に WAL�
 
 ### 集計・プロフィール・報酬の注意
 
-- `command/LeaderBoardCommand.kt` の週間コマンドは `UUIDMap` の対象者を使いますが、期間値で表示するのは `like`・`reclike`・`chat`・`move` だけです。`move` は徒歩分のみ。`level` は累積経験値順と現在レベル、`playtime` は Minecraft の累積プレイ時間です。
+- `command/LeaderBoardCommand.kt` の週間コマンドは `UUIDMap` の対象者を使いますが、期間値で表示するのは `like`・`reclike`・`chat`・`move` だけです。`move` は徒歩分のみ。`level` は累積経験値順と現在レベル、`playtime` は Minecraft の累積プレイ時間です。`playtime` の並べ替えでは各対象者の `PLAY_ONE_MINUTE` を取得し、同じ tick 数では元の順序を保ちます。レベルディレクトリの `players/stats/<UUID>.json` から非同期でプレイ時間を読み、欠損・破損は0、未知の統計は無視します。読み取り後にメインスレッドでオンラインの対象者の値を上書きし、非同期で並べ替えます。メインスレッドに戻す際は1 tick 遅延させます。全体と週間は別々に集計し、対象者とその順序が同じなら進行中の集計を共有し、完了後30秒間は順位を再利用します。表示する時間は、オンラインの人は表示時点の値、オフラインの人は集計時点の値です。表示する11人の名前は、オンラインの人はメモリから取り、オフラインの人は playerdata の読み込みが入るため1 tick に1人ずつ解決してから表示し、順位と一緒に30秒間保持します。
 - `leaderBoard/LeaderBoardUtils.kt` の `weeklyUpdate` はメモリを保存せず `latest.json` をコピーして空にします。管理コマンドは続けて `loadWeeklyLB` でメモリを置き換えるため、未保存分は退避にも残りません。`saveWeeklyLB` の呼出しは正常停止時だけです。
 - `listener/DailyEvent.kt` は参加時に `ChronoUnit.DAYS` で前回加算日時との差を判定し、初回または差が0でない場合に `join` を1加算します。通常は24時間以上の経過が必要で、暦日ごと・オンライン中の日ごとの加算ではありません。`promotion/rank/RankManager.kt` の `minJoinDays` 判定もこの値を使います。
 - `listener/BookIntroListener.kt` は編集本の1ページ目だけを紹介文に保存します。署名時を除外する判定はなく、GUIの「署名して変更せず終了」という案内はキャンセルを保証しません。

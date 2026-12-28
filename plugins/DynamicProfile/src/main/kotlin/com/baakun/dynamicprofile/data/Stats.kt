@@ -1,6 +1,7 @@
 package com.baakun.dynamicprofile.data
 
 import com.baakun.dynamicprofile.DynamicProfile.Companion.UUIDMap
+import com.baakun.dynamicprofile.command.formatPlaytime
 import com.baakun.dynamicprofile.leaderBoard.LBStats
 import com.baakun.dynamicprofile.model.BehType
 import com.baakun.dynamicprofile.model.Calculator
@@ -111,9 +112,7 @@ data class Stats(
   fun getPlayTime(): String {
     val user: OfflinePlayer = Bukkit.getOfflinePlayer(UUID.fromString(uuid))
     val tick = user.getStatistic(Statistic.PLAY_ONE_MINUTE)
-    val minute = (tick / 20) / 60
-    val hour = minute / 60
-    return "${hour}時間${minute % 60}分"
+    return formatPlaytime(tick)
   }
 
   /** 初ログイン日時を取得（フォーマット済み） */
@@ -145,6 +144,35 @@ data class Stats(
     addCount(type, 1)
   }
 
+  @Transient private var parsedUuid: UUID? = null
+  @Transient private var parsedSource: String? = null
+
+  private fun playerId(): UUID {
+    val current = uuid
+    val cached = parsedUuid
+    if (cached != null && parsedSource == current) return cached
+    return UUID.fromString(current).also {
+      parsedUuid = it
+      parsedSource = current
+    }
+  }
+
+  /** Returns the awarded experience, or null when the distance condition skipped the count. */
+  internal fun applyCount(type: BehType, multiple: Int, amount: (BehType) -> Int): Int? {
+    val id = playerId()
+    val count = get(type)
+    val isDistanceType = type == BehType.MOVE || type == BehType.FLY || type == BehType.VEHICLE
+    if (!isDistanceType || (count + distance.toInt()) > count) {
+      val expGain = amount(type) * multiple
+      exp += expGain
+      set(type, count + multiple)
+      UUIDMap.getOrPut(id) { LBStats(id) }.add(type, multiple)
+      if (isDistanceType) distance = 0.0
+      return expGain
+    }
+    return null
+  }
+
   /**
    * 動作タイプごとの経験値を計算し、userに付与する。
    *
@@ -152,30 +180,19 @@ data class Stats(
    * @param multiple 一度に複数回の動作分の経験値を与えたいときに入力する。
    */
   fun addCount(type: BehType, multiple: Int) {
-    val userUUID = UUID.fromString(uuid)
-    val user: OfflinePlayer = Bukkit.getOfflinePlayer(userUUID)
-    val levelGroup = levelGroups
-    val expGain = Calculator.expAmount(type) * multiple
-    val currentExp = this.exp
-    val count = this.get(type)
-    val isDistanceType = type == BehType.MOVE || type == BehType.FLY || type == BehType.VEHICLE
+    val currentExp = exp
+    val awarded = applyCount(type, multiple) { Calculator.expAmount(it) }
 
-    // 経験値・カウント加算処理
-    if (!isDistanceType || (count + distance.toInt()) > count) {
-      this.exp = currentExp + expGain
-      this.set(type, count + multiple)
-      UUIDMap.getOrPut(userUUID) { LBStats(userUUID) }.add(type, multiple)
-      if (isDistanceType) distance = 0.0
-    }
-
-    // レベルアップ判定・通知
-    val onlinePlayer = Bukkit.getOnlinePlayers().firstOrNull { it.uniqueId == user.uniqueId }
-    if (onlinePlayer != null && System.currentTimeMillis() - lastCheck > 1000) {
+    // A skipped distance count can still trigger a level check.
+    if (System.currentTimeMillis() - lastCheck > 1000) {
+      val onlinePlayer = Bukkit.getPlayer(playerId()) ?: return
       lastCheck = System.currentTimeMillis()
-      val newLevel = Calculator.getLevel(user)
+      val newLevel = Calculator.getLevel(onlinePlayer)
       if (newLevel > lastLv) {
+        // Preserve the reported gain even on a skipped distance count.
+        val expGain = awarded ?: Calculator.expAmount(type) * multiple
         // 権限付与
-        levelGroup.getString(newLevel.toString())?.let { group ->
+        levelGroups.getString(newLevel.toString())?.let { group ->
           Tools.plugin.server.dispatchCommand(
               Tools.plugin.server.consoleSender,
               "lp user ${onlinePlayer.name} parent add $group",
