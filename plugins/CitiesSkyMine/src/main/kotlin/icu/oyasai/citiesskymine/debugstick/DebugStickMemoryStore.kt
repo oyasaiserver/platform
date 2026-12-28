@@ -34,10 +34,6 @@ class DebugStickMemoryStore(private val plugin: Main) {
     }
   }
 
-  fun save() {
-    plugin.playerDataStore.saveAll()
-  }
-
   fun selectedProperty(player: Player, material: Material): String? =
       volatileSelections[MemoryKey(player.uniqueId, blockTypeKey(material))]
           ?: plugin.playerDataStore.getString(player, propertyPath(material))
