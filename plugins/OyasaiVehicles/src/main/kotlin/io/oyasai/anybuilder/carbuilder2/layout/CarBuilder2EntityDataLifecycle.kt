@@ -18,6 +18,7 @@ fun CarBuilder2EntityData.reOffsetDisplayMapImpl(
 }
 
 fun CarBuilder2EntityData.saveDefImpl(type: CarBuilder2EntityType) {
+  renderState.invalidate()
   val map = LinkedHashMap<org.bukkit.entity.BlockDisplay, Transformation>()
   this.display[type]?.values?.forEach { set ->
     set.forEach { blockDisplay -> map[blockDisplay] = blockDisplay.transformation }
@@ -29,6 +30,7 @@ fun CarBuilder2EntityData.reOffsetDisplayImpl(
     type: CarBuilder2EntityType,
     newOffset: MutableMap<Int, Vector>,
 ) {
+  renderState.invalidate()
   val currentTypeMap = this.display[type] ?: return
   val hitKeys = mutableListOf<Pair<Int, Vector>>()
 

@@ -5,8 +5,10 @@ import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelPromise
 import io.oyasai.VehicleMenuCommand
 import io.oyasai.anybuilder.runtime.EntityRuntime
+import io.oyasai.toolbox.NetworkModeSetting
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import net.minecraft.network.VarInt
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundBundlePacket
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket
@@ -18,6 +20,8 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.plugin.Plugin
+import org.joml.Quaternionfc
+import org.joml.Vector3fc
 
 object NmsMetadataFilterService : Listener {
   private const val HANDLER_PREFIX = "oyasaivehicles_metadata_filter_"
@@ -48,9 +52,10 @@ object NmsMetadataFilterService : Listener {
     val channel = (player as CraftPlayer).handle.connection.connection.channel
     val handlerName = HANDLER_PREFIX + uuid
 
+    val setting = VehicleMenuCommand.net(uuid)
     channel.eventLoop().execute {
       if (channel.pipeline().get(handlerName) == null) {
-        channel.pipeline().addBefore("packet_handler", handlerName, MetadataFilterHandler(uuid))
+        channel.pipeline().addBefore("packet_handler", handlerName, MetadataFilterHandler(setting))
       }
       injectedPlayers.add(uuid)
     }
@@ -69,33 +74,24 @@ object NmsMetadataFilterService : Listener {
     }
   }
 
-  private class MetadataFilterHandler(private val playerUUID: UUID) : ChannelDuplexHandler() {
+  private class MetadataFilterHandler(private val setting: NetworkModeSetting) :
+      ChannelDuplexHandler() {
     override fun write(ctx: ChannelHandlerContext, msg: Any, promise: ChannelPromise) {
       if (msg is Packet<*>) {
         when (msg) {
           is ClientboundSetEntityDataPacket -> {
-            if (shouldCancelMetadataPacket(playerUUID, msg)) {
+            if (shouldCancelMetadataPacket(setting, msg)) {
               promise.setSuccess()
               return
             }
           }
           is ClientboundBundlePacket -> {
-            val originalPackets = msg.subPackets().toList()
-            val kept = originalPackets.filterNot { packet ->
-              shouldCancelPacket(playerUUID, packet)
-            }
-
-            if (kept.isEmpty()) {
-              promise.setSuccess()
-              return
-            }
-
-            if (kept.size != originalPackets.size) {
-              if (kept.size == 1) {
-                ctx.write(kept[0], promise)
-              } else {
-                val rebuilt = ClientboundBundlePacket(kept)
-                ctx.write(rebuilt, promise)
+            val kept = filterBundle(msg.subPackets()) { shouldCancelPacket(setting, it) }
+            if (kept != null) {
+              when (kept.size) {
+                0 -> promise.setSuccess()
+                1 -> ctx.write(kept.single(), promise)
+                else -> ctx.write(ClientboundBundlePacket(kept), promise)
               }
               return
             }
@@ -107,32 +103,71 @@ object NmsMetadataFilterService : Listener {
     }
   }
 
-  private fun shouldCancelPacket(playerUUID: UUID, packet: Packet<*>): Boolean {
-    return packet is ClientboundSetEntityDataPacket &&
-        shouldCancelMetadataPacket(playerUUID, packet)
+  private fun shouldCancelPacket(setting: NetworkModeSetting, packet: Packet<*>): Boolean {
+    return packet is ClientboundSetEntityDataPacket && shouldCancelMetadataPacket(setting, packet)
   }
 
   private fun shouldCancelMetadataPacket(
-      playerUUID: UUID,
+      setting: NetworkModeSetting,
       packet: ClientboundSetEntityDataPacket,
   ): Boolean {
     if (!EntityRuntime.displayEntityIds.contains(packet.id())) return false
-    val cancel = shouldThinOut(playerUUID, packet)
-    (if (cancel) EntityRuntime.Stats.droppedPackets else EntityRuntime.Stats.sentPackets)
-        .incrementAndGet()
+    val cancel = shouldThinOut(setting, packet)
+    if (cancel) EntityRuntime.Stats.droppedPackets.increment()
+    else {
+      EntityRuntime.Stats.sentPackets.increment()
+      // 圧縮前の長さ・パケットID・終端を各1バイト、項目のIDと型を各1バイトとする。
+      var bytes = 3 + VarInt.getByteSize(packet.id())
+      for (item in packet.packedItems()) {
+        bytes +=
+            2 +
+                when (val value = item.value()) {
+                  is Vector3fc -> 12
+                  is Quaternionfc -> 16
+                  is Int -> VarInt.getByteSize(value)
+                  is Float -> 4
+                  else -> 1
+                }
+      }
+      EntityRuntime.Stats.sentBytes.add(bytes.toLong())
+    }
     return cancel
   }
 
-  private fun shouldThinOut(playerUUID: UUID, packet: ClientboundSetEntityDataPacket): Boolean {
-    val packetTick = EntityRuntime.packetTick
-    when (VehicleMenuCommand.net(playerUUID).currentModeIndex()) {
-      0 -> return false
-      1 -> if (packetTick != 3) return false
-      2 -> if (packetTick % 2 != 0) return false
-      3 -> if (packetTick == 0) return false
+  private fun shouldThinOut(
+      setting: NetworkModeSetting,
+      packet: ClientboundSetEntityDataPacket,
+  ): Boolean {
+    return shouldDropMetadata(setting.currentModeIndex(), EntityRuntime.packetTick) {
+      packet.packedItems().firstOrNull()?.id()
     }
-
-    val str = packet.packedItems().toString()
-    return str.length > 15 && (str[14] != '2' || str[15] != ',')
   }
+}
+
+internal inline fun shouldDropMetadata(mode: Int, tick: Int, firstId: () -> Int?): Boolean {
+  when (mode) {
+    0 -> return false
+    1 -> if (tick != 3) return false
+    2 -> if (tick % 2 != 0) return false
+    3 -> if (tick == 0) return false
+  }
+  // 先頭がカスタム名 (id 2) の初期化パケットと空のリストは従来通り通す。
+  return (firstId() ?: return false) != 2
+}
+
+// 除外がなければ元の bundle をそのまま通す。先頭からの再走査は初回除外時だけ。
+internal inline fun <T> filterBundle(packets: Iterable<T>, drop: (T) -> Boolean): List<T>? {
+  var kept: MutableList<T>? = null
+  var count = 0
+  for (packet in packets) {
+    if (drop(packet)) {
+      if (kept == null) {
+        kept = ArrayList(count)
+        val prefix = packets.iterator()
+        repeat(count) { kept.add(prefix.next()) }
+      }
+    } else kept?.add(packet)
+    count++
+  }
+  return if (count == 0) emptyList() else kept
 }

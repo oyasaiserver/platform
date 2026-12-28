@@ -10,36 +10,53 @@ import org.bukkit.entity.Player
 abstract class BaseVehicleEntityList<T : VehicleEntityData> {
   protected abstract val cache: MutableSet<T>
 
-  private fun matchesEntityUuid(data: T, uuid: UUID): Boolean {
-    return data.seatArmorStands.keys.any { it.second.uniqueId == uuid } ||
-        data.bodyArmorStands.any { it.uniqueId == uuid }
-  }
+  // 車体と座席の構成は生成時に確定し、撤去時まで変わらない。
+  private val byStand = mutableMapOf<UUID, T>()
+  private val seats = mutableMapOf<UUID, Int>()
 
   fun addEntity(data: T) {
-    cache.add(data)
+    if (!cache.add(data)) return
+    for (stand in data.bodyArmorStands) byStand[stand.uniqueId] = data
+    for ((index, stand) in data.seatArmorStands.keys) {
+      byStand[stand.uniqueId] = data
+      seats[stand.uniqueId] = index
+    }
+    data.displayAnchor?.let { byStand[it.uniqueId] = data }
+    for ((hitbox, mount) in data.seatMountByHitbox) {
+      byStand[hitbox] = data
+      seats[mount.uniqueId]?.let { seats[hitbox] = it }
+    }
     data.displayList.forEach { EntityRuntime.displayEntityIds.add(it.entityId) }
   }
 
   fun removeEntity(data: T) {
-    cache.remove(data)
+    if (!cache.remove(data)) return
+    for (stand in data.bodyArmorStands) byStand.remove(stand.uniqueId)
+    for ((_, stand) in data.seatArmorStands.keys) {
+      byStand.remove(stand.uniqueId)
+      seats.remove(stand.uniqueId)
+    }
+    data.displayAnchor?.let { byStand.remove(it.uniqueId) }
+    for (hitbox in data.seatMountByHitbox.keys) {
+      byStand.remove(hitbox)
+      seats.remove(hitbox)
+    }
     data.displayList.forEach { EntityRuntime.displayEntityIds.remove(it.entityId) }
   }
 
-  fun checkArmorStandUUID(uuid: UUID): Boolean = cache.any { matchesEntityUuid(it, uuid) }
+  fun checkArmorStandUUID(uuid: UUID): Boolean = uuid in byStand
 
-  fun checkDrivingSeat(uuid: UUID): T? = cache.firstOrNull { data ->
-    data.seatArmorStands.keys.any { it.first == 0 && it.second.uniqueId == uuid }
+  fun checkDrivingSeat(uuid: UUID): T? = if (seats[uuid] == 0) byStand[uuid] else null
+
+  fun checkSeatArmorStand(uuid: UUID): Boolean = uuid in seats
+
+  fun resolveSeatEntity(uuid: UUID): org.bukkit.entity.Entity? {
+    val data = byStand[uuid] ?: return null
+    return data.seatMountByHitbox[uuid]
+        ?: data.seatArmorStands.keys.firstOrNull { it.second.uniqueId == uuid }?.second
   }
 
-  fun checkSeatArmorStand(uuid: UUID): Boolean = cache.any { data ->
-    data.seatArmorStands.keys.any { it.second.uniqueId == uuid }
-  }
-
-  fun checkSeatPlayerUUID(uuid: UUID): Boolean = cache.any { data ->
-    data.getCarPlayers().any { it.uniqueId == uuid }
-  }
-
-  fun getData(uuid: UUID): T? = cache.firstOrNull { matchesEntityUuid(it, uuid) }
+  fun getData(uuid: UUID): T? = byStand[uuid]
 
   fun allExit() {
     cache
@@ -66,7 +83,7 @@ abstract class BaseVehicleEntityList<T : VehicleEntityData> {
 
   fun getControlPlayer(data: T): Player? {
     val driverSeat = data.seatArmorStands.keys.firstOrNull { it.first == 0 }?.second ?: return null
-    return driverSeat.passengers.filterIsInstance<Player>().firstOrNull()
+    return driverSeat.passengers.firstOrNull { it is Player } as? Player
   }
 
   fun updateBarPlayer(player: Player?, bossBar: BossBar) {

@@ -56,7 +56,7 @@ var toolboxPlugin: JavaPlugin? = null
 fun requireToolboxPlugin(): JavaPlugin =
     requireNotNull(toolboxPlugin) { "Plugin is not initialized" }
 
-data class NetworkModeSetting(var mode: Int = 0) {
+data class NetworkModeSetting(@Volatile var mode: Int = 0) {
   fun nextMode() {
     mode = (mode + 1) % NETWORK_MODE_COUNT
   }

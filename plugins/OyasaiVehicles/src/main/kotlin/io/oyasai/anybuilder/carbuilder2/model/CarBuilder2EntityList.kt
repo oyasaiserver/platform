@@ -11,9 +11,10 @@ import org.bukkit.scheduler.BukkitRunnable
 object CarBuilder2EntityList : BaseVehicleEntityList<CarBuilder2EntityData>() {
   override val cache: MutableSet<CarBuilder2EntityData> = LinkedHashSet()
 
-  fun getCarDataByMainArmorStand(uuid: UUID): CarBuilder2EntityData? = cache.firstOrNull {
-    it.bodyArmorStands.firstOrNull()?.uniqueId == uuid
-  }
+  fun getCarDataByMainArmorStand(uuid: UUID): CarBuilder2EntityData? =
+      getData(uuid)?.takeIf {
+        it.bodyArmorStands.firstOrNull()?.uniqueId == uuid
+      }
 
   fun getBodyArmorStandList(uuid: UUID?): List<ArmorStand> = cache.mapNotNull { data ->
     data.bodyArmorStands.firstOrNull()?.takeIf { it.uniqueId != uuid }

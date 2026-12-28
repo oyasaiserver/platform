@@ -7,7 +7,6 @@ import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
 import io.oyasai.anybuilder.runtime.ArmorStandSpawner
 import io.oyasai.getEntityLimitByPermission
 import java.util.*
-import kotlin.math.roundToInt
 import org.bukkit.Location
 import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.Player
@@ -37,15 +36,15 @@ object AircraftBuilderSpawn {
 
       val seatList = data.config.getSeatList()
       val finalSeatList = if (seatList.isEmpty()) listOf(0 to Vector(0.0, 0.0, 0.0)) else seatList
-      val seatMap = BuilderSpawnSupport.spawnSeat(loc, finalSeatList, yaw, indexedName = false)
-      val bodyArmorStandInt: Int = (data.totalEntity().toDouble() / 100.0).roundToInt() + 1
+      val spawnedSeats = BuilderSpawnSupport.spawnSeat(loc, finalSeatList, yaw, indexedName = false)
       val bodyArmorStandList =
           BuilderSpawnSupport.spawnBodyArmorStands(
               loc,
-              bodyArmorStandInt,
+              0,
               yaw,
               createFirst = { ArmorStandSpawner.spawn(loc, 0.6, 1.2) },
           )
+      val displayAnchor = BuilderSpawnSupport.spawnDisplayAnchor(loc, yaw)
 
       val blockDisplayMap = LinkedHashMap<Pair<Int, Vector>, MutableSet<BlockDisplay>>()
       blockDisplayMap[Pair(0, Vector().zero())] =
@@ -59,7 +58,7 @@ object AircraftBuilderSpawn {
 
       val cEntity =
           AircraftBuilderEntityData(
-              seatMap,
+              spawnedSeats.seatMounts,
               bodyArmorStandList,
               blockDisplayMap,
               AircraftBuilderItem.getACNormalVehicle(item.itemMeta),
@@ -68,6 +67,9 @@ object AircraftBuilderSpawn {
               data,
               yaw,
               item,
+              displayAnchorRef = displayAnchor,
+              seatHitboxesRef = spawnedSeats.hitboxesBySeatUuid,
+              seatMountByHitboxRef = spawnedSeats.seatMountByHitboxUuid,
           )
       AircraftBuilderEntityList.addEntity(cEntity)
       BuilderSpawnSupport.rememberTrialSpawn(owner, spawnPlayer, oldSpawnCarData, cEntity)

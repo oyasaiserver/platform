@@ -11,26 +11,27 @@ import kotlin.math.min
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
 import org.bukkit.util.Transformation
-import org.bukkit.util.Vector
 import org.joml.AxisAngle4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
 fun CarBuilder2EntityData.wheelTaskImpl(speed: Double, handleAngle: Float?) {
-  val bodyOffset = this.baseData.config.getOffsetBody()
+  val bodyOffset = baseData.config.renderSettings.bodyOffset
   this.wheelRPM += speed * 62.8
   this.wheelRPM %= 360.0
   val rpmRad = Math.toRadians(this.wheelRPM)
   val haRad = Math.toRadians(-(handleAngle?.toDouble() ?: 0.0) * (if (this.realMode) 1.0 else 6.3))
 
+  val update = renderState.updateWheels(setYaw, rpmRad, haRad, bodyOffset)
+  if (update == WheelUpdate.NONE) return
+  val yawRad = Math.toRadians(setYaw.toDouble()).toFloat()
+  val local = WheelRotation(rpmRad, haRad)
+  val world = PartRotation(0f, yawRad)
   val wheelRotation =
       Quaternionf(AxisAngle4f(haRad.toFloat(), 0f, 1f, 0f))
-          .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat())
+          .rotateY(yawRad)
           .rotateX(rpmRad.toFloat())
-  val wheelRotationSimple =
-      Quaternionf()
-          .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat())
-          .rotateX(rpmRad.toFloat())
+  val wheelRotationSimple = Quaternionf().rotateY(yawRad).rotateX(rpmRad.toFloat())
 
   fun updateWheelGroup(
       type: CarBuilder2EntityType,
@@ -42,34 +43,24 @@ fun CarBuilder2EntityData.wheelTaskImpl(speed: Double, handleAngle: Float?) {
 
     for ((offset, displays) in typeMap) {
       val isFront = offset.second.z >= 0.0
+      if (!isFront && update == WheelUpdate.FRONT) continue
       val currentRotation = if (isFront) rotationWithHa else rotation
 
       for (display in displays) {
         val defTrans = defMap[display] ?: continue
         val translation =
-            Vector(
-                defTrans.translation.x.toDouble(),
-                defTrans.translation.y.toDouble(),
-                defTrans.translation.z.toDouble(),
-            )
-
-        val finalTranslation =
-            if (isFront) {
-              translation.rotateAroundX(rpmRad).rotateAroundY(haRad)
-            } else {
-              translation.rotateAroundX(rpmRad)
-            }
+            local
+                .rotate(defTrans.translation, isFront)
+                .add(offset.second)
+                .add(bodyOffset)
+                .toVector3f()
 
         EntityRuntime.applyTransformation(
             display,
             Transformation(
-                finalTranslation
-                    .add(offset.second)
-                    .add(bodyOffset)
-                    .toVector3f()
-                    .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
+                world.rotateY(translation),
                 currentRotation,
-                display.transformation.scale,
+                if (EntityRuntime.optimized) defTrans.scale else display.transformation.scale,
                 Quaternionf(),
             ),
         )
@@ -82,7 +73,7 @@ fun CarBuilder2EntityData.wheelTaskImpl(speed: Double, handleAngle: Float?) {
 }
 
 fun CarBuilder2EntityData.setBodyRotateImpl(oldSpeed: Double) {
-  val spring = this.baseData.config.getSpring()
+  val spring = baseData.config.renderSettings.spring
   val maxPitch = 0.04f * max(spring / 1.5f, 1.0f)
   this.bodyPitch += (this.vehicle.speed.z.toFloat() - oldSpeed.toFloat()) * spring
   this.bodyPitch *= 0.75f
@@ -91,27 +82,23 @@ fun CarBuilder2EntityData.setBodyRotateImpl(oldSpeed: Double) {
 
   this.pitch = -this.bodyPitch * 50.0f
 
-  val bodyMap = this.display[CarBuilder2EntityType.Body] ?: return
-  val bodyDef = this.displayDef[CarBuilder2EntityType.Body] ?: return
-
-  for (displaySet in bodyMap.values) {
-    for (blockDisplay in displaySet) {
-      val defTrans = bodyDef[blockDisplay] ?: continue
-      EntityRuntime.applyTransformation(
-          blockDisplay,
-          Transformation(
-              Vector3f(defTrans.translation)
-                  .add(this.bodyReOffset.toVector3f())
-                  .rotateX(Math.toRadians(this.pitch.toDouble()).toFloat())
-                  .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
-              Quaternionf()
-                  .rotationY(Math.toRadians(this.setYaw.toDouble()).toFloat())
-                  .rotateX(Math.toRadians(this.pitch.toDouble()).toFloat()),
-              defTrans.scale,
-              defTrans.rightRotation,
-          ),
-      )
-    }
+  if (!renderState.updateBody(setYaw, pitch)) return
+  val bodyDef = displayDef[CarBuilder2EntityType.Body] ?: return
+  val yawRad = Math.toRadians(setYaw.toDouble()).toFloat()
+  val pitchRad = Math.toRadians(pitch.toDouble()).toFloat()
+  val offset = bodyReOffset.toVector3f()
+  val position = PartRotation(pitchRad, yawRad)
+  val rotation = Quaternionf().rotationY(yawRad).rotateX(pitchRad)
+  for ((display, def) in bodyDef) {
+    EntityRuntime.applyTransformation(
+        display,
+        Transformation(
+            position.rotate(Vector3f(def.translation).add(offset)),
+            rotation,
+            def.scale,
+            def.rightRotation,
+        ),
+    )
   }
 }
 
@@ -127,7 +114,7 @@ fun CarBuilder2EntityData.soundTaskImpl(wasd: ControlKey?) {
       0.5f + roadNoise * 0.18f,
   )
 
-  val egSound = this.baseData.config.getEGSound()
+  val egSound = baseData.config.renderSettings.sound
   when (egSound) {
     "EV" -> {
       world.playSound(

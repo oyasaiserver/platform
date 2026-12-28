@@ -22,14 +22,16 @@ import org.bukkit.boss.BarStyle
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.Display
+import org.bukkit.entity.Entity
+import org.bukkit.entity.Interaction
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
 import org.bukkit.util.Transformation
 import org.bukkit.util.Vector
 
-data class AircraftBuilderEntityData(
-    val seatArmorStandOffsets: MutableMap<Pair<Int, ArmorStand>, Vector>,
+class AircraftBuilderEntityData(
+    val seatArmorStandOffsets: MutableMap<Pair<Int, Entity>, Vector>,
     val vehicleBodyArmorStands: MutableList<ArmorStand>,
     val display: MutableMap<Pair<Int, Vector>, MutableSet<BlockDisplay>>,
     val vehicle: AircraftVehicle,
@@ -39,6 +41,9 @@ data class AircraftBuilderEntityData(
     var setYaw: Float,
     val item: ItemStack? = null,
     private val pluginRef: Plugin = requireNotNull(Tools.pl) { "Plugin is not initialized" },
+    private val displayAnchorRef: BlockDisplay? = null,
+    private val seatHitboxesRef: Map<UUID, Interaction> = emptyMap(),
+    private val seatMountByHitboxRef: Map<UUID, Entity> = emptyMap(),
 ) :
     BaseVehicleEntityDataCore(
         seatArmorStandOffsets,
@@ -52,6 +57,9 @@ data class AircraftBuilderEntityData(
             BarColor.WHITE,
             BarStyle.SOLID,
         ),
+        displayAnchorRef,
+        seatHitboxesRef,
+        seatMountByHitboxRef,
     ) {
   var pitch: Float = 0f
 
@@ -72,6 +80,7 @@ data class AircraftBuilderEntityData(
     this.bodyLightTask()
     this.refreshDisplayList()
     this.refreshDisplayEntityID()
+    this.mountDisplayTree()
     this.setDisplayRotate()
   }
 

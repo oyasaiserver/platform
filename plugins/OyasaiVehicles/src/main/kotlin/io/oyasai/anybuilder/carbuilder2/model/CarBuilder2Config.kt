@@ -7,6 +7,28 @@ import org.bukkit.command.CommandSender
 import org.bukkit.util.Vector
 
 class CarBuilder2Config(fileName: String) : CustomYaml(fileName) {
+  internal class RenderSettings(config: CarBuilder2Config) {
+    val spring = config.getSpring()
+    val bodyOffset = config.getOffsetBody()
+    val lightAngle = config.getHeadLightAngle().toFloat()
+    val pivot = config.getHeadLightRotateOffset()
+    val sound = config.getEGSound()
+  }
+
+  private var cachedSettings: RenderSettings? = null
+  internal val renderSettings: RenderSettings
+    get() = cachedSettings ?: RenderSettings(this).also { cachedSettings = it }
+
+  override fun set(path: String, value: Any?) {
+    super.set(path, value)
+    cachedSettings = null
+  }
+
+  override fun loadFromString(contents: String) {
+    cachedSettings = null
+    super.loadFromString(contents)
+  }
+
   companion object {
     private const val DEFAULT_BODY_SIZE = 3.5
     private const val DEFAULT_WHEEL_SIZE_RATIO = 7.0

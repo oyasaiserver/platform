@@ -53,6 +53,8 @@ fun AircraftBuilderEntityData.startImpl() {
                 this@startImpl.bodyArmorStands,
                 this@startImpl.seatArmorStands,
                 this@startImpl.getCarPlayers(),
+                this@startImpl.displayAnchor,
+                this@startImpl.seatHitboxes,
             )
           }
 

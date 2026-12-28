@@ -7,6 +7,7 @@ import io.oyasai.anybuilder.carbuilder2.layout.saveDefImpl
 import io.oyasai.anybuilder.carbuilder2.layout.wheelZImpl
 import io.oyasai.anybuilder.carbuilder2.lifecycle.autoSitStartImpl
 import io.oyasai.anybuilder.carbuilder2.lifecycle.exitTaskImpl
+import io.oyasai.anybuilder.carbuilder2.presentation.CarRenderState
 import io.oyasai.anybuilder.carbuilder2.presentation.bodyLightTaskImpl
 import io.oyasai.anybuilder.carbuilder2.presentation.headLightTaskImpl
 import io.oyasai.anybuilder.carbuilder2.presentation.isLightBlockToListImpl
@@ -31,14 +32,16 @@ import org.bukkit.boss.BarStyle
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.Display
+import org.bukkit.entity.Entity
+import org.bukkit.entity.Interaction
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
 import org.bukkit.util.Transformation
 import org.bukkit.util.Vector
 
-data class CarBuilder2EntityData(
-    val seatArmorStandOffsets: MutableMap<Pair<Int, ArmorStand>, Vector>,
+class CarBuilder2EntityData(
+    val seatArmorStandOffsets: MutableMap<Pair<Int, Entity>, Vector>,
     val vehicleBodyArmorStands: MutableList<ArmorStand>,
     val display:
         MutableMap<CarBuilder2EntityType, MutableMap<Pair<Int, Vector>, MutableSet<BlockDisplay>>>,
@@ -50,6 +53,9 @@ data class CarBuilder2EntityData(
     var setYaw: Float,
     val item: ItemStack? = null,
     private val pluginRef: Plugin = requireNotNull(Tools.pl) { "Plugin is not initialized" },
+    private val displayAnchorRef: BlockDisplay? = null,
+    private val seatHitboxesRef: Map<UUID, Interaction> = emptyMap(),
+    private val seatMountByHitboxRef: Map<UUID, Entity> = emptyMap(),
 ) :
     BaseVehicleEntityDataCore(
         seatArmorStandOffsets,
@@ -63,7 +69,11 @@ data class CarBuilder2EntityData(
             BarColor.WHITE,
             BarStyle.SEGMENTED_10,
         ),
+        displayAnchorRef,
+        seatHitboxesRef,
+        seatMountByHitboxRef,
     ) {
+  internal val renderState = CarRenderState()
   var pitch: Float = 0f
   override var exit: Boolean = false
   var driveStartSwitch: Boolean = false
@@ -118,6 +128,7 @@ data class CarBuilder2EntityData(
     this.bodyLightTask(0, null)
     this.refreshDisplayList()
     this.refreshDisplayEntityID()
+    this.mountDisplayTree()
   }
 
   override fun displayGroups(): Iterable<Iterable<Display>> =

@@ -1,15 +1,19 @@
 package io.oyasai.anybuilder.runtime
 
 import io.oyasai.VehicleMenuCommand
+import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
 import io.oyasai.toolbox.ControlKey
 import io.oyasai.toolbox.Tools
 import java.lang.reflect.Method
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.LongAdder
 import org.bukkit.Location
 import org.bukkit.entity.ArmorStand
+import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.Display
 import org.bukkit.entity.Entity
+import org.bukkit.entity.Interaction
 import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.util.Transformation
@@ -17,16 +21,20 @@ import org.bukkit.util.Vector
 
 object EntityRuntime {
   val displayEntityIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
-  private var packetTickIndex: Int = 0
+  @Volatile private var packetTickIndex: Int = 0
 
-  /**
-   * 表示の回転の送り方。false（旧方式）は変換行列を書き換えるだけで、補間の開始が送られないためクライアントは毎 tick 新しい向きへ飛ぶ。 true（smooth）は
-   * OyasaiGames の戦車と同じく、変わったときだけ送り、interpolationDelay を送り直して 2 tick かけて補間させる。
-   */
-  var smoothRotation: Boolean = false
+  enum class Rotation {
+    OPTIMIZED,
+    LEGACY,
+    SMOOTH,
+  }
+
+  var rotation = Rotation.OPTIMIZED
+  val optimized
+    get() = rotation == Rotation.OPTIMIZED
 
   fun applyTransformation(display: Display, next: Transformation) {
-    if (!smoothRotation) {
+    if (rotation != Rotation.SMOOTH) {
       display.transformation = next
       return
     }
@@ -41,8 +49,9 @@ object EntityRuntime {
     private var since = System.nanoTime()
     private var loopNanos = 0L
     private var loops = 0L
-    val sentPackets = AtomicLong()
-    val droppedPackets = AtomicLong()
+    val sentBytes = LongAdder()
+    val sentPackets = LongAdder()
+    val droppedPackets = LongAdder()
 
     fun recordLoop(startNanos: Long) {
       loopNanos += System.nanoTime() - startNanos
@@ -53,20 +62,22 @@ object EntityRuntime {
       since = System.nanoTime()
       loopNanos = 0L
       loops = 0L
-      sentPackets.set(0L)
-      droppedPackets.set(0L)
+      sentBytes.reset()
+      sentPackets.reset()
+      droppedPackets.reset()
     }
 
     fun report(): String {
       val seconds = ((System.nanoTime() - since) / 1e9).coerceAtLeast(0.001)
       val avgMicros = if (loops == 0L) 0.0 else loopNanos / 1e3 / loops
-      return "%.1f 秒: 車両 1 台 1 tick あたり %.1f µs（%d 回）、表示のメタデータ送信 %.1f 個/秒（net 設定で間引いた %.1f 個/秒）"
+      return "%.1f 秒: 車両 1 台 1 tick あたり %.1f µs（%d 回）、表示のメタデータ送信 %.1f 個/秒・概算 %.1f KB/秒（net 設定で間引いた %.1f 個/秒）"
           .format(
               seconds,
               avgMicros,
               loops,
-              sentPackets.get() / seconds,
-              droppedPackets.get() / seconds,
+              sentPackets.sum() / seconds,
+              sentBytes.sum() / seconds / 1000,
+              droppedPackets.sum() / seconds,
           )
     }
   }
@@ -139,8 +150,10 @@ object EntityRuntime {
       setYaw: Float,
       addYaw: Float,
       bodyArmorStand: MutableList<ArmorStand>,
-      seatArmorStand: MutableMap<Pair<Int, ArmorStand>, Vector>,
+      seatArmorStand: MutableMap<Pair<Int, Entity>, Vector>,
       players: List<Player>,
+      displayAnchor: BlockDisplay? = null,
+      seatHitboxes: Map<UUID, Interaction> = emptyMap(),
   ) {
     if (bodyArmorStand.isEmpty()) return
     val leadArmorStand = bodyArmorStand[0]
@@ -160,9 +173,18 @@ object EntityRuntime {
       }
     }
 
+    if (displayAnchor != null) {
+      val anchorTarget =
+          leadLocation.clone().add(0.0, BuilderSpawnSupport.SMALL_ARMOR_STAND_PASSENGER_Y, 0.0)
+      val cur = displayAnchor.location
+      if (cur.x != anchorTarget.x || cur.y != anchorTarget.y || cur.z != anchorTarget.z) {
+        movePos(displayAnchor, anchorTarget)
+      }
+    }
+
     for ((pair, seatOffset) in seatArmorStand) {
-      val seatArmorStandEntity = pair.second
-      seatArmorStandEntity.setRotation(setYaw, 0.0f)
+      val seatEntity = pair.second
+      seatEntity.setRotation(setYaw, 0.0f)
 
       val flat = seatOffset.clone()
       flat.y = 0.0
@@ -177,7 +199,14 @@ object EntityRuntime {
                           -Math.toRadians(setYaw.toDouble() + (addYaw.toDouble() * distance))
                       )
               )
-      movePos(seatArmorStandEntity, targetLocation)
+      val mountTarget =
+          if (seatEntity is BlockDisplay) {
+            targetLocation.clone().add(0.0, BuilderSpawnSupport.SMALL_ARMOR_STAND_PASSENGER_Y, 0.0)
+          } else {
+            targetLocation
+          }
+      movePos(seatEntity, mountTarget)
+      seatHitboxes[seatEntity.uniqueId]?.let { hitbox -> movePos(hitbox, targetLocation) }
     }
 
     if (addYaw != 0.0f) {

@@ -13,6 +13,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import org.bukkit.Material
 import org.bukkit.Sound
+import org.bukkit.block.Block
+import org.bukkit.block.data.type.Light
 import org.bukkit.boss.BarColor
 import org.bukkit.entity.Display.Brightness
 import org.bukkit.util.Transformation
@@ -75,6 +77,12 @@ fun CarBuilder2EntityData.updateBarImpl(slipstream: Boolean) {
   }
 }
 
+private fun CarBuilder2EntityData.setBrightness(type: CarBuilder2DisplayType, value: Brightness) {
+  if (EntityRuntime.optimized && renderState.brightness[type] == value) return
+  displayTypeList[type]?.forEach { it.brightness = value }
+  renderState.brightness[type] = value
+}
+
 fun CarBuilder2EntityData.bodyLightTaskImpl(slot: Int, wasd: ControlKey?) {
   val block = this.bodyArmorStands[0].eyeLocation.block
   val skyLight = block.lightFromSky.toInt()
@@ -82,23 +90,12 @@ fun CarBuilder2EntityData.bodyLightTaskImpl(slot: Int, wasd: ControlKey?) {
   val brightness = Brightness(blockLight, skyLight)
 
   if (!VehicleMenuCommand.eventMode) {
-    for ((_, map) in this.display) {
+    for ((type, map) in display) {
       val firstDisplay = map.values.firstOrNull()?.firstOrNull() ?: continue
-      if (firstDisplay.brightness != brightness) {
-        for (displaySet in map.values) {
-          for (display in displaySet) {
-            if (displayTypeList[CarBuilder2DisplayType.LightBlock]?.contains(display) == true)
-                continue
-            if (displayTypeList[CarBuilder2DisplayType.BrakeBlock]?.contains(display) == true)
-                continue
-            if (displayTypeList[CarBuilder2DisplayType.WinkerLeft]?.contains(display) == true)
-                continue
-            if (displayTypeList[CarBuilder2DisplayType.WinkerRight]?.contains(display) == true)
-                continue
-            display.brightness = brightness
-          }
-        }
-      }
+      if (firstDisplay.brightness == brightness) continue
+      val parts = renderState.ambient[type] ?: continue
+      if (EntityRuntime.optimized && parts.firstOrNull()?.brightness == brightness) continue
+      for (part in parts) part.brightness = brightness
     }
   }
 
@@ -107,7 +104,7 @@ fun CarBuilder2EntityData.bodyLightTaskImpl(slot: Int, wasd: ControlKey?) {
   }
 
   val lightBrightness = if (this.lightSwitch) Brightness(15, 15) else brightness
-  displayTypeList[CarBuilder2DisplayType.LightBlock]?.forEach { it.brightness = lightBrightness }
+  setBrightness(CarBuilder2DisplayType.LightBlock, lightBrightness)
 
   this.retractableTask(this.lightSwitch)
 
@@ -123,7 +120,7 @@ fun CarBuilder2EntityData.bodyLightTaskImpl(slot: Int, wasd: ControlKey?) {
         if (this.lightSwitch) Brightness(brakeBaseLight, 6)
         else Brightness(brakeBaseLight, brakeSkyLight)
       }
-  displayTypeList[CarBuilder2DisplayType.BrakeBlock]?.forEach { it.brightness = brakeBrightness }
+  setBrightness(CarBuilder2DisplayType.BrakeBlock, brakeBrightness)
 
   when (slot) {
     -4 -> this.winkerSwitch = !this.winkerSwitch.first to false
@@ -141,12 +138,14 @@ fun CarBuilder2EntityData.bodyLightTaskImpl(slot: Int, wasd: ControlKey?) {
   val leftOn = this.winkerSwitch.first && this.winkerCount >= 8
   val rightOn = this.winkerSwitch.second && this.winkerCount >= 8
 
-  displayTypeList[CarBuilder2DisplayType.WinkerLeft]?.forEach {
-    it.brightness = if (leftOn) winkerOnBrightness else winkerOffBrightness
-  }
-  displayTypeList[CarBuilder2DisplayType.WinkerRight]?.forEach {
-    it.brightness = if (rightOn) winkerOnBrightness else winkerOffBrightness
-  }
+  setBrightness(
+      CarBuilder2DisplayType.WinkerLeft,
+      if (leftOn) winkerOnBrightness else winkerOffBrightness,
+  )
+  setBrightness(
+      CarBuilder2DisplayType.WinkerRight,
+      if (rightOn) winkerOnBrightness else winkerOffBrightness,
+  )
 
   if ((this.winkerSwitch.first || this.winkerSwitch.second)) {
     val world = this.bodyArmorStands[0].world
@@ -157,10 +156,8 @@ fun CarBuilder2EntityData.bodyLightTaskImpl(slot: Int, wasd: ControlKey?) {
 }
 
 fun CarBuilder2EntityData.retractableTaskImpl(switch: Boolean) {
-  val config = this.baseData.config
-  val bodyOffset = config.getOffsetBody()
-  val maxAngle = config.getHeadLightAngle().toFloat()
-  val rotateOffset = config.getHeadLightRotateOffset()
+  val config = baseData.config.renderSettings
+  val maxAngle = config.lightAngle
 
   if (switch) {
     this.headlightAngle = max(this.headlightAngle - 2.25f, 0f)
@@ -168,13 +165,17 @@ fun CarBuilder2EntityData.retractableTaskImpl(switch: Boolean) {
     this.headlightAngle = min(this.headlightAngle + 2.25f, maxAngle)
   }
 
+  val headlightMap = display[CarBuilder2EntityType.HeadLight] ?: return
+  if (headlightMap.isEmpty()) return
+  val bodyOffset = config.bodyOffset
+  val rotateOffset = config.pivot
+  if (!renderState.updateLamps(setYaw, pitch, headlightAngle, bodyOffset, rotateOffset)) return
   val angleRad = Math.toRadians(this.headlightAngle.toDouble())
   val rotation =
       Quaternionf()
           .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat())
           .rotateX(angleRad.toFloat())
 
-  val headlightMap = this.display[CarBuilder2EntityType.HeadLight] ?: return
   val headlightDef = this.displayDef[CarBuilder2EntityType.HeadLight] ?: return
 
   for ((offset, displays) in headlightMap) {
@@ -200,7 +201,7 @@ fun CarBuilder2EntityData.retractableTaskImpl(switch: Boolean) {
                   .rotateX(Math.toRadians(this.pitch.toDouble()).toFloat())
                   .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
               rotation,
-              display.transformation.scale,
+              if (EntityRuntime.optimized) defTrans.scale else display.transformation.scale,
               Quaternionf(),
           ),
       )
@@ -209,58 +210,43 @@ fun CarBuilder2EntityData.retractableTaskImpl(switch: Boolean) {
 }
 
 fun CarBuilder2EntityData.headLightTaskImpl(yaw: Float) {
-  for (loc in this.lightBlockList) {
-    if (loc.block.type == Material.LIGHT) {
-      loc.block.setType(Material.AIR, false)
-    }
+  if (!lightSwitch && lightBlockList.isEmpty()) return
+  val previous = lightBlockList.mapTo(mutableSetOf()) { it.block }
+  if (!EntityRuntime.optimized) {
+    for (block in previous) if (block.type == Material.LIGHT) block.setType(Material.AIR, false)
+    previous.clear()
   }
-  this.lightBlockList.clear()
+  lightBlockList.clear()
 
-  if (this.lightSwitch) {
-    val loc0 = this.bodyArmorStands[0].location.clone().add(0.0, 0.5, 0.0)
-    val skyLight = loc0.block.lightFromSky.toInt()
-    val time = this.bodyArmorStands[0].world.time
+  // 光源は通過できるので、障害物は毎回調べ、配置が変わった所だけ書く。
+  fun illuminate(block: Block, level: Int) {
+    if (previous.remove(block) && block.type == Material.LIGHT) {
+      if ((block.blockData as Light).level == level) {
+        lightBlockList.add(block.location)
+        return
+      }
+    } else if (block.type != Material.AIR) return
+    block.setBlockData(Material.LIGHT.createBlockData { (it as Light).level = level }, false)
+    lightBlockList.add(block.location)
+  }
 
-    if (skyLight <= 8 || time in 12500..23500) {
+  if (lightSwitch) {
+    val origin = bodyArmorStands[0].location
+    val skyLight = origin.clone().add(0.0, 0.5, 0.0).block.lightFromSky.toInt()
+    if (skyLight <= 8 || bodyArmorStands[0].world.time in 12500..23500) {
       val yawRad = Math.toRadians(-yaw.toDouble())
       for (x in -1..1) {
-        val sideOffset = Vector(x.toDouble(), 1.03, 0.0).rotateAroundY(yawRad)
-        val forward = Vector(x.toDouble() * 0.25, 0.0, 1.0).rotateAroundY(yawRad)
-        val start = this.bodyArmorStands[0].location.clone().add(sideOffset)
-
+        val current = origin.clone().add(Vector(x.toDouble(), 1.03, 0.0).rotateAroundY(yawRad))
+        val forward = Vector(x * 0.25, 0.0, 1.0).rotateAroundY(yawRad)
         var count = 0
-        val current = start.clone()
         while (current.add(forward).block.isPassable) {
           count++
-          if (count == 15 && current.block.type == Material.AIR) {
-            val block = current.block
-            block.setBlockData(
-                Material.LIGHT.createBlockData {
-                  (it as org.bukkit.block.data.type.Light).level = 15
-                },
-                false,
-            )
-            this.lightBlockList.add(current.clone())
-          }
-          if (count > 25) {
-            break
-          }
+          if (count == 15) illuminate(current.block, 15)
+          if (count > 25) break
         }
-
-        if (count > 1) {
-          current.subtract(forward)
-          if (current.block.type == Material.AIR) {
-            val level = max(8, min(15, count))
-            current.block.setBlockData(
-                Material.LIGHT.createBlockData {
-                  (it as org.bukkit.block.data.type.Light).level = level
-                },
-                false,
-            )
-            this.lightBlockList.add(current.clone())
-          }
-        }
+        if (count > 1) illuminate(current.subtract(forward).block, count.coerceIn(8, 15))
       }
     }
   }
+  for (block in previous) if (block.type == Material.LIGHT) block.setType(Material.AIR, false)
 }

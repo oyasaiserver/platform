@@ -31,7 +31,7 @@ import org.bukkit.inventory.ItemStack
 // realvehicle|rvmenu net
 // realvehicle|rvmenu vip [car_smoke]
 // realvehicle|rvmenu admin eventmode|ubc
-// realvehicle|rvmenu admin rotation [legacy|smooth|reset]
+// realvehicle|rvmenu admin rotation [optimized|legacy|smooth|reset]
 // realvehicle|rvmenu break
 
 object VehicleMenuCommand : CommandExecutor, TabCompleter {
@@ -122,7 +122,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
       3 ->
           when (args[1].lowercase(Locale.ROOT)) {
             SUB_RELOAD -> mutableListOf("all", "config", "vehicles")
-            SUB_ROTATION -> mutableListOf("legacy", "smooth", "reset")
+            SUB_ROTATION -> mutableListOf("optimized", "legacy", "smooth", "reset")
             else -> mutableListOf()
           }
       else -> mutableListOf()
@@ -274,22 +274,25 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
     return true
   }
 
-  /** 回転の送り方を全車両で切り替える（再起動で旧方式に戻る）。切り替えと reset で測定値を 0 から取り直す。 */
+  /** 回転の送り方を全車両で切り替える（再起動で optimizedに戻る）。切り替えと reset で測定値を 0 から取り直す。 */
   private fun handleRotationCommand(sender: CommandSender, mode: String?) {
     when (mode) {
+      "optimized",
       "legacy",
       "smooth" -> {
-        EntityRuntime.smoothRotation = mode == "smooth"
+        EntityRuntime.rotation = EntityRuntime.Rotation.valueOf(mode.uppercase())
         EntityRuntime.Stats.reset()
       }
       "reset" -> EntityRuntime.Stats.reset()
       null -> Unit
       else -> {
-        sender.sendMessage(Tools.color("[OyasaiVehicles] legacy / smooth / reset のどれかを指定してください"))
+        sender.sendMessage(
+            Tools.color("[OyasaiVehicles] optimized / legacy / smooth / reset のどれかを指定してください")
+        )
         return
       }
     }
-    val current = if (EntityRuntime.smoothRotation) "smooth" else "legacy"
+    val current = EntityRuntime.rotation.name.lowercase()
     sender.sendMessage(
         Tools.color("[OyasaiVehicles] 回転: &e$current&r ${EntityRuntime.Stats.report()}")
     )

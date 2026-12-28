@@ -20,8 +20,8 @@ import org.bukkit.event.world.EntitiesUnloadEvent
 
 object CarBuilder2Events : VehicleEventListenerBase() {
 
-  override fun checkSeatPlayerUUID(uuid: UUID): Boolean =
-      CarBuilder2EntityList.checkSeatPlayerUUID(uuid)
+  override fun checkSeatArmorStand(uuid: UUID): Boolean =
+      CarBuilder2EntityList.checkSeatArmorStand(uuid)
 
   @EventHandler
   fun bodyArmorStandsDamageEvent(event: EntityDamageEvent) {
@@ -80,6 +80,7 @@ object CarBuilder2Events : VehicleEventListenerBase() {
         deniedMessage = "[CarBuilder2] 実行権限がありません。",
         isSeatArmorStand = CarBuilder2EntityList::checkSeatArmorStand,
         getDrivingSeatData = CarBuilder2EntityList::checkDrivingSeat,
+        resolveSeatEntity = CarBuilder2EntityList::resolveSeatEntity,
     ) { player, data ->
       player.sendMessage("[CarBuilder2] ホットバースロットで操作:")
       val mtStr = if (data.vehicle.manualTransmission) "４：シフトダウン, ６：シフトアップ | " else ""

@@ -134,4 +134,13 @@ fun CarBuilder2EntityData.isLightBlockToListImpl() {
       }
     }
   }
+
+  renderState.brightness.clear()
+  renderState.ambient.clear()
+  for ((type, groups) in display) {
+    renderState.ambient[type] =
+        groups.values.flatten().filter { part ->
+          displayTypeList.values.none { part in it }
+        }
+  }
 }

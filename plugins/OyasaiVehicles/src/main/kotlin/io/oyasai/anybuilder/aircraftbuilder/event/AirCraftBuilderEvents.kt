@@ -20,8 +20,8 @@ import org.bukkit.event.world.EntitiesUnloadEvent
 
 object AircraftBuilderEvents : VehicleEventListenerBase() {
 
-  override fun checkSeatPlayerUUID(uuid: UUID): Boolean =
-      AircraftBuilderEntityList.checkSeatPlayerUUID(uuid)
+  override fun checkSeatArmorStand(uuid: UUID): Boolean =
+      AircraftBuilderEntityList.checkSeatArmorStand(uuid)
 
   @EventHandler
   fun bodyArmorStandsDamageEvent(event: EntityDamageEvent) {
@@ -80,6 +80,7 @@ object AircraftBuilderEvents : VehicleEventListenerBase() {
         deniedMessage = "[AircraftBuilder] 実行権限がありません。",
         isSeatArmorStand = AircraftBuilderEntityList::checkSeatArmorStand,
         getDrivingSeatData = AircraftBuilderEntityList::checkDrivingSeat,
+        resolveSeatEntity = AircraftBuilderEntityList::resolveSeatEntity,
     ) { player, _ ->
       player.sendMessage("[AircraftBuilder] ホットバースロットで特殊操作:")
       player.sendMessage("[AircraftBuilder] １～４：下降, ５：キープ, ６～９：上昇です")

@@ -42,7 +42,7 @@ object CarBuilder2Spawn {
 
     BuilderSpawnSupport.beginTrialSpawn(owner, spawnPlayer, oldSpawnCarData)
 
-    val seatMap =
+    val spawnedSeats =
         BuilderSpawnSupport.spawnSeat(
             loc,
             seatList.entries.map { it.key to it.value },
@@ -54,14 +54,14 @@ object CarBuilder2Spawn {
     val x = size.x
     val y = size.y
     val maxSize = sqrt(x * x + size.z * size.z)
-    val bodyArmorStandInt = (totalEntity.toDouble() / 100.0).roundToInt() + 1
     val bodyArmorStandList =
         BuilderSpawnSupport.spawnBodyArmorStands(
             loc,
-            bodyArmorStandInt,
+            0,
             yaw,
             createFirst = { ArmorStandSpawner.spawn(loc, x, y) },
         )
+    val displayAnchor = BuilderSpawnSupport.spawnDisplayAnchor(loc, yaw)
 
     val displayMap =
         mutableMapOf<
@@ -127,7 +127,7 @@ object CarBuilder2Spawn {
 
     val cEntity =
         CarBuilder2EntityData(
-            seatMap,
+            spawnedSeats.seatMounts,
             bodyArmorStandList,
             displayMap,
             vehicle,
@@ -137,6 +137,9 @@ object CarBuilder2Spawn {
             carMode == "Real",
             yaw,
             item,
+            displayAnchorRef = displayAnchor,
+            seatHitboxesRef = spawnedSeats.hitboxesBySeatUuid,
+            seatMountByHitboxRef = spawnedSeats.seatMountByHitboxUuid,
         )
 
     CarBuilder2EntityList.addEntity(cEntity)

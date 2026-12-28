@@ -9,6 +9,7 @@ import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.boss.KeyedBossBar
 import org.bukkit.entity.ArmorStand
+import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.Display
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
@@ -17,35 +18,37 @@ import org.bukkit.inventory.ItemStack
 
 object EntityLifecycleCommon {
   fun autoSitPassengers(
-      seats: Map<Pair<Int, ArmorStand>, *>,
+      seats: Map<Pair<Int, Entity>, *>,
       delayList: MutableMap<UUID, Int>,
       onDriverMounted: (Player) -> Unit,
   ) {
     for (entry in seats.entries) {
       val pair = entry.key
-      val bodyArmorStands = pair.second
-      if (bodyArmorStands.passengers.isEmpty()) {
+      val seatEntity = pair.second
+      if (seatEntity.passengers.isEmpty()) {
+        val searchLoc = (seatEntity as? ArmorStand)?.eyeLocation ?: seatEntity.location
         val player =
-            Tools.getNearbyPlayers(bodyArmorStands.eyeLocation, 0.3, 1.5, 0.3).firstOrNull {
+            Tools.getNearbyPlayers(searchLoc, 0.3, 1.5, 0.3).firstOrNull {
               !it.isSneaking && (it as Entity).isOnGround
             }
 
         if (player != null && delayList[player.uniqueId] == null) {
-          bodyArmorStands.addPassenger(player)
+          seatEntity.addPassenger(player)
           if (pair.first == 0) {
             onDriverMounted(player)
           }
         }
 
-        if (pair.first == 0) {
-          bodyArmorStands.setItem(EquipmentSlot.HEAD, ItemStack(Material.GREEN_WOOL))
+        val markerMaterial = if (pair.first == 0) Material.GREEN_WOOL else Material.BLACK_WOOL
+        if (seatEntity.passengers.isEmpty()) {
+          setSeatMarker(seatEntity, markerMaterial)
         } else {
-          bodyArmorStands.setItem(EquipmentSlot.HEAD, ItemStack(Material.BLACK_WOOL))
+          setSeatMarker(seatEntity, null)
         }
       } else {
-        val p = bodyArmorStands.passengers.first()
+        val p = seatEntity.passengers.first()
         delayList[p.uniqueId] = 10
-        bodyArmorStands.setItem(EquipmentSlot.HEAD, null)
+        setSeatMarker(seatEntity, null)
       }
     }
 
@@ -59,6 +62,20 @@ object EntityLifecycleCommon {
       }
     }
     keysToRemove.forEach { delayList.remove(it) }
+  }
+
+  fun setSeatMarker(seatEntity: Entity, material: Material?) {
+    when (seatEntity) {
+      is BlockDisplay -> {
+        val target = material ?: Material.AIR
+        if (seatEntity.block.material != target) {
+          seatEntity.block = target.createBlockData()
+        }
+      }
+      is ArmorStand -> {
+        seatEntity.setItem(EquipmentSlot.HEAD, material?.let { ItemStack(it) })
+      }
+    }
   }
 
   fun handleItemReturn(ownerUUID: UUID?, item: ItemStack?, logPrefix: String) {
@@ -94,7 +111,12 @@ object EntityLifecycleCommon {
   }
 
   fun removeDisplays(displayGroups: Iterable<Iterable<Display>>) {
-    displayGroups.forEach { displaySet -> displaySet.forEach { display -> display.remove() } }
+    displayGroups.forEach { displaySet ->
+      displaySet.forEach { display ->
+        detachPassengers(display)
+        display.remove()
+      }
+    }
   }
 
   fun refreshDisplayList(
