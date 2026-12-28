@@ -364,6 +364,444 @@ internal object TankSpecs {
                       Armor(front = 90.0, frontSlope = 0.0, side = 75.0, rear = 52.0, top = 20.0),
                   damage = 40.0, // ゲーム上の値
               ),
+              TankSpec(
+                  key = "m3",
+                  label = "軽戦車（米）",
+                  model = "M3 スチュアート（後期型）",
+                  length = 4.53,
+                  width = 2.24,
+                  height = 2.4,
+                  gunLength = 2.1,
+                  tonnes = 12.7,
+                  horsepower = 250.0,
+                  maxSpeedKmh = 58.0,
+                  hullTurnDegPerSec = 30.0, // 推定
+                  turretTraverseDegPerSec = 20.0, // 推定
+                  gunName = "37mm M6",
+                  caliberMm = 37.0,
+                  muzzleVelocity = 884.0,
+                  pen100m = 67.0, // 30 度板の値を換算して延長
+                  pen1000m = 52.0, // 同上
+                  reloadSeconds = 2.5, // 推定
+                  ammo = 103,
+                  gunElevation = 20.0,
+                  gunDepression = 10.0,
+                  mgName = "M1919A4",
+                  mgRoundsPerMinute = 450.0,
+                  armor =
+                      Armor(front = 38.0, frontSlope = 17.0, side = 25.0, rear = 25.0, top = 13.0),
+                  trackWidth = 0.295,
+                  turretWidth = 1.4, // 推定
+                  turretLength = 1.5, // 推定
+                  turretArmor =
+                      Armor(front = 38.0, frontSlope = 10.0, side = 32.0, rear = 32.0, top = 13.0),
+                  damage = 22.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "comet",
+                  label = "巡航戦車（英）",
+                  model = "コメット",
+                  length = 6.4,
+                  width = 3.0,
+                  height = 2.68,
+                  gunLength = 4.2,
+                  tonnes = 33.5,
+                  horsepower = 600.0,
+                  maxSpeedKmh = 51.0,
+                  hullTurnDegPerSec = 25.0, // 推定
+                  turretTraverseDegPerSec = 24.0, // 推定
+                  gunName = "77mm HV",
+                  caliberMm = 76.2,
+                  muzzleVelocity = 785.0,
+                  pen100m = 147.0,
+                  pen1000m = 126.0,
+                  reloadSeconds = 5.0, // 推定
+                  ammo = 61,
+                  gunElevation = 20.0,
+                  gunDepression = 14.0,
+                  mgName = "ベサ",
+                  mgRoundsPerMinute = 750.0, // 高速設定 750〜850 の下限
+                  // 車体の側面・背面・上面は推定。
+                  armor =
+                      Armor(front = 76.0, frontSlope = 0.0, side = 32.0, rear = 32.0, top = 14.0),
+                  trackWidth = 0.457,
+                  turretWidth = 2.0, // 推定
+                  turretLength = 2.4, // 推定
+                  turretArmor =
+                      Armor(front = 102.0, frontSlope = 0.0, side = 63.5, rear = 57.0, top = 20.0),
+                  damage = 38.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "kv1",
+                  label = "重戦車（ソ）",
+                  model = "KV-1（F-34、1941）",
+                  length = 6.675,
+                  width = 3.32,
+                  height = 2.71,
+                  gunLength = 3.16,
+                  tonnes = 47.5,
+                  horsepower = 600.0,
+                  maxSpeedKmh = 34.0,
+                  hullTurnDegPerSec = 16.0, // 推定
+                  turretTraverseDegPerSec = 14.0, // 推定
+                  gunName = "76.2mm F-34",
+                  caliberMm = 76.2,
+                  muzzleVelocity = 655.0,
+                  pen100m = 75.0, // 500m・1000m の値から延長
+                  pen1000m = 61.0,
+                  reloadSeconds = 7.0, // 推定
+                  ammo = 114,
+                  gunElevation = 25.0,
+                  gunDepression = 7.0,
+                  mgName = "DT",
+                  mgRoundsPerMinute = 600.0,
+                  // 車体の傾斜は前面だけを表す。
+                  armor =
+                      Armor(front = 75.0, frontSlope = 30.0, side = 75.0, rear = 60.0, top = 30.0),
+                  trackWidth = 0.7, // 推定
+                  turretWidth = 2.4, // 推定
+                  turretLength = 2.8, // 推定
+                  turretArmor =
+                      Armor(front = 75.0, frontSlope = 20.0, side = 75.0, rear = 75.0, top = 40.0),
+                  damage = 36.0, // ゲーム上の値
+              ),
+              // 152mm 榴弾砲も、ほかの車種と同じ「貫通を判定する砲弾」にする。
+              TankSpec(
+                  key = "kv2",
+                  label = "突撃戦車（ソ）",
+                  model = "KV-2（1940）",
+                  length = 6.67,
+                  width = 3.35,
+                  height = 3.25,
+                  gunLength = 3.7,
+                  tonnes = 52.0,
+                  horsepower = 600.0,
+                  maxSpeedKmh = 28.0,
+                  hullTurnDegPerSec = 12.0, // 推定
+                  turretTraverseDegPerSec = 8.0, // 推定
+                  gunName = "152mm M-10T",
+                  caliberMm = 152.4,
+                  muzzleVelocity = 457.0,
+                  pen100m = 75.0, // 推定
+                  pen1000m = 65.0, // 推定
+                  reloadSeconds = 20.0, // 推定
+                  ammo = 36,
+                  gunElevation = 12.0, // 推定
+                  gunDepression = 3.0, // 推定
+                  mgName = "DT",
+                  mgRoundsPerMinute = 600.0,
+                  // 車体の傾斜と背面の向き、上面は KV-1 から推定。
+                  armor =
+                      Armor(front = 75.0, frontSlope = 30.0, side = 75.0, rear = 60.0, top = 30.0),
+                  trackWidth = 0.7, // 推定
+                  turretWidth = 2.9, // 推定
+                  turretLength = 3.0, // 推定
+                  turretArmor =
+                      Armor(front = 75.0, frontSlope = 0.0, side = 75.0, rear = 75.0, top = 30.0),
+                  damage = 70.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "m15",
+                  label = "中戦車（伊）",
+                  model = "M15/42",
+                  length = 5.09,
+                  width = 2.28,
+                  height = 2.37,
+                  gunLength = 1.88,
+                  tonnes = 15.5,
+                  horsepower = 192.0,
+                  maxSpeedKmh = 38.0,
+                  hullTurnDegPerSec = 25.0, // 推定
+                  turretTraverseDegPerSec = 20.0, // 推定
+                  gunName = "47mm L/40",
+                  caliberMm = 47.0,
+                  muzzleVelocity = 755.0,
+                  pen100m = 70.0,
+                  pen1000m = 38.0,
+                  reloadSeconds = 6.5,
+                  ammo = 111,
+                  gunElevation = 20.0,
+                  gunDepression = 10.0,
+                  mgName = "ブレダ M38",
+                  mgRoundsPerMinute = 550.0,
+                  armor =
+                      Armor(front = 42.0, frontSlope = 12.0, side = 25.0, rear = 25.0, top = 15.0),
+                  trackWidth = 0.26,
+                  turretWidth = 1.5, // 推定
+                  turretLength = 1.7, // 推定
+                  turretArmor =
+                      Armor(front = 45.0, frontSlope = 13.0, side = 25.0, rear = 25.0, top = 15.0),
+                  damage = 26.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "m4a2",
+                  label = "中型（米・ディーゼル）",
+                  model = "M4A2 シャーマン",
+                  length = 5.93,
+                  width = 2.62,
+                  height = 2.74,
+                  gunLength = 3.0,
+                  tonnes = 29.7,
+                  horsepower = 375.0,
+                  maxSpeedKmh = 40.0,
+                  hullTurnDegPerSec = 20.0, // 推定
+                  turretTraverseDegPerSec = 24.0,
+                  gunName = "75mm M3",
+                  caliberMm = 75.0,
+                  muzzleVelocity = 618.0,
+                  pen100m = 88.0,
+                  pen1000m = 73.0,
+                  reloadSeconds = 3.0,
+                  ammo = 97,
+                  gunElevation = 25.0,
+                  gunDepression = 12.0,
+                  mgName = "M1919A4",
+                  mgRoundsPerMinute = 450.0,
+                  armor =
+                      Armor(front = 51.0, frontSlope = 56.0, side = 38.0, rear = 38.0, top = 19.0),
+                  trackWidth = 0.42,
+                  turretWidth = 1.9, // 推定
+                  turretLength = 2.3, // 推定
+                  turretArmor =
+                      Armor(front = 76.0, frontSlope = 0.0, side = 51.0, rear = 51.0, top = 25.0),
+                  damage = 34.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "firefly",
+                  label = "中型（英）",
+                  model = "シャーマン ファイアフライ",
+                  length = 5.89,
+                  width = 2.64,
+                  height = 2.74,
+                  gunLength = 4.2,
+                  tonnes = 35.3,
+                  horsepower = 425.0,
+                  maxSpeedKmh = 40.0,
+                  hullTurnDegPerSec = 20.0, // 推定
+                  turretTraverseDegPerSec = 24.0, // 推定
+                  gunName = "17 ポンド砲",
+                  caliberMm = 76.2,
+                  muzzleVelocity = 884.0,
+                  pen100m = 174.0,
+                  pen1000m = 150.0,
+                  reloadSeconds = 6.0,
+                  ammo = 77,
+                  gunElevation = 20.0,
+                  gunDepression = 5.0,
+                  mgName = "M1919",
+                  mgRoundsPerMinute = 450.0,
+                  armor =
+                      Armor(front = 51.0, frontSlope = 56.0, side = 38.0, rear = 38.0, top = 19.0),
+                  trackWidth = 0.42,
+                  turretWidth = 1.9, // 推定
+                  turretLength = 2.7, // 推定
+                  turretArmor =
+                      Armor(front = 89.0, frontSlope = 0.0, side = 51.0, rear = 65.0, top = 25.0),
+                  damage = 42.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "pantherd",
+                  label = "中型（独・D型）",
+                  model = "V号戦車パンターD型",
+                  length = 6.87,
+                  width = 3.27,
+                  height = 2.99,
+                  gunLength = 5.25,
+                  tonnes = 44.8,
+                  horsepower = 690.0, // 700 PS
+                  maxSpeedKmh = 55.0,
+                  hullTurnDegPerSec = 18.0, // 推定
+                  turretTraverseDegPerSec = 6.0,
+                  gunName = "7.5cm KwK 42 L/70",
+                  caliberMm = 75.0,
+                  muzzleVelocity = 925.0,
+                  pen100m = 159.0,
+                  pen1000m = 128.0,
+                  reloadSeconds = 9.0, // 毎分 6〜7 発
+                  ammo = 79,
+                  gunElevation = 18.0,
+                  gunDepression = 8.0,
+                  mgName = "MG 34",
+                  mgRoundsPerMinute = 850.0,
+                  armor =
+                      Armor(front = 80.0, frontSlope = 55.0, side = 40.0, rear = 40.0, top = 17.0),
+                  trackWidth = 0.66,
+                  turretWidth = 2.2, // 推定
+                  turretLength = 2.5, // 推定
+                  // 砲塔の上面は推定。
+                  turretArmor =
+                      Armor(front = 110.0, frontSlope = 10.0, side = 45.0, rear = 45.0, top = 16.0),
+                  damage = 40.0, // ゲーム上の値
+              ),
+              // 2cm は本来は機関砲。ほかの車種と同じ単発にして、装填を短くする。
+              TankSpec(
+                  key = "pz2",
+                  label = "軽戦車（独）",
+                  model = "II号戦車 F型",
+                  length = 4.81,
+                  width = 2.28,
+                  height = 2.02,
+                  gunLength = 1.1,
+                  tonnes = 9.5,
+                  horsepower = 138.0, // 140 PS
+                  maxSpeedKmh = 40.0,
+                  hullTurnDegPerSec = 30.0, // 推定
+                  turretTraverseDegPerSec = 20.0, // 推定
+                  gunName = "2cm KwK 30",
+                  caliberMm = 20.0,
+                  muzzleVelocity = 780.0,
+                  pen100m = 27.0, // 30 度板の値を換算
+                  pen1000m = 9.0, // 推定
+                  reloadSeconds = 0.5, // ゲーム上の値
+                  ammo = 180,
+                  gunElevation = 20.0,
+                  gunDepression = 9.5,
+                  mgName = "MG 34",
+                  mgRoundsPerMinute = 850.0,
+                  // 正面の傾斜 0 度は推定。
+                  armor =
+                      Armor(front = 35.0, frontSlope = 0.0, side = 15.0, rear = 15.0, top = 10.0),
+                  trackWidth = 0.3,
+                  turretWidth = 1.3, // 推定
+                  turretLength = 1.4, // 推定
+                  turretArmor =
+                      Armor(front = 30.0, frontSlope = 0.0, side = 15.0, rear = 15.0, top = 10.0),
+                  damage = 8.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "pz4",
+                  label = "中型（独・IV号）",
+                  model = "IV号戦車 H型",
+                  length = 5.92,
+                  width = 2.88,
+                  height = 2.68,
+                  gunLength = 3.6,
+                  tonnes = 25.0,
+                  horsepower = 296.0,
+                  maxSpeedKmh = 38.0,
+                  hullTurnDegPerSec = 20.0, // 推定
+                  turretTraverseDegPerSec = 14.0, // 推定
+                  gunName = "7.5cm KwK 40 L/48",
+                  caliberMm = 75.0,
+                  muzzleVelocity = 750.0,
+                  pen100m = 122.0, // 30 度板の 106 を換算
+                  pen1000m = 98.0, // 30 度板の 85 を換算
+                  reloadSeconds = 5.0,
+                  ammo = 87,
+                  gunElevation = 20.0,
+                  gunDepression = 10.0,
+                  mgName = "MG 34",
+                  mgRoundsPerMinute = 850.0,
+                  // 正面の傾斜と車体上面は推定。
+                  armor =
+                      Armor(front = 80.0, frontSlope = 10.0, side = 30.0, rear = 20.0, top = 12.0),
+                  trackWidth = 0.4,
+                  turretWidth = 2.0, // 推定
+                  turretLength = 2.3, // 推定
+                  turretArmor =
+                      Armor(front = 50.0, frontSlope = 0.0, side = 30.0, rear = 30.0, top = 18.0),
+                  damage = 38.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "t3476",
+                  label = "中型（ソ・76）",
+                  model = "T-34-76（F-34、1942）",
+                  length = 5.92,
+                  width = 3.0,
+                  height = 2.405,
+                  gunLength = 3.16,
+                  tonnes = 30.9,
+                  horsepower = 500.0,
+                  maxSpeedKmh = 53.0,
+                  hullTurnDegPerSec = 22.0, // 推定
+                  turretTraverseDegPerSec = 24.0, // 推定
+                  gunName = "76.2mm F-34",
+                  caliberMm = 76.2,
+                  muzzleVelocity = 655.0,
+                  pen100m = 75.0, // 500m・1000m の値から延長
+                  pen1000m = 61.0,
+                  reloadSeconds = 8.0, // 推定
+                  ammo = 100,
+                  gunElevation = 25.0,
+                  gunDepression = 5.0,
+                  mgName = "DT",
+                  mgRoundsPerMinute = 600.0,
+                  // 砲塔正面の傾斜 0 度は推定。
+                  armor =
+                      Armor(front = 45.0, frontSlope = 60.0, side = 45.0, rear = 40.0, top = 20.0),
+                  trackWidth = 0.5, // 推定
+                  turretWidth = 1.8, // 推定
+                  turretLength = 2.0, // 推定
+                  turretArmor =
+                      Armor(front = 52.0, frontSlope = 0.0, side = 45.0, rear = 45.0, top = 15.0),
+                  damage = 36.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "tiger2",
+                  label = "重戦車（独・II型）",
+                  model = "ティーガーII",
+                  length = 7.38,
+                  width = 3.75,
+                  height = 3.09,
+                  gunLength = 6.25,
+                  tonnes = 69.8,
+                  horsepower = 690.0, // 700 PS
+                  maxSpeedKmh = 41.5,
+                  hullTurnDegPerSec = 14.0, // 推定
+                  turretTraverseDegPerSec = 19.0, // 機関 2000 rpm での高速旋回
+                  gunName = "8.8cm KwK 43",
+                  caliberMm = 88.0,
+                  muzzleVelocity = 1000.0,
+                  pen100m = 233.0, // 30 度板の 202 を換算
+                  pen1000m = 191.0, // 30 度板の 165 を換算
+                  reloadSeconds = 8.0,
+                  ammo = 86,
+                  gunElevation = 15.0,
+                  gunDepression = 8.0,
+                  mgName = "MG 34",
+                  mgRoundsPerMinute = 850.0,
+                  armor =
+                      Armor(front = 150.0, frontSlope = 50.0, side = 80.0, rear = 80.0, top = 40.0),
+                  trackWidth = 0.818,
+                  turretWidth = 2.7, // 推定
+                  turretLength = 3.6, // 推定
+                  turretArmor =
+                      Armor(front = 185.0, frontSlope = 10.0, side = 80.0, rear = 80.0, top = 44.0),
+                  damage = 55.0, // ゲーム上の値
+              ),
+              TankSpec(
+                  key = "vickers",
+                  label = "中戦車（英・戦間期）",
+                  model = "ヴィッカース中戦車 Mk.I",
+                  length = 5.33,
+                  width = 2.78,
+                  height = 2.82,
+                  gunLength = 1.5,
+                  tonnes = 11.9,
+                  horsepower = 90.0,
+                  maxSpeedKmh = 29.0,
+                  hullTurnDegPerSec = 20.0, // 推定
+                  turretTraverseDegPerSec = 20.0, // 推定
+                  gunName = "3 ポンド砲",
+                  caliberMm = 47.0,
+                  muzzleVelocity = 500.0, // 推定
+                  pen100m = 40.0, // 推定
+                  pen1000m = 22.0, // 推定
+                  reloadSeconds = 4.0, // 推定
+                  ammo = 90, // 推定
+                  gunElevation = 20.0, // 推定
+                  gunDepression = 10.0, // 推定
+                  mgName = "ホチキス .303",
+                  mgRoundsPerMinute = 500.0, // 400〜600 の中間
+                  armor =
+                      Armor(front = 6.25, frontSlope = 0.0, side = 6.25, rear = 6.25, top = 6.25),
+                  trackWidth = 0.3, // 推定
+                  turretWidth = 1.8, // 推定
+                  turretLength = 1.8, // 推定
+                  turretArmor =
+                      Armor(front = 6.25, frontSlope = 0.0, side = 6.25, rear = 6.25, top = 6.25),
+                  damage = 24.0, // ゲーム上の値
+              ),
           )
           // 見た目だけ別のモデル（Tiger E）。諸元は heavy と同じ。
           .let { list ->

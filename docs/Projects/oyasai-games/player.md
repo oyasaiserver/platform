@@ -126,7 +126,7 @@ OyasaiGames には、建築アイテムルーレット、サイコロ、HeadHunt
 
 ## 戦車（試作）
 
-運営が有効にしたときだけ使えます。今は権限を持つ人（運営）の試験用で、試合や報酬はありません。第二次大戦の実際の戦車 4 種を、大きさ・速さ・装甲・砲の力まで実物に合わせて再現しています（1 ブロック = 1 m）。
+運営が有効にしたときだけ使えます。今は権限を持つ人（運営）の試験用で、試合や報酬はありません。実際の戦車を、大きさ・速さ・装甲・砲の力まで実物に合わせて再現しています（1 ブロック = 1 m。資料で分からない値は推定です）。
 
 | 種類 | 戦車 | 特徴 |
 |---|---|---|
@@ -141,6 +141,19 @@ OyasaiGames には、建築アイテムルーレット、サイコロ、HeadHunt
 | `sherman`（中型・米） | M4A3(75)W シャーマン | 装填が速い。75mm 砲 |
 | `t34`（中型・ソ） | T-34-85 | 速く、85mm 砲。傾斜した正面装甲 |
 | `tiger`（大型） | ティーガーI（別のモデル） | `heavy` と同じ性能で見た目だけ違う |
+| `m3`（軽戦車・米） | M3 スチュアート | 速い（58 km/h）。37mm 砲で装填が速い |
+| `comet`（巡航戦車・英） | コメット | 速くて貫通力が高い。車体の装甲は傾いていない |
+| `kv1`（重戦車・ソ） | KV-1 | どの面も厚い装甲。遅い |
+| `kv2`（突撃戦車・ソ） | KV-2 | 152mm の大きな弾で爆発が広く、損害が大きい。装填と旋回がとても遅い。戦車への貫通力は高くない |
+| `m15`（中戦車・伊） | M15/42 | 小型で 47mm 砲。装甲は薄め |
+| `m4a2`（中型・米・ディーゼル） | M4A2 シャーマン | 装填が速い。傾斜した正面装甲 |
+| `firefly`（中型・英） | シャーマン ファイアフライ | 17 ポンド砲で貫通力が高い。俯角が小さい |
+| `pantherd`（中型・独・D型） | パンターD型 | 貫通力が高く速い（55 km/h）が、装填が遅めで砲塔の旋回がとても遅い |
+| `pz2`（軽戦車・独） | II号戦車 F型 | 2cm 砲を短い間隔で撃てる。貫通力と損害は小さい |
+| `pz4`（中型・独・IV号） | IV号戦車 H型 | 長砲身 75mm。車体正面 80mm |
+| `t3476`（中型・ソ・76） | T-34-76 | 速い。傾斜装甲と 76.2mm 砲 |
+| `tiger2`（重戦車・独・II型） | ティーガーII | 正面の装甲と砲が最も強力。大きくて重い |
+| `vickers`（中戦車・英・戦間期） | ヴィッカース中戦車 Mk.I | 1920 年代の戦車。装甲はごく薄く、遅い |
 
 - `/tank spawn [種類]` で戦車に乗ります（省略すると中型）。ホットバーに空きが 1 つ必要で、そこに操縦用の棒が入ります。降りると消えます。
 - `/tank dummy [種類]` で前に動かない標的を出します。`/tank clear` で全部片付けます。
@@ -148,7 +161,31 @@ OyasaiGames には、建築アイテムルーレット、サイコロ、HeadHunt
 - **左クリックで主砲、右クリックを押し続けると機銃を連射**します。弾はクロスヘアの先へ向かって飛びます（砲塔が向き終わってから撃つと狙いどおりです）。画面下に耐久・装填・残弾・速度が出ます。
 - 主砲の弾は放物線を描き、遠いほど貫通力が落ちます。生き物に当たるとダメージを与え、地面や生き物に当たると爆発して周りにもダメージを与えます（ブロックは壊れません）。当たった部分（車体・履帯・砲塔）と面の装甲（傾斜・当たる角度で厚くなる）を貫通したときだけ耐久が減ります。結果（貫通・非貫通・跳弾）はチャットに出ます。例えば中型の砲では大型の正面は抜けませんが、近ければ側面は抜けます。
 - 機銃は戦車には効きません。人や動物に当たります。
+- 実物と違うところ: II号戦車の 2cm 砲は本来は連射する機関砲ですが、ほかと同じ 1 発ずつの砲です。KV-2 は本来は榴弾砲で主に榴弾を撃ちますが、ここでは装甲を抜けるかを判定する弾です。ヴィッカースの砲の強さは推定です。機銃が 2 丁以上ある戦車も、撃てるのは同軸の 1 丁分です。
 - 運転中はブロックを壊したり置いたりできず、持ち替えもできません。Shift で降りると戦車は消えます。ログアウトや死亡でも消えます。
+
+### 見た目のモデルの作者
+
+戦車の見た目のモデルは、次の Sketchfab の作品（いずれもライセンスは [CC BY](https://creativecommons.org/licenses/by/4.0/)）をもとに、ブロックの形に作り直したものです。モデルが置かれていない車種は、簡単な形で表示します。配布・公開するときは、この作者表示を付けます。
+
+| 種類 | 元の題名 | 作者 |
+|---|---|---|
+| `m3` | [M3 Stuart Light Tank](https://sketchfab.com/3d-models/m3-stuart-light-tank-9f84dedd68a146acb9c037605076e47b) | liyanquan6 |
+| `comet` | [Cruiser Tank A34 Comet 1](https://sketchfab.com/3d-models/cruiser-tank-a34-comet-1-f30f1655bba04489b33c079f50e62716) | barking_dogo |
+| `kv1` | [Tank KV-1 F-34 ( 1941 )](https://sketchfab.com/3d-models/tank-kv-1-f-34-1941-4c02b266c1c349cb9d71428b9c6bbbff) | Stafford__ |
+| `kv2` | [KV-2 heavy tank 1940](https://sketchfab.com/3d-models/kv-2-heavy-tank-1940-ba8b84d78c0a42038cf2eaa4210ef296) | comrade1280 |
+| `m15` | [Italian M15/42 ww2 Tank](https://sketchfab.com/3d-models/italian-m1542-ww2-tank-fd4196a368d949e58abfc44251f39654) | jpo1703 |
+| `m4a2` | [M4A2 Sherman](https://sketchfab.com/3d-models/m4a2-sherman-b1fe6a97c7fb454f9ba3e4570568f892) | barking_dogo |
+| `firefly` | [M4 Sherman Firefly](https://sketchfab.com/3d-models/m4-sherman-firefly-c903938af7f347dc9c64cda035e9f7ab) | barking_dogo |
+| `pantherd` | [Tank Pz.Kpfw.V Ausf.D «Panther»](https://sketchfab.com/3d-models/tank-pzkpfwv-ausfd-panther-be6e003fc0374142bb0a5396b6740564) | Stafford__ |
+| `pz2` | [Panzer II (Pz.Kpfw. II)](https://sketchfab.com/3d-models/panzer-ii-pzkpfw-ii-c45f980006a541ebbecb4ccdf1a8f54d) | vmatthew |
+| `pz4` | [Panzer IV Ausf H Medium Tank - Toshueyi](https://sketchfab.com/3d-models/panzer-iv-ausf-h-medium-tank-toshueyi-6bf5b3574e74428d8514889c048142a9) | jonathanto99 |
+| `t3476` | [Tank T-34/76 F-34 ( 1942 )](https://sketchfab.com/3d-models/tank-t-3476-f-34-1942-b853fed3e275472e92aa941e1ce93bc1) | Stafford__ |
+| `tiger2` | [Tank Tiger 2](https://sketchfab.com/3d-models/tank-tiger-2-f23650309a294143a7811737ca314219) | maximus0075550 |
+| `vickers` | [Vickers Medium Tank Mk 1](https://sketchfab.com/3d-models/vickers-medium-tank-mk-1-5d6f3575c4c1414a9cf7de86423f28fb) | jpo1703 |
+| `t34` | [Soviet T-34/85 medium tank](https://sketchfab.com/3d-models/soviet-t-3485-medium-tank-626f280cddf04ff6bb75a586b07d518f) | Hsu.Pei.Ge |
+| `sherman` | [M4 Sherman](https://sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98) | barking_dogo |
+| `tiger` | [Tank Pz.Kpfw.VI Ausf.E «Tiger»](https://sketchfab.com/3d-models/tank-pzkpfwvi-ausfe-tiger-5f8aa0ebda0343588ce50383d4b9768f) | Stafford__ |
 
 ## おやさいタイマー
 

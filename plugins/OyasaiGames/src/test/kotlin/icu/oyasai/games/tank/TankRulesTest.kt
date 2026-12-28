@@ -127,4 +127,72 @@ class TankRulesTest {
     assertTrue(TankRules.penetration(heavy, 100.0) > 139.5)
     assertTrue(TankRules.penetration(heavy, 1000.0) < 139.5)
   }
+
+  @Test
+  fun `spec keys are unique and every figure is positive`() {
+    assertEquals(TankRules.SPECS.size, TankRules.SPECS.map { it.key }.toSet().size)
+    for (spec in TankRules.SPECS) {
+      val armors =
+          listOf(spec.armor, spec.turretArmor).flatMap {
+            listOf(it.front, it.side, it.rear, it.top)
+          }
+      val figures =
+          with(spec) {
+            listOf(length, width, height, gunLength, tonnes, horsepower, maxSpeedKmh) +
+                listOf(hullTurnDegPerSec, turretTraverseDegPerSec, caliberMm, muzzleVelocity) +
+                listOf(pen100m, pen1000m, reloadSeconds, ammo.toDouble(), gunElevation) +
+                listOf(gunDepression, mgRoundsPerMinute, trackWidth, turretWidth, turretLength) +
+                damage
+          } + armors
+      assertTrue(figures.all { it > 0.0 }, spec.key)
+      assertTrue(spec.pen100m >= spec.pen1000m, spec.key)
+      for (armor in listOf(spec.armor, spec.turretArmor)) {
+        assertTrue(armor.frontSlope in 0.0..<90.0, spec.key)
+      }
+      assertTrue(spec.turretWidth <= spec.width && spec.turretLength <= spec.length, spec.key)
+      assertTrue(2 * spec.trackWidth < spec.width, spec.key)
+    }
+  }
+
+  @Test
+  fun `hit boxes stay above the ground`() {
+    for (spec in TankRules.SPECS) {
+      for (box in TankRules.hitBoxes(spec, TankModels.create(spec).pivot.y.toDouble())) {
+        // 砲塔の箱は回転中心（車体の上面）から上へ置く。
+        assertTrue(box.y - box.height / 2 >= -1e-9, "${spec.key} ${box.label}")
+      }
+    }
+  }
+
+  @Test
+  fun `penetration between representative vehicles follows their historical strength`() {
+    fun spec(key: String) = TankRules.spec(key)!!
+    // 正面から水平に当てたときの実質の厚さ。
+    fun front(armor: Armor) =
+        armor.front / TankRules.impactCos(0.0, 0.0, -1.0, TankRules.normal(armor, ArmorFace.FRONT))
+    fun pierces(gun: String, armor: Armor, distance: Double) =
+        TankRules.penetration(spec(gun), distance) >= front(armor)
+
+    // 小口径・短砲身は、重戦車の正面を至近でも抜けない。
+    for (gun in listOf("pz2", "m3", "vickers", "m15", "m4a2", "kv1", "t3476")) {
+      for (armor in listOf(spec("tiger2").armor, spec("tiger2").turretArmor)) {
+        assertFalse(pierces(gun, armor, 100.0), "$gun vs tiger2")
+      }
+    }
+    // Tiger II の砲は、13 車種のどの正面も 1000 m で抜ける。
+    val added = "m3 comet kv1 kv2 m15 m4a2 firefly pantherd pz2 pz4 t3476 tiger2 vickers".split(" ")
+    for (key in added.filter { it != "tiger2" }) {
+      assertTrue(pierces("tiger2", spec(key).armor, 1000.0), key)
+      assertTrue(pierces("tiger2", spec(key).turretArmor, 1000.0), key)
+    }
+    // ファイアフライはティーガーI の正面を抜けるが、M4A2 の 75mm は抜けない。
+    assertTrue(pierces("firefly", spec("heavy").armor, 1000.0))
+    assertFalse(pierces("m4a2", spec("heavy").armor, 100.0))
+    // II号の 2cm は M3 の車体正面を抜けず、戦間期のヴィッカースは何でも抜ける。
+    assertFalse(pierces("pz2", spec("m3").armor, 100.0))
+    assertTrue(pierces("pz2", spec("vickers").armor, 1000.0))
+    // KV-1 の正面は II号・III号（短砲身）の徹甲弾では抜けない。
+    assertFalse(pierces("pz2", spec("kv1").armor, 100.0))
+    assertFalse(pierces("pz3", spec("kv1").armor, 100.0))
+  }
 }
