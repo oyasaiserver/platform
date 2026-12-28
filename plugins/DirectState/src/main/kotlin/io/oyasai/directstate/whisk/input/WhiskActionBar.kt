@@ -34,6 +34,7 @@ internal object WhiskActionBar {
       scaleBounds: ScaleBounds? = null,
       scaleAxisMode: Boolean = false,
       scaleAnchor: ScaleAnchor = ScaleAnchor.BOTTOM_CENTER,
+      extrudeRadius: Int = 16,
   ): Component {
     val tool = settings.whiskToolType
     val builder = Component.text()
@@ -46,7 +47,7 @@ internal object WhiskActionBar {
     // 選択サイズ・状態
     builder.append(SEPARATOR)
     if (!isPasteMode && tool == WhiskToolType.EXTRUDE) {
-      builder.append(Component.text("左:削る / 右:押し出す", NamedTextColor.GRAY))
+      builder.append(Component.text("左:削る / 右:押し出す (半径$extrudeRadius)", NamedTextColor.GRAY))
     } else if (isPasteMode && snapshot != null) {
       appendDimensions(builder, snapshot.sizeX, snapshot.sizeY, snapshot.sizeZ)
     } else if (selection.isComplete) {

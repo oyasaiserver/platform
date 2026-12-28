@@ -78,7 +78,7 @@ internal class WhiskSession(
 
   fun isScrollLocked(player: Player): Boolean {
     if (isPreviewing || isCapturingPreview) return true
-    if (currentTool(player) == WhiskToolType.EXTRUDE) return false
+    if (currentTool(player) == WhiskToolType.EXTRUDE) return player.isSneaking
     return if (isExplicitBindEnabled(player)) {
       hasBoundSelection
     } else {
@@ -88,6 +88,12 @@ internal class WhiskSession(
 
   fun resolveMagicRadius(settings: PlayerSettings): Int =
       (settings.whiskMagicRadius ?: config.magicDefaultRadius).coerceIn(1, config.magicMaxRadius)
+
+  fun resolveExtrudeRadius(settings: PlayerSettings): Int =
+      (settings.whiskExtrudeRadius ?: config.extrudeDefaultRadius).coerceIn(
+          1,
+          config.extrudeMaxRadius,
+      )
 
   fun resolveBigStep(settings: PlayerSettings): Int =
       (settings.whiskBigStep ?: config.defaultBigStep).let {
@@ -215,7 +221,7 @@ internal class WhiskSession(
     val tool = currentTool(player)
     if (tool == WhiskToolType.EXTRUDE) {
       if (clicked != null && face != null) {
-        runExtrude(player, clicked, face, isExpand = false, matchMaterialOnly = false)
+        runExtrude(player, clicked, face, isExpand = false)
       }
       return
     }
@@ -246,7 +252,7 @@ internal class WhiskSession(
     }
     if (currentTool(player) == WhiskToolType.EXTRUDE) {
       if (face != null) {
-        runExtrude(player, clicked, face, isExpand = false, matchMaterialOnly = true)
+        runExtrude(player, clicked, face, isExpand = false)
       }
       return
     }
@@ -281,7 +287,7 @@ internal class WhiskSession(
     val tool = currentTool(player)
     if (tool == WhiskToolType.EXTRUDE) {
       if (clicked != null && face != null) {
-        runExtrude(player, clicked, face, isExpand = true, matchMaterialOnly = player.isSneaking)
+        runExtrude(player, clicked, face, isExpand = true)
       }
       return
     }
@@ -342,7 +348,12 @@ internal class WhiskSession(
     val settings = playerSettings.get(player.uniqueId)
     val tool = settings.whiskToolType
     if (!isPreviewing && !isCapturingPreview) {
-      if (tool == WhiskToolType.EXTRUDE) return
+      if (tool == WhiskToolType.EXTRUDE) {
+        if (player.isSneaking) {
+          adjustExtrudeRadius(player, settings, delta)
+        }
+        return
+      }
       reconcileWithWorldEdit(player)
       val ready = if (isExplicitBindEnabled(player)) hasBoundSelection else hasSelection
       if (!ready) return
@@ -1220,12 +1231,26 @@ internal class WhiskSession(
     }
   }
 
+  private fun adjustExtrudeRadius(player: Player, settings: PlayerSettings, delta: Int) {
+    val current = resolveExtrudeRadius(settings)
+    val next = (current + delta).coerceIn(1, config.extrudeMaxRadius)
+    if (next == current) {
+      playClick(player, 0.7f)
+      return
+    }
+    playerSettings.update(player.uniqueId) {
+      it.whiskExtrudeRadius = next
+      it.playerName = player.name
+    }
+    playClick(player, if (delta > 0) 1.15f else 0.95f)
+    sendActionBar(player)
+  }
+
   private fun runExtrude(
       player: Player,
       clicked: BlockVector,
       face: BlockFace,
       isExpand: Boolean,
-      matchMaterialOnly: Boolean,
   ) {
     val settings = playerSettings.get(player.uniqueId)
     val generation = ++applyGeneration
@@ -1237,10 +1262,8 @@ internal class WhiskSession(
           origin = clicked,
           face = face,
           isExpand = isExpand,
-          matchMaterialOnly = matchMaterialOnly,
           keepExisting = settings.whiskKeepExisting,
-          maxBlocks = config.extrudeMaxBlocks,
-          maxRadius = config.extrudeMaxRadius,
+          radius = resolveExtrudeRadius(settings),
       ) { changedCount ->
         if (generation == applyGeneration) {
           isApplyingEdit = false
@@ -1466,6 +1489,7 @@ internal class WhiskSession(
             stackCount = preview?.stackCount ?: BlockOffset.ZERO,
             isDecimatedPreview = previewDisplay.isDecimatedPreview,
             magicRadius = resolveMagicRadius(settings),
+            extrudeRadius = resolveExtrudeRadius(settings),
             unboundFaweSelection = unboundFaweSelection,
             smearOffset = preview?.smearOffset ?: BlockOffset.ZERO,
             scaleFactors = preview?.scaleFactors ?: ScaleFactors.ONE,
