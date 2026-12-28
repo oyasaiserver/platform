@@ -35,6 +35,9 @@ commands:
   ".hb":
     description: "オスマン様式ファサードを生成するショートカット"
     usage: "/.hb <build|schem|help> [options]"
+  rooftop:
+    description: "選択した屋上に設備と配管を自動配置する"
+    usage: "/rooftop <office|apartment|commercial|factory|highrise> [low|medium|high] [seed]"
   ".pl":
     description: "CitiesSkyMine payload 配置ショートカット"
     usage: "/.pl <load|load64|p|r|clear> <payload|id> [0-3] [L|R]"

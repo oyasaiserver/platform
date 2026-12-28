@@ -38,7 +38,7 @@ class BarModule(private val plugin: OyasaiGamesPlugin) {
     val blackout = BlackoutService(settings, economy, glow)
     val manager = DrunkManager(settings, glow, LevelChangeEffects(glow, blackout))
     cleanups += manager::cleanup
-    val participation = ParticipationService(plugin, manager, settings.defaultParticipation)
+    val participation = ParticipationService(manager, settings.defaultParticipation)
     val menu = BarMenuGui(economy, items, participation)
 
     val drinks = DrinkListener(plugin, manager, items, participation)
@@ -46,6 +46,7 @@ class BarModule(private val plugin: OyasaiGamesPlugin) {
     val mobs = MobDrunkEffect(plugin)
     cleanups += mobs::cleanup
 
+    register(participation)
     register(drinks)
     register(menu)
     register(DrunkMovementListener(manager, settings))

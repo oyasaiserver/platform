@@ -43,7 +43,7 @@ class StarTest {
   /** 中心から離れた席でも、その席から見える向きの星を選ぶ。 */
   @Test
   fun `見ている方向の星を選ぶ`() {
-    val scene = main.Scene(3.95)
+    val scene = main.Scene(.9)
     val sky = scene.rotation
     for (name in listOf("シリウス", "ベテルギウス", "カペラ", "北極星")) {
       for (eye in listOf(Vector3f(), Vector3f(8f, 0f, -3f), Vector3f(-15f, 1f, 6f))) {
@@ -55,7 +55,7 @@ class StarTest {
 
   @Test
   fun `見えていない星は選ばない`() {
-    val scene = main.Scene(3.95)
+    val scene = main.Scene(.9)
     val sky = scene.rotation
     val vega = sky.transform(Vector3f(star("ベガ").direction))
     assertTrue(vega.y < 0, "この時刻のベガは地平線の下")
@@ -73,6 +73,6 @@ class StarTest {
       val scene = Show(course, ZonedDateTime.now(Show.JAPAN)).Scene(course.minutes * i / 1000)
       if (scene.daylight > .01) assertEquals(0.0, scene.milkyWay, 1e-9, "${course.id} ${scene.t}")
     }
-    assertEquals(1.0, main.Scene(4.0).milkyWay)
+    assertEquals(1.0, main.Scene(1.0).milkyWay)
   }
 }

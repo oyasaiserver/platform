@@ -63,7 +63,7 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 ### チャンネル、PM、コマンド表示
 
 - channel ID と alias は大文字小文字を区別せず解決する。default channel はちょうど1件必要。alias と追加 shortcut command はコマンドとして登録される。引数なしは参加・選択、本文付きは参加状態を変えずに一度だけ送信する。
-- `/ch` / `/join` はチャンネルを参加・選択し、`/leave` は一時的に参加を外す。利用可能な auto-join channel は状態正規化で再追加するため、次の一覧表示・chat 処理・再ログインなどで参加に戻る（`paper/state/PlayerStateNormalization.kt`）。最後の参加可能 channel は外せない。`/chwho` は同一 Paper の参加者を列挙する。
+- `/ch` / `/join` はチャンネルを参加・選択し、`/leave` は参加を外し、抜けた channel を player state の `left-channels` に保存する。状態正規化はその channel を auto-join で再追加せず、`/join`（`/setchannel` を含む）で記録を消す。参加できる channel が無くなる場合だけ default へ戻す（`paper/state/PlayerStateNormalization.kt`）。最後の参加可能 channel は外せない。`/chwho` は同一 Paper の参加者を列挙する。
 - `/msg <player>` は会話 mode、`/msg <player> <message>` は一度だけ PM。`/r` は最後の PM 相手へ返信する。remote PM の名前/UUID 解決と返信状態は Velocity 経由。会話 mode、返信先、pending message はプロセス内メモリで、再起動・切断を越えて永続化しない。Paper reload 中のオンライン PM 状態は引き継ぐ。
 - OyasaiChat は descriptor の primary command と channel shortcut のラベルを取得し、競合する command map の登録を退避する。disable 時に退避した登録を復元する。runtime の衝突検査は `ch/join/leave/chwho/chlist/setchannel/msg/r/japanize/oyasaichat` とその aliases だけ。`lang` と `mute` は対象外で、shortcut が通常コマンドのラベル取得へ影響する（`paper/runtime/PaperRuntime.kt`、`paper/OyasaiChatPlugin.kt`）。
 - `ChatFormatter` は MiniMessage format と AsyncChatEvent 時点の送信者表示 snapshot を使う。URL は短い表示にし、送信者のリンク可否と許可 domain 条件を満たした場合にクリック可能にする。LuckPermsのキャッシュ済みメタデータ がなければ空にする。
@@ -85,7 +85,7 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 
 | 保存先 | 内容 |
 |---|---|
-| Paper plugin data `players/<UUID>.yml` | `active-channel`、`joined-channels`、`private-messages-enabled`、`japanize-enabled`、`language-mode`。PM 会話 mode/返信先は保存しない |
+| Paper plugin data `players/<UUID>.yml` | `active-channel`、`joined-channels`、`left-channels`、`private-messages-enabled`、`japanize-enabled`、`language-mode`。PM 会話 mode/返信先は保存しない |
 | Paper plugin data `japanize-dictionary.yml` | ゲーム内で編集する辞書。config の同じ key が優先 |
 | Paper plugin data `oyasaichat.db` | `schema_versions(feature, version)` と `mute_players(uuid, muted, expires_at, reason, essentials_imported, essentials_cleanup_pending)`。チャット本文・履歴用の table はない |
 | Paper plugin data `imports/lunachat/` | 明示的に取り込む LunaChat の `japanize.yml`、`dictionary.yml`、`uuidcache.yml` |
@@ -135,6 +135,8 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 - 2026-12-22: 外部プラグイン（BedWars 等）の試合内チャット向けに、メモリ上のみの一時チャンネル API（`TemporaryChannelSpec` / `TemporaryChannelHandle` / `createTemporaryChannel` / `broadcastToTemporaryChannels` / `isChatCommand`）を `OyasaiChatApi` に追加した（`TemporaryChannelManager.kt`）。一時チャンネルの ID は `players/<uuid>.yml` に永続保存せず、Velocity ネットワーク転送や DiscordSRV 送信にも流さない。`/oyasaichat reload` をまたいで維持され、所有プラグイン無効化時や退出時に自動クローズして元のチャンネルへ戻す。
 
 - 2026-10-13: 3文書へのレビュー指摘を実装と照合し、読者別に訂正した。PM 応答なし経路、auto-join の再追加、Google への送信範囲、transformer の完了待ちは利用・運用上の制限として明記。数字だけの変換表示には NFKC 同一結果を除く条件がある。PM 受信設定は reload 前の保存で手動編集が消えるため、正常停止後に編集する手順とした。build・実サービス・ゲーム内での確認は未実施。
+
+- 2026-12-24: `/leave` した auto-join channel が次の状態正規化で参加に戻り、受信が止まらなかった。`joined-channels` だけでは「未参加」と「自分で抜けた」を区別できないため、`left-channels` を追加した。後から増えた auto-join channel は、これまでどおり既存プレイヤーも自動参加する。
 
 ## 既知の制限
 

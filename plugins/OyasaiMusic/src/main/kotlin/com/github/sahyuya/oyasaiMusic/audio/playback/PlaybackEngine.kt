@@ -78,6 +78,7 @@ class PlaybackEngine(
    * @param onCompletion 再生が最後まで完了した時点で呼ばれる（一時停止中は呼ばれない）
    * @param mode [modeResolver] が指定されない場合、または該当リスナーの解決結果が無い場合に使う既定の再生方式
    * @param modeResolver リスナーごとの再生方式を解決する関数（楽曲詳細GUIでの個人設定を反映する想定）。 nullを返した場合は [mode] にフォールバックする。
+   * @param allowNoRecipients 再生対象が0人でも曲を進め、後から [addRecipient] で合流できるようにする
    */
   fun play(
       song: Song,
@@ -91,9 +92,10 @@ class PlaybackEngine(
       prepared: PlaybackBuffer.PreparedV2? = null,
       preparedAudio: PlaybackPreparation.Audio? = null,
       ambient: Boolean = false,
+      allowNoRecipients: Boolean = false,
   ): PlaybackSession {
     val session = PlaybackSession(song = song, initialRecipients = recipients)
-    if (notes.isEmpty() || recipients.isEmpty()) {
+    if (notes.isEmpty() || (recipients.isEmpty() && !allowNoRecipients)) {
       return session
     }
     session.ambient = ambient
@@ -194,11 +196,11 @@ class PlaybackEngine(
     enterPaperFallback(session, playerId, plugin as? OyasaiMusic)
   }
 
+  /** 全セッションを止める。クライアントへの STOP は、プラグインが有効な間に呼んだときだけ送る。 */
   fun shutdown() {
     routes.keys.toList().forEach { cancelRoute(it, true) }
     transferTask?.cancel()
     transferTask = null
-    // STOP is sent before the packet channel is unregistered.
     liveSessions.values.forEach { session ->
       sendControl(session, PlaybackBuffer.TYPE_STOP)
       (plugin as? OyasaiMusic)?.ommtPlaybackClientRegistry?.let { registry ->
@@ -457,13 +459,10 @@ class PlaybackEngine(
   private fun cancelRoute(key: Pair<UUID, UUID>, sendStop: Boolean) {
     val route = routes.remove(key) ?: return
     if (sendStop)
-        Bukkit.getPlayer(route.player)
-            ?.takeIf { it.isOnline }
-            ?.sendPluginMessage(
-                plugin,
-                PlaybackBuffer.CHANNEL,
-                PlaybackBuffer.envelope(PlaybackBuffer.TYPE_STOP, route.wireId) { writeByte(1) },
-            )
+        sendIfEnabled(
+            route.player,
+            PlaybackBuffer.envelope(PlaybackBuffer.TYPE_STOP, route.wireId) { writeByte(1) },
+        )
     route.session.bufferCandidates.remove(route.player)
     route.session.ackPendingRecipients.remove(route.player)
     route.session.cutovers.remove(route.player)
@@ -696,10 +695,16 @@ class PlaybackEngine(
             body()
             if (type == PlaybackBuffer.TYPE_STOP) writeByte(0)
           }
-      Bukkit.getPlayer(playerId)
-          ?.takeIf { it.isOnline }
-          ?.sendPluginMessage(plugin, PlaybackBuffer.CHANNEL, packet)
+      sendIfEnabled(playerId, packet)
     }
+  }
+
+  /** 無効化後の送信は例外になり、後続の停止処理を止めてしまうため送らない。 */
+  private fun sendIfEnabled(playerId: UUID, packet: ByteArray) {
+    if (!plugin.isEnabled) return
+    Bukkit.getPlayer(playerId)
+        ?.takeIf { it.isOnline }
+        ?.sendPluginMessage(plugin, PlaybackBuffer.CHANNEL, packet)
   }
 
   /**

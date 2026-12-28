@@ -114,7 +114,9 @@ Popup の actions / fallback_actions は type ではなく、1要素につき1�
 
 `player_cmd`、`console_cmd`、`op_player_cmd`、`suggest_command` だけ `%player%` を置換します。title/name/lore（fallback 側を含む）に通常メニューの置換はありません。閉じるタイミングは [同期・非同期処理](#同期非同期処理) を参照。URL・chat_paste はその場で送信し、残りの列を予約実行します。
 
-item / fallback_item の対応範囲は次のとおりです。任意の Minecraft コンポーネントを適用する実装ではありません。正本は `loader/PopupMenuLoader.kt` の parseItemSpec と `engine/PopupMenuEngine.kt` の buildBaseItemStack / applySpecToMeta / applyDataComponents です。
+Popup の `enchanted: true` は通常表示のボタンに `setEnchantmentGlintOverride(true)` で光沢だけを付けます。`applyTooltipDisplay` は `TOOLTIP_DISPLAY` を置き換えるため、演出用のエンチャントを `HIDE_ENCHANTS` で隠してもその指定は残りません。`item.components.minecraft:enchantments` で明示した効果は表示されます。
+
+item / fallback_item の対応範囲は次のとおりです。任意の Minecraft コンポーネントを適用する実装ではありません。正本は `loader/PopupMenuLoader.kt` の parseItemSpec と `engine/PopupMenuEngine.kt` の buildBaseItemStack / applySpecToMeta / applyTooltipDisplay です。
 
 | 設定 | 適用内容 |
 |---|---|
@@ -129,6 +131,7 @@ components の minecraft: 接頭辞は省略できます。表示名・説明は
 
 - 通常側が `icon: AIR` かつ item 未指定なら空欄にし、クリックも fallback を含め無視します。item があれば icon に優先して表示用 stack を作ります。
 - 権限不足時は fallback_item を最優先します。それがなければ fallback_icon 未指定は空き枠のガラス埋め、AIR は最後に強制消去、他素材は指定アイコンを表示します。
+- サブメニュー下段（45〜53）のうち、ナビボタンのない枠は、その画面の `glass` と同じガラスで埋めます。押しても何も起きません。
 - 権限不足時のクリックは、fallback の見た目にかかわらず fallback_actions があれば実行します（通常側 AIR・item 未指定の除外が先）。表示だけを空にして操作を止めたつもりにならないでください。
 - 重複 slot の通常配置は後の表示が上書きしますが、通常側 AIR・item 未指定の定義や権限不足時 fallback_icon: AIR の slot は配置後に消去します。クリックは最初の定義を選ぶため、表示とアクションの一致を保証しません。
 
@@ -161,7 +164,9 @@ items:
 - 通常ショップ商品行は `<material> <buy> <sell>`、カスタム商品行は `$<key> <buy> <sell>` です。買値・売値は有限値かつ0以上でないと読み飛ばします。0は読み込みますが購入・売却できません。未知の通常素材は Material を null として保持し、画面には表示しません。
 - カスタム商品定義は素材・name・lore・enchantments を持ちます。GUI 表示には name/lore/enchants を使いますが、購入処理は素材と enchantments だけの ItemStack を作ります。所持品へ入りきらない購入品は地面に落とします。
 - 商品売却はショップの sell price とホワイトリストを使います。`SellEngine.getSellPrice` はカスタム名、BookMeta のタイトルまたはページ、カスタムモデルデータの有無でホワイトリストへ分岐し、それ以外は素材単位です。署名前の本と羽根ペンもページがあれば対象です。通常ショップ GUI では、素材一致と getSellPrice が null でないことに加え、通常エンチャントの map が商品行と完全一致する必要があります。`/sell` 系は商品行とのエンチャント一致を求めません。ショップの商品行の表示名・loreとの一致は比較しません。
-- 容器の中身・任意の PDC はカスタム品判定条件ではなく、中身入りシュルカーボックスも素材価格で売れる場合があります。売却成功時はアイテムと中身を失います。ホワイトリストの照合も任意の PDC・容器の中身・本の本文を比較しません。本はタイトル・著者（前後空白除去）・ページ数を比較し、カスタム名はプレーンテキストで比較するため色・装飾を区別しません。比較の正本は `manager/SellWhitelistManager.kt` の hasCustomContent / matchesComponents です。
+- 素材価格で売る経路では、中身のあるアイテムを売りません。判定は `engine/ItemContents.kt` の `hasContents` で、`SellEngine.getSellPrice` が null を返すため `/sell hand`・`/sell all`・売却 GUI・通常ショップ GUI に共通です。対象はバンドル、装填済みクロスボウ、ブロックの状態に中身を持つアイテム（シュルカーボックス、チェスト、樽、かまど、棚、飾り壺、書見台、ジュークボックス、焚き火、怪しげな砂など）、未開封の戦利品を持つもの、ハチの入った巣です。バケツの中の生き物は素材そのものとして扱い、対象にしません。
+- `engine/SellContentsTest` は Bukkit の型を模擬し、空の容器の売値、中身がある場合の売却拒否、一括売却で残るスロットを確認します。
+- 容器の中身・任意の PDC はカスタム品判定条件ではありません。カスタム品はホワイトリストの判定だけに従うため、登録品と一致した容器は中身があっても売れ、中身を失います。ホワイトリストの照合も任意の PDC・容器の中身・本の本文を比較しません。本はタイトル・著者（前後空白除去）・ページ数を比較し、カスタム名はプレーンテキストで比較するため色・装飾を区別しません。比較の正本は `manager/SellWhitelistManager.kt` の hasCustomContent / matchesComponents です。
 - エンチャント付き商品の購入は Shift 操作でも1個固定ですが、通常売却は選択数量、Shift 売却は一致する所持分すべてです。エンチャント商品の表示数量・売却 lore が1個でも、売却処理の数量とは限りません（`engine/ShopEngine.kt`）。
 - 通常売却用の price map は Material ごとに1件です。ショップ読込時に後から処理された売却可能な同素材行が map の価格を上書きします。`/sell hand`、`/sell all`、売却 GUI はこの値を使います。通常ショップ GUI の売却は選択した商品行の sell price を使います。
 - 売却 GUI は上段0〜44を入力枠、45〜53を操作枠として使います。売却に失敗したときは入力アイテムを消費しません。未売却品は閉じるとプレイヤーへ戻し、入りきらない分は地面に落とします。InventoryDragEvent は操作枠へのドラッグだけキャンセルします。

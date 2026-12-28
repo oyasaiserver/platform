@@ -73,7 +73,7 @@ data class BarSettings(
                   "<gold>🧚 <gray>魔力暴走で倒れていたところを森の妖精に介抱され、自宅のベッドへ運ばれました… (ほんのり状態に回復)</gray>",
               ),
           splashAffectsMobs = config.getBoolean("splash.affect-mobs", false),
-          defaultParticipation = config.getBoolean("default-participation", true),
+          defaultParticipation = config.getBoolean("default-participation", false),
           economyEnabled = config.getBoolean("economy.enabled", true),
           moneyDropRate = config.getDouble("economy.drop-rate", 0.01).coerceIn(0.0, 1.0),
           prices =

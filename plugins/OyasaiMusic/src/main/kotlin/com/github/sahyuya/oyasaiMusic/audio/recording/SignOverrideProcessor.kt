@@ -108,6 +108,41 @@ object SignOverrideProcessor {
         null
       }
 
+  internal data class CircuitOverrides(
+      val delayMs: Double?,
+      val customSound: VanillaSoundCatalog.SoundSelection?,
+      val volume: Int?,
+      val pan: Int?,
+  )
+
+  /** 回路録音では同じ看板の表面を一度だけ取得し、読めなかった項目だけを既定値に戻す。 */
+  internal fun extractCircuitOverrides(
+      world: org.bukkit.World,
+      x: Int,
+      y: Int,
+      z: Int,
+      quarterNoteMs: Double,
+  ): CircuitOverrides? {
+    val front =
+        readSignValue {
+          val state = world.getBlockAt(x, y, z).getRelative(0, 1, 0).state
+          (state as? Sign)?.getSide(Side.FRONT)
+        } ?: return null
+    val delayMs = readSignValue { parseDelayMillisExact(front.plainLine(2), quarterNoteMs) }
+    val customSound = readSignValue { VanillaSoundCatalog.resolveSignLine(front.plainLine(3)) }
+    val (volume, pan) =
+        readSignValue { parseLines(front.plainLine(0), front.plainLine(1)) } ?: (null to null)
+    if (delayMs == null && customSound == null && volume == null && pan == null) return null
+    return CircuitOverrides(delayMs, customSound, volume, pan)
+  }
+
+  private inline fun <T> readSignValue(read: () -> T): T? =
+      try {
+        read()
+      } catch (_: Exception) {
+        null
+      }
+
   /** 回路シミュレーション用の丸め前の看板遅延。 */
   fun extractDelayMillisExactFromWorldPos(
       world: org.bukkit.World,

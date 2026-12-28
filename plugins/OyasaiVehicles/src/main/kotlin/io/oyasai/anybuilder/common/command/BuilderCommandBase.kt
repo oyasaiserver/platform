@@ -3,11 +3,11 @@ package io.oyasai.anybuilder.common.command
 import io.oyasai.toolbox.Tools
 import java.util.LinkedHashMap
 import java.util.UUID
+import java.util.logging.Level
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
-import org.bukkit.scheduler.BukkitRunnable
 
 // BuilderCommandBase - helper utilities for builder commands
 // Used by: carbuilder2 (cbmenu) and aircraftbuilder (ac)
@@ -67,22 +67,34 @@ abstract class BuilderCommandBase : CommandExecutor {
     return data
   }
 
-  fun runSaveReloadTask(player: Player, reloadTask: () -> Unit, onComplete: () -> Unit) {
+  fun runSaveReloadTask(
+      player: Player,
+      failedMessage: String,
+      reloadTask: () -> Unit,
+      onComplete: () -> Unit,
+  ) {
     val plugin = requireNotNull(Tools.pl) { "Plugin is not initialized" }
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            Runnable {
-              reloadTask()
-              object : BukkitRunnable() {
-                    override fun run() {
-                      onComplete()
-                      endUserTask(player)
-                    }
-                  }
-                  .runTask(plugin)
-            },
-        )
+    val scheduler = Bukkit.getScheduler()
+    scheduler.runTaskAsynchronously(
+        plugin,
+        Runnable {
+          val reloaded = runCatching(reloadTask)
+          scheduler.runTask(
+              plugin,
+              Runnable {
+                reloaded
+                    .mapCatching { onComplete() }
+                    .onFailure { reportFailure(player, failedMessage, it) }
+                endUserTask(player)
+              },
+          )
+        },
+    )
+  }
+
+  private fun reportFailure(player: Player, failedMessage: String, failure: Throwable) {
+    Bukkit.getLogger().log(Level.SEVERE, "$failedMessage (${player.name})", failure)
+    player.sendMessage(failedMessage)
   }
 
   fun openRootMenuIfPermitted(
@@ -165,6 +177,7 @@ abstract class BuilderCommandBase : CommandExecutor {
       canCreate: (CommandSender) -> Boolean,
       busyMessage: String,
       invalidNameMessage: String,
+      failedMessage: String,
       resolveData: (String) -> T,
       canEdit: (T, Player) -> Boolean,
       onReady: (Player, T) -> Unit,
@@ -180,11 +193,20 @@ abstract class BuilderCommandBase : CommandExecutor {
             busyMessage = busyMessage,
             invalidMessage = invalidNameMessage,
         ) ?: return true
-    val data =
-        resolveSaveData(player = player, name = name, resolveData = resolveData, canEdit = canEdit)
-            ?: return true
-
-    onReady(player, data)
+    try {
+      val data =
+          resolveSaveData(
+              player = player,
+              name = name,
+              resolveData = resolveData,
+              canEdit = canEdit,
+          ) ?: return true
+      onReady(player, data)
+    } catch (failure: Exception) {
+      // 「処理中」のまま残すと、再起動するまで本人が保存できなくなる。
+      endUserTask(player)
+      reportFailure(player, failedMessage, failure)
+    }
     return true
   }
 }

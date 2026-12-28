@@ -80,7 +80,7 @@ object VanillaSoundCatalog {
   fun reload(plugin: JavaPlugin): Int = reload(File(plugin.dataFolder, CATALOG_FILE_NAME))
 
   @Synchronized
-  private fun reload(file: File): Int {
+  internal fun reload(file: File): Int {
     require(file.isFile) { "$CATALOG_FILE_NAME が見つかりません: ${file.absolutePath}" }
     val loaded = parseDefinitions(file.readText(Charsets.UTF_8))
     require(loaded.isNotEmpty()) {

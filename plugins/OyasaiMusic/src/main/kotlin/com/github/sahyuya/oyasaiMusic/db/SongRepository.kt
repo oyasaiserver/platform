@@ -427,15 +427,17 @@ enum class SongSort(val orderBy: String) {
   VIEWS_DESC("views DESC"),
 }
 
-/**
- * OP専用：審査・履歴管理GUI用のソート順（UI/UX設計書4章補足）。
- * 「未審査古い順」は審査済(status!=0)を後方に分離、「審査済新着順」は未審査(status=0)を後方に分離する。
- */
+// 下書きと申請済みの仮OKは未審査。申請日時のない過去の仮OKの扱いは維持する。
+private val pendingReview =
+    "(status = ${SongStatus.DRAFT.code} OR " +
+        "(status = ${SongStatus.TEMP_OK.code} AND review_requested_at IS NOT NULL))"
+
+/** OP専用の審査・履歴管理画面。審査状況で分けた場合も曲の作成日時で並べる。 */
 enum class ReviewSort(val orderBy: String) {
   NEWEST("created_at DESC"),
   OLDEST("created_at ASC"),
-  UNREVIEWED_OLDEST_FIRST("(status != 0) ASC, created_at ASC"),
-  REVIEWED_NEWEST_FIRST("(status = 0) ASC, created_at DESC"),
+  UNREVIEWED_OLDEST_FIRST("$pendingReview DESC, created_at ASC"),
+  REVIEWED_NEWEST_FIRST("$pendingReview ASC, created_at DESC"),
 }
 
 internal fun ResultSet.toSong(): Song =

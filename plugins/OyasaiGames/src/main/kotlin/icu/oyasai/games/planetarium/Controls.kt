@@ -20,6 +20,7 @@ class Controls(
     private val store: TheaterStore,
     private val screenings: Map<String, Screening>,
     private val panel: Panel,
+    private val drafts: Drafts,
     private val save: (Theater) -> Unit,
 ) : Listener {
   /** 次に押したブロックを登録する運営 → ドームの ID。 */
@@ -36,9 +37,9 @@ class Controls(
   // 建築が禁止された保護の中でも押せるよう、取り消し済みのイベントも受け取る
   @EventHandler(priority = EventPriority.HIGH)
   fun onInteract(event: PlayerInteractEvent) {
-    val block = event.clickedBlock ?: return
-    if (event.action != Action.RIGHT_CLICK_BLOCK) return
+    if (!event.action.isRightClick) return
     val player = event.player
+    val block = event.clickedBlock ?: return
     if (player.uniqueId in choosing) {
       event.isCancelled = true
       if (event.hand == EquipmentSlot.HAND) register(player, block)
@@ -54,11 +55,18 @@ class Controls(
     screenings[theater.id]?.let { panel.open(player, it) }
   }
 
-  /** 上映中に空を左クリックしたら、見ている方向の星の説明を出す。空振りは最初から取り消し扱いで届く。 */
+  /**
+   * 上映中に空を左クリックしたら、見ている方向の星の説明を出す。『おやさいの空』では星を結び、しゃがんでいれば完成させる。
+   *
+   * 空振りは最初から取り消し扱いで届く。
+   */
   @EventHandler
   fun onSwing(event: PlayerInteractEvent) {
     if (event.action != Action.LEFT_CLICK_AIR) return
-    screenings.values.forEach { it.inspect(event.player) }
+    val player = event.player
+    val drawing = screenings.values.firstOrNull { it.canDraw(player) }
+    if (drawing == null) screenings.values.forEach { it.select(player) }
+    else if (player.isSneaking) drafts.finish(player) else drafts.draw(player, drawing)
   }
 
   private fun register(player: Player, block: Block) {

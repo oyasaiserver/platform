@@ -26,8 +26,8 @@
   "fastasyncvoxelsniper": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/D7XBSI1y/versions/AnYq3r1h/fastasyncvoxelsniper-3.2.5.jar",
-        "hash": "sha256-SF6LVpTfDb2pYDgEnLmnO+5ON9nsjH9YmvXopZD8ouk="
+        "url": "https://cdn.modrinth.com/data/D7XBSI1y/versions/QHQzl9bA/fastasyncvoxelsniper-3.3.0.jar",
+        "hash": "sha256-w1fYc/QdbTS0VN72T63IwOfL1rtlYe2gQZYtVHKj9B0="
       }
     }
   },
@@ -53,8 +53,8 @@
   },
   "geyser": {
     "velocity": {
-      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1357/downloads/velocity",
-      "hash": "sha256-uoj+vwuuG1CWyE0wBrC6rqPLSZOlU6HzC+90MI3uZrc="
+      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1358/downloads/velocity",
+      "hash": "sha256-RQuHKPRVwdh7niNfEgoQNpMHd35RHarKW5DMd3LSMJ4="
     }
   },
   "luckperms": {
@@ -96,8 +96,8 @@
   "viaversion": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/XDxF1GHR/ViaVersion-5.13.3-SNAPSHOT.jar",
-        "hash": "sha256-8DCbOFt9+ibacJLrp7rCXAs35gz+rEV+PD6gzWPBG/w="
+        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/qHLCvk7T/ViaVersion-5.13.3-SNAPSHOT.jar",
+        "hash": "sha256-Vi/Itd+UE+/NkfabjiaqZdpChv8hypfQGGakIUegfe0="
       }
     }
   },

@@ -1,17 +1,21 @@
 package com.github.sahyuya.oyasaiMusic.command
 
 import com.github.sahyuya.oyasaiMusic.OyasaiMusic
+import com.github.sahyuya.oyasaiMusic.audio.CircuitJobs
 import com.github.sahyuya.oyasaiMusic.audio.CircuitRecorder
 import com.github.sahyuya.oyasaiMusic.audio.GridRecorder
 import com.github.sahyuya.oyasaiMusic.audio.RecordingReplacementTarget
 import com.github.sahyuya.oyasaiMusic.audio.RecordingSessionManager
-import com.github.sahyuya.oyasaiMusic.audio.SongAudioFile
 import com.github.sahyuya.oyasaiMusic.audio.getClipboardOrNotify
+import com.github.sahyuya.oyasaiMusic.audio.isAudioRegistered
 import com.github.sahyuya.oyasaiMusic.audio.replaceRecordingAudio
+import com.github.sahyuya.oyasaiMusic.audio.saveRecordingAudio
+import com.github.sahyuya.oyasaiMusic.audio.submitCircuit
 import com.github.sahyuya.oyasaiMusic.db.SongRepository
 import com.github.sahyuya.oyasaiMusic.gui.MenuManager
 import com.github.sahyuya.oyasaiMusic.gui.SongSettingsScreen
 import com.github.sahyuya.oyasaiMusic.model.NoteEvent
+import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.util.MusicText
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import java.io.File
@@ -114,18 +118,21 @@ class RecordCommand(
 
   private fun handleCircuit(player: Player) {
     val clipboard = getClipboardOrNotify(player) ?: return
-
-    // 同上の理由でメインスレッドで同期実行する。
-    val notes =
-        try {
-          CircuitRecorder.record(clipboard, player.world)
-        } catch (e: Exception) {
-          plugin.logger.warning("回路型録音の解析に失敗しました: ${e.message}")
+    val authorUuid = player.uniqueId
+    val directory = authorDirectory(player)
+    plugin.submitCircuit(
+        player = player,
+        clipboard = clipboard,
+        onError = { error ->
+          plugin.logger.warning("回路型録音の解析に失敗しました: ${error.message}")
           player.sendMessage("§c録音の解析中にエラーが発生しました。")
-          return
-        }
-    // 回路型はBPM概念が無いため、便宜上120を基準BPMとして保存する（再生速度設定はGUIで変更可能）。
-    finalizeRecording(player, notes, bpm = 120)
+        },
+        // 回路型はBPM概念が無いため、便宜上120を基準BPMとして保存する（再生速度設定はGUIで変更可能）。
+        save = { ticket, notes ->
+          saveDraft(authorUuid, directory, notes, bpm = 120, ticket = ticket)
+        },
+        onSaved = { result, count -> showDraftResult(player, result, count) },
+    )
   }
 
   /**
@@ -296,62 +303,74 @@ class RecordCommand(
       player.sendMessage("§c録音対象のノートブロックが見つかりませんでした。")
       return
     }
-
-    // 統合版プレイヤー名の識別用ピリオドは保存フォルダ名には含めない。
-    val authorDirectory =
-        player.name.removePrefix(".").replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank {
-          player.uniqueId.toString()
-        }
+    val authorUuid = player.uniqueId
+    val directory = authorDirectory(player)
     Bukkit.getScheduler()
         .runTaskAsynchronously(
             plugin,
             Runnable {
-              val fileName = "$authorDirectory/${UUID.randomUUID()}.bin"
-              val file = File(audioDirectory, fileName)
-              try {
-                SongAudioFile.write(file, notes)
-                // Panが一度でも指定された音符があれば、その楽曲は立体音響再生に対応する
-                // （追加項目.txt: 「制作時にPanの指定があった場合は立体音響再生を可能にする」）。
-                val supportsPositional = notes.any { it.pan != 0 }
-                val songId =
-                    songRepository.insertDraft(
-                        authorUuid = player.uniqueId,
-                        title = "無題の楽曲",
-                        bpm = bpm,
-                        recordMaterial = defaultRecordMaterial,
-                        price = defaultPrice,
-                        fileName = fileName,
-                        supportsPositional = supportsPositional,
-                    )
-                // 保存済みの楽曲を読み直して設定画面へ渡す。
-                val savedSong = songRepository.findById(songId)
-                Bukkit.getScheduler()
-                    .runTask(
-                        plugin,
-                        Runnable {
-                          player.sendMessage(
-                              "§a録音が完了しました（音符数: ${notes.size}）。下書きとして保存されました。" +
-                                  "§eタイトルや公開設定はこのまま開く楽曲設定画面から行えます。"
-                          )
-                          if (savedSong != null) {
-                            menuManager.open(
-                                player,
-                                SongSettingsScreen(plugin, menuManager, player, savedSong),
-                                rememberAsPrevious = false,
-                            )
-                          }
-                        },
-                    )
-              } catch (e: Exception) {
-                plugin.logger.severe("録音の保存に失敗しました: ${e.message}")
-                Bukkit.getScheduler()
-                    .runTask(
-                        plugin,
-                        Runnable { player.sendMessage("§c録音の保存中にエラーが発生しました。コンソールログを確認してください。") },
-                    )
-              }
+              val result = runCatching { saveDraft(authorUuid, directory, notes, bpm) }
+              Bukkit.getScheduler()
+                  .runTask(plugin, Runnable { showDraftResult(player, result, notes.size) })
             },
         )
+  }
+
+  // 統合版プレイヤー名の識別用ピリオドは保存フォルダ名には含めない。
+  private fun authorDirectory(player: Player): String =
+      player.name.removePrefix(".").replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank {
+        player.uniqueId.toString()
+      }
+
+  private fun saveDraft(
+      authorUuid: UUID,
+      authorDirectory: String,
+      notes: List<NoteEvent>,
+      bpm: Int,
+      ticket: CircuitJobs.Ticket? = null,
+  ): Song? {
+    val fileName = "$authorDirectory/${UUID.randomUUID()}.bin"
+    val file = File(audioDirectory, fileName)
+    // Panが一度でも指定された音符があれば、その楽曲は立体音響再生に対応する。
+    val supportsPositional = notes.any { it.pan != 0 }
+    val db = plugin.databaseManager
+    val songId =
+        saveRecordingAudio<Long>(
+            file,
+            notes,
+            isRegistered = { db.isAudioRegistered(fileName) },
+            persist = { insert -> if (ticket == null) insert() else ticket.persist(db, insert) },
+        ) {
+          songRepository.insertDraft(
+              authorUuid = authorUuid,
+              title = "無題の楽曲",
+              bpm = bpm,
+              recordMaterial = defaultRecordMaterial,
+              price = defaultPrice,
+              fileName = fileName,
+              supportsPositional = supportsPositional,
+          )
+        }
+    // 登録後の再取得や画面表示に失敗しても、保存済みの音源は残す。
+    return songRepository.findById(songId)
+  }
+
+  private fun showDraftResult(player: Player, result: Result<Song?>, count: Int) {
+    val savedSong = result.getOrElse { error ->
+      plugin.logger.severe("録音の保存に失敗しました: ${error.message}")
+      player.sendMessage("§c録音の保存中にエラーが発生しました。コンソールログを確認してください。")
+      return
+    }
+    player.sendMessage(
+        "§a録音が完了しました（音符数: $count）。下書きとして保存されました。" + "§eタイトルや公開設定はこのまま開く楽曲設定画面から行えます。"
+    )
+    if (savedSong != null) {
+      menuManager.open(
+          player,
+          SongSettingsScreen(plugin, menuManager, player, savedSong),
+          rememberAsPrevious = false,
+      )
+    }
   }
 
   private fun sendUsage(sender: CommandSender) {

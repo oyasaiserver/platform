@@ -16,27 +16,76 @@ object Catalog {
     rows("names.csv").associate { it[1] to it[0] }
   }
 
+  /** 星座の略号から、名前とそれを書く位置。 */
+  val figureNames: Map<String, Pair<String, Vector3f>> by lazy {
+    rows("names.csv").associate { (id, name, ra, dec) ->
+      id to (name to Sky.equatorial(ra.toDouble(), dec.toDouble()))
+    }
+  }
+
+  private val names: Map<String, String> by lazy {
+    rows("names.csv").associate { it[0] to it[1] }
+  }
+
   /** 名前のある星。 */
   val named: Map<String, Star> by lazy {
-    stars.filter { it.name != null }.associateBy { it.name!! }
+    (stars + sun).filter { it.name != null }.associateBy { it.name!! }
+  }
+
+  /** 保存に使う [Star.id] から星。 */
+  val byId: Map<String, Star> by lazy { stars.associateBy(Star::id) }
+
+  /** 星と、星座線の端になる暗い星の、距離と動き。先頭は [stars] と同じ並び。 */
+  private val bodies: List<Body> by lazy {
+    rows("space.csv").map { r ->
+      val (ra, dec, lightYears, east, north) = r.map(String::toDouble)
+      Body.of(ra, dec, lightYears, east, north)
+    }
+  }
+
+  /** 遠くから振り返ったときの太陽。地球にいる間は出さない。 */
+  val sun =
+      Star(
+          Body(Vector3f(1f, 0f, 0f), 0.0),
+          -26.7,
+          .65,
+          "太陽",
+          "私たちの太陽",
+          "地球はこの星のまわりを回っている",
+          temperature("G"),
+          null,
+          "",
+          "sun",
+      )
+
+  /** 星座線1本。両端は星なので、星が動けば線も動く。 */
+  class Segment(val constellation: String, val a: Body, val b: Body)
+
+  val segments: List<Segment> by lazy {
+    fun nearest(ra: String, dec: String): Body {
+      val at = Sky.equatorial(ra.toDouble(), dec.toDouble())
+      return bodies.maxBy { it.direction.dot(at) }
+    }
+    rows("lines.csv").map { Segment(it[0], nearest(it[1], it[2]), nearest(it[3], it[4])) }
   }
 
   val stars: List<Star> by lazy {
-    val constellations = rows("names.csv").associate { it[0] to it[1] }
     val details = rows("details.csv").associateBy { it[0] }
     val notes = rows("notes.csv").associate { it[0] to it[1] }
-    rows("stars.csv").map { (ra, dec, magnitude, bv, id, constellation, symbol, name) ->
+    rows("stars.csv").mapIndexed { i, (_, _, magnitude, bv, id, constellation, symbol, name) ->
       val detail = details[id]
       Star(
-          Sky.equatorial(ra.toDouble(), dec.toDouble()),
+          bodies[i],
           magnitude.toDouble(),
           bv.toDouble(),
           name.ifEmpty { null },
-          checkNotNull(constellations[constellation]) { "$id の星座が分かりません" } +
+          checkNotNull(names[constellation]) { "$id の星座が分かりません" } +
               if (symbol.isEmpty()) "の星（HIP $id）" else "${symbol}星",
           distance(detail?.get(1)?.toDouble() ?: 0.0, detail?.get(2)),
           temperature(detail?.get(3)),
           notes[id],
+          constellation,
+          "hip:$id",
       )
     }
   }
@@ -79,19 +128,25 @@ object Catalog {
   private operator fun <T> List<T>.component8() = this[7]
 }
 
-/** 4.5等までの恒星1つ。 */
-class Star(
-    /** 赤道座標での向き（長さ1）。 */
-    val direction: Vector3f,
-    val magnitude: Double,
+/** 4.5等までの恒星1つ。[Resident] はプレイヤーの星。 */
+open class Star(
+    val body: Body,
+    open val magnitude: Double,
     val bv: Double,
     val name: String?,
     val designation: String,
     val distance: String,
     val temperature: String?,
     val note: String?,
+    /** 属する星座の略号。太陽は空。 */
+    val constellation: String,
+    val id: String,
 ) {
-  val title
+  /** 地球から見た向き（赤道座標、長さ1）。 */
+  val direction
+    get() = body.direction
+
+  open val title: String
     get() = name ?: designation
 
   /** -0.0 と出ないよう、先に丸める。 */
@@ -99,7 +154,7 @@ class Star(
     get() = "${(magnitude * 10).roundToInt() / 10.0}等星"
 
   /** 詳細カードの2行目から下。 */
-  val lines: List<String>
+  open val lines: List<String>
     get() =
         listOfNotNull(
             if (name == null) brightness else "$designation　$brightness",

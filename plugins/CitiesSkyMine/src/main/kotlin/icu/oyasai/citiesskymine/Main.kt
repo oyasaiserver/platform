@@ -27,6 +27,7 @@ import icu.oyasai.citiesskymine.road.RoadPreview
 import icu.oyasai.citiesskymine.road.RoadSession
 import icu.oyasai.citiesskymine.road.RoadSettings
 import icu.oyasai.citiesskymine.road.WaypointListener
+import icu.oyasai.citiesskymine.rooftop.RooftopCommand
 import icu.oyasai.citiesskymine.schematic.SchematicCommand
 import icu.oyasai.citiesskymine.selection.SelectionCommand
 import icu.oyasai.citiesskymine.selection.WorldEditSelectionPreview
@@ -95,6 +96,8 @@ class Main : JavaPlugin() {
     val hbHandler = HaussmannCommand(this)
     bind(hbHandler, "hb", ".hb")
 
+    val rooftopHandler = RooftopCommand(this)
+    bind(rooftopHandler, "rooftop")
     val payloadHandler = PayloadCommand(this)
     val windowHandler = WindowCommand(this)
     val slabStairsHandler = SlabStairsCommand(this)

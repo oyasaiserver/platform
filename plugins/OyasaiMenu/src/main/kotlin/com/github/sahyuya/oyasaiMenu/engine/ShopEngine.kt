@@ -314,7 +314,7 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
     }
     val removed = minOf(countInInventory(player, item), quantity)
     if (removed <= 0) {
-      player.sendMessage(c("&c${item.materialId} を持っていません。"))
+      player.sendMessage(c(nothingToSellMessage(player, item)))
       return
     }
     try {
@@ -365,7 +365,7 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
     }
     val total = countInInventory(player, item)
     if (total <= 0) {
-      player.sendMessage(c("&c${item.materialId} を持っていません。"))
+      player.sendMessage(c(nothingToSellMessage(player, item)))
       return
     }
     try {
@@ -460,6 +460,18 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
     if (stack.type != item.material) return false
     if (plugin.sellEngine.getSellPrice(stack) == null) return false
     return stack.enchantments == item.enchantments
+  }
+
+  private fun nothingToSellMessage(player: Player, item: ShopItem): String {
+    val onlyFilled =
+        player.inventory.contents.any {
+          it != null &&
+              it.type == item.material &&
+              it.enchantments == item.enchantments &&
+              plugin.sellEngine.isBlockedByContents(it)
+        }
+    return if (onlyFilled) "&c${item.materialId} は中身が入っているため売却できません。"
+    else "&c${item.materialId} を持っていません。"
   }
 
   private fun countInInventory(player: Player, item: ShopItem): Int =

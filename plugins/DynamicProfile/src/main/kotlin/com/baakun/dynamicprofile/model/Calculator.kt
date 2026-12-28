@@ -33,10 +33,14 @@ object Calculator {
   }
 
   fun calculateLv(exp: Int): Int {
-    var remainExp = exp
-    var level = 0
     val ref = plugin.config.getInt("basicRequired", 2000).coerceAtLeast(1)
     val maxReq = plugin.config.getInt("maxRequired", 70000).coerceAtLeast(1)
+    return calculateLv(exp, ref, maxReq)
+  }
+
+  internal fun calculateLv(exp: Int, ref: Int, maxReq: Int): Int {
+    var remainExp = exp
+    var level = 0
     while (true) {
       var hikuExp = ((level + 4) * ref)
       if (hikuExp > maxReq || hikuExp <= 0) hikuExp = maxReq
@@ -63,9 +67,13 @@ object Calculator {
   }
 
   fun getExpFromLevel(maxLevel: Int): Int {
-    var exp = 0
     val ref = plugin.config.getInt("basicRequired", 2000).coerceAtLeast(1)
     val maxReq = plugin.config.getInt("maxRequired", 70000).coerceAtLeast(1)
+    return getExpFromLevel(maxLevel, ref, maxReq)
+  }
+
+  internal fun getExpFromLevel(maxLevel: Int, ref: Int, maxReq: Int): Int {
+    var exp = 0
     for (i in 0..<maxLevel) {
       var additional = (i + 4) * ref
       if (additional > maxReq || additional <= 0) additional = maxReq

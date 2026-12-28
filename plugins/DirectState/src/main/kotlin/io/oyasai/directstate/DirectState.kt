@@ -1,6 +1,7 @@
 package io.oyasai.directstate
 
 import io.oyasai.directstate.command.DirectStateCommand
+import io.oyasai.directstate.edit.AirPlace
 import io.oyasai.directstate.edit.BlockEdit
 import io.oyasai.directstate.edit.BlockEditService
 import io.oyasai.directstate.edit.EditHistory
@@ -15,6 +16,7 @@ import io.oyasai.directstate.edit.replace.ReplacePlacementGuard
 import io.oyasai.directstate.edit.replace.TypeReplacement
 import io.oyasai.directstate.edit.shape.ShapeEditor
 import io.oyasai.directstate.fastbuild.BlockPlacementHelper
+import io.oyasai.directstate.fastbuild.BlockPos as FastBuildBlockPos
 import io.oyasai.directstate.fastbuild.FastBuildConfig
 import io.oyasai.directstate.fastbuild.FastBuildManager
 import io.oyasai.directstate.integration.BlockEntityAccess
@@ -133,16 +135,15 @@ class DirectState : JavaPlugin(), Listener {
             copiedStateProvider = pickBlockCopy::resolveCopiedData,
             copiedBodyPresentProvider = pickBlockCopy::resolveCopiedBodyPresent,
         )
-    placementPreview =
-        PlacementPreview(server, playerSettings, tools, blockReplacement, pickBlockCopy)
-    replacePlacementGuard =
-        ReplacePlacementGuard(
-            server,
-            playerSettings,
-            tools,
-            ReplacePlacementGuard.Config.fromSection(
-                config.getConfigurationSection("replace-placement-guard")
-            ),
+    phaseManager =
+        PhaseManager(
+            settings = { playerSettings.get(it) },
+            writePhaseEnabled = { player, enabled ->
+              playerSettings.update(player.uniqueId) {
+                it.phaseEnabled = enabled
+                it.playerName = player.name
+              }
+            },
         )
     holdEditor = HoldEditor(server, tools::isHoldTool, ::applyEdit)
 
@@ -166,6 +167,42 @@ class DirectState : JavaPlugin(), Listener {
             },
             resolveCopiedData = pickBlockCopy::resolveCopiedData,
             resolveCopiedBodyPresent = pickBlockCopy::resolveCopiedBodyPresent,
+        )
+    val airPlace =
+        AirPlace(
+            plugin = this,
+            playerSettings = playerSettings,
+            tools = tools,
+            pickBlockCopy = pickBlockCopy,
+            rayTraceBlock = phaseManager::rayTraceBlock,
+            isUpdateSuppressed = updateMode::isUpdateSuppressed,
+            isForcePlacementEnabled = updateMode::isForcePlacementEnabled,
+            canIgnoreSelf = { player, block, data ->
+              updateMode.isPlaceThroughSelfEnabled(player) ||
+                  phaseManager.canBuildThroughSelf(player, block, data)
+            },
+            protectPlacement = updateMode::protectExternalPlacement,
+            onHiddenBodyPlaced = updateMode::retainHiddenBodyAfterPlace,
+        )
+    placementPreview =
+        PlacementPreview(
+            server,
+            playerSettings,
+            tools,
+            blockReplacement,
+            pickBlockCopy,
+            airPlace,
+            phaseManager::rayTraceBlock,
+        )
+    replacePlacementGuard =
+        ReplacePlacementGuard(
+            server,
+            playerSettings,
+            tools,
+            ReplacePlacementGuard.Config.fromSection(
+                config.getConfigurationSection("replace-placement-guard")
+            ),
+            phaseManager::rayTraceBlock,
         )
     val blockChangeLog =
         if (server.pluginManager.isPluginEnabled("CoreProtect")) {
@@ -202,7 +239,6 @@ class DirectState : JavaPlugin(), Listener {
             afterEntityEdit = updateMode::afterEntityEdit,
             applyReplacedItem = BlockEntityAccess::applyItem,
         )
-    phaseManager = PhaseManager { playerSettings.get(it) }
     fastBuildManager =
         FastBuildManager(
             plugin = this,
@@ -223,7 +259,7 @@ class DirectState : JavaPlugin(), Listener {
               val configured = playerSettings.get(player.uniqueId)
               configured.replacementEnabled &&
                   !configured.itemlessModesDisabled &&
-                  !player.isSneaking &&
+                  !(configured.replacePlaceOnShift && player.isSneaking) &&
                   item != null &&
                   !tools.isTool(item) &&
                   item.type.isBlock &&
@@ -245,6 +281,11 @@ class DirectState : JavaPlugin(), Listener {
               updateMode.shouldDeferFastPlace(event) ||
                   event.item?.let { pickBlockCopy.resolveCopiedData(it, event.player) } != null
             },
+            tryAirPlace = { player, hand, playSound ->
+              airPlace
+                  .tryPlace(player, preferredHand = hand, playSound = playSound)
+                  ?.let(FastBuildBlockPos::of)
+            },
         )
     whiskManager =
         if (server.pluginManager.isPluginEnabled("FastAsyncWorldEdit")) {
@@ -252,6 +293,7 @@ class DirectState : JavaPlugin(), Listener {
           val whiskBackend = WhiskWorldEditBridge(this, whiskConfig)
           WhiskManager(this, whiskConfig, playerSettings, tools, whiskBackend).also {
             server.pluginManager.registerEvents(it.listener, this)
+            server.pluginManager.registerEvents(it.toolMenu, this)
           }
         } else {
           logger.info("FastAsyncWorldEdit is not installed or enabled; Whisk is disabled.")
@@ -262,6 +304,7 @@ class DirectState : JavaPlugin(), Listener {
     server.pluginManager.registerEvents(interactions, this)
     updateMode.registerListeners()
     server.pluginManager.registerEvents(pickBlockCopy, this)
+    server.pluginManager.registerEvents(airPlace, this)
     server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
     prePacketHook =
         PrePacketHook(
@@ -277,7 +320,10 @@ class DirectState : JavaPlugin(), Listener {
     server.pluginManager.registerEvents(prePacketHook, this)
     server.pluginManager.registerEvents(fastBuildManager, this)
     prePacketHook.injectAll()
-    server.onlinePlayers.forEach { fastBuildManager.syncPlayer(it) }
+    server.onlinePlayers.forEach {
+      phaseManager.syncPlayer(it)
+      fastBuildManager.syncPlayer(it)
+    }
     DirectStateCommand(
             this,
             playerSettings,

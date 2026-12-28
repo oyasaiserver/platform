@@ -1,6 +1,7 @@
 package io.oyasai.directstate.update
 
 import io.oyasai.directstate.integration.BlockEntityAccess
+import io.oyasai.directstate.integration.PlacementStateAccess
 import io.papermc.paper.datacomponent.DataComponentTypes
 import java.util.UUID
 import org.bukkit.*
@@ -38,6 +39,7 @@ internal class ForcePlacement(
     private val resolveCopiedBodyPresent: (ItemStack) -> Boolean? = { null },
     private val setBody: (Block, BlockData, Boolean) -> Unit = BlockEntityAccess::setBody,
     private val onHiddenBodyPlaced: (Player, Block, BlockData) -> Unit = { _, _, _ -> },
+    private val isSupported: (BlockData, Block) -> Boolean = ::defaultIsSupported,
     private val protectPlacement: (Player, Map<Block, BlockData>) -> Unit,
 ) : Listener {
   /** 複数ブロック配置を構成する、一つの座標と配置後状態。 */
@@ -113,21 +115,32 @@ internal class ForcePlacement(
     ) {
       return true
     }
-    val target = placementTarget(clicked, material, face)
-    if (!withinPlacementBounds(plugin, player, target) || !target.isReplaceable) return false
-    val point =
-        event.interactionPoint?.toVector()?.subtract(target.location.toVector()) ?: return false
+    val selfCandleIncrement = !player.isSneaking && canIncrementCandle(clicked, material)
+    val target = if (selfCandleIncrement) clicked else placementTarget(clicked, material, face)
+    val incrementingCandle = selfCandleIncrement || canIncrementCandle(target, material)
+    if (
+        !withinPlacementBounds(plugin, player, target) ||
+            (!incrementingCandle && !target.isReplaceable)
+    )
+        return false
     val state =
-        placementState(
-            material,
-            item,
-            face,
-            player.facing,
-            player.eyeLocation.direction,
-            point,
-            target,
-        ) ?: return false
-    return !state.isSupported(target)
+        if (incrementingCandle) {
+          incrementedCandle(target.blockData as Candle)
+        } else {
+          val point =
+              event.interactionPoint?.toVector()?.subtract(target.location.toVector())
+                  ?: return false
+          placementState(
+              material,
+              item,
+              face,
+              player.facing,
+              player.eyeLocation.direction,
+              point,
+              target,
+          ) ?: return false
+        }
+    return (incrementingCandle && player.isSneaking) || !isSupported(state, target)
   }
 
   private fun tryPlace(event: PlayerInteractEvent, onCushion: Boolean): Boolean {
@@ -181,8 +194,17 @@ internal class ForcePlacement(
     val face = event.blockFace
     val protectClicked =
         !onCushion && clicked.isReplaceable && !clicked.isLiquid && !clicked.type.isAir
+    val copied = resolveCopiedData(item, player)
+    val selfCandleIncrement =
+        !onCushion && copied == null && !player.isSneaking && canIncrementCandle(clicked, material)
     val target =
-        if (onCushion) clicked.getRelative(face) else placementTarget(clicked, material, face)
+        when {
+          selfCandleIncrement -> clicked
+          onCushion -> clicked.getRelative(face)
+          else -> placementTarget(clicked, material, face)
+        }
+    val incrementingCandle =
+        selfCandleIncrement || (copied == null && canIncrementCandle(target, material))
     fun abort(): Boolean {
       if (protectClicked) {
         event.isCancelled = true
@@ -190,15 +212,22 @@ internal class ForcePlacement(
       }
       return false
     }
-    if (!withinPlacementBounds(plugin, player, target) || !target.isReplaceable) return abort()
+    if (
+        !withinPlacementBounds(plugin, player, target) ||
+            (!incrementingCandle && !target.isReplaceable)
+    )
+        return abort()
     if (protectClicked && target.type == clicked.type && target.blockData is Bisected)
         return abort()
-    val point =
-        event.interactionPoint?.toVector()?.subtract(target.location.toVector()) ?: return abort()
-    val copied = resolveCopiedData(item, player)
     val state =
-        copied
-            ?: placementState(
+        when {
+          copied != null -> copied
+          incrementingCandle -> incrementedCandle(target.blockData as Candle)
+          else -> {
+            val point =
+                event.interactionPoint?.toVector()?.subtract(target.location.toVector())
+                    ?: return abort()
+            placementState(
                 material,
                 item,
                 face,
@@ -206,14 +235,17 @@ internal class ForcePlacement(
                 player.eyeLocation.direction,
                 point,
                 target,
-            )
-            ?: return abort()
-    val parts = if (copied != null) listOf(Part(target, copied)) else parts(target, state)
+            ) ?: return abort()
+          }
+        }
+    val parts =
+        if (copied != null || incrementingCandle) listOf(Part(target, state))
+        else parts(target, state)
     val ignoreSelf = placeThroughSelf(player)
     if (
         parts.any {
           !withinPlacementBounds(plugin, player, it.block) ||
-              !it.block.isReplaceable ||
+              (!incrementingCandle && !it.block.isReplaceable) ||
               collidesWithEntity(it.block, it.data, player, ignoreSelf)
         }
     )
@@ -230,8 +262,9 @@ internal class ForcePlacement(
             material == Material.SEAGRASS ||
             onCushion ||
             forcedHangingSign ||
-            protectClicked
-    if (!needsForcedPlacement && state.isSupported(target)) return false
+            protectClicked ||
+            (incrementingCandle && player.isSneaking)
+    if (!needsForcedPlacement && isSupported(state, target)) return false
 
     event.isCancelled = true
     handled[player.uniqueId] = HandledClick(Bukkit.getCurrentTick(), hand)
@@ -313,6 +346,21 @@ internal class ForcePlacement(
   private fun allowed(player: Player) =
       player.gameMode == GameMode.SURVIVAL || player.gameMode == GameMode.CREATIVE
 
+  /** 同じ色のロウソクが最大本数未満で設置済みのセルへ本数を足せるか調べる。 */
+  private fun canIncrementCandle(block: Block, material: Material): Boolean =
+      Tag.CANDLES.isTagged(material) &&
+          block.type == material &&
+          (block.blockData as? Candle)?.let { it.candles < it.maximumCandles } == true
+
+  /** 既存ロウソクの点灯・水没状態を引き継ぎ、本数だけを1本増やした状態を作る。 */
+  private fun incrementedCandle(existing: Candle): Candle {
+    val updated = createBlockData(existing.material) as Candle
+    updated.candles = existing.candles + 1
+    updated.isLit = existing.isLit
+    updated.isWaterlogged = existing.isWaterlogged
+    return updated
+  }
+
   /** 強制配置時は草・ツタ・花などの置換可能ブロックを置き換えず、クリック面の隣へ配置する。 */
   private fun placementTarget(clicked: Block, material: Material, face: BlockFace): Block =
       if (
@@ -349,24 +397,40 @@ internal class ForcePlacement(
       hit: Vector,
       target: Block,
   ): BlockData? {
-    val wallOrTorch =
-        if (face in horizontal)
-            when (material) {
-              Material.TORCH -> Material.WALL_TORCH
-              Material.SOUL_TORCH -> Material.SOUL_WALL_TORCH
-              Material.REDSTONE_TORCH -> Material.REDSTONE_WALL_TORCH
-              else -> wallVariant(material)
-            }
-        else material
+    val wallOrTorch = if (face in horizontal) wallVariant(material) else material
     val actual = hangingSignVariant(wallOrTorch, face)
     val data = createBlockData(actual)
+    if (data is FaceAttachable) {
+      data.attachedFace =
+          FaceAttachable.AttachedFace.valueOf(
+              PlacementGeometry.attachment(
+                      PlacementGeometry.Face.valueOf(face.name),
+                      PlacementGeometry.Face.valueOf(playerFacing.name),
+                  )
+                  .mount
+                  .name
+          )
+    }
+    if (data is Bell) {
+      data.attachment =
+          when (face) {
+            BlockFace.UP -> Bell.Attachment.FLOOR
+            BlockFace.DOWN -> Bell.Attachment.CEILING
+            else -> Bell.Attachment.SINGLE_WALL
+          }
+    }
     if (data is Directional) {
+      var unknownDirection = false
       val direction =
           when (data) {
-            is Switch -> if (face in horizontal) face else playerFacing
+            is FaceAttachable -> if (face in horizontal) face else playerFacing
+            is Bell -> if (face in horizontal) face.oppositeFace else playerFacing
+            is Cocoa -> if (face in horizontal) face.oppositeFace else playerFacing
             is TripwireHook,
             is Ladder,
-            is ShelfMushroom -> if (face in horizontal) face else playerFacing.oppositeFace
+            is ShelfMushroom,
+            is CoralWallFan,
+            is TrapDoor -> if (face in horizontal) face else playerFacing.oppositeFace
             is AmethystCluster,
             is LightningRod -> face
             is WallHangingSign -> wallHangingSignFacing(face, playerFacing, lookDirection)
@@ -386,7 +450,10 @@ internal class ForcePlacement(
                   actual.name.endsWith("WALL_TORCH") || actual.name.endsWith("_WALL_BANNER") -> face
                   BlockFace.UP in data.faces || BlockFace.DOWN in data.faces ->
                       if (face in data.faces) face else playerFacing.oppositeFace
-                  else -> playerFacing.oppositeFace
+                  else -> {
+                    unknownDirection = true
+                    playerFacing.oppositeFace
+                  }
                 }
           }
       if (direction in data.faces) {
@@ -395,10 +462,15 @@ internal class ForcePlacement(
         data.facing = BlockFace.UP
       }
       // 未知の壁張り付きブロックでは、クリック面で支持されるならそちらを優先する。
-      if (face in data.faces && data.facing != face && !data.isSupported(target)) {
+      if (
+          unknownDirection &&
+              face in data.faces &&
+              data.facing != face &&
+              !isSupported(data, target)
+      ) {
         val previous = data.facing
         data.facing = face
-        if (!data.isSupported(target)) data.facing = previous
+        if (!isSupported(data, target)) data.facing = previous
       }
     }
     if (data is Speleothem) {
@@ -406,21 +478,32 @@ internal class ForcePlacement(
           when (face) {
             BlockFace.UP -> BlockFace.UP
             BlockFace.DOWN -> BlockFace.DOWN
-            else -> if (hit.y > 0.5) BlockFace.DOWN else BlockFace.UP
+            else -> {
+              val preferred = if (hit.y > 0.5) BlockFace.DOWN else BlockFace.UP
+              data.verticalDirection = preferred
+              if (!isSupported(data, target)) {
+                val alternate = preferred.oppositeFace
+                data.verticalDirection = alternate
+                if (isSupported(data, target)) alternate else preferred
+              } else preferred
+            }
           }
     }
-    if (data is FaceAttachable) {
-      data.attachedFace =
-          FaceAttachable.AttachedFace.valueOf(
-              PlacementGeometry.attachment(
-                      PlacementGeometry.Face.valueOf(face.name),
-                      PlacementGeometry.Face.valueOf(playerFacing.name),
-                  )
-                  .mount
-                  .name
-          )
+    if (data is Lantern) {
+      data.isHanging =
+          when (face) {
+            BlockFace.DOWN -> true
+            BlockFace.UP -> false
+            else -> {
+              val preferred = hit.y > 0.5
+              data.isHanging = preferred
+              if (!isSupported(data, target)) {
+                data.isHanging = !preferred
+                if (isSupported(data, target)) !preferred else preferred
+              } else preferred
+            }
+          }
     }
-    if (data is Lantern) data.isHanging = face == BlockFace.DOWN
     // 下面、または側面の上半分へのクリックでは、階段・トラップドア・スラブを上付きにする。
     val placeInUpperHalf = face == BlockFace.DOWN || (face != BlockFace.UP && hit.y > 0.5)
     if (data is Bisected) {
@@ -445,7 +528,11 @@ internal class ForcePlacement(
             PlacementGeometry.hangingSignRotation(lookDirection, playerFacing)
           } else playerFacing.oppositeFace
     }
-    if (data is Waterlogged) data.isWaterlogged = target.type == Material.WATER
+    if (data is Waterlogged) {
+      val existing = target.blockData
+      data.isWaterlogged =
+          target.type == Material.WATER && (existing !is Levelled || existing.level == 0)
+    }
     if (
         data is MultipleFacing &&
             actual.name in setOf("VINE", "GLOW_LICHEN", "SCULK_VEIN", "RESIN_CLUMP")
@@ -490,13 +577,21 @@ internal class ForcePlacement(
     ) ?: material
   }
 
-  /** 看板・旗・頭は、同じアイテムでも横面では壁用のブロックを置く。 */
+  /** 松明・サンゴうちわ・看板・旗・頭は、同じアイテムでも横面では壁用のブロックを置く。 */
   private fun wallVariant(material: Material): Material {
-    if (material.name.contains("_WALL_") || material.name.endsWith("_HANGING_SIGN")) return material
+    if (material == Material.TORCH) return Material.WALL_TORCH
+    if (
+        material.name.startsWith("WALL_") ||
+            material.name.contains("_WALL_") ||
+            material.name.endsWith("_HANGING_SIGN")
+    )
+        return material
     val suffix =
-        listOf("_SIGN", "_BANNER", "_SKULL", "_HEAD").firstOrNull { material.name.endsWith(it) }
-            ?: return material
-    return Material.matchMaterial(material.name.removeSuffix(suffix) + "_WALL" + suffix) ?: material
+        listOf("_TORCH", "_CORAL_FAN", "_SIGN", "_BANNER", "_SKULL", "_HEAD").firstOrNull {
+          material.name.endsWith(it)
+        } ?: return material
+    val wallSuffix = if (suffix == "_CORAL_FAN") "_CORAL_WALL_FAN" else "_WALL$suffix"
+    return Material.matchMaterial(material.name.removeSuffix(suffix) + wallSuffix) ?: material
   }
 
   /** 上面または下面へのクリックか調べる。 */
@@ -531,5 +626,19 @@ internal class ForcePlacement(
   @EventHandler
   fun quit(event: PlayerQuitEvent) {
     handled.remove(event.player.uniqueId)
+  }
+
+  private companion object {
+    fun defaultIsSupported(state: BlockData, target: Block): Boolean {
+      if (
+          state is WallHangingSign &&
+              state.javaClass.name.contains("CraftBlockData") &&
+              target.world.javaClass.name.contains("CraftWorld")
+      ) {
+        return PlacementStateAccess.canPlaceWallHangingSign(state, target)
+            ?: state.isSupported(target)
+      }
+      return state.isSupported(target)
+    }
   }
 }

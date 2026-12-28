@@ -60,28 +60,10 @@ class EntityCopy : CommandExecutor {
             else -> null to null
           }
 
-      val equipmentMap = mutableMapOf<EquipmentSlot, ItemStack?>()
       val sitting = (entity as? Sittable)?.isSitting ?: false
 
       val armorStands = entity as? ArmorStand
-      val equip = armorStands?.equipment
-      if (equip != null) {
-        val slots =
-            arrayOf(
-                EquipmentSlot.HAND,
-                EquipmentSlot.OFF_HAND,
-                EquipmentSlot.HEAD,
-                EquipmentSlot.CHEST,
-                EquipmentSlot.LEGS,
-                EquipmentSlot.FEET,
-            )
-        for (slot in slots) {
-          val item = equip.getItem(slot)
-          if (item.type != Material.AIR) {
-            equipmentMap[slot] = item.clone()
-          }
-        }
-      }
+      val equipmentMap = copyEquipment(armorStands)
       EntityCopyData(
           type = entity.type,
           offset = relativePos,
@@ -120,4 +102,27 @@ class EntityCopy : CommandExecutor {
     player.sendMessage("§6[EntityPose] §a${snapshot.size}体のエンティティをコピーしました")
     return true
   }
+}
+
+internal fun copyEquipment(armorStands: ArmorStand?): Map<EquipmentSlot, ItemStack?> {
+  val equipmentMap = mutableMapOf<EquipmentSlot, ItemStack?>()
+  val equip = armorStands?.equipment
+  if (equip != null) {
+    val slots =
+        arrayOf(
+            EquipmentSlot.HAND,
+            EquipmentSlot.OFF_HAND,
+            EquipmentSlot.HEAD,
+            EquipmentSlot.CHEST,
+            EquipmentSlot.LEGS,
+            EquipmentSlot.FEET,
+        )
+    for (slot in slots) {
+      val item = equip.getItem(slot)
+      if (item.type != Material.AIR) {
+        equipmentMap[slot] = item.clone()
+      }
+    }
+  }
+  return equipmentMap
 }

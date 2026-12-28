@@ -108,7 +108,6 @@ object AircraftBuilderBaseCache :
 }
 
 object AircraftBuilderSchematic {
-  fun saveFile(sender: Player, data: AircraftBuilderBaseData, size: Double) {
-    BuilderSchematic.saveFile(sender, data.name, "AircraftBuilder", "${data.name}.schem")
-  }
+  fun saveFile(sender: Player, data: AircraftBuilderBaseData, size: Double): Boolean =
+      BuilderSchematic.saveFile(sender, data.name, "AircraftBuilder", "${data.name}.schem")
 }

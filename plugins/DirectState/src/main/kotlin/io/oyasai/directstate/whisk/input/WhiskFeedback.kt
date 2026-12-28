@@ -2,6 +2,7 @@ package io.oyasai.directstate.whisk.input
 
 import io.oyasai.directstate.whisk.WhiskPreviewMode
 import io.oyasai.directstate.whisk.WhiskToolType
+import io.oyasai.directstate.whisk.tool.ScaleAnchor
 import java.time.Duration
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -26,6 +27,10 @@ internal object WhiskFeedback {
     showNotice(player, Component.text(tool.displayName, WhiskActionBar.modeColor(tool)))
   }
 
+  fun notifyQuickToolsEmpty(player: Player) {
+    showNotice(player, Component.text("クイック未登録 (Shift+Fで設定)", NamedTextColor.YELLOW))
+  }
+
   fun notifyPreviewMode(player: Player, mode: WhiskPreviewMode) {
     val component =
         Component.text("表示: ", NamedTextColor.GRAY)
@@ -43,6 +48,21 @@ internal object WhiskFeedback {
 
   fun notifySnap(player: Player) {
     showNotice(player, Component.text("スナップ", NamedTextColor.AQUA))
+  }
+
+  fun notifyScaleMode(player: Player, axisMode: Boolean) {
+    val label = if (axisMode) "軸別スケール" else "均等スケール"
+    showNotice(player, Component.text(label, NamedTextColor.LIGHT_PURPLE))
+  }
+
+  fun notifyScaleAnchor(player: Player, anchor: ScaleAnchor) {
+    showNotice(player, Component.text("基準: ${anchor.displayName}", NamedTextColor.LIGHT_PURPLE))
+  }
+
+  fun notifyExtrude(player: Player, isExpand: Boolean, count: Int) {
+    val label = if (isExpand) "押し出し" else "削り取り"
+    val color = if (isExpand) NamedTextColor.BLUE else NamedTextColor.GOLD
+    showNotice(player, Component.text("$label (${count}個)", color))
   }
 
   fun notifyConfirmed(player: Player) {

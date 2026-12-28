@@ -249,20 +249,6 @@ class SlabStairsCommand(private val plugin: Main) : CommandExecutor, TabComplete
     )
   }
 
-  private fun symmetricSegments(length: Int, count: Int): List<Int> {
-    require(length > 0) { "生成長が不正です: $length" }
-    require(count > 0) { "段数が不正です: $count" }
-    val segments = mutableListOf<Int>()
-    var previous = 0
-    for (step in 1 until count) {
-      val transition = ((step.toDouble() * length.toDouble()) / count.toDouble()).roundToInt()
-      segments += transition - previous
-      previous = transition
-    }
-    segments += length - previous
-    return segments
-  }
-
   private fun horizontalPath(
       start: BlockVector3,
       dx: Int,
@@ -279,19 +265,6 @@ class SlabStairsCommand(private val plugin: Main) : CommandExecutor, TabComplete
         HorizontalPoint(x, z)
       }
 
-  private fun horizontalSegmentShape(index: Int, length: Int, dy: Int): RampShape {
-    if (dy == 0) return RampShape.HALF_BOTTOM
-    if (length == 1) return RampShape.STAIRS
-    val upward = dy > 0
-    val midpoint = length / 2
-    val isMiddleStair = length % 2 == 1 && index == midpoint
-    return when {
-      isMiddleStair -> RampShape.STAIRS
-      index < midpoint -> if (upward) RampShape.HALF_BOTTOM else RampShape.HALF_TOP
-      else -> if (upward) RampShape.HALF_TOP else RampShape.HALF_BOTTOM
-    }
-  }
-
   private fun slabData(material: Material, type: Slab.Type): BlockData {
     val data = material.createBlockData() as Slab
     data.type = type
@@ -303,16 +276,6 @@ class SlabStairsCommand(private val plugin: Main) : CommandExecutor, TabComplete
     data.facing = facing
     data.half = Bisected.Half.BOTTOM
     return data
-  }
-
-  private fun stairFacing(dx: Int, dz: Int, dy: Int): BlockFace {
-    val along =
-        if (abs(dx) >= abs(dz)) {
-          if (dx >= 0) BlockFace.EAST else BlockFace.WEST
-        } else {
-          if (dz >= 0) BlockFace.SOUTH else BlockFace.NORTH
-        }
-    return if (dy >= 0) along else along.oppositeFace
   }
 
   private fun signOrOne(value: Int): Int =
@@ -433,13 +396,6 @@ class SlabStairsCommand(private val plugin: Main) : CommandExecutor, TabComplete
           .take(20)
           .toList()
 
-  private enum class RampShape {
-    HALF_BOTTOM,
-    HALF_TOP,
-    STAIRS,
-    FULL,
-  }
-
   private data class RampSelection(
       val pos1: BlockVector3,
       val pos2: BlockVector3,
@@ -467,4 +423,48 @@ class SlabStairsCommand(private val plugin: Main) : CommandExecutor, TabComplete
   private data class Placement(val x: Int, val y: Int, val z: Int, val data: BlockData)
 
   private data class BlockKey(val x: Int, val y: Int, val z: Int)
+}
+
+internal fun symmetricSegments(length: Int, count: Int): List<Int> {
+  require(length > 0) { "生成長が不正です: $length" }
+  require(count > 0) { "段数が不正です: $count" }
+  val segments = mutableListOf<Int>()
+  var previous = 0
+  for (step in 1 until count) {
+    val transition = ((step.toDouble() * length.toDouble()) / count.toDouble()).roundToInt()
+    segments += transition - previous
+    previous = transition
+  }
+  segments += length - previous
+  return segments
+}
+
+internal fun horizontalSegmentShape(index: Int, length: Int, dy: Int): RampShape {
+  if (dy == 0) return RampShape.HALF_BOTTOM
+  if (length == 1) return RampShape.STAIRS
+  val upward = dy > 0
+  val midpoint = length / 2
+  val isMiddleStair = length % 2 == 1 && index == midpoint
+  return when {
+    isMiddleStair -> RampShape.STAIRS
+    index < midpoint -> if (upward) RampShape.HALF_BOTTOM else RampShape.HALF_TOP
+    else -> if (upward) RampShape.HALF_TOP else RampShape.HALF_BOTTOM
+  }
+}
+
+internal fun stairFacing(dx: Int, dz: Int, dy: Int): BlockFace {
+  val along =
+      if (abs(dx) >= abs(dz)) {
+        if (dx >= 0) BlockFace.EAST else BlockFace.WEST
+      } else {
+        if (dz >= 0) BlockFace.SOUTH else BlockFace.NORTH
+      }
+  return if (dy >= 0) along else along.oppositeFace
+}
+
+internal enum class RampShape {
+  HALF_BOTTOM,
+  HALF_TOP,
+  STAIRS,
+  FULL,
 }

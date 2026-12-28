@@ -1,11 +1,16 @@
 package com.github.sahyuya.oyasaiMusic.audio
 
+import com.github.sahyuya.oyasaiMusic.importing.OyasaiMidiImportFile
 import com.github.sahyuya.oyasaiMusic.interop.PlaybackBuffer
 import com.github.sahyuya.oyasaiMusic.model.NoteEvent
 import com.github.sahyuya.oyasaiMusic.model.Song
 import com.github.sahyuya.oyasaiMusic.resourcepack.OyasaiResourcePackService
 import java.io.File
+import java.nio.ByteBuffer
 import java.nio.file.Files
+import java.security.MessageDigest
+import java.util.HexFormat
+import java.util.UUID
 import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicLong
 
@@ -118,40 +123,78 @@ class PlaybackPreparation : AutoCloseable {
     val key =
         "${song.recordIdentity}:${file.canonicalPath}:${Files.getLastModifiedTime(file.toPath())}:${file.length()}:$chordLimit"
     return request("audio:$key:$template", { it.bytes }) {
-      val read = SongAudioFile.read(file)
-      val notes = read.notes.sortedBy { it.timeMs }
-      val indexed = notes.mapIndexed { i, note -> i to note }
-      val surviving = HashSet<Int>()
-      indexed
-          .groupBy { it.second.timeMs to it.second.instrument }
-          .values
-          .forEach { group ->
-            if (group.size < chordLimit) group.forEach { surviving.add(it.first) }
-            else {
-              surviving.add(group.minBy { it.second.pitch }.first)
-              surviving.add(group.maxBy { it.second.pitch }.first)
+      buildAudio(key, SongAudioFile.read(file).notes, chordLimit, template)
+    }
+  }
+
+  /**
+   * `.oyasai` 形式のバイト列を、DBに登録しない仮の曲と音源へ変換する。内容のSHA-256で共有し、登録済みの曲とは
+   * キーの接頭辞と負の曲IDで分ける。ハッシュを計算するため、呼び出し元の非同期処理から呼ぶ。
+   */
+  internal fun oyasaiTrack(
+      bytes: ByteArray,
+      chordLimit: Int,
+      template: String?,
+  ): CompletableFuture<GroupTrack> {
+    val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+    val identity = "oymi:${HexFormat.of().formatHex(digest)}"
+    val key = "$identity:$chordLimit"
+    return request("track:$key:$template", { it.audio.bytes }) {
+      val imported = OyasaiMidiImportFile.read(bytes)
+      val song =
+          Song(
+              id = -1L - (ByteBuffer.wrap(digest).getLong() and Long.MAX_VALUE),
+              authorUuid = UUID(0L, 0L),
+              title = imported.title,
+              createdAt = 0,
+              bpm = imported.bpm,
+              recordMaterial = "MUSIC_DISC_13",
+              fileName = "",
+              supportsPositional = imported.notes.any { it.pan != 0 },
+              recordIdentity = identity,
+          )
+      GroupTrack(song, buildAudio(key, imported.notes, chordLimit, template))
+    }
+  }
+
+  private fun buildAudio(
+      key: String,
+      source: List<NoteEvent>,
+      chordLimit: Int,
+      template: String?,
+  ): Audio {
+    val notes = source.sortedBy { it.timeMs }
+    val indexed = notes.mapIndexed { i, note -> i to note }
+    val surviving = HashSet<Int>()
+    indexed
+        .groupBy { it.second.timeMs to it.second.instrument }
+        .values
+        .forEach { group ->
+          if (group.size < chordLimit) group.forEach { surviving.add(it.first) }
+          else {
+            surviving.add(group.minBy { it.second.pitch }.first)
+            surviving.add(group.maxBy { it.second.pitch }.first)
+          }
+        }
+    val extended = buildMap {
+      if (template != null)
+          indexed.forEach { (index, note) ->
+            OyasaiResourcePackService.resolveExtendedPlayback(note, template)?.let {
+              put(index, it)
             }
           }
-      val extended = buildMap {
-        if (template != null)
-            indexed.forEach { (index, note) ->
-              OyasaiResourcePackService.resolveExtendedPlayback(note, template)?.let {
-                put(index, it)
-              }
-            }
-      }
-      Audio(
-          key,
-          notes,
-          indexed,
-          surviving,
-          notes.lastOrNull()?.timeMs ?: 0,
-          256L +
-              notes.sumOf { 240L + (it.customSound?.length ?: 0) * 2L } +
-              extended.values.sumOf { 128L + it.soundEvent.length * 2L },
-          extended,
-      )
     }
+    return Audio(
+        key,
+        notes,
+        indexed,
+        surviving,
+        notes.lastOrNull()?.timeMs ?: 0,
+        256L +
+            notes.sumOf { 240L + (it.customSound?.length ?: 0) * 2L } +
+            extended.values.sumOf { 128L + it.soundEvent.length * 2L },
+        extended,
+    )
   }
 
   data class Buffer(val payload: PlaybackBuffer.PreparedV2?)

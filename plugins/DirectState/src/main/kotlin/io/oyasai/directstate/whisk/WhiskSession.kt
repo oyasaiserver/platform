@@ -11,6 +11,10 @@ import io.oyasai.directstate.whisk.selection.BlockOffset
 import io.oyasai.directstate.whisk.selection.MagicSelector
 import io.oyasai.directstate.whisk.selection.WhiskGeometry
 import io.oyasai.directstate.whisk.selection.WhiskSelection
+import io.oyasai.directstate.whisk.tool.Scale
+import io.oyasai.directstate.whisk.tool.ScaleAnchor
+import io.oyasai.directstate.whisk.tool.ScaleFactors
+import io.oyasai.directstate.whisk.tool.Smear
 import org.bukkit.Axis
 import org.bukkit.FluidCollisionMode
 import org.bukkit.Material
@@ -35,16 +39,22 @@ internal class WhiskSession(
       val isPasteMode: Boolean,
       var moveOffset: BlockOffset = BlockOffset.ZERO,
       var stackCount: BlockOffset = BlockOffset.ZERO,
+      var smearOffset: BlockOffset = BlockOffset.ZERO,
+      var scaleFactors: ScaleFactors = ScaleFactors.ONE,
+      var scaleAxisMode: Boolean = false,
+      var scaleAnchor: ScaleAnchor = ScaleAnchor.BOTTOM_CENTER,
   )
 
   private val previewDisplay = BlockDisplayPreview(config)
   private val selection = WhiskSelection()
-  private var isBound: Boolean = false
-  private var activePreview: ActivePreview? = null
-  private var isApplyingEdit: Boolean = false
-  private var isCapturingPreview: Boolean = false
+  @Volatile private var isBound: Boolean = false
+  @Volatile private var activePreview: ActivePreview? = null
+  @Volatile private var isApplyingEdit: Boolean = false
+  @Volatile private var isCapturingPreview: Boolean = false
   private var previewCaptureGeneration: Long = 0L
+  private var applyGeneration: Long = 0L
   private var pendingScrollDelta: BlockOffset = BlockOffset.ZERO
+  private var pendingScaleFactors: ScaleFactors = ScaleFactors.ONE
 
   private var lastToolType: WhiskToolType? = null
   private var lastPreviewMode: WhiskPreviewMode? = null
@@ -68,6 +78,7 @@ internal class WhiskSession(
 
   fun isScrollLocked(player: Player): Boolean {
     if (isPreviewing || isCapturingPreview) return true
+    if (currentTool(player) == WhiskToolType.EXTRUDE) return false
     return if (isExplicitBindEnabled(player)) {
       hasBoundSelection
     } else {
@@ -102,11 +113,23 @@ internal class WhiskSession(
       WhiskFeedback.notifyModeChange(player, newTool)
     }
     lastToolType = newTool
+    if (!isPreviewing && !isCapturingPreview) {
+      reconcileWithWorldEdit(player)
+      refreshSelectionBox(player)
+    }
     sendActionBar(player)
   }
 
   fun cycleTool(player: Player): WhiskToolType {
-    val nextTool = currentTool(player).next()
+    val settings = playerSettings.get(player.uniqueId)
+    val current = settings.whiskToolType
+    val nextTool = current.nextQuick(settings.whiskQuickTools)
+    if (nextTool == null) {
+      WhiskFeedback.notifyQuickToolsEmpty(player)
+      playClick(player, 0.7f)
+      sendActionBar(player)
+      return current
+    }
     setTool(player, nextTool)
     playClick(player, 1.2f)
     return nextTool
@@ -183,10 +206,17 @@ internal class WhiskSession(
 
   // --- 入力 ---
 
-  fun leftClick(player: Player, clicked: BlockVector?) {
+  fun leftClick(player: Player, clicked: BlockVector?, face: BlockFace? = null) {
     if (isApplyingEdit || isCapturingPreview) return
     if (isPreviewing) {
       confirm(player)
+      return
+    }
+    val tool = currentTool(player)
+    if (tool == WhiskToolType.EXTRUDE) {
+      if (clicked != null && face != null) {
+        runExtrude(player, clicked, face, isExpand = false, matchMaterialOnly = false)
+      }
       return
     }
     if (isExplicitBindEnabled(player) && !isBound && !selection.hasAnyPoint) {
@@ -212,15 +242,47 @@ internal class WhiskSession(
     if (isApplyingEdit || isCapturingPreview || clicked == null) return
     if (isPreviewing) {
       snapToTarget(player, clicked, face)
-    } else {
-      extendSelection(player, clicked)
+      return
     }
+    if (currentTool(player) == WhiskToolType.EXTRUDE) {
+      if (face != null) {
+        runExtrude(player, clicked, face, isExpand = false, matchMaterialOnly = true)
+      }
+      return
+    }
+    extendSelection(player, clicked)
   }
 
   fun rightClick(player: Player, clicked: BlockVector?, face: BlockFace?) {
     if (isApplyingEdit || isCapturingPreview) return
-    if (isPreviewing) {
-      if (player.isSneaking) rotatePreview(player) else flipPreview(player)
+    val preview = activePreview
+    if (preview != null) {
+      val tool = currentTool(player)
+      when {
+        !preview.isPasteMode && tool == WhiskToolType.SCALE -> {
+          if (player.isSneaking) {
+            preview.scaleAnchor = preview.scaleAnchor.next()
+            rebuildPreview(player)
+            playClick(player, 1.4f)
+            WhiskFeedback.notifyScaleAnchor(player, preview.scaleAnchor)
+          } else {
+            preview.scaleAxisMode = !preview.scaleAxisMode
+            playClick(player, 1.3f)
+            WhiskFeedback.notifyScaleMode(player, preview.scaleAxisMode)
+          }
+          sendActionBar(player)
+        }
+        !preview.isPasteMode && tool == WhiskToolType.SMEAR -> return
+        player.isSneaking -> rotatePreview(player)
+        else -> flipPreview(player)
+      }
+      return
+    }
+    val tool = currentTool(player)
+    if (tool == WhiskToolType.EXTRUDE) {
+      if (clicked != null && face != null) {
+        runExtrude(player, clicked, face, isExpand = true, matchMaterialOnly = player.isSneaking)
+      }
       return
     }
     if (clicked == null) return
@@ -237,15 +299,35 @@ internal class WhiskSession(
 
   fun middleClick(player: Player, clicked: BlockVector?, includeData: Boolean, sneaking: Boolean) {
     if (isApplyingEdit || isCapturingPreview) return
-    if (isPreviewing) {
-      if (includeData) {
-        rotatePreview(player)
-      } else if (clicked != null) {
-        val ray = player.rayTraceBlocks(config.maxRaycastRange, FluidCollisionMode.NEVER)
-        snapToTarget(player, clicked, ray?.hitBlockFace)
+    val preview = activePreview
+    if (preview != null) {
+      val tool = currentTool(player)
+      when {
+        !preview.isPasteMode && tool == WhiskToolType.SCALE -> {
+          if (includeData) {
+            preview.scaleFactors = ScaleFactors.ONE
+            rebuildPreview(player)
+            playClick(player, 1.0f)
+            sendActionBar(player)
+          } else if (clicked != null) {
+            snapToTarget(player, clicked, null)
+          }
+        }
+        !preview.isPasteMode && tool == WhiskToolType.SMEAR -> {
+          if (clicked != null) {
+            val ray = player.rayTraceBlocks(config.maxRaycastRange, FluidCollisionMode.NEVER)
+            snapToTarget(player, clicked, ray?.hitBlockFace)
+          }
+        }
+        includeData -> rotatePreview(player)
+        clicked != null -> {
+          val ray = player.rayTraceBlocks(config.maxRaycastRange, FluidCollisionMode.NEVER)
+          snapToTarget(player, clicked, ray?.hitBlockFace)
+        }
       }
       return
     }
+    if (currentTool(player) == WhiskToolType.EXTRUDE) return
     if (clicked == null) return
 
     if (includeData || sneaking) {
@@ -257,7 +339,10 @@ internal class WhiskSession(
 
   fun scroll(player: Player, delta: Int) {
     if (delta == 0 || isApplyingEdit) return
+    val settings = playerSettings.get(player.uniqueId)
+    val tool = settings.whiskToolType
     if (!isPreviewing && !isCapturingPreview) {
+      if (tool == WhiskToolType.EXTRUDE) return
       reconcileWithWorldEdit(player)
       val ready = if (isExplicitBindEnabled(player)) hasBoundSelection else hasSelection
       if (!ready) return
@@ -269,32 +354,73 @@ internal class WhiskSession(
       return
     }
 
-    val settings = playerSettings.get(player.uniqueId)
     val lookDirection = WhiskGeometry.dominantLookDirection(player.location.direction)
     val preview = activePreview
     if (preview == null) {
-      val stepSize = computeInitialScrollStep(player, settings, lookDirection)
-      pendingScrollDelta += lookDirection * (delta * stepSize)
+      if (tool == WhiskToolType.SCALE) {
+        val scaleStep =
+            (if (player.isSneaking) ScaleFactors.BIG_STEP else ScaleFactors.SMALL_STEP) * delta
+        pendingScaleFactors =
+            pendingScaleFactors.adjusted(scaleStep, axisMode = false, lookDirection)
+      } else {
+        val stepSize = computeInitialScrollStep(player, settings, lookDirection)
+        pendingScrollDelta += lookDirection * (delta * stepSize)
+      }
       if (!isCapturingPreview) {
         beginPreviewAsync(player)
       }
       return
     }
 
+    if (!preview.isPasteMode && tool == WhiskToolType.SCALE) {
+      val scaleStep =
+          (if (player.isSneaking) ScaleFactors.BIG_STEP else ScaleFactors.SMALL_STEP) * delta
+      val nextFactors =
+          preview.scaleFactors.adjusted(scaleStep, preview.scaleAxisMode, lookDirection)
+      val candidateBounds =
+          Scale.computeBounds(
+              preview.snapshot.originX,
+              preview.snapshot.originY,
+              preview.snapshot.originZ,
+              preview.snapshot.sizeX,
+              preview.snapshot.sizeY,
+              preview.snapshot.sizeZ,
+              nextFactors,
+              preview.scaleAnchor,
+          )
+      if (candidateBounds.volume > config.scaleMaxVolume) {
+        WhiskFeedback.notifyError(player, "スケール上限超過")
+        playClick(player, 0.6f)
+        return
+      }
+      preview.scaleFactors = nextFactors
+      rebuildPreview(player)
+      playClick(player, if (delta > 0) 1.15f else 0.95f)
+      sendActionBar(player)
+      return
+    }
+
     val stepSize = computeScrollStep(player, settings, preview, lookDirection)
     val moveDelta = lookDirection * (delta * stepSize)
 
-    if (!preview.isPasteMode && settings.whiskToolType == WhiskToolType.STACK) {
-      preview.stackCount += moveDelta
-      rebuildPreview(player)
-    } else {
-      preview.moveOffset += moveDelta
-      previewDisplay.moveSinglePreview(
-          player,
-          preview.moveOffset.x,
-          preview.moveOffset.y,
-          preview.moveOffset.z,
-      )
+    when {
+      !preview.isPasteMode && tool == WhiskToolType.STACK -> {
+        preview.stackCount += moveDelta
+        rebuildPreview(player)
+      }
+      !preview.isPasteMode && tool == WhiskToolType.SMEAR -> {
+        preview.smearOffset += moveDelta
+        rebuildPreview(player)
+      }
+      else -> {
+        preview.moveOffset += moveDelta
+        previewDisplay.moveSinglePreview(
+            player,
+            preview.moveOffset.x,
+            preview.moveOffset.y,
+            preview.moveOffset.z,
+        )
+      }
     }
     playClick(player, if (delta > 0) 1.15f else 0.95f)
     sendActionBar(player)
@@ -336,6 +462,8 @@ internal class WhiskSession(
 
   fun clearAll(player: Player, clearWorldEdit: Boolean) {
     cancelPendingCapture()
+    applyGeneration++
+    isApplyingEdit = false
     previewDisplay.clearAll(player)
     activePreview?.clipboard?.release()
     activePreview = null
@@ -380,59 +508,100 @@ internal class WhiskSession(
             }
     isCapturingPreview = true
     val generation = ++previewCaptureGeneration
-    backend.captureSelectionAsync(
-        player,
-        targetWorld,
-        selection.minX,
-        selection.minY,
-        selection.minZ,
-        selection.maxX,
-        selection.maxY,
-        selection.maxZ,
-        selection.magicMask,
-        selection.nativeRegion,
-    ) { clipboard ->
-      if (
-          generation != previewCaptureGeneration ||
-              !player.isOnline ||
-              player.world != targetWorld ||
-              isApplyingEdit ||
-              isPreviewing
-      ) {
-        clipboard?.release()
-        if (generation == previewCaptureGeneration) {
-          isCapturingPreview = false
-          pendingScrollDelta = BlockOffset.ZERO
+    try {
+      backend.captureSelectionAsync(
+          player,
+          targetWorld,
+          selection.minX,
+          selection.minY,
+          selection.minZ,
+          selection.maxX,
+          selection.maxY,
+          selection.maxZ,
+          selection.magicMask,
+          selection.nativeRegion,
+      ) { clipboard ->
+        if (
+            generation != previewCaptureGeneration ||
+                !player.isOnline ||
+                player.world != targetWorld ||
+                isApplyingEdit ||
+                isPreviewing
+        ) {
+          clipboard?.release()
+          if (generation == previewCaptureGeneration) {
+            isCapturingPreview = false
+            pendingScrollDelta = BlockOffset.ZERO
+            pendingScaleFactors = ScaleFactors.ONE
+          }
+          return@captureSelectionAsync
         }
-        return@captureSelectionAsync
-      }
 
-      isCapturingPreview = false
-      val accumulated = pendingScrollDelta
-      pendingScrollDelta = BlockOffset.ZERO
-      if (clipboard == null) return@captureSelectionAsync
+        isCapturingPreview = false
+        val accumulated = pendingScrollDelta
+        val accumulatedScale = pendingScaleFactors
+        pendingScrollDelta = BlockOffset.ZERO
+        pendingScaleFactors = ScaleFactors.ONE
+        if (clipboard == null) {
+          WhiskFeedback.notifyError(player, "プレビュー生成失敗")
+          sendActionBar(player)
+          return@captureSelectionAsync
+        }
 
-      val built = backend.buildPreview(targetWorld, clipboard)
-      val settings = playerSettings.get(player.uniqueId)
-      val preview =
-          ActivePreview(
-              world = targetWorld,
-              clipboard = clipboard,
-              snapshot = built.snapshot,
-              mesh = built.mesh,
-              isPasteMode = false,
-          )
-      if (settings.whiskToolType == WhiskToolType.STACK) {
-        preview.stackCount = accumulated
-      } else {
-        preview.moveOffset = accumulated
+        val built =
+            try {
+              backend.buildPreview(targetWorld, clipboard)
+            } catch (t: Throwable) {
+              clipboard.release()
+              WhiskFeedback.notifyError(player, "プレビュー生成失敗")
+              sendActionBar(player)
+              return@captureSelectionAsync
+            }
+        val settings = playerSettings.get(player.uniqueId)
+        val preview =
+            ActivePreview(
+                world = targetWorld,
+                clipboard = clipboard,
+                snapshot = built.snapshot,
+                mesh = built.mesh,
+                isPasteMode = false,
+            )
+        when (settings.whiskToolType) {
+          WhiskToolType.STACK -> preview.stackCount = accumulated
+          WhiskToolType.SMEAR -> preview.smearOffset = accumulated
+          WhiskToolType.SCALE -> {
+            val candidateBounds =
+                Scale.computeBounds(
+                    built.snapshot.originX,
+                    built.snapshot.originY,
+                    built.snapshot.originZ,
+                    built.snapshot.sizeX,
+                    built.snapshot.sizeY,
+                    built.snapshot.sizeZ,
+                    accumulatedScale,
+                    preview.scaleAnchor,
+                )
+            preview.scaleFactors =
+                if (candidateBounds.volume <= config.scaleMaxVolume) accumulatedScale
+                else ScaleFactors.ONE
+          }
+          else -> preview.moveOffset = accumulated
+        }
+        activePreview = preview
+        snapshotSettingsCache(player)
+        rebuildPreview(player)
+        val soundPitch = if (accumulated.x + accumulated.y + accumulated.z >= 0) 1.15f else 0.95f
+        playClick(player, soundPitch)
+        sendActionBar(player)
       }
-      activePreview = preview
-      snapshotSettingsCache(player)
-      rebuildPreview(player)
-      val soundPitch = if (accumulated.x + accumulated.y + accumulated.z >= 0) 1.15f else 0.95f
-      playClick(player, soundPitch)
-      sendActionBar(player)
+    } catch (t: Throwable) {
+      if (generation == previewCaptureGeneration) {
+        isCapturingPreview = false
+        pendingScrollDelta = BlockOffset.ZERO
+        pendingScaleFactors = ScaleFactors.ONE
+      }
+      WhiskFeedback.notifyError(player, "プレビュー生成失敗")
+      throw t
     }
   }
 
@@ -440,6 +609,7 @@ internal class WhiskSession(
     previewCaptureGeneration++
     isCapturingPreview = false
     pendingScrollDelta = BlockOffset.ZERO
+    pendingScaleFactors = ScaleFactors.ONE
   }
 
   private fun rotatePreview(player: Player) {
@@ -478,55 +648,231 @@ internal class WhiskSession(
     val previewMode = settings.whiskPreviewMode
     val outlineMaterial = resolveOutlineMaterial(settings)
 
-    if (!preview.isPasteMode && settings.whiskToolType == WhiskToolType.STACK) {
-      val offsets =
-          WhiskGeometry.computeStackOffsets(
-                  preview.stackCount,
-                  preview.snapshot.sizeX,
-                  preview.snapshot.sizeY,
-                  preview.snapshot.sizeZ,
+    when {
+      !preview.isPasteMode && settings.whiskToolType == WhiskToolType.STACK -> {
+        val offsets =
+            WhiskGeometry.computeStackOffsets(
+                    preview.stackCount,
+                    preview.snapshot.sizeX,
+                    preview.snapshot.sizeY,
+                    preview.snapshot.sizeZ,
+                )
+                .map { it.toIntArray() }
+        previewDisplay.showStackPreview(
+            player,
+            preview.world,
+            preview.snapshot,
+            preview.mesh,
+            previewMode,
+            outlineMaterial,
+            preview.stackCount.x,
+            preview.stackCount.y,
+            preview.stackCount.z,
+            offsets,
+        )
+      }
+      !preview.isPasteMode && settings.whiskToolType == WhiskToolType.SMEAR -> {
+        if (preview.smearOffset == BlockOffset.ZERO) {
+          previewDisplay.clearPreview(player)
+          return
+        }
+        val smearBounds =
+            Smear.computeBounds(
+                preview.snapshot.originX,
+                preview.snapshot.originY,
+                preview.snapshot.originZ,
+                preview.snapshot.sizeX,
+                preview.snapshot.sizeY,
+                preview.snapshot.sizeZ,
+                preview.smearOffset,
+            )
+        if (previewMode == WhiskPreviewMode.OUTLINE) {
+          previewDisplay.showOutlineBox(
+              player,
+              preview.world,
+              smearBounds.originX,
+              smearBounds.originY,
+              smearBounds.originZ,
+              smearBounds.sizeX,
+              smearBounds.sizeY,
+              smearBounds.sizeZ,
+              outlineMaterial,
+          )
+          return
+        }
+        val smearedSnapshot =
+            Smear.buildPreviewSnapshot(
+                snapshot = preview.snapshot,
+                offset = preview.smearOffset,
+                ignoreAir = settings.whiskIgnoreAir,
+                sourceMask = selection.magicMask,
+                isObstacle = { x, y, z -> !preview.world.getBlockAt(x, y, z).isPassable },
+                maxVolume = config.previewFullCaptureLimit,
+            )
+        if (smearedSnapshot != null) {
+          val smearMesh =
+              GreedyMesher.mesh(
+                  smearedSnapshot,
+                  config.previewMaxEntities,
+                  config.previewMaxRawBoxes,
               )
-              .map { it.toIntArray() }
-      previewDisplay.showStackPreview(
-          player,
-          preview.world,
-          preview.snapshot,
-          preview.mesh,
-          previewMode,
-          outlineMaterial,
-          preview.stackCount.x,
-          preview.stackCount.y,
-          preview.stackCount.z,
-          offsets,
-      )
-    } else {
-      previewDisplay.showSinglePreview(
-          player,
-          preview.world,
-          preview.snapshot,
-          preview.mesh,
-          previewMode,
-          outlineMaterial,
-          preview.moveOffset.x,
-          preview.moveOffset.y,
-          preview.moveOffset.z,
-      )
+          previewDisplay.showSinglePreview(
+              player,
+              preview.world,
+              smearedSnapshot,
+              smearMesh,
+              WhiskPreviewMode.GREEDY,
+              outlineMaterial,
+              0,
+              0,
+              0,
+          )
+        } else {
+          previewDisplay.showOutlineBox(
+              player,
+              preview.world,
+              smearBounds.originX,
+              smearBounds.originY,
+              smearBounds.originZ,
+              smearBounds.sizeX,
+              smearBounds.sizeY,
+              smearBounds.sizeZ,
+              outlineMaterial,
+          )
+        }
+      }
+      !preview.isPasteMode && settings.whiskToolType == WhiskToolType.SCALE -> {
+        val scaleBounds =
+            Scale.computeBounds(
+                preview.snapshot.originX,
+                preview.snapshot.originY,
+                preview.snapshot.originZ,
+                preview.snapshot.sizeX,
+                preview.snapshot.sizeY,
+                preview.snapshot.sizeZ,
+                preview.scaleFactors,
+                preview.scaleAnchor,
+            )
+        if (previewMode == WhiskPreviewMode.OUTLINE) {
+          previewDisplay.showOutlineBox(
+              player,
+              preview.world,
+              scaleBounds.originX,
+              scaleBounds.originY,
+              scaleBounds.originZ,
+              scaleBounds.sizeX,
+              scaleBounds.sizeY,
+              scaleBounds.sizeZ,
+              outlineMaterial,
+          )
+          return
+        }
+        val scaledSnapshot =
+            Scale.buildPreviewSnapshot(
+                snapshot = preview.snapshot,
+                scale = preview.scaleFactors,
+                anchor = preview.scaleAnchor,
+                maxVolume = config.previewFullCaptureLimit,
+            )
+        if (scaledSnapshot != null) {
+          val scaledMesh =
+              GreedyMesher.mesh(
+                  scaledSnapshot,
+                  config.previewMaxEntities,
+                  config.previewMaxRawBoxes,
+              )
+          previewDisplay.showSinglePreview(
+              player,
+              preview.world,
+              scaledSnapshot,
+              scaledMesh,
+              WhiskPreviewMode.GREEDY,
+              outlineMaterial,
+              0,
+              0,
+              0,
+          )
+        } else {
+          previewDisplay.showOutlineBox(
+              player,
+              preview.world,
+              scaleBounds.originX,
+              scaleBounds.originY,
+              scaleBounds.originZ,
+              scaleBounds.sizeX,
+              scaleBounds.sizeY,
+              scaleBounds.sizeZ,
+              outlineMaterial,
+          )
+        }
+      }
+      else -> {
+        previewDisplay.showSinglePreview(
+            player,
+            preview.world,
+            preview.snapshot,
+            preview.mesh,
+            previewMode,
+            outlineMaterial,
+            preview.moveOffset.x,
+            preview.moveOffset.y,
+            preview.moveOffset.z,
+        )
+      }
     }
   }
 
   private fun snapToTarget(player: Player, target: BlockVector, face: BlockFace?) {
     val preview = activePreview ?: return
-    if (!preview.isPasteMode && currentTool(player) == WhiskToolType.STACK) {
-      preview.stackCount = WhiskGeometry.computeStackSnapCount(preview.snapshot, target)
-      rebuildPreview(player)
-    } else {
-      preview.moveOffset = WhiskGeometry.computeSingleSnapOffset(preview.snapshot, target, face)
-      previewDisplay.moveSinglePreview(
-          player,
-          preview.moveOffset.x,
-          preview.moveOffset.y,
-          preview.moveOffset.z,
-      )
+    val tool = currentTool(player)
+    when {
+      !preview.isPasteMode && tool == WhiskToolType.STACK -> {
+        preview.stackCount = WhiskGeometry.computeStackSnapCount(preview.snapshot, target)
+        rebuildPreview(player)
+      }
+      !preview.isPasteMode && tool == WhiskToolType.SMEAR -> {
+        preview.smearOffset = Smear.computeSnapOffset(preview.snapshot, target, face)
+        rebuildPreview(player)
+      }
+      !preview.isPasteMode && tool == WhiskToolType.SCALE -> {
+        val lookDir = WhiskGeometry.dominantLookDirection(player.location.direction)
+        val nextFactors =
+            Scale.computeSnapFactors(
+                preview.snapshot,
+                target,
+                preview.scaleAnchor,
+                preview.scaleAxisMode,
+                lookDir,
+                preview.scaleFactors,
+            )
+        val bounds =
+            Scale.computeBounds(
+                preview.snapshot.originX,
+                preview.snapshot.originY,
+                preview.snapshot.originZ,
+                preview.snapshot.sizeX,
+                preview.snapshot.sizeY,
+                preview.snapshot.sizeZ,
+                nextFactors,
+                preview.scaleAnchor,
+            )
+        if (bounds.volume > config.scaleMaxVolume) {
+          WhiskFeedback.notifyError(player, "スケール上限超過")
+          playClick(player, 0.6f)
+          return
+        }
+        preview.scaleFactors = nextFactors
+        rebuildPreview(player)
+      }
+      else -> {
+        preview.moveOffset = WhiskGeometry.computeSingleSnapOffset(preview.snapshot, target, face)
+        previewDisplay.moveSinglePreview(
+            player,
+            preview.moveOffset.x,
+            preview.moveOffset.y,
+            preview.moveOffset.z,
+        )
+      }
     }
     playClick(player, 1.3f)
     WhiskFeedback.notifySnap(player)
@@ -586,12 +932,15 @@ internal class WhiskSession(
   private fun confirm(player: Player) {
     val preview = activePreview ?: return
     val settings = playerSettings.get(player.uniqueId)
+    val generation = ++applyGeneration
     val onDone: () -> Unit = {
-      isApplyingEdit = false
-      if (player.isOnline) {
-        playConfirm(player)
-        WhiskFeedback.notifyConfirmed(player)
-        sendActionBar(player)
+      if (generation == applyGeneration) {
+        isApplyingEdit = false
+        if (player.isOnline) {
+          playConfirm(player)
+          WhiskFeedback.notifyConfirmed(player)
+          sendActionBar(player)
+        }
       }
     }
 
@@ -603,6 +952,12 @@ internal class WhiskSession(
       WhiskToolType.MOVE -> confirmMove(player, preview, settings, onDone)
       WhiskToolType.CLONE -> confirmClone(player, preview, settings, onDone)
       WhiskToolType.STACK -> confirmStack(player, preview, settings, onDone)
+      WhiskToolType.SMEAR -> confirmSmear(player, preview, settings, onDone)
+      WhiskToolType.SCALE -> confirmScale(player, preview, settings, onDone)
+      WhiskToolType.EXTRUDE -> {
+        exitPreview(player)
+        onDone()
+      }
     }
   }
 
@@ -612,6 +967,9 @@ internal class WhiskSession(
     exitPreview(player)
     try {
       apply()
+    } catch (t: Throwable) {
+      isApplyingEdit = false
+      throw t
     } finally {
       preview.clipboard.release()
     }
@@ -686,17 +1044,22 @@ internal class WhiskSession(
     }
     // 連続で貼れるように CLONE はプレビューを残す
     isApplyingEdit = true
-    backend.applyPasteAsync(
-        player,
-        preview.world,
-        preview.clipboard,
-        listOf(offset.toIntArray()),
-        settings.whiskIgnoreAir,
-        settings.whiskKeepExisting,
-        settings.whiskCopyEntities,
-        settings.whiskCopyBiomes,
-        onDone,
-    )
+    try {
+      backend.applyPasteAsync(
+          player,
+          preview.world,
+          preview.clipboard,
+          listOf(offset.toIntArray()),
+          settings.whiskIgnoreAir,
+          settings.whiskKeepExisting,
+          settings.whiskCopyEntities,
+          settings.whiskCopyBiomes,
+          onDone,
+      )
+    } catch (t: Throwable) {
+      isApplyingEdit = false
+      throw t
+    }
   }
 
   private fun confirmStack(
@@ -741,6 +1104,160 @@ internal class WhiskSession(
           settings.whiskCopyBiomes,
           onDone,
       )
+    }
+  }
+
+  private fun confirmSmear(
+      player: Player,
+      preview: ActivePreview,
+      settings: PlayerSettings,
+      onDone: () -> Unit,
+  ) {
+    val smearOffset = preview.smearOffset
+    if (smearOffset == BlockOffset.ZERO) {
+      exitPreview(player)
+      onDone()
+      return
+    }
+    if (settings.whiskShowSelectionBox) {
+      val bounds =
+          Smear.computeBounds(
+              preview.snapshot.originX,
+              preview.snapshot.originY,
+              preview.snapshot.originZ,
+              preview.snapshot.sizeX,
+              preview.snapshot.sizeY,
+              preview.snapshot.sizeZ,
+              smearOffset,
+          )
+      selection.setCuboidBounds(
+          preview.world,
+          BlockVector(bounds.originX, bounds.originY, bounds.originZ),
+          BlockVector(
+              bounds.originX + bounds.sizeX - 1,
+              bounds.originY + bounds.sizeY - 1,
+              bounds.originZ + bounds.sizeZ - 1,
+          ),
+      )
+      isBound = true
+      syncToWorldEdit(player)
+      refreshSelectionBox(player)
+    }
+    consumePreviewAndApply(player, preview) {
+      backend.applySmearAsync(
+          player,
+          preview.world,
+          preview.clipboard,
+          smearOffset.x,
+          smearOffset.y,
+          smearOffset.z,
+          settings.whiskIgnoreAir,
+          settings.whiskKeepExisting,
+          onDone,
+      )
+    }
+  }
+
+  private fun confirmScale(
+      player: Player,
+      preview: ActivePreview,
+      settings: PlayerSettings,
+      onDone: () -> Unit,
+  ) {
+    val scaleFactors = preview.scaleFactors
+    val anchor = preview.scaleAnchor
+    if (scaleFactors.isIdentity) {
+      exitPreview(player)
+      onDone()
+      return
+    }
+    val bounds =
+        Scale.computeBounds(
+            preview.snapshot.originX,
+            preview.snapshot.originY,
+            preview.snapshot.originZ,
+            preview.snapshot.sizeX,
+            preview.snapshot.sizeY,
+            preview.snapshot.sizeZ,
+            scaleFactors,
+            anchor,
+        )
+    if (bounds.volume > config.scaleMaxVolume) {
+      WhiskFeedback.notifyError(player, "スケール上限超過")
+      playClick(player, 0.6f)
+      return
+    }
+    if (settings.whiskShowSelectionBox) {
+      selection.setCuboidBounds(
+          preview.world,
+          BlockVector(bounds.originX, bounds.originY, bounds.originZ),
+          BlockVector(
+              bounds.originX + bounds.sizeX - 1,
+              bounds.originY + bounds.sizeY - 1,
+              bounds.originZ + bounds.sizeZ - 1,
+          ),
+      )
+      isBound = true
+      syncToWorldEdit(player)
+      refreshSelectionBox(player)
+    }
+    consumePreviewAndApply(player, preview) {
+      backend.applyScaleAsync(
+          player,
+          preview.world,
+          preview.clipboard,
+          scaleFactors,
+          anchor,
+          settings.whiskIgnoreAir,
+          settings.whiskKeepExisting,
+          config.scaleMaxVolume,
+      ) { applied ->
+        if (!applied && player.isOnline) {
+          WhiskFeedback.notifyError(player, "スケール上限超過")
+        }
+        onDone()
+      }
+    }
+  }
+
+  private fun runExtrude(
+      player: Player,
+      clicked: BlockVector,
+      face: BlockFace,
+      isExpand: Boolean,
+      matchMaterialOnly: Boolean,
+  ) {
+    val settings = playerSettings.get(player.uniqueId)
+    val generation = ++applyGeneration
+    isApplyingEdit = true
+    try {
+      backend.applyExtrudeAsync(
+          player = player,
+          world = player.world,
+          origin = clicked,
+          face = face,
+          isExpand = isExpand,
+          matchMaterialOnly = matchMaterialOnly,
+          keepExisting = settings.whiskKeepExisting,
+          maxBlocks = config.extrudeMaxBlocks,
+          maxRadius = config.extrudeMaxRadius,
+      ) { changedCount ->
+        if (generation == applyGeneration) {
+          isApplyingEdit = false
+          if (player.isOnline) {
+            if (changedCount > 0) {
+              playConfirm(player)
+              WhiskFeedback.notifyExtrude(player, isExpand, changedCount)
+            } else {
+              playClick(player, 0.7f)
+            }
+            sendActionBar(player)
+          }
+        }
+      }
+    } catch (t: Throwable) {
+      isApplyingEdit = false
+      throw t
     }
   }
 
@@ -921,6 +1438,23 @@ internal class WhiskSession(
         } else {
           null
         }
+    val scaleBounds =
+        if (
+            preview != null && !preview.isPasteMode && settings.whiskToolType == WhiskToolType.SCALE
+        ) {
+          Scale.computeBounds(
+              preview.snapshot.originX,
+              preview.snapshot.originY,
+              preview.snapshot.originZ,
+              preview.snapshot.sizeX,
+              preview.snapshot.sizeY,
+              preview.snapshot.sizeZ,
+              preview.scaleFactors,
+              preview.scaleAnchor,
+          )
+        } else {
+          null
+        }
     val message =
         WhiskActionBar.format(
             settings = settings,
@@ -933,6 +1467,11 @@ internal class WhiskSession(
             isDecimatedPreview = previewDisplay.isDecimatedPreview,
             magicRadius = resolveMagicRadius(settings),
             unboundFaweSelection = unboundFaweSelection,
+            smearOffset = preview?.smearOffset ?: BlockOffset.ZERO,
+            scaleFactors = preview?.scaleFactors ?: ScaleFactors.ONE,
+            scaleBounds = scaleBounds,
+            scaleAxisMode = preview?.scaleAxisMode == true,
+            scaleAnchor = preview?.scaleAnchor ?: ScaleAnchor.BOTTOM_CENTER,
         )
     player.sendActionBar(message)
   }

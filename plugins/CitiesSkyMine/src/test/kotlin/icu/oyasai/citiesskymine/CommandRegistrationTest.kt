@@ -17,6 +17,7 @@ class CommandRegistrationTest {
             ".ri",
             "hb",
             ".hb",
+            "rooftop",
             ".pl",
             ".win",
             ".ss",

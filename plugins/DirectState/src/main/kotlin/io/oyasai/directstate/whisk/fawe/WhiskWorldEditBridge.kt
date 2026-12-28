@@ -35,6 +35,8 @@ import com.sk89q.worldedit.regions.RegionOperationException
 import com.sk89q.worldedit.regions.selector.CuboidRegionSelector
 import com.sk89q.worldedit.session.ClipboardHolder
 import com.sk89q.worldedit.util.Location
+import com.sk89q.worldedit.world.block.BaseBlock
+import com.sk89q.worldedit.world.block.BlockState
 import io.oyasai.directstate.whisk.WhiskClipboardHandle
 import io.oyasai.directstate.whisk.WhiskConfig
 import io.oyasai.directstate.whisk.WhiskPreviewBuild
@@ -42,12 +44,19 @@ import io.oyasai.directstate.whisk.WhiskSelectionBounds
 import io.oyasai.directstate.whisk.WhiskWorldEditBackend
 import io.oyasai.directstate.whisk.input.WhiskFeedback
 import io.oyasai.directstate.whisk.preview.BlockSnapshot
+import io.oyasai.directstate.whisk.tool.Extrude
+import io.oyasai.directstate.whisk.tool.Scale
+import io.oyasai.directstate.whisk.tool.ScaleAnchor
+import io.oyasai.directstate.whisk.tool.ScaleFactors
+import io.oyasai.directstate.whisk.tool.Smear
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.util.BitSet
 import java.util.UUID
+import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import net.minecraft.nbt.CompoundTag as NmsCompoundTag
 import net.minecraft.nbt.NbtAccounter
@@ -55,6 +64,7 @@ import net.minecraft.nbt.NbtIo
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.World
+import org.bukkit.block.BlockFace
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.util.BlockVector
@@ -185,11 +195,13 @@ internal class WhiskWorldEditBridge(
 
     val maskCopy = selectedMask?.toSet()
     runAsyncForActor(actor) {
-      val clipboard = BlockArrayClipboard(copyRegion).apply { origin = center }
+      var clipboard: Clipboard? = null
       var captured: WhiskClipboardSession? = null
       try {
+        val created = BlockArrayClipboard(copyRegion).apply { origin = center }
+        clipboard = created
         buildReadOnlyEditSession(weWorld, actor).use { readSession ->
-          val copy = ForwardExtentCopy(readSession, copyRegion, clipboard, copyRegion.minimumPoint)
+          val copy = ForwardExtentCopy(readSession, copyRegion, created, copyRegion.minimumPoint)
           // ForwardExtentCopy は sourceMask をエンティティに適用しないため、マジック選択時は下で個別に絞る
           copy.isCopyingEntities = maskCopy == null
           copy.isCopyingBiomes = true
@@ -198,13 +210,13 @@ internal class WhiskWorldEditBridge(
           }
           Operations.complete(copy)
           if (maskCopy != null) {
-            captureFilteredEntities(readSession, copyRegion, maskCopy, clipboard)
+            captureFilteredEntities(readSession, copyRegion, maskCopy, created)
           }
         }
-        WhiskClipboardSession.flushClipboard(clipboard)
+        WhiskClipboardSession.flushClipboard(created)
         captured =
             WhiskClipboardSession(
-                holder = ClipboardHolder(clipboard),
+                holder = ClipboardHolder(created),
                 baseOrigin = center,
                 sourceMin = min,
                 sourceMax = max,
@@ -212,19 +224,20 @@ internal class WhiskWorldEditBridge(
                 sourceRegion = copyRegion,
             )
       } catch (t: Throwable) {
-        WhiskClipboardSession.disposeClipboard(clipboard)
+        clipboard?.let(WhiskClipboardSession::disposeClipboard)
         plugin.logger.warning(
             "Whisk: failed to capture selection (${t.javaClass.simpleName}): ${t.message}"
         )
+      } finally {
+        val result = captured
+        Bukkit.getScheduler()
+            .runTask(
+                plugin,
+                Runnable {
+                  onCompleteSync(result)
+                },
+            )
       }
-      val result = captured
-      Bukkit.getScheduler()
-          .runTask(
-              plugin,
-              Runnable {
-                onCompleteSync(result)
-              },
-          )
     }
   }
 
@@ -272,6 +285,7 @@ internal class WhiskWorldEditBridge(
 
     runAsyncForActor(actor) {
       var hitLimit = false
+      var failed = false
       var temporaryClipboard: Clipboard? = null
       try {
         if (offsetX == 0 && offsetY == 0 && offsetZ == 0 && clipboardSession.isIdentityTransform())
@@ -336,13 +350,14 @@ internal class WhiskWorldEditBridge(
       } catch (_: MaxChangedBlocksException) {
         hitLimit = true
       } catch (t: Throwable) {
+        failed = true
         plugin.logger.warning(
             "Whisk: move operation failed (${t.javaClass.simpleName}): ${t.message}"
         )
       } finally {
         temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
         clipboardSession.release()
-        notifyDone(player, hitLimit, onCompleteSync)
+        notifyDone(player, hitLimit, failed, onCompleteSync)
       }
     }
   }
@@ -366,6 +381,7 @@ internal class WhiskWorldEditBridge(
 
     runAsyncForActor(actor) {
       var hitLimit = false
+      var failed = false
       var temporaryClipboard: Clipboard? = null
       try {
         if (offsetsCopy.isEmpty()) return@runAsyncForActor
@@ -414,13 +430,387 @@ internal class WhiskWorldEditBridge(
       } catch (_: MaxChangedBlocksException) {
         hitLimit = true
       } catch (t: Throwable) {
+        failed = true
         plugin.logger.warning(
             "Whisk: paste operation failed (${t.javaClass.simpleName}): ${t.message}"
         )
       } finally {
         temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
         clipboardSession.release()
-        notifyDone(player, hitLimit, onCompleteSync)
+        notifyDone(player, hitLimit, failed, onCompleteSync)
+      }
+    }
+  }
+
+  override fun applySmearAsync(
+      player: Player,
+      world: World,
+      handle: WhiskClipboardHandle,
+      offsetX: Int,
+      offsetY: Int,
+      offsetZ: Int,
+      ignoreAir: Boolean,
+      keepExisting: Boolean,
+      onCompleteSync: () -> Unit,
+  ) {
+    val clipboardSession = handle as WhiskClipboardSession
+    val actor = BukkitAdapter.adapt(player)
+    val weWorld = BukkitAdapter.adapt(world)
+    clipboardSession.retain()
+
+    runAsyncForActor(actor) {
+      var hitLimit = false
+      var failed = false
+      var temporaryClipboard: Clipboard? = null
+      try {
+        val steps = maxOf(abs(offsetX), abs(offsetY), abs(offsetZ))
+        if (steps == 0) return@runAsyncForActor
+
+        val copyRegion = resolveRegion(clipboardSession, weWorld)
+        val resolved =
+            resolveOrCaptureHolder(
+                actor,
+                weWorld,
+                clipboardSession,
+                copyRegion,
+                copyEntities = false,
+                copyBiomes = false,
+            )
+        temporaryClipboard = resolved.temporaryClipboard
+        val clipboard = resolved.holder.clipboard
+        val clipboardRegion = clipboard.region
+        val sourceMask = clipboardSession.sourceMask
+        val isNonCuboid = copyRegion !is CuboidRegion
+
+        val session = WorldEdit.getInstance().sessionManager.get(actor)
+        val editSession = session.createEditSession(actor)
+        val sessionMask =
+            editSession.mask?.takeUnless { it === Masks.alwaysTrue() }?.let(::copyMaskIfSupported)
+        try {
+          val planned = HashMap<Long, Pair<Int, BaseBlock>>()
+          for (srcPos in clipboardRegion) {
+            val sx = srcPos.x()
+            val sy = srcPos.y()
+            val sz = srcPos.z()
+            if (sourceMask != null && BlockSnapshot.pack(sx, sy, sz) !in sourceMask) continue
+            if (isNonCuboid && !copyRegion.contains(srcPos)) continue
+
+            val fullBlock = clipboard.getFullBlock(srcPos)
+            val isSrcAir = fullBlock.blockType.material.isAir
+            if (ignoreAir && isSrcAir) continue
+
+            for (step in 1..steps) {
+              val tx = sx + Smear.symmetricRound(step.toDouble() * offsetX / steps)
+              val ty = sy + Smear.symmetricRound(step.toDouble() * offsetY / steps)
+              val tz = sz + Smear.symmetricRound(step.toDouble() * offsetZ / steps)
+              val targetPos = BlockVector3.at(tx, ty, tz)
+
+              val insideSource =
+                  if (sourceMask != null) {
+                    BlockSnapshot.pack(tx, ty, tz) in sourceMask
+                  } else {
+                    copyRegion.contains(targetPos)
+                  }
+              if (insideSource) continue
+
+              val existingMat = editSession.getBlock(targetPos).blockType.material
+              val isObstacle = !existingMat.isAir && existingMat.isMovementBlocker
+              if ((!isSrcAir || ignoreAir) && isObstacle) break
+
+              val dx = tx - sx
+              val dy = ty - sy
+              val dz = tz - sz
+              val d2 = dx * dx + dy * dy + dz * dz
+              val packed = BlockSnapshot.pack(tx, ty, tz)
+              val prev = planned[packed]
+              if (prev == null || d2 < prev.first) {
+                planned[packed] = d2 to fullBlock
+              }
+            }
+          }
+
+          for ((packed, entry) in planned) {
+            val destPos =
+                BlockVector3.at(
+                    BlockSnapshot.unpackX(packed),
+                    BlockSnapshot.unpackY(packed),
+                    BlockSnapshot.unpackZ(packed),
+                )
+            if (sessionMask != null && !sessionMask.test(destPos)) continue
+            if (keepExisting && !editSession.getBlock(destPos).blockType.material.isAir) continue
+            editSession.setBlock(destPos, entry.second)
+          }
+        } finally {
+          editSession.close()
+          session.remember(editSession)
+        }
+      } catch (_: MaxChangedBlocksException) {
+        hitLimit = true
+      } catch (t: Throwable) {
+        failed = true
+        plugin.logger.warning(
+            "Whisk: smear operation failed (${t.javaClass.simpleName}): ${t.message}"
+        )
+      } finally {
+        temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
+        clipboardSession.release()
+        notifyDone(player, hitLimit, failed, onCompleteSync)
+      }
+    }
+  }
+
+  override fun applyExtrudeAsync(
+      player: Player,
+      world: World,
+      origin: BlockVector,
+      face: BlockFace,
+      isExpand: Boolean,
+      matchMaterialOnly: Boolean,
+      keepExisting: Boolean,
+      maxBlocks: Int,
+      maxRadius: Int,
+      onCompleteSync: (Int) -> Unit,
+  ) {
+    val actor = BukkitAdapter.adapt(player)
+    val minY = world.minHeight
+    val maxY = world.maxHeight - 1
+    val startX = origin.blockX
+    val startY = origin.blockY
+    val startZ = origin.blockZ
+
+    runAsyncForActor(actor) {
+      var hitLimit = false
+      var failed = false
+      var changedCount = 0
+      try {
+        val session = WorldEdit.getInstance().sessionManager.get(actor)
+        val editSession = session.createEditSession(actor)
+        val sessionMask =
+            editSession.mask?.takeUnless { it === Masks.alwaysTrue() }?.let(::copyMaskIfSupported)
+        try {
+          val startPos = BlockVector3.at(startX, startY, startZ)
+          val initialState = editSession.getBlock(startPos)
+          val initialType = initialState.blockType
+          if (initialType.material.isAir) return@runAsyncForActor
+
+          val targets =
+              Extrude.collectSurface(
+                  startX = startX,
+                  startY = startY,
+                  startZ = startZ,
+                  face = face,
+                  minY = minY,
+                  maxY = maxY,
+                  maxBlocks = maxBlocks,
+                  maxRadius = maxRadius,
+                  matchesInitial = { x, y, z ->
+                    val state = editSession.getBlock(BlockVector3.at(x, y, z))
+                    if (matchMaterialOnly) state.blockType == initialType else state == initialState
+                  },
+                  isFrontExposed = { fx, fy, fz ->
+                    if (fy !in minY..maxY) {
+                      false
+                    } else {
+                      val mat = editSession.getBlock(BlockVector3.at(fx, fy, fz)).blockType.material
+                      if (isExpand && keepExisting) mat.isAir
+                      else (mat.isAir || !mat.isMovementBlocker)
+                    }
+                  },
+              )
+          if (targets.isEmpty()) return@runAsyncForActor
+
+          if (isExpand) {
+            val sourceBlocks = targets.map { pos ->
+              pos to editSession.getFullBlock(BlockVector3.at(pos.blockX, pos.blockY, pos.blockZ))
+            }
+            for ((pos, fullBlock) in sourceBlocks) {
+              val destPos =
+                  BlockVector3.at(
+                      pos.blockX + face.modX,
+                      pos.blockY + face.modY,
+                      pos.blockZ + face.modZ,
+                  )
+              if (destPos.y() !in minY..maxY) continue
+              if (sessionMask != null && !sessionMask.test(destPos)) continue
+              if (keepExisting && !editSession.getBlock(destPos).blockType.material.isAir) continue
+              editSession.setBlock(destPos, fullBlock)
+              changedCount++
+            }
+          } else {
+            for (pos in targets) {
+              val targetPos = BlockVector3.at(pos.blockX, pos.blockY, pos.blockZ)
+              if (sessionMask != null && !sessionMask.test(targetPos)) continue
+              editSession.setBlock(targetPos, weAir)
+              changedCount++
+            }
+          }
+        } finally {
+          editSession.close()
+          if (changedCount > 0) {
+            session.remember(editSession)
+          }
+        }
+      } catch (_: MaxChangedBlocksException) {
+        hitLimit = true
+      } catch (t: Throwable) {
+        failed = true
+        plugin.logger.warning(
+            "Whisk: extrude operation failed (${t.javaClass.simpleName}): ${t.message}"
+        )
+      } finally {
+        val finalCount = changedCount
+        notifyDone(player, hitLimit, failed) { onCompleteSync(finalCount) }
+      }
+    }
+  }
+
+  override fun applyScaleAsync(
+      player: Player,
+      world: World,
+      handle: WhiskClipboardHandle,
+      scale: ScaleFactors,
+      anchor: ScaleAnchor,
+      ignoreAir: Boolean,
+      keepExisting: Boolean,
+      maxVolume: Long,
+      onCompleteSync: (Boolean) -> Unit,
+  ) {
+    val clipboardSession = handle as WhiskClipboardSession
+    val actor = BukkitAdapter.adapt(player)
+    val weWorld = BukkitAdapter.adapt(world)
+    val minY = world.minHeight
+    val maxY = world.maxHeight - 1
+    clipboardSession.retain()
+
+    runAsyncForActor(actor) {
+      var hitLimit = false
+      var failed = false
+      var applied = false
+      var temporaryClipboard: Clipboard? = null
+      try {
+        if (scale.isIdentity) {
+          applied = true
+          return@runAsyncForActor
+        }
+
+        val copyRegion = resolveRegion(clipboardSession, weWorld)
+        val resolved =
+            resolveOrCaptureHolder(
+                actor,
+                weWorld,
+                clipboardSession,
+                copyRegion,
+                copyEntities = false,
+                copyBiomes = false,
+            )
+        temporaryClipboard = resolved.temporaryClipboard
+        val clipboard = resolved.holder.clipboard
+        val clipboardRegion = clipboard.region
+        val min = clipboardRegion.minimumPoint
+        val max = clipboardRegion.maximumPoint
+        val srcX = max.x() - min.x() + 1
+        val srcY = max.y() - min.y() + 1
+        val srcZ = max.z() - min.z() + 1
+
+        val bounds = Scale.computeBounds(min.x(), min.y(), min.z(), srcX, srcY, srcZ, scale, anchor)
+        if (bounds.volume <= 0 || bounds.volume > maxVolume) {
+          return@runAsyncForActor
+        }
+
+        val sourceMask = clipboardSession.sourceMask
+        val isNonCuboid = copyRegion !is CuboidRegion
+        val session = WorldEdit.getInstance().sessionManager.get(actor)
+        val editSession = session.createEditSession(actor)
+        val sessionMask =
+            editSession.mask?.takeUnless { it === Masks.alwaysTrue() }?.let(::copyMaskIfSupported)
+        try {
+          editSession.mask = null
+          val writtenSource = SourceWriteTracker(copyRegion, sourceMask)
+          val isUpscaleOnly = bounds.sizeX >= srcX && bounds.sizeY >= srcY && bounds.sizeZ >= srcZ
+          val airState: BlockState = weAir
+
+          for (dy in 0 until bounds.sizeY) {
+            val worldY = bounds.originY + dy
+            if (worldY !in minY..maxY) continue
+            for (dz in 0 until bounds.sizeZ) {
+              val worldZ = bounds.originZ + dz
+              for (dx in 0 until bounds.sizeX) {
+                val worldX = bounds.originX + dx
+                val destPos = BlockVector3.at(worldX, worldY, worldZ)
+                if (sessionMask != null && !sessionMask.test(destPos)) continue
+
+                val insideSource = writtenSource.containsSource(destPos)
+                if (
+                    keepExisting &&
+                        !insideSource &&
+                        !editSession.getBlock(destPos).blockType.material.isAir
+                ) {
+                  continue
+                }
+
+                if (isUpscaleOnly) {
+                  val sx = floor((dx + 0.5) * srcX / bounds.sizeX).toInt().coerceIn(0, srcX - 1)
+                  val sy = floor((dy + 0.5) * srcY / bounds.sizeY).toInt().coerceIn(0, srcY - 1)
+                  val sz = floor((dz + 0.5) * srcZ / bounds.sizeZ).toInt().coerceIn(0, srcZ - 1)
+                  val srcPos = BlockVector3.at(min.x() + sx, min.y() + sy, min.z() + sz)
+                  val validSource =
+                      (sourceMask == null ||
+                          BlockSnapshot.pack(srcPos.x(), srcPos.y(), srcPos.z()) in sourceMask) &&
+                          (!isNonCuboid || copyRegion.contains(srcPos))
+                  val fullBlock =
+                      if (validSource) clipboard.getFullBlock(srcPos) else airState.toBaseBlock()
+                  if (ignoreAir && fullBlock.blockType.material.isAir) continue
+                  editSession.setBlock(destPos, fullBlock)
+                  if (insideSource) writtenSource.markWritten(destPos)
+                } else {
+                  val sampledState =
+                      Scale.sampleDownscaledVoxel(
+                          dx,
+                          dy,
+                          dz,
+                          bounds.sizeX,
+                          bounds.sizeY,
+                          bounds.sizeZ,
+                          srcX,
+                          srcY,
+                          srcZ,
+                          getSource = { sx, sy, sz ->
+                            val srcPos = BlockVector3.at(min.x() + sx, min.y() + sy, min.z() + sz)
+                            val validSource =
+                                (sourceMask == null ||
+                                    BlockSnapshot.pack(srcPos.x(), srcPos.y(), srcPos.z()) in
+                                        sourceMask) && (!isNonCuboid || copyRegion.contains(srcPos))
+                            if (validSource) clipboard.getBlock(srcPos) else airState
+                          },
+                          isAir = { it.blockType.material.isAir },
+                          airValue = airState,
+                      )
+                  if (ignoreAir && sampledState.blockType.material.isAir) continue
+                  editSession.setBlock(destPos, sampledState)
+                  if (insideSource) writtenSource.markWritten(destPos)
+                }
+              }
+            }
+          }
+
+          clearRemainingSourceBlocks(editSession, copyRegion, sourceMask, writtenSource)
+          applied = true
+        } finally {
+          editSession.close()
+          session.remember(editSession)
+        }
+      } catch (_: MaxChangedBlocksException) {
+        hitLimit = true
+      } catch (t: Throwable) {
+        failed = true
+        plugin.logger.warning(
+            "Whisk: scale operation failed (${t.javaClass.simpleName}): ${t.message}"
+        )
+      } finally {
+        temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
+        clipboardSession.release()
+        val didApply = applied
+        notifyDone(player, hitLimit, failed) { onCompleteSync(didApply) }
       }
     }
   }
@@ -912,8 +1302,7 @@ internal class WhiskWorldEditBridge(
                       Boolean::class.javaPrimitiveType,
                       Boolean::class.javaPrimitiveType,
                   )
-              method.invoke(actor, runnable, false, true)
-              true
+              method.invoke(actor, runnable, false, true) as? Boolean == true
             }
             .getOrDefault(false)
     if (!dispatched) {
@@ -924,7 +1313,12 @@ internal class WhiskWorldEditBridge(
   private fun hasCopyableEntities(clipboard: Clipboard): Boolean =
       clipboard.entities.any(::isCopyableEntity)
 
-  private fun notifyDone(player: Player, hitLimit: Boolean, onCompleteSync: () -> Unit) {
+  private fun notifyDone(
+      player: Player,
+      hitLimit: Boolean,
+      failed: Boolean,
+      onCompleteSync: () -> Unit,
+  ) {
     Bukkit.getScheduler()
         .runTask(
             plugin,
@@ -933,6 +1327,9 @@ internal class WhiskWorldEditBridge(
               if (hitLimit && player.isOnline) {
                 WhiskFeedback.notifyError(player, "FAWE上限到達")
                 WhiskFeedback.sendChatError(player, "FAWEのブロック変更上限に達しました。")
+              } else if (failed && player.isOnline) {
+                WhiskFeedback.notifyError(player, "編集失敗")
+                WhiskFeedback.sendChatError(player, "Whisk の編集適用中にエラーが発生しました。")
               }
             },
         )

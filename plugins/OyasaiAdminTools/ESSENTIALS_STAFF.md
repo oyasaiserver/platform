@@ -131,10 +131,10 @@ world-teleport-permissions=false、socialspy-commands は上記22ラベル。
 
 ## 意図的な差分と理由
 
-- `/playermanager tpoffline` は残し、`/tpoffline` と同じ executor を呼ぶ。
-  **同じ処理の入口が2つ残る**。既存は「オフライン相手を実行者位置へ移す」だったが、
-  依頼どおり「実行者が相手の最終ログアウト場所へ飛ぶ」に変更した。
-  playermanager の基本権限に加え essentials.tpoffline も確認する。
+- `/playermanager tpoffline` は `/tpoffline` とは別の処理として残す。
+  「オフラインの相手の次回ログイン位置を実行者の現在地へ変更する」動き（`OfflinePlayer#teleportOfflineAsync`）。
+  オンライン中と参加履歴のない名前はエラーで弾く。
+  確認する権限は `oyasai.playermanager` のみで、`essentials.tpoffline` は確認しない。
 - tpoffline は保存座標へ Paper teleportAsync（COMMAND）で移動する。
   Essentials 共通の料金・待機・安全位置探索・履歴・移動後無敵時間は再実装しない。
   ワールドが未ロード/存在しない、場所記録なし、テレポート失敗は明示して中止する。
@@ -174,8 +174,10 @@ world-teleport-permissions=false、socialspy-commands は上記22ラベル。
    Essentials 共存中の二重表示がなく、取消済み入力は配信しないこと。
 5. seen/whois のオンライン/オフライン、join/quitの日時、名前変更、UUID、権限による
    IP/UUID/場所/ban理由の表示制限、vanishの相手、初回userdata・ファイルなし・壊れたYAML。
-6. tpoffline と playermanager tpoffline が同じ位置へ実行者を移動させ、対象を動かさないこと。
+6. `/tpoffline` が実行者を相手の最終ログアウト場所へ移動させ、対象を動かさないこと。
    world UUID/旧名前、未ロードworld、記録なし、権限、異世界移動、非同期失敗。
+   `/playermanager tpoffline` が `oyasai.playermanager` のみでオフライン相手の次回ログイン位置を実行者位置に変え、
+   オンライン中・参加履歴なしを弾き、非同期の成否を結果後に表示すること。
 7. sudo のコマンド・c:発言、免除、コンソール免除無視、本人の除外、\*と\*\*、
    対象の権限/チャット処理/コマンドイベントを通ること。
 8. 実サーバーで `/pm` の所有者が期待する OyasaiChat か確認する。

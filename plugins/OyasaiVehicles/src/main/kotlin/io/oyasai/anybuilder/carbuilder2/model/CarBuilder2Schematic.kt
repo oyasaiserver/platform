@@ -19,9 +19,9 @@ object CarBuilder2Schematic {
       data: CarBuilder2BaseData,
       type: CarBuilder2BaseDataType,
       size: Double,
-  ) {
+  ): Boolean {
     val fileName = "${data.name}_${type.name.lowercase(Locale.ROOT)}.schem"
-    BuilderSchematic.saveFile(sender, data.name, "CarBuilder2", fileName) { clipboard ->
+    return BuilderSchematic.saveFile(sender, data.name, "CarBuilder2", fileName) { clipboard ->
       if (type == CarBuilder2BaseDataType.Body) {
         applyHeadOffsets(clipboard, data, size)
       }

@@ -12,6 +12,7 @@ import org.bukkit.event.block.BlockCanBuildEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerGameModeChangeEvent
+import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.player.PlayerToggleFlightEvent
 
@@ -66,16 +67,25 @@ internal class PhaseListener(
     }
   }
 
+  @EventHandler
+  fun onJoin(event: PlayerJoinEvent) {
+    manager.syncPlayer(event.player)
+  }
+
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   fun onGameModeChange(event: PlayerGameModeChangeEvent) {
-    if (event.newGameMode != GameMode.CREATIVE && manager.isPhaseActive(event.player)) {
-      manager.disable(event.player, notify = true)
+    if (event.newGameMode != GameMode.CREATIVE) {
+      if (manager.isPhaseActive(event.player)) {
+        manager.disable(event.player, notify = true, persist = false)
+      }
+    } else {
+      manager.syncPlayer(event.player, targetGameMode = event.newGameMode)
     }
   }
 
   @EventHandler
   fun onQuit(event: PlayerQuitEvent) {
-    manager.disable(event.player, notify = false)
+    manager.disable(event.player, notify = false, persist = false)
   }
 
   @EventHandler

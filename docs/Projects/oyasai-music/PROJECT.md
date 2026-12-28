@@ -55,7 +55,9 @@ last_validated: "2026-11-11"
 
 `onEnable` はFAWE確認 → 既定設定・音源ディレクトリ・カタログ → DBとRepository → Plugin Message登録 → サービス・ランキング・GUI → 録音・コマンド・再生 → 環境BGM復元・タイマーの順。DB接続・移行・カタログ初期化に対する全体の例外回復処理はない。
 
-`onDisable` はコントローラー停止、OMMT保存処理の排出待ち（最大10秒）、環境BGM・再生停止、能力・パック状態の破棄、通信解除、DB終了。OMMTが排出できないとDBを閉じない。取引DBワーカーには最大1秒の排出猶予を設け、外部経済APIのFutureはメインスレッドで待たない。未確定の取引は台帳から照合する。他の非同期作業の一括排出はしない。
+再生中のクライアントへの停止通知は、自分の `PluginDisableEvent` で送る。サーバーは `onDisable` の前にプラグインを無効にし、それ以降の `sendPluginMessage` は例外になるため、`PlaybackEngine` は無効化後の停止通知を送らない。
+
+`onDisable` はコントローラー停止、OMMT保存処理の排出待ち（最大10秒）、環境BGM・再生停止、能力・パック状態の破棄、通信解除、DB終了。各段階の失敗はログに出して次へ進む。OMMTか取引が排出できない、またはその停止処理が失敗したときはDBを閉じない。取引DBワーカーには最大1秒の排出猶予を設け、外部経済APIのFutureはメインスレッドで待たない。未確定の取引は台帳から照合する。他の非同期作業の一括排出はしない。
 
 reloadは設定・パック・カタログ・通知するサーバー能力・報酬サービス・再生エンジンを更新し、旧エンジンを停止する。DB・音源保存先・録音コマンド・録音セッション・コントローラー全体は再作成しない。詳細な適用範囲は [operator.md](https://github.com/oyasaiserver/docs/blob/main/Projects/oyasai-music/operator.md#reload-の範囲)。
 
@@ -146,6 +148,27 @@ DBの構成・移行・バックアップ対象は [operator.md](https://github.
 - Java版のALLOWは保存値と現在接続のSUCCESSを分離。未知の設定はDENY。`OmmtPlaybackClientRegistry.matchesBank` はmanifest報告がある場合に現在世代・OYPB v2対応・期待hashの非ゼロ・SHA-256一致を検査する。報告がない場合はOYPB v2の4能力とbank対応能力ビットだけで受け入れる。`OyasaiResourcePackService.requestIfNeeded` はこのtrueでSUCCESSにしJava版パック要求を省略するため、SUCCESSは常にhash照合済みとは限らない。パック要求経路は読込callbackで適用を判断し、任意パック要求はrequired=false。600tickで待機終了。拡張bankの範囲は−4800〜7200セント、通常域0〜2400以外にF#アンカー−36／−12／36／60を使用する。モデルの許容域−5400〜7300の全域がbankで再生されるわけではない。
 - Geyserの登録状態は端末受諾完了を観測しない。最終確認はGeyser側classloaderのCumulusを反射で生成。XUID許可保存・再接続・旧設定移行は [operator.md](https://github.com/oyasaiserver/docs/blob/main/Projects/oyasai-music/operator.md) の該当節を参照。
 - 経済はOyasaiEconomyとOyasaiEconomyApi、AFKはOyasaiUtilities metadata、ヘッドはPaperキャッシュ→PlayerDB。Toastは26.2のCraftBukkit／NMS進捗packetを直接送り、サーバー進捗データへ保存しない。バージョン変更時はこの依存も確認する。
+
+### 他のプラグイン向けの公開サービス
+
+`api/OyasaiMusicApi.kt` の `OyasaiMusicApi` を ServicesManager へ登録する。観客を指定して1曲を同期再生する。利用側は `plugin.yml` の softdepend に `OyasaiMusic` を足し、未導入なら取得結果が null になる前提で扱う。
+
+| 呼び出し | 動作 |
+|---|---|
+| `startGroupPlayback(songId, initialListeners, loop = false)` | DBと音源を非同期で読み、準備でき次第その時点の観客へ先頭から流す。ID が1未満、または停止処理後は null |
+| `startGroupPlayback(oyasaiBytes, initialListeners, loop = false)` | `.oyasai`（OYMI v1〜v4）のバイト列を楽曲登録せずに流す。空の配列（警告あり）、または停止処理後は null |
+| `isActive` | 準備中・再生中は true。停止、曲の終了、読込失敗の後は false |
+| `addListener` / `removeListener` | 現在位置からの合流／退場。準備中に呼んだ場合は開始時の観客へ反映する |
+| `stop` | 停止して解放する。繰り返し呼んでもよい |
+
+- すべてメインスレッドから呼ぶ。別スレッドからの呼び出しは `IllegalStateException`。
+- 曲の有無は読込後に分かるため、存在しない曲でも戻り値はセッションになる。読込失敗はコンソールへ警告し、`isActive` を false にする。準備の待ち行列が満杯のときは1秒間隔で、最初の試行を含め5回まで試す。
+- バイト列は呼び出し時に複製し、別スレッドで変換する。形式が不正な場合も例外は投げず、警告して `isActive` を false にする。`songs` テーブルや音源フォルダには書かず、変換結果は内容の SHA-256 をキーにした `PlaybackPreparation` の上限付きキャッシュにだけ置く。仮の曲IDは負の値で、登録済みの曲とは重ならない。音の変換と再生経路は曲ID版と同じ。
+- 観客が0人でも曲は進む。`loop` は観客がいなくなっても続くので、利用側が必ず `stop` を呼ぶ。
+- 発音は環境BGMと同じ経路と枠を使う。OMMTの複数セッション対応クライアントはローカル再生、それ以外と上限超過はサーバー再生。個人再生は止めないため、聴いている人には両方が重なる。再生数・報酬には数えない。定位（Pan）のある曲は全員へ立体音響、ない曲は通常再生で流し、個人の再生方式の設定は見ない。
+- サーバーからの退出で観客から外れる。再参加した人は利用側が `addListener` し直す。`/oyasaimusic reload` と無効化では全セッションを停止し、自動再開しない。
+- 曲の公開状態とレコードの所持は検査しない。曲IDは削除後に再利用されるため、流す曲の確認は利用側で行う。
+- 配布jarは `kotlin.*` を再配置するので、公開シグネチャに `kotlin.*` の型（関数型など）を加えない。
 
 ### テストが保証する範囲・既知の制限
 

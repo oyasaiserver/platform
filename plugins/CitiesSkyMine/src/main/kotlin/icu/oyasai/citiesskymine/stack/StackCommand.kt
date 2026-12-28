@@ -215,20 +215,6 @@ class StackCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
     return StackOffset(x, y, z, facing)
   }
 
-  // Parses "f", "forward", "f1", "u2", "forward3" etc.
-  // Returns (DirectionToken, extraBlocks) or null if unrecognized.
-  private fun parseDirectionToken(raw: String): Pair<DirectionToken, Int>? {
-    val direct = normalizeDirection(raw)
-    if (direct != null) return Pair(direct, 0)
-    val firstDigit = raw.indexOfFirst { it.isDigit() }
-    if (firstDigit <= 0) return null
-    val dirPart = raw.substring(0, firstDigit)
-    val extraPart = raw.substring(firstDigit)
-    val dir = normalizeDirection(dirPart) ?: return null
-    val extra = extraPart.toIntOrNull() ?: return null
-    return Pair(dir, extra)
-  }
-
   private fun copySelection(
       player: Player,
       region: CuboidRegion,
@@ -277,42 +263,6 @@ class StackCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
     MessageUtil.helpEntry(sender, "//undo", "直前のstackをFAWEで取り消し")
   }
 
-  private fun normalizeSkipId(raw: String): String? {
-    val value = raw.trim()
-    if (value.isEmpty()) return null
-    if (value == "-a") return "minecraft:air"
-    val clean = value.removePrefix("!").lowercase()
-    val material = Material.matchMaterial(clean)
-    return material?.key?.toString() ?: if (clean.contains(":")) clean else "minecraft:$clean"
-  }
-
-  private fun normalizeDirection(raw: String): DirectionToken? =
-      when (raw.lowercase()) {
-        "forward",
-        "front",
-        "f",
-        "前",
-        "前方" -> DirectionToken.FORWARD
-        "back",
-        "backward",
-        "b",
-        "後ろ",
-        "後方" -> DirectionToken.BACK
-        "left",
-        "l",
-        "左" -> DirectionToken.LEFT
-        "right",
-        "r",
-        "右" -> DirectionToken.RIGHT
-        "up",
-        "u",
-        "上" -> DirectionToken.UP
-        "down",
-        "d",
-        "下" -> DirectionToken.DOWN
-        else -> null
-      }
-
   private fun horizontalMagnitude(region: CuboidRegion, unit: HorizontalUnit): Int =
       when {
         unit.x != 0 -> region.width
@@ -332,18 +282,68 @@ class StackCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
 
   private data class StackResult(val blocks: Long, val undoRecorded: Boolean)
 
-  private enum class DirectionToken {
-    FORWARD,
-    BACK,
-    LEFT,
-    RIGHT,
-    UP,
-    DOWN,
-  }
-
   companion object {
     private const val DEFAULT_MAX_STACK_TIMES = 1000
     private val DIRECTION_SUGGESTIONS =
         listOf("forward", "back", "left", "right", "up", "down", "f", "b", "l", "r", "u", "d")
   }
+}
+
+// Parses "f", "forward", "f1", "u2", "forward3" etc.
+// Returns (DirectionToken, extraBlocks) or null if unrecognized.
+internal fun parseDirectionToken(raw: String): Pair<DirectionToken, Int>? {
+  val direct = normalizeDirection(raw)
+  if (direct != null) return Pair(direct, 0)
+  val firstDigit = raw.indexOfFirst { it.isDigit() }
+  if (firstDigit <= 0) return null
+  val dirPart = raw.substring(0, firstDigit)
+  val extraPart = raw.substring(firstDigit)
+  val dir = normalizeDirection(dirPart) ?: return null
+  val extra = extraPart.toIntOrNull() ?: return null
+  return Pair(dir, extra)
+}
+
+internal fun normalizeSkipId(raw: String): String? {
+  val value = raw.trim()
+  if (value.isEmpty()) return null
+  if (value == "-a") return "minecraft:air"
+  val clean = value.removePrefix("!").lowercase()
+  val material = Material.matchMaterial(clean)
+  return material?.key?.toString() ?: if (clean.contains(":")) clean else "minecraft:$clean"
+}
+
+private fun normalizeDirection(raw: String): DirectionToken? =
+    when (raw.lowercase()) {
+      "forward",
+      "front",
+      "f",
+      "前",
+      "前方" -> DirectionToken.FORWARD
+      "back",
+      "backward",
+      "b",
+      "後ろ",
+      "後方" -> DirectionToken.BACK
+      "left",
+      "l",
+      "左" -> DirectionToken.LEFT
+      "right",
+      "r",
+      "右" -> DirectionToken.RIGHT
+      "up",
+      "u",
+      "上" -> DirectionToken.UP
+      "down",
+      "d",
+      "下" -> DirectionToken.DOWN
+      else -> null
+    }
+
+internal enum class DirectionToken {
+  FORWARD,
+  BACK,
+  LEFT,
+  RIGHT,
+  UP,
+  DOWN,
 }

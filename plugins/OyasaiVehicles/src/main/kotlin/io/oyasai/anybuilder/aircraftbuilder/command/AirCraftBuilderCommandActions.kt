@@ -296,6 +296,7 @@ fun AircraftBuilderCommand.handleAircraftBuilderSave(
     args: Array<out String>,
 ) {
   val name = args[0]
+  val failedMessage = "[AircraftBuilder] Failed to save $name. Please contact an administrator."
   executeSaveFlow(
       sender = sender,
       name = name,
@@ -305,6 +306,7 @@ fun AircraftBuilderCommand.handleAircraftBuilderSave(
       busyMessage = "[AircraftBuilder] Saving process is already running. Please wait.",
       invalidNameMessage =
           "[AircraftBuilder] Vehicle name can only contain alphanumeric characters and underscores!",
+      failedMessage = failedMessage,
       resolveData = { vehicleName ->
         existingData
             ?: AircraftBuilderBaseData(vehicleName).also {
@@ -319,10 +321,14 @@ fun AircraftBuilderCommand.handleAircraftBuilderSave(
         val ownerUUID = vehicleData.config.getOwnerUUID() ?: player.uniqueId
 
         player.sendMessage("[AircraftBuilder] Saving $name...")
-        AircraftBuilderSchematic.saveFile(player, vehicleData, size)
+        if (!AircraftBuilderSchematic.saveFile(player, vehicleData, size)) {
+          endUserTask(player)
+          return@executeSaveFlow
+        }
 
         runSaveReloadTask(
             player = player,
+            failedMessage = failedMessage,
             reloadTask = { vehicleData.reloadData(WorldEdit.getInstance()) },
             onComplete = {
               if (!vehicleData.isEmpty()) {

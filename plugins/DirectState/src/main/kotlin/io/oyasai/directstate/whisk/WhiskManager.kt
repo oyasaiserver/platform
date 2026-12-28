@@ -6,6 +6,7 @@ import io.oyasai.directstate.whisk.input.WhiskCommandHandler
 import io.oyasai.directstate.whisk.input.WhiskFeedback
 import io.oyasai.directstate.whisk.input.WhiskInteractListener
 import io.oyasai.directstate.whisk.input.WhiskPacketHandler
+import io.oyasai.directstate.whisk.input.WhiskToolMenu
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import org.bukkit.Bukkit
@@ -24,6 +25,12 @@ internal class WhiskManager(
 
   val packetHandler = WhiskPacketHandler(plugin, tools, this)
   val listener = WhiskInteractListener(config, tools, packetHandler, this)
+  val toolMenu =
+      WhiskToolMenu(
+          settings = { playerSettings.get(it.uniqueId) },
+          onSelectTool = ::selectTool,
+          onToggleQuickTool = ::toggleQuickTool,
+      )
   private val commandHandler = WhiskCommandHandler(this, config, playerSettings, tools)
 
   fun session(player: Player): WhiskSession =
@@ -53,6 +60,30 @@ internal class WhiskManager(
     val toolMode = playerSettings.get(player.uniqueId).whiskToolType
     player.inventory.addItem(tools.createWhiskWand(toolMode))
     session(player).onWandEquipped(player)
+  }
+
+  fun openToolMenu(player: Player) {
+    toolMenu.open(player)
+  }
+
+  fun selectTool(player: Player, tool: WhiskToolType) {
+    session(player).setTool(player, tool)
+    val heldItem = player.inventory.itemInMainHand
+    if (tools.isWhiskTool(heldItem)) {
+      tools.updateWhiskWandName(heldItem, tool)
+    }
+  }
+
+  fun toggleQuickTool(player: Player, tool: WhiskToolType) {
+    playerSettings.update(player.uniqueId) { settings ->
+      settings.whiskQuickTools =
+          if (tool in settings.whiskQuickTools) {
+            settings.whiskQuickTools - tool
+          } else {
+            settings.whiskQuickTools + tool
+          }
+      settings.playerName = player.name
+    }
   }
 
   fun onSettingsChanged(player: Player) {

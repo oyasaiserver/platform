@@ -9,7 +9,14 @@ details.csv（ヒッパルコス番号, 距離（光年）, 距離の確かさ, 
   https://github.com/astronexus/HYG-Database
   https://creativecommons.org/licenses/by-sa/4.0/
 
+space.csv（赤経, 赤緯, 距離（光年）, 東西と南北の固有運動（千分の1秒角／年））
+  details.csv と同じ HYG Database v4.1 から作成。CC BY-SA 4.0。この表も同じ条件で使える
+
 milkyway.csv（銀経, 銀緯, 幅, 高さ, 色）
   ESO/S. Brunier の「The Milky Way panorama」を長方形に分け、色と明るさを調整して作成。CC BY 4.0
   https://www.eso.org/public/images/eso0932a/
   https://creativecommons.org/licenses/by/4.0/
+
+galaxies.csv（赤経, 赤緯, 等級, 長径（分角）, 短径の割合）
+  d3-celestial の深宇宙天体の表から、12等までの銀河を抜き出して作成。BSD 3-Clause（LICENSE-d3-celestial.txt）
+  https://github.com/ofrohn/d3-celestial

@@ -177,7 +177,11 @@ internal object BlockStateEditor {
 
     // 同じBlockData型でも、一部の材質だけに専用操作があるもの。
     return when {
+      data is Switch && name.endsWith("_BUTTON") -> true
       data is MultipleFacing && name == "IRON_BARS" -> true
+      data is AnaloguePowerable &&
+          (name == "HEAVY_WEIGHTED_PRESSURE_PLATE" || name == "LIGHT_WEIGHTED_PRESSURE_PLATE") ->
+          true
       data is BrewingStand && name == "BREWING_STAND" -> true
       data is Farmland && name == "FARMLAND" -> true
       data is Lectern && name == "LECTERN" -> true
@@ -257,6 +261,11 @@ internal object BlockStateEditor {
       data is Farmland && name == "FARMLAND" -> {
         // 中間値も正規化し、乾湿の二値だけを切り替える。
         data.moisture = if (data.moisture == 0) data.maximumMoisture else 0
+      }
+      data is AnaloguePowerable &&
+          (name == "HEAVY_WEIGHTED_PRESSURE_PLATE" || name == "LIGHT_WEIGHTED_PRESSURE_PLATE") -> {
+        // 中間値も正規化し、押下状態の二値だけを切り替える。
+        data.power = if (data.power == 0) data.maximumPower else 0
       }
       data is Scaffolding && name == "SCAFFOLDING" -> {
         data.isBottom = !data.isBottom
@@ -639,6 +648,19 @@ internal object BlockStateEditor {
       data is Dripleaf -> cycleFacing(data, reverse)
       data is Grindstone -> cycleFacing(data, reverse)
       data is Hopper -> cycleFacing(data, reverse)
+      data is Switch && name.endsWith("_BUTTON") -> {
+        val pressFace =
+            when (data.attachedFace) {
+              FaceAttachable.AttachedFace.FLOOR -> BlockFace.UP
+              FaceAttachable.AttachedFace.CEILING -> BlockFace.DOWN
+              FaceAttachable.AttachedFace.WALL -> data.facing
+            }
+        if (face == null || face == pressFace) {
+          data.isPowered = !data.isPowered
+        } else {
+          cycleFacing(data, reverse)
+        }
+      }
       data is MultipleFacing && data.material.name in mushroomFaceMaterials -> {
         // クリック面toggle (位置不問)。選択不能時は未対応。
         val target = selectClickedFace(face, data.allowedFaces) ?: return null

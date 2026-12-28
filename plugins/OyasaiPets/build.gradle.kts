@@ -4,4 +4,5 @@ dependencies {
   implementation(libs.kotlin.stdlib)
   testImplementation(libs.purpur.api)
   testImplementation(project(":plugins:OyasaiEconomy"))
+  testImplementation(libs.mockito.core)
 }
