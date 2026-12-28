@@ -2,6 +2,7 @@ package icu.oyasai.citiesskymine
 
 import icu.oyasai.citiesskymine.storage.PlayerDataStore
 import java.io.File
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
@@ -10,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
 
@@ -40,13 +42,30 @@ class PlayerDataStoreTest {
   }
 
   @Test
+  fun flushLatestToRegularFile() {
+    val file = Files.createDirectories(dir.resolve("player-data").toPath()).resolve("$id.yml")
+    Files.writeString(file, "old: value")
+    flushLatest()
+  }
+
+  @Test
   fun flushLatestThroughLink() {
+    assumeTrue(
+        "posix" in FileSystems.getDefault().supportedFileAttributeViews(),
+        "POSIX permissions and symbolic links are unavailable",
+    )
     val target = dir.resolve("target.yml").toPath()
     val mode = PosixFilePermissions.fromString("rw-r-----")
     Files.writeString(target, "old: value")
     Files.setPosixFilePermissions(target, mode)
     val link = Files.createDirectories(dir.resolve("player-data").toPath()).resolve("$id.yml")
     Files.createSymbolicLink(link, target)
+    flushLatest()
+    assertTrue(Files.isSymbolicLink(link))
+    assertEquals(mode, Files.getPosixFilePermissions(target))
+  }
+
+  private fun flushLatest() {
     val data = store()
     repeat(100) {
       data.set(id, "debug-stick.key", it)
@@ -55,8 +74,6 @@ class PlayerDataStoreTest {
     data.flush(id)
     assertEquals("99", store().getString(id, "debug-stick.key"))
     assertEquals("value", store().getString(id, "old"))
-    assertTrue(Files.isSymbolicLink(link))
-    assertEquals(mode, Files.getPosixFilePermissions(target))
     data.close()
   }
 
