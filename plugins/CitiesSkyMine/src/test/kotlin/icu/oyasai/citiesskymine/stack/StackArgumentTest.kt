@@ -58,8 +58,9 @@ class StackArgumentTest {
   }
 
   @Test
-  @org.junit.jupiter.api.Disabled("既存不具合: 旧形式の素材名を正規化するとキー取得時に例外が出る")
   fun legacyMaterialNameCanBeNormalizedWithoutAbortingTheCommand() {
-    org.junit.jupiter.api.Assertions.assertDoesNotThrow<String?> { normalizeSkipId("legacy_stone") }
+    for (raw in listOf("legacy_stone", "!LEGACY_STONE", "minecraft:legacy_stone")) {
+      assertEquals("minecraft:legacy_stone", normalizeSkipId(raw), raw)
+    }
   }
 }

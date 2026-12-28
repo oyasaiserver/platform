@@ -32,10 +32,14 @@ object RoadGeometry {
     var prevY = waypoints[0].y
     var prevZ = waypoints[0].z
 
-    for (i in 1 until waypoints.size - 1) {
-      val A = waypoints[i - 1]
-      val B = waypoints[i]
-      val C = waypoints[i + 1]
+    // 水平距離がない区間は方向を持たない。高さの補間には前後の勾配を保つため元の点列を使う。
+    val horizontal = waypoints.filterIndexed { i, point ->
+      i == 0 || point.x != waypoints[i - 1].x || point.z != waypoints[i - 1].z
+    }
+    for (i in 1 until horizontal.size - 1) {
+      val A = horizontal[i - 1]
+      val B = horizontal[i]
+      val C = horizontal[i + 1]
 
       val hIn = atan2(B.z - A.z, B.x - A.x)
       val hOut = atan2(C.z - B.z, C.x - B.x)
