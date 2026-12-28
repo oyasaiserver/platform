@@ -308,7 +308,7 @@ internal fun normalizeSkipId(raw: String): String? {
   if (value.isEmpty()) return null
   if (value == "-a") return "minecraft:air"
   val clean = value.removePrefix("!").lowercase()
-  val material = Material.matchMaterial(clean)
+  val material = Material.matchMaterial(clean)?.takeUnless { it.isLegacy }
   return material?.key?.toString() ?: if (clean.contains(":")) clean else "minecraft:$clean"
 }
 
