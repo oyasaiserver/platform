@@ -1,6 +1,7 @@
 package com.baakun.dynamicprofile.data
 
 import com.baakun.dynamicprofile.DynamicProfile.Companion.UUIDMap
+import com.baakun.dynamicprofile.command.formatPlaytime
 import com.baakun.dynamicprofile.leaderBoard.LBStats
 import com.baakun.dynamicprofile.model.BehType
 import com.baakun.dynamicprofile.model.Calculator
@@ -111,9 +112,7 @@ data class Stats(
   fun getPlayTime(): String {
     val user: OfflinePlayer = Bukkit.getOfflinePlayer(UUID.fromString(uuid))
     val tick = user.getStatistic(Statistic.PLAY_ONE_MINUTE)
-    val minute = (tick / 20) / 60
-    val hour = minute / 60
-    return "${hour}時間${minute % 60}分"
+    return formatPlaytime(tick)
   }
 
   /** 初ログイン日時を取得（フォーマット済み） */

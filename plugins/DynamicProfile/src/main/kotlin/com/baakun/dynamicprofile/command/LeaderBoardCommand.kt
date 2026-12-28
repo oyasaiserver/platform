@@ -110,7 +110,7 @@ object LeaderBoardCommand : CommandExecutor {
       if (page < 0) page = 0
     }
     p0.sendMessage("${hi.size} 人分のデータを照合中")
-    fun display(sorted: List<UUID>) {
+    fun display(sorted: List<UUID>, playtime: PlaytimeResult? = null) {
       if (p0 is Player && !p0.isOnline) return
       try {
         p0.sendMessage("--------------------")
@@ -127,33 +127,38 @@ object LeaderBoardCommand : CommandExecutor {
               }  page ${page+1}"
         )
         for (i in getIndexes(page, 11, sorted.size)) {
-          val data = getSenderStatsRef(sorted.get(i))
-          val name = Bukkit.getOfflinePlayer(sorted.get(i)).name ?: "Unknown"
+          val data = if (type == PLAYTIME) null else getSenderStatsRef(sorted.get(i))
+          val name =
+              if (playtime != null) playtime.name(sorted.get(i)) ?: "Unknown"
+              else Bukkit.getOfflinePlayer(sorted.get(i)).name ?: "Unknown"
           p0.sendMessage(
               "${i+1}位 - ${
                       when(type) {
-                          RECEIVE_LIKE->"${data.receiveLike}回"
-                          LIKE->"${data.like}回"
-                          CHAT->"${data.chat}回"
-                          MOVE->"${data.move}メートル"
+                          RECEIVE_LIKE->"${data!!.receiveLike}回"
+                          LIKE->"${data!!.like}回"
+                          CHAT->"${data!!.chat}回"
+                          MOVE->"${data!!.move}メートル"
                           LEVEL->"Lv.${Calculator.getLevel(Bukkit.getOfflinePlayer(sorted.get(i)))}"
-                          PLAYTIME->getStats(sorted.get(i)).getPlayTime()
+                          PLAYTIME->playtime!!.text(
+                              sorted.get(i),
+                              Bukkit.getPlayer(sorted.get(i))?.getStatistic(Statistic.PLAY_ONE_MINUTE),
+                          )
                       }}, $name"
           )
         }
         if (p0 is Player) {
-          val data = getSenderStatsRef(p0.uniqueId)
+          val data = if (type == PLAYTIME) null else getSenderStatsRef(p0.uniqueId)
           p0.sendMessage("------------")
           p0.sendMessage("あなたの順位")
           p0.sendMessage(
               "${sorted.indexOf(p0.uniqueId)+1}位 - ${
                       when(type) {
-                          RECEIVE_LIKE->"${data.receiveLike}回"
-                          LIKE->"${data.like}回"
-                          CHAT->"${data.chat}回"
-                          MOVE->"${data.move}メートル"
+                          RECEIVE_LIKE->"${data!!.receiveLike}回"
+                          LIKE->"${data!!.like}回"
+                          CHAT->"${data!!.chat}回"
+                          MOVE->"${data!!.move}メートル"
                           LEVEL->"Lv.${Calculator.getLevel(p0)}"
-                          PLAYTIME-> getStats(p0.uniqueId).getPlayTime()
+                          PLAYTIME-> formatPlaytime(p0.getStatistic(Statistic.PLAY_ONE_MINUTE))
                       }}, ${p0.name}"
           )
         }
@@ -167,7 +172,24 @@ object LeaderBoardCommand : CommandExecutor {
         when (type) {
           PLAYTIME -> {
             val ranking = if (p1.name == "dpleaderboard") overall else weekly
-            ranking.request(hi, ::display)
+            ranking.request(hi) { result ->
+              // 週間の本人は、表示した時点で集計対象に加わる(次回から順位が付く)。
+              if (ranking === weekly && p0 is Player && p0.isOnline) getWeeklyLB(p0.uniqueId)
+              val rows =
+                  getIndexes(page, 11, result.order.size).mapNotNull { result.order.getOrNull(it) }
+              result.withNames(
+                  rows,
+                  online = { Bukkit.getPlayer(it)?.name },
+                  load = { Bukkit.getOfflinePlayer(it).name },
+                  nextTick = { job ->
+                    if (plugin.isEnabled) {
+                      plugin.server.scheduler.runTaskLater(plugin, Runnable(job), 1L)
+                    }
+                  },
+              ) {
+                display(result.order, result)
+              }
+            }
             return true
           }
           LEVEL -> hi.sortedByDescending { Bukkit.getOfflinePlayer(it).getExp() }

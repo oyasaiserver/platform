@@ -71,7 +71,7 @@ class PlaytimeOrderTest {
             { _, job -> job() },
             {},
         )
-        .request(ids) { order = it }
+        .request(ids) { order = it.order }
     assertEquals(ids.sortedByDescending { ticks.getValue(it) }, order)
     assertEquals(ids.size, reads.size)
     assertEquals(ids.toSet(), reads.toSet())
@@ -97,7 +97,7 @@ class PlaytimeOrderTest {
         )
     val results = mutableListOf<List<UUID>>()
     fun request(players: List<UUID>) {
-      ranking.request(players) { results.add(it) }
+      ranking.request(players) { results.add(it.order) }
     }
     request(ids)
     assertEquals(0, reads)
