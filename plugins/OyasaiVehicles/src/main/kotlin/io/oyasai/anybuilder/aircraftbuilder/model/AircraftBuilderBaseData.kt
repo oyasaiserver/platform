@@ -88,7 +88,7 @@ class AircraftBuilderBaseData(name: String) :
     if (raw.isEmpty()) return false
 
     boxSize = SchematicToData.size(raw).first
-    body.putAll(SchematicToData.compressBlockData(raw))
+    body.putAll(SchematicToData.compressBlockData(raw, cullHidden = true))
     return true
   }
 

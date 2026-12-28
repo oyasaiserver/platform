@@ -12,6 +12,7 @@ internal class CarRenderState {
   private var body: Body? = null
   private var wheels: Wheels? = null
   private var lamps: Lamps? = null
+  var bodyUsesEntityRotation: Boolean = false
   val ambient = mutableMapOf<CarBuilder2EntityType, List<BlockDisplay>>()
   val brightness = mutableMapOf<CarBuilder2DisplayType, Brightness>()
 
@@ -41,6 +42,7 @@ internal class CarRenderState {
     body = null
     wheels = null
     lamps = null
+    bodyUsesEntityRotation = false
   }
 
   fun updateBody(yaw: Float, pitch: Float): Boolean {

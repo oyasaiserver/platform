@@ -3,6 +3,7 @@ package io.oyasai.anybuilder.carbuilder2.presentation
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityType
 import io.oyasai.anybuilder.common.playVehicleStepSounds
+import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
 import io.oyasai.anybuilder.runtime.EntityRuntime
 import io.oyasai.toolbox.ControlKey
 import kotlin.math.abs
@@ -58,7 +59,7 @@ fun CarBuilder2EntityData.wheelTaskImpl(speed: Double, handleAngle: Float?) {
         EntityRuntime.applyTransformation(
             display,
             Transformation(
-                world.rotateY(translation),
+                world.rotateY(translation).add(0f, BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET, 0f),
                 currentRotation,
                 if (EntityRuntime.optimized) defTrans.scale else display.transformation.scale,
                 Quaternionf(),
@@ -84,16 +85,44 @@ fun CarBuilder2EntityData.setBodyRotateImpl(oldSpeed: Double) {
 
   if (!renderState.updateBody(setYaw, pitch)) return
   val bodyDef = displayDef[CarBuilder2EntityType.Body] ?: return
+  val pivotY = BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET
+  if (EntityRuntime.optimized) {
+    // FIXED BlockDisplay rotates around its origin via entity yaw/pitch (6-byte MoveEntity.Rot)
+    // and smoothly interpolates via LinearInterpolationHandler (teleportDuration = 2),
+    // avoiding per-tick Transformation metadata & client-side Transformation.slerp.
+    val entityYaw = -setYaw
+    if (!renderState.bodyUsesEntityRotation) {
+      val offset = bodyReOffset.toVector3f()
+      for ((display, def) in bodyDef) {
+        display.transformation =
+            Transformation(
+                Vector3f(def.translation).add(offset).add(0f, pivotY, 0f),
+                def.leftRotation,
+                def.scale,
+                def.rightRotation,
+            )
+        display.setRotation(entityYaw, pitch)
+      }
+      renderState.bodyUsesEntityRotation = true
+    } else {
+      for (display in bodyDef.keys) {
+        display.setRotation(entityYaw, pitch)
+      }
+    }
+    return
+  }
+  renderState.bodyUsesEntityRotation = false
   val yawRad = Math.toRadians(setYaw.toDouble()).toFloat()
   val pitchRad = Math.toRadians(pitch.toDouble()).toFloat()
   val offset = bodyReOffset.toVector3f()
   val position = PartRotation(pitchRad, yawRad)
   val rotation = Quaternionf().rotationY(yawRad).rotateX(pitchRad)
   for ((display, def) in bodyDef) {
+    display.setRotation(0.0f, 0.0f)
     EntityRuntime.applyTransformation(
         display,
         Transformation(
-            position.rotate(Vector3f(def.translation).add(offset)),
+            position.rotate(Vector3f(def.translation).add(offset)).add(0f, pivotY, 0f),
             rotation,
             def.scale,
             def.rightRotation,

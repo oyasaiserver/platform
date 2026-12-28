@@ -2,6 +2,8 @@ package io.oyasai.anybuilder.carbuilder2.layout
 
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityType
+import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
+import io.oyasai.anybuilder.runtime.EntityRuntime
 import java.util.LinkedHashMap
 import kotlin.math.PI
 import kotlin.math.sin
@@ -42,23 +44,42 @@ fun CarBuilder2EntityData.reOffsetDisplayImpl(
 
       if (type == CarBuilder2EntityType.Body) {
         this.bodyReOffset.add(diff)
-        for (allTypeMap in this.display.values) {
+        val pivotY = BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET
+        val bodyDef = this.displayDef[CarBuilder2EntityType.Body]
+        for ((partType, allTypeMap) in this.display) {
           for (displaySet in allTypeMap.values) {
             for (blockDisplay in displaySet) {
-              val trans = blockDisplay.transformation
-              blockDisplay.transformation =
-                  Transformation(
-                      Vector3f(trans.translation)
-                          .add(diff.toVector3f())
-                          .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
-                      Quaternionf(trans.leftRotation)
-                          .rotationX(Math.toRadians(this.pitch.toDouble()).toFloat())
-                          .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
-                      trans.scale,
-                      trans.rightRotation,
-                  )
+              if (partType == CarBuilder2EntityType.Body && EntityRuntime.optimized) {
+                val def = bodyDef?.get(blockDisplay) ?: blockDisplay.transformation
+                blockDisplay.transformation =
+                    Transformation(
+                        Vector3f(def.translation)
+                            .add(this.bodyReOffset.toVector3f())
+                            .add(0f, pivotY, 0f),
+                        def.leftRotation,
+                        def.scale,
+                        def.rightRotation,
+                    )
+                blockDisplay.setRotation(-this.setYaw, this.pitch)
+              } else {
+                val trans = blockDisplay.transformation
+                blockDisplay.transformation =
+                    Transformation(
+                        Vector3f(trans.translation)
+                            .add(diff.toVector3f())
+                            .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
+                        Quaternionf(trans.leftRotation)
+                            .rotationX(Math.toRadians(this.pitch.toDouble()).toFloat())
+                            .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
+                        trans.scale,
+                        trans.rightRotation,
+                    )
+              }
             }
           }
+        }
+        if (EntityRuntime.optimized) {
+          renderState.bodyUsesEntityRotation = true
         }
       } else {
         for (blockDisplay in displays) {

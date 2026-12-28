@@ -3,6 +3,7 @@ package io.oyasai.anybuilder.carbuilder2
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2BaseData
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2BaseDataType
 import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import org.bukkit.Location
@@ -23,13 +24,25 @@ fun CarBuilder2Spawn.spawnAutoFlip(
     offsetData: MutableMap<Int, Vector>,
     size: Double,
     box: BoundingBox?,
+    cullingWidth: Float = 0.0f,
+    cullingHeight: Float = 0.0f,
+    useDetailViewRange: Boolean = false,
 ): MutableMap<Pair<Int, Vector>, MutableSet<BlockDisplay>> {
   val map = mutableMapOf<Pair<Int, Vector>, MutableSet<BlockDisplay>>()
 
   for ((i, vec) in offsetData) {
     val blockDisplays =
         if (vec.x >= 0.0) {
-          BuilderSpawnSupport.spawnBlockDisplay(loc, bodyArmorStandsList, blockData, size, box)
+          BuilderSpawnSupport.spawnBlockDisplay(
+              loc,
+              bodyArmorStandsList,
+              blockData,
+              size,
+              box,
+              cullingWidth = cullingWidth,
+              cullingHeight = cullingHeight,
+              useDetailViewRange = useDetailViewRange,
+          )
         } else {
           val flippedBD = mutableMapOf<Vector, Pair<BlockData, Vector>>()
           for ((wVec, pairData) in blockData) {
@@ -62,11 +75,90 @@ fun CarBuilder2Spawn.spawnAutoFlip(
             }
             flippedBD[flippedPos] = flippedData to scale
           }
-          BuilderSpawnSupport.spawnBlockDisplay(loc, bodyArmorStandsList, flippedBD, size, box)
+          BuilderSpawnSupport.spawnBlockDisplay(
+              loc,
+              bodyArmorStandsList,
+              flippedBD,
+              size,
+              box,
+              cullingWidth = cullingWidth,
+              cullingHeight = cullingHeight,
+              useDetailViewRange = useDetailViewRange,
+          )
         }
     map[i to vec] = blockDisplays
   }
   return map
+}
+
+/**
+ * Computes yaw-invariant frustum culling bounds `(displayWidth, displayHeight)` relative to the
+ * ground-aligned display anchor (`loc.y + ANCHOR_Y_OFFSET`).
+ */
+fun CarBuilder2Spawn.computeCullingBounds(cbd: CarBuilder2BaseData): Pair<Float, Float> {
+  var maxRadius = 1.0
+  var maxTopY = 1.5
+  val bodyOffset = cbd.config.getOffsetBody()
+  val pivotY = BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET.toDouble()
+
+  fun includePart(
+      data: Map<Vector, Pair<BlockData, Vector>>,
+      type: CarBuilder2BaseDataType,
+      offsets: Collection<Vector>,
+  ) {
+    if (data.isEmpty() || offsets.isEmpty()) return
+    val fixWidth = cbd.config.getSize(type) / (cbd.boxSize[type]?.maxX ?: 1.0)
+    var minX = Double.POSITIVE_INFINITY
+    var minY = Double.POSITIVE_INFINITY
+    var minZ = Double.POSITIVE_INFINITY
+    var maxX = Double.NEGATIVE_INFINITY
+    var maxY = Double.NEGATIVE_INFINITY
+    var maxZ = Double.NEGATIVE_INFINITY
+    for ((vec, pair) in data) {
+      val x0 = vec.x * fixWidth
+      val y0 = vec.y * fixWidth
+      val z0 = vec.z * fixWidth
+      val x1 = x0 + pair.second.x * fixWidth
+      val y1 = y0 + pair.second.y * fixWidth
+      val z1 = z0 + pair.second.z * fixWidth
+      minX = min(minX, x0)
+      minY = min(minY, y0)
+      minZ = min(minZ, z0)
+      maxX = max(maxX, x1)
+      maxY = max(maxY, y1)
+      maxZ = max(maxZ, z1)
+    }
+    for (offset in offsets) {
+      val ox = bodyOffset.x + offset.x
+      val oy = bodyOffset.y + offset.y + pivotY
+      val oz = bodyOffset.z + offset.z
+      val rx = max(kotlin.math.abs(minX + ox), kotlin.math.abs(maxX + ox))
+      val rz = max(kotlin.math.abs(minZ + oz), kotlin.math.abs(maxZ + oz))
+      maxRadius = max(maxRadius, hypot(rx, rz))
+      maxTopY = max(maxTopY, maxY + oy)
+    }
+  }
+
+  includePart(cbd.body, CarBuilder2BaseDataType.Body, listOf(Vector(0.0, 0.0, 0.0)))
+  includePart(
+      cbd.wheel,
+      CarBuilder2BaseDataType.Wheel,
+      cbd.config.getOffset(CarBuilder2BaseDataType.Wheel).values,
+  )
+  includePart(
+      cbd.wheel2,
+      CarBuilder2BaseDataType.Wheel2,
+      cbd.config.getOffset(CarBuilder2BaseDataType.Wheel2).values,
+  )
+  includePart(
+      cbd.headLight,
+      CarBuilder2BaseDataType.HeadLight,
+      cbd.config.getOffset(CarBuilder2BaseDataType.HeadLight).values,
+  )
+
+  val width = (maxRadius * 2.0 + 0.5).toFloat()
+  val height = max(1.5, maxTopY + 0.5).toFloat()
+  return width to height
 }
 
 fun CarBuilder2Spawn.getCarSize(cbd: CarBuilder2BaseData): Vector {

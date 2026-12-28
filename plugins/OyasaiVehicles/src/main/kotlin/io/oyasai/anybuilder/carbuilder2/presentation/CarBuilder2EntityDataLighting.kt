@@ -4,6 +4,7 @@ import io.oyasai.VehicleMenuCommand
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2DisplayType
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityType
+import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
 import io.oyasai.anybuilder.runtime.EntityRuntime
 import io.oyasai.toolbox.ControlKey
 import io.oyasai.toolbox.Tools
@@ -199,7 +200,8 @@ fun CarBuilder2EntityData.retractableTaskImpl(switch: Boolean) {
                   .add(bodyOffset)
                   .toVector3f()
                   .rotateX(Math.toRadians(this.pitch.toDouble()).toFloat())
-                  .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
+                  .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat())
+                  .add(0f, BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET, 0f),
               rotation,
               if (EntityRuntime.optimized) defTrans.scale else display.transformation.scale,
               Quaternionf(),

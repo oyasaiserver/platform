@@ -174,8 +174,7 @@ object EntityRuntime {
     }
 
     if (displayAnchor != null) {
-      val anchorTarget =
-          leadLocation.clone().add(0.0, BuilderSpawnSupport.SMALL_ARMOR_STAND_PASSENGER_Y, 0.0)
+      val anchorTarget = leadLocation.clone().add(0.0, BuilderSpawnSupport.ANCHOR_Y_OFFSET, 0.0)
       val cur = displayAnchor.location
       if (cur.x != anchorTarget.x || cur.y != anchorTarget.y || cur.z != anchorTarget.z) {
         movePos(displayAnchor, anchorTarget)

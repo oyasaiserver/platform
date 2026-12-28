@@ -63,6 +63,8 @@ object CarBuilder2Spawn {
         )
     val displayAnchor = BuilderSpawnSupport.spawnDisplayAnchor(loc, yaw)
 
+    val (cullWidth, cullHeight) = computeCullingBounds(data)
+
     val displayMap =
         mutableMapOf<
             CarBuilder2EntityType,
@@ -78,6 +80,9 @@ object CarBuilder2Spawn {
                     data.body,
                     data.config.getSize(CarBuilder2BaseDataType.Body),
                     data.boxSize[CarBuilder2BaseDataType.Body],
+                    cullingWidth = cullWidth,
+                    cullingHeight = cullHeight,
+                    useDetailViewRange = true,
                 )
         )
 
@@ -89,6 +94,9 @@ object CarBuilder2Spawn {
             data.config.getOffset(CarBuilder2BaseDataType.Wheel),
             data.config.getSize(CarBuilder2BaseDataType.Wheel),
             data.boxSize[CarBuilder2BaseDataType.Wheel],
+            cullingWidth = cullWidth,
+            cullingHeight = cullHeight,
+            useDetailViewRange = true,
         )
 
     displayMap[CarBuilder2EntityType.Wheel2] =
@@ -99,6 +107,9 @@ object CarBuilder2Spawn {
             data.config.getOffset(CarBuilder2BaseDataType.Wheel2),
             data.config.getSize(CarBuilder2BaseDataType.Wheel2),
             data.boxSize[CarBuilder2BaseDataType.Wheel2],
+            cullingWidth = cullWidth,
+            cullingHeight = cullHeight,
+            useDetailViewRange = true,
         )
 
     displayMap[CarBuilder2EntityType.HeadLight] =
@@ -109,6 +120,9 @@ object CarBuilder2Spawn {
             data.config.getOffset(CarBuilder2BaseDataType.HeadLight),
             data.config.getSize(CarBuilder2BaseDataType.HeadLight),
             data.boxSize[CarBuilder2BaseDataType.HeadLight],
+            cullingWidth = cullWidth,
+            cullingHeight = cullHeight,
+            useDetailViewRange = true,
         )
 
     val meta = item.itemMeta

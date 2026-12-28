@@ -30,6 +30,16 @@ data class SpawnedSeats(
 object BuilderSpawnSupport {
   /** Height of a small ArmorStand's PASSENGER attachment point in Minecraft 26.3. */
   const val SMALL_ARMOR_STAND_PASSENGER_Y = 0.9875
+  /**
+   * Ground-aligned anchor Y offset so Display cullingBoundingBox.inflate(0.5) covers tires at
+   * loc.y.
+   */
+  const val ANCHOR_Y_OFFSET = 0.45
+  /**
+   * Remaining local Y offset so displays sit at the exact same world Y as riding a small
+   * ArmorStand.
+   */
+  const val DISPLAY_PIVOT_Y_OFFSET = (SMALL_ARMOR_STAND_PASSENGER_Y - ANCHOR_Y_OFFSET).toFloat()
   private const val SEAT_HITBOX_WIDTH = 0.45f
   private const val SEAT_HITBOX_HEIGHT = 0.9875f
   private val SEAT_MARKER_TRANSFORMATION =
@@ -76,14 +86,16 @@ object BuilderSpawnSupport {
       customName: String = "machinev",
   ): BlockDisplay? {
     val world = loc.world ?: return null
-    val anchorLoc = loc.clone().add(0.0, SMALL_ARMOR_STAND_PASSENGER_Y, 0.0)
+    val anchorLoc = loc.clone().add(0.0, ANCHOR_Y_OFFSET, 0.0)
     val anchor = world.spawnEntity(anchorLoc, EntityType.BLOCK_DISPLAY) as BlockDisplay
     anchor.block = Material.AIR.createBlockData()
     anchor.setGravity(false)
     anchor.isPersistent = false
     anchor.teleportDuration = 1
-    anchor.setRotation(yaw, 0.0f)
-    anchor.customName(Component.text(customName))
+    anchor.displayWidth = 1.0f
+    anchor.displayHeight = 1.0f
+    anchor.setRotation(0.0f, 0.0f)
+    anchor.addScoreboardTag(customName)
     return anchor
   }
 
@@ -111,16 +123,31 @@ object BuilderSpawnSupport {
     }
   }
 
+  /**
+   * Maps a box's largest world-space dimension (blocks) to a Display viewRange (64m * viewRange).
+   */
+  fun computeDetailViewRange(maxWorldDim: Double): Float =
+      when {
+        maxWorldDim < 0.10 -> 0.45f // ~28.8m (sub-pixel at 50m)
+        maxWorldDim < 0.20 -> 0.60f // ~38.4m
+        maxWorldDim < 0.35 -> 0.75f // ~48.0m
+        else -> 1.0f // 64.0m (full hull)
+      }
+
   fun spawnBlockDisplay(
       loc: Location,
       bodyArmorStandsList: MutableList<ArmorStand>,
       data: MutableMap<Vector, Pair<BlockData, Vector>>,
       size: Double,
       box: BoundingBox?,
+      cullingWidth: Float = 0.0f,
+      cullingHeight: Float = 0.0f,
+      useDetailViewRange: Boolean = false,
+      teleportDuration: Int = 2,
   ): MutableSet<BlockDisplay> {
     val list = LinkedHashSet<BlockDisplay>()
     val world = loc.world ?: return list
-    val spawnLoc = loc.clone().add(0.0, SMALL_ARMOR_STAND_PASSENGER_Y, 0.0)
+    val spawnLoc = loc.clone().add(0.0, ANCHOR_Y_OFFSET, 0.0)
     val fixWidth = size / (box?.maxX ?: 1.0)
 
     for ((vec, pair) in data) {
@@ -128,17 +155,27 @@ object BuilderSpawnSupport {
       blockDisplay.setBlock(pair.first)
       blockDisplay.brightness = Brightness(0, 15)
       blockDisplay.isPersistent = false
+      val scaledSize = pair.second.clone().multiply(fixWidth)
       blockDisplay.transformation =
           Transformation(
               vec.clone().multiply(fixWidth).toVector3f(),
               AxisAngle4f(),
-              pair.second.clone().multiply(fixWidth).toVector3f(),
+              scaledSize.toVector3f(),
               AxisAngle4f(),
           )
       blockDisplay.interpolationDuration = 2
       blockDisplay.interpolationDelay = 0
+      blockDisplay.teleportDuration = teleportDuration
+      if (cullingWidth > 0.0f && cullingHeight > 0.0f) {
+        blockDisplay.displayWidth = cullingWidth
+        blockDisplay.displayHeight = cullingHeight
+      }
+      if (useDetailViewRange) {
+        val maxDim = maxOf(scaledSize.x, scaledSize.y, scaledSize.z)
+        blockDisplay.viewRange = computeDetailViewRange(maxDim)
+      }
       blockDisplay.setRotation(0.0f, 0.0f)
-      blockDisplay.customName(Component.text("machinev"))
+      blockDisplay.addScoreboardTag("machinev")
       list.add(blockDisplay)
     }
     return list
@@ -159,7 +196,7 @@ object BuilderSpawnSupport {
       val rotatedVec = vec.clone().rotateAroundY(Math.toRadians(-yaw.toDouble()))
       val baseLoc = loc.clone().add(rotatedVec)
       val mountLoc = baseLoc.clone().add(0.0, SMALL_ARMOR_STAND_PASSENGER_Y, 0.0)
-      val name = Component.text(if (indexedName) "machinev_seat_$i" else "machinev")
+      val tag = if (indexedName) "machinev_seat_$i" else "machinev"
 
       val seatDisplay = world.spawnEntity(mountLoc, EntityType.BLOCK_DISPLAY) as BlockDisplay
       seatDisplay.setGravity(false)
@@ -171,14 +208,14 @@ object BuilderSpawnSupport {
       seatDisplay.transformation = SEAT_MARKER_TRANSFORMATION
       seatDisplay.block =
           (if (i == 0) Material.GREEN_WOOL else Material.BLACK_WOOL).createBlockData()
-      seatDisplay.customName(name)
+      seatDisplay.addScoreboardTag(tag)
 
       val hitbox = world.spawnEntity(baseLoc, EntityType.INTERACTION) as Interaction
       hitbox.isPersistent = false
       hitbox.interactionWidth = SEAT_HITBOX_WIDTH
       hitbox.interactionHeight = SEAT_HITBOX_HEIGHT
       hitbox.isResponsive = true
-      hitbox.customName(name)
+      hitbox.addScoreboardTag(tag)
 
       seatMounts[i to seatDisplay] = vec
       hitboxesBySeatUuid[seatDisplay.uniqueId] = hitbox

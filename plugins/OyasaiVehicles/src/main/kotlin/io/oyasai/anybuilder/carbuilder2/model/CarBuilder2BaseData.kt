@@ -81,7 +81,7 @@ class CarBuilder2BaseData(name: String) :
     if (raw.isEmpty()) return false
 
     boxSize[type] = SchematicToData.size(raw).first
-    val compressed = SchematicToData.compressBlockData(raw)
+    val compressed = SchematicToData.compressBlockData(raw, cullHidden = true)
 
     when (type) {
       CarBuilder2BaseDataType.Body -> body.putAll(compressed)

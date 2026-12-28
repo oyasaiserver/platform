@@ -46,6 +46,10 @@ object AircraftBuilderSpawn {
           )
       val displayAnchor = BuilderSpawnSupport.spawnDisplayAnchor(loc, yaw)
 
+      val fixWidth = data.config.getBodySize() / (data.boxSize.maxX.takeIf { it > 0.0 } ?: 1.0)
+      val maxExtent = maxOf(data.boxSize.maxX, data.boxSize.maxY, data.boxSize.maxZ, 1.0) * fixWidth
+      val cullWidth = (maxExtent * 2.0 + 1.0).toFloat()
+      val cullHeight = (maxExtent + 2.0).toFloat()
       val blockDisplayMap = LinkedHashMap<Pair<Int, Vector>, MutableSet<BlockDisplay>>()
       blockDisplayMap[Pair(0, Vector().zero())] =
           BuilderSpawnSupport.spawnBlockDisplay(
@@ -54,6 +58,8 @@ object AircraftBuilderSpawn {
               data.body,
               data.config.getBodySize(),
               data.boxSize,
+              cullingWidth = cullWidth,
+              cullingHeight = cullHeight,
           )
 
       val cEntity =
