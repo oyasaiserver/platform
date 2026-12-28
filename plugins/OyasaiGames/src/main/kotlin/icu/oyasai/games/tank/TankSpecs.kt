@@ -614,10 +614,10 @@ internal object TankSpecs {
                   turretTraverseDegPerSec = 6.0,
                   gunName = "7.5cm KwK 42 L/70",
                   caliberMm = 75.0,
-                  muzzleVelocity = 925.0,
-                  pen100m = 159.0,
-                  pen1000m = 128.0,
-                  reloadSeconds = 9.0, // 毎分 6〜7 発
+                  muzzleVelocity = 935.0,
+                  pen100m = 159.0, // 30 度板の 138 を換算
+                  pen1000m = 129.0, // 30 度板の 112 を換算
+                  reloadSeconds = 6.0, // 同じ KwK 42 の medium とそろえるゲーム上の値（資料は毎分 6〜7 発）
                   ammo = 79,
                   gunElevation = 18.0,
                   gunDepression = 8.0,

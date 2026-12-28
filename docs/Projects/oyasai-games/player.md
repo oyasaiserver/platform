@@ -128,32 +128,61 @@ OyasaiGames には、建築アイテムルーレット、サイコロ、HeadHunt
 
 運営が有効にしたときだけ使えます。今は権限を持つ人（運営）の試験用で、試合や報酬はありません。実際の戦車を、大きさ・速さ・装甲・砲の力まで実物に合わせて再現しています（1 ブロック = 1 m。資料で分からない値は推定です）。
 
+種類（`/tank spawn` のあとに入れる名前）は 24 あります。国ごとに、おおむね小さい順・古い順に並べています。Tab キーで補完できます。
+
+**ドイツ**
+
 | 種類 | 戦車 | 特徴 |
 |---|---|---|
-| `light`（小型） | M24 チャーフィー | 最も速い（56 km/h）。装甲は薄い |
-| `medium`（中型） | パンターG型 | 長砲身 75mm で貫通力が高く、正面の傾斜装甲が硬い。装填はやや遅い |
-| `heavy`（大型） | ティーガーI | 正面 100mm の厚い装甲と強い 8.8cm 砲。砲塔の旋回と装填が遅い |
+| `pz2`（軽戦車・独） | II号戦車 F型 | 2cm 砲を短い間隔で撃てる。貫通力と損害は小さい |
 | `pz3`（中型・独） | III号戦車 N型 | 短い 7.5cm 砲で、戦車への貫通力は低い |
+| `pz4`（中型・独・IV号） | IV号戦車 H型 | 長砲身 75mm。車体正面 80mm |
+| `medium`（中型） | パンターG型 | 長砲身 75mm で貫通力が高く、正面の傾斜装甲が硬い。装填はやや遅い |
+| `pantherd`（中型・独・D型） | パンターD型 | 貫通力が高く速い（55 km/h）が、砲塔の旋回がとても遅い |
+| `heavy`（大型） | ティーガーI | 正面 100mm の厚い装甲と強い 8.8cm 砲。砲塔の旋回と装填が遅い |
+| `tiger`（大型） | ティーガーI（別のモデル） | `heavy` と同じ性能で見た目だけ違う |
+| `tiger2`（重戦車・独・II型） | ティーガーII | 第二次大戦の車種の中で正面の装甲と砲が最も強力。大きくて重い |
+
+**アメリカ**
+
+| 種類 | 戦車 | 特徴 |
+|---|---|---|
+| `m3`（軽戦車・米） | M3 スチュアート | 速い（58 km/h）。37mm 砲で装填が速い |
+| `light`（小型） | M24 チャーフィー | 速い（56 km/h）。装甲は薄い |
+| `sherman`（中型・米） | M4A3(75)W シャーマン | 装填が速い。75mm 砲 |
+| `m4a2`（中型・米・ディーゼル） | M4A2 シャーマン | 装填が速い。傾斜した正面装甲 |
+
+**イギリス**
+
+| 種類 | 戦車 | 特徴 |
+|---|---|---|
+| `vickers`（中戦車・英・戦間期） | ヴィッカース中戦車 Mk.I | 1920 年代の戦車。装甲はごく薄く、遅い |
+| `comet`（巡航戦車・英） | コメット | 速くて貫通力が高い。車体の装甲は傾いていない |
+| `firefly`（中型・英） | シャーマン ファイアフライ | 17 ポンド砲で貫通力が高い。俯角が小さい |
+
+**ソ連**
+
+| 種類 | 戦車 | 特徴 |
+|---|---|---|
+| `t3476`（中型・ソ・76） | T-34-76 | 速い。傾斜装甲と 76.2mm 砲 |
+| `t34`（中型・ソ） | T-34-85 | 速く、85mm 砲。傾斜した正面装甲 |
+| `kv1`（重戦車・ソ） | KV-1 | どの面も厚い装甲。遅い |
+| `kv2`（突撃戦車・ソ） | KV-2 | 152mm の大きな弾で爆発が広く、損害が大きい。装填と旋回がとても遅い。戦車への貫通力は高くない |
+
+**イタリア**
+
+| 種類 | 戦車 | 特徴 |
+|---|---|---|
+| `m15`（中戦車・伊） | M15/42 | 小型で 47mm 砲。装甲は薄め |
+
+**日本**
+
+| 種類 | 戦車 | 特徴 |
+|---|---|---|
+| `hago`（軽戦車・日） | 九五式軽戦車 ハ号 | 小さく装甲が薄い。37mm 砲 |
 | `chiha`（中戦車・日） | 九七式中戦車 チハ（新砲塔） | 47mm 砲。装甲は薄い |
 | `type90`（主力・日） | 90式戦車 | 120mm 砲と厚い正面装甲。70 km/h（試作。値の多くは推定） |
 | `type10`（主力・日・新） | 10式戦車 | 90式より軽く、旋回が速い（試作。値の多くは推定） |
-| `hago`（軽戦車・日） | 九五式軽戦車 ハ号 | 小さく装甲が薄い。37mm 砲 |
-| `sherman`（中型・米） | M4A3(75)W シャーマン | 装填が速い。75mm 砲 |
-| `t34`（中型・ソ） | T-34-85 | 速く、85mm 砲。傾斜した正面装甲 |
-| `tiger`（大型） | ティーガーI（別のモデル） | `heavy` と同じ性能で見た目だけ違う |
-| `m3`（軽戦車・米） | M3 スチュアート | 速い（58 km/h）。37mm 砲で装填が速い |
-| `comet`（巡航戦車・英） | コメット | 速くて貫通力が高い。車体の装甲は傾いていない |
-| `kv1`（重戦車・ソ） | KV-1 | どの面も厚い装甲。遅い |
-| `kv2`（突撃戦車・ソ） | KV-2 | 152mm の大きな弾で爆発が広く、損害が大きい。装填と旋回がとても遅い。戦車への貫通力は高くない |
-| `m15`（中戦車・伊） | M15/42 | 小型で 47mm 砲。装甲は薄め |
-| `m4a2`（中型・米・ディーゼル） | M4A2 シャーマン | 装填が速い。傾斜した正面装甲 |
-| `firefly`（中型・英） | シャーマン ファイアフライ | 17 ポンド砲で貫通力が高い。俯角が小さい |
-| `pantherd`（中型・独・D型） | パンターD型 | 貫通力が高く速い（55 km/h）が、装填が遅めで砲塔の旋回がとても遅い |
-| `pz2`（軽戦車・独） | II号戦車 F型 | 2cm 砲を短い間隔で撃てる。貫通力と損害は小さい |
-| `pz4`（中型・独・IV号） | IV号戦車 H型 | 長砲身 75mm。車体正面 80mm |
-| `t3476`（中型・ソ・76） | T-34-76 | 速い。傾斜装甲と 76.2mm 砲 |
-| `tiger2`（重戦車・独・II型） | ティーガーII | 正面の装甲と砲が最も強力。大きくて重い |
-| `vickers`（中戦車・英・戦間期） | ヴィッカース中戦車 Mk.I | 1920 年代の戦車。装甲はごく薄く、遅い |
 
 - `/tank spawn [種類]` で戦車に乗ります（省略すると中型）。ホットバーに空きが 1 つ必要で、そこに操縦用の棒が入ります。降りると消えます。
 - `/tank dummy [種類]` で前に動かない標的を出します。`/tank clear` で全部片付けます。
@@ -170,22 +199,22 @@ OyasaiGames には、建築アイテムルーレット、サイコロ、HeadHunt
 
 | 種類 | 元の題名 | 作者 |
 |---|---|---|
+| `pz2` | [Panzer II (Pz.Kpfw. II)](https://sketchfab.com/3d-models/panzer-ii-pzkpfw-ii-c45f980006a541ebbecb4ccdf1a8f54d) | vmatthew |
+| `pz4` | [Panzer IV Ausf H Medium Tank - Toshueyi](https://sketchfab.com/3d-models/panzer-iv-ausf-h-medium-tank-toshueyi-6bf5b3574e74428d8514889c048142a9) | jonathanto99 |
+| `pantherd` | [Tank Pz.Kpfw.V Ausf.D «Panther»](https://sketchfab.com/3d-models/tank-pzkpfwv-ausfd-panther-be6e003fc0374142bb0a5396b6740564) | Stafford__ |
+| `tiger` | [Tank Pz.Kpfw.VI Ausf.E «Tiger»](https://sketchfab.com/3d-models/tank-pzkpfwvi-ausfe-tiger-5f8aa0ebda0343588ce50383d4b9768f) | Stafford__ |
+| `tiger2` | [Tank Tiger 2](https://sketchfab.com/3d-models/tank-tiger-2-f23650309a294143a7811737ca314219) | maximus0075550 |
 | `m3` | [M3 Stuart Light Tank](https://sketchfab.com/3d-models/m3-stuart-light-tank-9f84dedd68a146acb9c037605076e47b) | liyanquan6 |
+| `sherman` | [M4 Sherman](https://sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98) | barking_dogo |
+| `m4a2` | [M4A2 Sherman](https://sketchfab.com/3d-models/m4a2-sherman-b1fe6a97c7fb454f9ba3e4570568f892) | barking_dogo |
+| `vickers` | [Vickers Medium Tank Mk 1](https://sketchfab.com/3d-models/vickers-medium-tank-mk-1-5d6f3575c4c1414a9cf7de86423f28fb) | jpo1703 |
 | `comet` | [Cruiser Tank A34 Comet 1](https://sketchfab.com/3d-models/cruiser-tank-a34-comet-1-f30f1655bba04489b33c079f50e62716) | barking_dogo |
+| `firefly` | [M4 Sherman Firefly](https://sketchfab.com/3d-models/m4-sherman-firefly-c903938af7f347dc9c64cda035e9f7ab) | barking_dogo |
+| `t3476` | [Tank T-34/76 F-34 ( 1942 )](https://sketchfab.com/3d-models/tank-t-3476-f-34-1942-b853fed3e275472e92aa941e1ce93bc1) | Stafford__ |
+| `t34` | [Soviet T-34/85 medium tank](https://sketchfab.com/3d-models/soviet-t-3485-medium-tank-626f280cddf04ff6bb75a586b07d518f) | Hsu.Pei.Ge |
 | `kv1` | [Tank KV-1 F-34 ( 1941 )](https://sketchfab.com/3d-models/tank-kv-1-f-34-1941-4c02b266c1c349cb9d71428b9c6bbbff) | Stafford__ |
 | `kv2` | [KV-2 heavy tank 1940](https://sketchfab.com/3d-models/kv-2-heavy-tank-1940-ba8b84d78c0a42038cf2eaa4210ef296) | comrade1280 |
 | `m15` | [Italian M15/42 ww2 Tank](https://sketchfab.com/3d-models/italian-m1542-ww2-tank-fd4196a368d949e58abfc44251f39654) | jpo1703 |
-| `m4a2` | [M4A2 Sherman](https://sketchfab.com/3d-models/m4a2-sherman-b1fe6a97c7fb454f9ba3e4570568f892) | barking_dogo |
-| `firefly` | [M4 Sherman Firefly](https://sketchfab.com/3d-models/m4-sherman-firefly-c903938af7f347dc9c64cda035e9f7ab) | barking_dogo |
-| `pantherd` | [Tank Pz.Kpfw.V Ausf.D «Panther»](https://sketchfab.com/3d-models/tank-pzkpfwv-ausfd-panther-be6e003fc0374142bb0a5396b6740564) | Stafford__ |
-| `pz2` | [Panzer II (Pz.Kpfw. II)](https://sketchfab.com/3d-models/panzer-ii-pzkpfw-ii-c45f980006a541ebbecb4ccdf1a8f54d) | vmatthew |
-| `pz4` | [Panzer IV Ausf H Medium Tank - Toshueyi](https://sketchfab.com/3d-models/panzer-iv-ausf-h-medium-tank-toshueyi-6bf5b3574e74428d8514889c048142a9) | jonathanto99 |
-| `t3476` | [Tank T-34/76 F-34 ( 1942 )](https://sketchfab.com/3d-models/tank-t-3476-f-34-1942-b853fed3e275472e92aa941e1ce93bc1) | Stafford__ |
-| `tiger2` | [Tank Tiger 2](https://sketchfab.com/3d-models/tank-tiger-2-f23650309a294143a7811737ca314219) | maximus0075550 |
-| `vickers` | [Vickers Medium Tank Mk 1](https://sketchfab.com/3d-models/vickers-medium-tank-mk-1-5d6f3575c4c1414a9cf7de86423f28fb) | jpo1703 |
-| `t34` | [Soviet T-34/85 medium tank](https://sketchfab.com/3d-models/soviet-t-3485-medium-tank-626f280cddf04ff6bb75a586b07d518f) | Hsu.Pei.Ge |
-| `sherman` | [M4 Sherman](https://sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98) | barking_dogo |
-| `tiger` | [Tank Pz.Kpfw.VI Ausf.E «Tiger»](https://sketchfab.com/3d-models/tank-pzkpfwvi-ausfe-tiger-5f8aa0ebda0343588ce50383d4b9768f) | Stafford__ |
 
 ## おやさいタイマー
 

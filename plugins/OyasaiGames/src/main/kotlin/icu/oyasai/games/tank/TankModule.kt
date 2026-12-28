@@ -34,6 +34,14 @@ import org.bukkit.persistence.PersistentDataType
 import org.bukkit.scheduler.BukkitTask
 import org.bukkit.util.Vector
 
+/** `/tank` の Tab 補完の候補。サーバーなしで試せるように分けている。 */
+internal fun tankCompletions(args: Array<out String>): List<String> =
+    when (args.size) {
+      1 -> listOf("spawn", "dummy", "clear", "rpm").filter { it.startsWith(args[0]) }
+      2 -> TankRules.SPECS.map { it.key }.filter { it.startsWith(args[1]) }
+      else -> emptyList()
+    }
+
 /**
  * 戦車バトルの試作。`/tank spawn [種類]` で自分が乗る戦車、`/tank dummy [種類]` で動かない標的を出す。
  * 左クリックで主砲、右クリック（押し続け）で同軸機銃。降りる（Shift）と戦車は消える。試合・チーム・報酬はまだない。
@@ -129,12 +137,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       command: Command,
       alias: String,
       args: Array<out String>,
-  ): List<String> =
-      when (args.size) {
-        1 -> listOf("spawn", "dummy", "clear", "rpm").filter { it.startsWith(args[0]) }
-        2 -> TankRules.SPECS.map { it.key }.filter { it.startsWith(args[1]) }
-        else -> emptyList()
-      }
+  ): List<String> = tankCompletions(args)
 
   private fun spawn(player: Player, driven: Boolean, spec: TankSpec) {
     if (driven && tanks.any { it.driver == player }) {
