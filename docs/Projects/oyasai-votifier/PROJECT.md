@@ -54,9 +54,9 @@ NuVotifier v1/v2 互換の投票受付と、個人・投票パーティ報酬を
 
 - 受付スレッドで v1/v2 カウンタ（`AtomicLong`、メモリのみ）を増やし、メインスレッドで `VotifierEvent` を発行してから `rewards.deliver` を直接1回呼ぶ。自分のイベントは購読しない（二重付与防止）。`VotifierEvent` は Cancellable ではない。listener が `Vote` を書き換えると、その後の報酬処理は書き換え後の値を使う。
 - `/testvote` も同じ `receive` を通るので、カウンタ・イベント・報酬・パーティ進捗すべてに効く。service 既定 `testvote`、address `127.0.0.1`、UUID なし。username はコマンドでは検証しない。
-- `deliver`: username が不正なら警告して何もしない（進捗も増えない）。対象は `playerUuid` があれば `getOfflinePlayer(UUID)`、なければ `getOfflinePlayer(name)`。個人報酬の `%votes%` は**加算前の進捗**。その後 `recordPartyVote` で進捗を加算し、到達なら0にして `party-progress.yml` を保存、通知（chat は `broadcastMessage`、action bar はオンライン全員、お礼は `getPlayerExact(username)`）。到達時はパーティ通知 → オンライン全員が各自 `party.rewards.pick` → `rewards.party.commands` の順。パーティ側の `%votes%` は `votesNeeded`。
+- `deliver`: username が不正なら警告して何もしない（進捗も増えない）。対象は `playerUuid` があれば `getOfflinePlayer(UUID)`、なければ `getOfflinePlayer(name)`。`recordPartyVote` で進捗を加算し、到達なら0にして `party-progress.yml` を保存してから、個人報酬を渡す。個人報酬の `%votes%` は**加算後の進捗**。その後に通知（chat は `broadcastMessage`、action bar はオンライン全員、お礼は `getPlayerExact(username)`）。到達時はパーティ通知 → オンライン全員が各自 `party.rewards.pick` → `rewards.party.commands` の順。パーティ側の `%votes%` は `votesNeeded`。
 - 円・トークンとも OyasaiEconomyApi.deposit に通貨IDを渡し、通知を抑止して保存完了を待つ。失敗は警告する。未知口座への報酬は拒否される。設定コマンドはコンソールから実行する。
-- `party-progress.yml` の保存は同期。保存で例外が出ると、個人報酬は渡し済み・メモリの進捗は更新済みのまま、通知とパーティ処理が行われない。
+- `party-progress.yml` の保存は同期。保存・口座への付与・コマンドの例外は一つずつ WARNING に残し、残りの報酬と通知は続ける。保存に失敗した進捗はメモリだけに残り、次の投票でまた保存する。それまでに停止すると失われる。
 - `votes-needed` を現在の進捗以下に変えると、次の投票で `recorded >= votesNeeded` となり到達扱い。
 
 ### メッセージ（`VoteMessages`）
