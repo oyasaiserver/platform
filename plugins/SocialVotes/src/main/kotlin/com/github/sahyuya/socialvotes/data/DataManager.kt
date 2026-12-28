@@ -3,7 +3,14 @@ package com.github.sahyuya.socialvotes.data
 import com.github.sahyuya.socialvotes.SocialVotes
 import com.github.sahyuya.socialvotes.util.SignDisplayUtil.SVLOGO
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFileAttributeView
 import java.util.UUID
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.logging.Level
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
@@ -22,8 +29,33 @@ class DataManager(private val plugin: Plugin) {
   // In-memory structures
   // ============================================
 
-  val signById: MutableMap<Int, SVSign> = mutableMapOf()
-  val locationToId: MutableMap<Location, Int> = mutableMapOf()
+  private val signs = mutableMapOf<Int, SVSign>()
+  val signById: Map<Int, SVSign> = java.util.Collections.unmodifiableMap(signs)
+
+  private data class Position(val world: String, val x: Int, val y: Int, val z: Int)
+
+  private fun SVSign.position() = Position(world, x, y, z)
+
+  private val positions = mutableMapOf<Position, MutableSet<Int>>()
+
+  internal fun indexSign(sign: SVSign) {
+    signs.put(sign.id, sign)?.let { unindex(it) }
+    positions.getOrPut(sign.position()) { linkedSetOf() }.add(sign.id)
+  }
+
+  private fun unindex(sign: SVSign) {
+    val key = sign.position()
+    positions[key]?.let { ids ->
+      ids.remove(sign.id)
+      if (ids.isEmpty()) positions.remove(key)
+    }
+  }
+
+  internal fun registered(world: String, x: Int, y: Int, z: Int) =
+      Position(world, x, y, z) in positions
+
+  private val locations = mutableMapOf<Location, Int>()
+  val locationToId: Map<Location, Int> = java.util.Collections.unmodifiableMap(locations)
   val groupByName: MutableMap<String, SVGroup> = mutableMapOf()
 
   // groupName -> (uuid -> count)
@@ -80,13 +112,13 @@ class DataManager(private val plugin: Plugin) {
               createdAt = sec.getLong("createdAt", System.currentTimeMillis()),
           )
 
-      signById[id] = sign
+      indexSign(sign)
 
       // === Location Map へ登録 ===
       val world = Bukkit.getWorld(sign.world)
       if (world != null) {
         val loc = Location(world, sign.x.toDouble(), sign.y.toDouble(), sign.z.toDouble())
-        locationToId[loc] = id
+        locations[loc] = id
       }
     }
 
@@ -140,54 +172,124 @@ class DataManager(private val plugin: Plugin) {
   // Save
   // ============================================
 
+  // Only the main thread submits. Each snapshot supersedes everything still waiting.
+  private val writer =
+      ThreadPoolExecutor(
+          1,
+          1,
+          0,
+          TimeUnit.MILLISECONDS,
+          ArrayBlockingQueue(1),
+          java.util.concurrent.ThreadFactory { Thread(it, "SocialVotes-save") },
+          ThreadPoolExecutor.DiscardOldestPolicy(),
+      )
+  private val logger = plugin.logger
+
   fun save() {
-    yaml.set("signs", null)
-    yaml.set("groups", null)
-    yaml.set("playerVotes", null)
-    yaml.set("playerVotesPerSign", null)
-
-    // signs
-    signById.forEach { (id, s) ->
-      val p = "signs.$id"
-      yaml.set("$p.world", s.world)
-      yaml.set("$p.x", s.x)
-      yaml.set("$p.y", s.y)
-      yaml.set("$p.z", s.z)
-      yaml.set("$p.name", s.name)
-      yaml.set("$p.creators", s.creators.map { it.toString() })
-      yaml.set("$p.creatorDisplayName", s.creatorDisplayName)
-      yaml.set("$p.votes", s.votes)
-      yaml.set("$p.showVotes", s.showVotes)
-      yaml.set("$p.group", s.group)
-      yaml.set("$p.maxVotesPerSign", s.maxVotesPerSign)
-      yaml.set("$p.createdAt", s.createdAt)
+    check(!writer.isShutdown)
+    val snapshot =
+        Snapshot(
+            signs.mapValues { (_, s) -> s.copy(creators = s.creators.toMutableSet()) },
+            groupByName.mapValues { (_, g) -> g.copy(signIds = g.signIds.toMutableList()) },
+            playerVotes.mapValues { it.value.toMap() },
+            playerVotesPerSign.mapValues { it.value.toMap() },
+        )
+    writer.execute {
+      try {
+        snapshot.write(yaml, dataFile)
+      } catch (e: Exception) {
+        logger.log(Level.SEVERE, "Failed to save $dataFile", e)
+      }
     }
+  }
 
-    // groups
-    groupByName.forEach { (name, g) ->
-      val p = "groups.$name"
-      yaml.set("$p.signIds", g.signIds)
-      yaml.set("$p.owner", g.owner.toString())
-      yaml.set("$p.maxVotesPerPlayer", g.maxVotesPerPlayer)
-      yaml.set("$p.showVotesGroup", g.showVotesGroup)
-      yaml.set("$p.sortMode", g.sortMode)
-      yaml.set("$p.startTime", g.startTime ?: -1)
-      yaml.set("$p.endTime", g.endTime ?: -1)
+  fun saveAndClose() {
+    try {
+      save()
+    } finally {
+      writer.shutdown()
+      var interrupted = false
+      while (!writer.isTerminated) {
+        try {
+          writer.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS)
+        } catch (_: InterruptedException) {
+          interrupted = true
+        }
+      }
+      if (interrupted) Thread.currentThread().interrupt()
     }
+  }
 
-    // playerVotes
-    playerVotes.forEach { (group, map) ->
-      val p = "playerVotes.$group"
-      map.forEach { (uuid, count) -> yaml.set("$p.$uuid", count) }
+  private class Snapshot(
+      val signById: Map<Int, SVSign>,
+      val groupByName: Map<String, SVGroup>,
+      val playerVotes: Map<String, Map<UUID, Int>>,
+      val playerVotesPerSign: Map<Int, Map<UUID, Int>>,
+  ) {
+    fun write(yaml: YamlConfiguration, dataFile: File) {
+      yaml.set("signs", null)
+      yaml.set("groups", null)
+      yaml.set("playerVotes", null)
+      yaml.set("playerVotesPerSign", null)
+
+      // signs
+      signById.forEach { (id, s) ->
+        val p = "signs.$id"
+        yaml.set("$p.world", s.world)
+        yaml.set("$p.x", s.x)
+        yaml.set("$p.y", s.y)
+        yaml.set("$p.z", s.z)
+        yaml.set("$p.name", s.name)
+        yaml.set("$p.creators", s.creators.map { it.toString() })
+        yaml.set("$p.creatorDisplayName", s.creatorDisplayName)
+        yaml.set("$p.votes", s.votes)
+        yaml.set("$p.showVotes", s.showVotes)
+        yaml.set("$p.group", s.group)
+        yaml.set("$p.maxVotesPerSign", s.maxVotesPerSign)
+        yaml.set("$p.createdAt", s.createdAt)
+      }
+
+      // groups
+      groupByName.forEach { (name, g) ->
+        val p = "groups.$name"
+        yaml.set("$p.signIds", g.signIds)
+        yaml.set("$p.owner", g.owner.toString())
+        yaml.set("$p.maxVotesPerPlayer", g.maxVotesPerPlayer)
+        yaml.set("$p.showVotesGroup", g.showVotesGroup)
+        yaml.set("$p.sortMode", g.sortMode)
+        yaml.set("$p.startTime", g.startTime ?: -1)
+        yaml.set("$p.endTime", g.endTime ?: -1)
+      }
+
+      // playerVotes
+      playerVotes.forEach { (group, map) ->
+        val p = "playerVotes.$group"
+        map.forEach { (uuid, count) -> yaml.set("$p.$uuid", count) }
+      }
+
+      // playerVotesPerSign
+      playerVotesPerSign.forEach { (signId, map) ->
+        val p = "playerVotesPerSign.$signId"
+        map.forEach { (uuid, count) -> yaml.set("$p.$uuid", count) }
+      }
+
+      // Follow a symlink and keep the mode, as writing the file in place did.
+      val exists = dataFile.exists()
+      val target = dataFile.toPath().let { if (exists) it.toRealPath() else it }
+      // createTempFile would leave data.yml owner-only. The single writer can reuse one name.
+      val tmp = target.resolveSibling("${target.fileName}.tmp")
+      try {
+        yaml.save(tmp.toFile())
+        if (exists) {
+          Files.getFileAttributeView(target, PosixFileAttributeView::class.java)?.let {
+            Files.setPosixFilePermissions(tmp, it.readAttributes().permissions())
+          }
+        }
+        Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+      } finally {
+        Files.deleteIfExists(tmp)
+      }
     }
-
-    // playerVotesPerSign
-    playerVotesPerSign.forEach { (signId, map) ->
-      val p = "playerVotesPerSign.$signId"
-      map.forEach { (uuid, count) -> yaml.set("$p.$uuid", count) }
-    }
-
-    yaml.save(dataFile)
   }
 
   // ============================================
@@ -223,8 +325,8 @@ class DataManager(private val plugin: Plugin) {
             creators = mutableSetOf(creators),
         )
 
-    signById[id] = sign
-    locationToId[
+    indexSign(sign)
+    locations[
         Location(loc.world, loc.blockX.toDouble(), loc.blockY.toDouble(), loc.blockZ.toDouble())] =
         id
 
@@ -248,19 +350,15 @@ class DataManager(private val plugin: Plugin) {
       }
     }
     // ===== locationToId から削除 =====
-    locationToId.keys.removeIf {
-      it.world.name == sign.world &&
-          it.blockX == sign.x &&
-          it.blockY == sign.y &&
-          it.blockZ == sign.z
-    }
+    locations.values.removeIf { it == id }
     // ===== グループ紐付け解除 =====
     val oldGroup = sign.group
     oldGroup?.let { gName -> groupByName[gName]?.signIds?.remove(id) }
     // ===== 投票データ削除 =====
     playerVotesPerSign.remove(id)
     // ===== メインデータ削除 =====
-    signById.remove(id)
+    unindex(sign)
+    signs.remove(id)
     oldGroup?.let { recalculateGroupPlayerVotes(it) }
     save()
   }
@@ -289,33 +387,31 @@ class DataManager(private val plugin: Plugin) {
     val sign = signById[id] ?: return
 
     // 古い Location を除去
-    locationToId.keys.removeIf {
-      it.world.name == sign.world &&
-          it.blockX == sign.x &&
-          it.blockY == sign.y &&
-          it.blockZ == sign.z
-    }
+    locations.values.removeIf { it == id }
 
+    unindex(sign)
     // 新位置へ更新
     sign.world = newLoc.world!!.name
     sign.x = newLoc.blockX
     sign.y = newLoc.blockY
     sign.z = newLoc.blockZ
 
-    locationToId[newLoc] = id
+    positions.getOrPut(sign.position()) { linkedSetOf() }.add(id)
+    locations[newLoc] = id
 
     save()
   }
 
   fun getSignAt(loc: Location): SVSign? {
-    val id = locationToId[loc]
+    val id = locations[loc]
     if (id != null) return signById[id]
     val worldName = loc.world?.name ?: return null
     val found =
-        signById.values.firstOrNull {
-          it.world == worldName && it.x == loc.blockX && it.y == loc.blockY && it.z == loc.blockZ
+        positions[Position(worldName, loc.blockX, loc.blockY, loc.blockZ)]?.let { ids ->
+          // Overlapping signs resolve in registration order.
+          if (ids.size == 1) signs[ids.first()] else signs.values.firstOrNull { it.id in ids }
         } ?: return null
-    locationToId[Location(loc.world, found.x.toDouble(), found.y.toDouble(), found.z.toDouble())] =
+    locations[Location(loc.world, found.x.toDouble(), found.y.toDouble(), found.z.toDouble())] =
         found.id
     return found
   }

@@ -280,10 +280,7 @@ object Data {
   /** ファイルからCacheを作成する(別スレッドにして鯖のロードを止めないようにしてる) */
   fun loadFileToDataCache() {
     val loadStartedAt = System.nanoTime()
-    dataMap.clear()
-    userLikesInt.clear()
-    lastID = 0
-    slNearData.clear()
+    clearForLoad()
     // SocialLikes3/data/ココのディレクトリ全てのlist
     val readSource = getReadSource()
     activeReadSource = readSource
@@ -457,36 +454,43 @@ object Data {
     }
   }
 
-  fun removeFromCache(data: SLData) {
-    val dirName = getDirName(data.id)
-    dataMap[dirName]?.let { list -> synchronized(list) { list.removeIf { it.id == data.id } } }
+  // Keep the actual bucket: callers can mutate the location before saving or deleting.
+  private val nearBucketById = mutableMapOf<Int, MutableList<SLData>>()
+  private var changedDuringLoad: MutableSet<Int>? = null
 
-    val dW = slNearData[data.worldName]
-    dW?.get(data.loc.blockX shr 4)?.get(data.loc.blockZ shr 4)?.removeIf { it.id == data.id }
+  @Synchronized
+  private fun clearForLoad() {
+    dataMap.clear()
+    userLikesInt.clear()
+    lastID = 0
+    slNearData.clear()
+    nearBucketById.clear()
+    changedDuringLoad = mutableSetOf()
   }
 
-  private fun addToCacheInMemory(data: SLData) {
-    val dirName = getDirName(data.id)
-    val list = dataMap.computeIfAbsent(dirName) { CopyOnWriteArrayList() }
-    synchronized(list) {
-      val existingIndex = list.indexOfFirst { it.id == data.id }
-      if (existingIndex >= 0) {
-        list[existingIndex] = data
-      } else {
-        list.add(data)
-      }
-    }
+  @Synchronized
+  fun removeFromCache(data: SLData) {
+    changedDuringLoad?.add(data.id)
+    dataMap[getDirName(data.id)]?.removeIf { it.id == data.id }
+    nearBucketById.remove(data.id)?.removeIf { it.id == data.id }
+  }
 
-    // slNearData を更新: 既存位置にあれば削除し、新位置に追加
-    slNearData.values.forEach { wMap ->
-      wMap.values.forEach { cMap ->
-        cMap.values.forEach { cList -> cList.removeIf { it.id == data.id } }
-      }
-    }
-    val nWorld = slNearData.computeIfAbsent(data.worldName) { ConcurrentHashMap() }
-    val nChunkX = nWorld.computeIfAbsent(data.loc.blockX shr 4) { ConcurrentHashMap() }
-    val nChunkZ = nChunkX.computeIfAbsent(data.loc.blockZ shr 4) { CopyOnWriteArrayList() }
-    nChunkZ.add(data)
+  @Synchronized
+  private fun addToCacheInMemory(data: SLData) {
+    changedDuringLoad?.add(data.id)
+    val list = dataMap.computeIfAbsent(getDirName(data.id)) { CopyOnWriteArrayList() }
+    val index = list.indexOfFirst { it.id == data.id }
+    if (index >= 0) list[index] = data else list.add(data)
+    indexNear(data)
+  }
+
+  private fun indexNear(data: SLData) {
+    nearBucketById.remove(data.id)?.removeIf { it.id == data.id }
+    val world = slNearData.computeIfAbsent(data.worldName) { ConcurrentHashMap() }
+    val x = world.computeIfAbsent(data.loc.blockX shr 4) { ConcurrentHashMap() }
+    val bucket = x.computeIfAbsent(data.loc.blockZ shr 4) { CopyOnWriteArrayList() }
+    bucket.add(data)
+    nearBucketById[data.id] = bucket
   }
 
   private enum class ReadSource(val configValue: String, val logName: String) {
@@ -607,10 +611,12 @@ object Data {
     )
   }
 
+  @Synchronized
   private fun addToCache(slData: SLData, dirName: String, ids: MutableSet<Int>) {
     lastID = max(lastID, slData.id)
     ids.add(slData.id)
 
+    if (changedDuringLoad?.contains(slData.id) == true) return
     dataMap.computeIfAbsent(dirName) { CopyOnWriteArrayList() }.add(slData)
 
     if (slData.deletedAt == null) {
@@ -689,15 +695,16 @@ object Data {
 
   /** load時作成用(slnear用) */
   private fun slNearLoadTask() {
-    val list = getSLDataAll()
-    list.forEach { data ->
-      val nWorld = slNearData.computeIfAbsent(data.worldName) { ConcurrentHashMap() }
-      val x = data.loc.blockX.shr(4)
-      val nChunkX = nWorld.computeIfAbsent(x) { ConcurrentHashMap() }
-      val z = data.loc.blockZ.shr(4)
-      val nChunkZ = nChunkX.computeIfAbsent(z) { CopyOnWriteArrayList() }
-      nChunkZ.add(data)
+    // Lock one build at a time. A concurrent edit already indexed its replacement.
+    dataMap.values.forEach { bucket ->
+      bucket.forEach { data ->
+        synchronized(this) {
+          if (data.deletedAt == null && data.id !in nearBucketById && bucket.any { it === data })
+              indexNear(data)
+        }
+      }
     }
+    synchronized(this) { changedDuringLoad = null }
   }
 
   /** worldborder.yml からボーダー情報を読む */

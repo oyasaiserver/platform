@@ -137,20 +137,22 @@ object GuidebookService {
           (guidebook.type == GuidebookType.PERSONAL && guidebook.creatorUuid == player.uniqueId)
 
   fun entries(guidebookId: Int, playerUuid: UUID): List<EntryView> =
-      SLDatabase.loadGuidebookEntriesBlocking(guidebookId).map { buildId ->
-        val data = Data.getSLData(buildId)
-        EntryView(
-            buildId = buildId,
-            data = data,
-            valid =
-                data?.let {
-                  val world = Bukkit.getWorld(it.worldName) ?: return@let false
-                  !world.isChunkLoaded(it.loc.blockX shr 4, it.loc.blockZ shr 4) ||
-                      findValidSign(it) != null
-                } ?: false,
-            liked = data?.likes?.contains(playerUuid) == true,
-        )
-      }
+      entries(SLDatabase.loadGuidebookEntriesBlocking(guidebookId), playerUuid)
+
+  private fun entries(ids: List<Int>, playerUuid: UUID): List<EntryView> = ids.map { buildId ->
+    val data = Data.getSLData(buildId)
+    EntryView(
+        buildId = buildId,
+        data = data,
+        valid =
+            data?.let {
+              val world = Bukkit.getWorld(it.worldName) ?: return@let false
+              !world.isChunkLoaded(it.loc.blockX shr 4, it.loc.blockZ shr 4) ||
+                  findValidSign(it) != null
+            } ?: false,
+        liked = data?.likes?.contains(playerUuid) == true,
+    )
+  }
 
   fun progress(entries: List<EntryView>): GuidebookProgress =
       GuidebookRules.progress(
@@ -291,8 +293,8 @@ object GuidebookService {
   }
 
   fun handleLike(player: Player, buildId: Int) {
-    SLDatabase.loadPublishedGuidebooksContainingBuildBlocking(buildId).forEach { guidebook ->
-      val guidebookProgress = progress(entries(guidebook.id, player.uniqueId))
+    SLDatabase.publishedGuidesForLike(buildId).forEach { (guidebook, ids) ->
+      val guidebookProgress = progress(entries(ids, player.uniqueId))
       if (!guidebookProgress.complete) return@forEach
       SLDatabase.recordGuidebookCompletion(guidebook.id, player.uniqueId) { inserted ->
         Bukkit.getScheduler()
