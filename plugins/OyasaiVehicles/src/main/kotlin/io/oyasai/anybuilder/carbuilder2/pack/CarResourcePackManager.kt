@@ -1,6 +1,7 @@
 package io.oyasai.anybuilder.carbuilder2.pack
 
 import com.sun.net.httpserver.HttpServer
+import io.oyasai.anybuilder.aircraftbuilder.model.AircraftBuilderEntityList
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityList
 import java.io.File
 import java.net.InetSocketAddress
@@ -66,6 +67,7 @@ object CarResourcePackManager : Listener {
    * Online players who successfully loaded a pack -> map of `carName -> modelHash` in that pack.
    */
   private val loadedCarHashes = ConcurrentHashMap<UUID, Map<String, String>>()
+  private val loadedAircraftHashes = ConcurrentHashMap<UUID, Map<String, String>>()
   private val loadedPackSha1 = ConcurrentHashMap<UUID, String>()
   private val latestRequestToken = ConcurrentHashMap<UUID, Int>()
 
@@ -94,6 +96,7 @@ object CarResourcePackManager : Listener {
     executor?.shutdownNow()
     executor = null
     loadedCarHashes.clear()
+    loadedAircraftHashes.clear()
     loadedPackSha1.clear()
     latestRequestToken.clear()
     snapshotRef.set(null)
@@ -183,6 +186,11 @@ object CarResourcePackManager : Listener {
     return snapshotRef.get()?.carSpecs?.get(carName)
   }
 
+  fun getAircraftSpec(aircraftName: String): BakedAircraftSpec? {
+    if (!isEnabled) return null
+    return snapshotRef.get()?.aircraftSpecs?.get(aircraftName)
+  }
+
   /**
    * Returns true ONLY when [player] is a non-Bedrock Java player who has successfully loaded a pack
    * containing [carName] at the exact [modelHash].
@@ -191,6 +199,12 @@ object CarResourcePackManager : Listener {
     if (!isEnabled) return false
     if (isBedrockPlayer(player)) return false
     return loadedCarHashes[player.uniqueId]?.get(carName) == modelHash
+  }
+
+  fun canPlayerSeePackAircraft(player: Player, aircraftName: String, modelHash: String): Boolean {
+    if (!isEnabled) return false
+    if (isBedrockPlayer(player)) return false
+    return loadedAircraftHashes[player.uniqueId]?.get(aircraftName) == modelHash
   }
 
   fun resolveDownloadUrl(snapshot: CarPackSnapshot): String? {
@@ -230,8 +244,15 @@ object CarResourcePackManager : Listener {
     scheduleRebuild("car-saved:$carName")
   }
 
+  /** Called after a player saves or edits an AircraftBuilder schematic. */
+  fun onAircraftDataChanged(aircraftName: String) {
+    if (!isEnabled) return
+    scheduleRebuild("aircraft-saved:$aircraftName")
+  }
+
   private fun doBuild(pl: Plugin, reason: String, notifySender: CommandSender?) {
     val carRoot = File(pl.dataFolder, "CarBuilder2")
+    val aircraftRoot = File(pl.dataFolder, "AircraftBuilder")
     val cacheDir = File(pl.dataFolder, PACK_CACHE_DIRNAME)
     val cfg = config
 
@@ -241,6 +262,7 @@ object CarResourcePackManager : Listener {
               carBuilderRoot = carRoot,
               cacheDir = cacheDir,
               includeCars = cfg.includeCars,
+              aircraftBuilderRoot = aircraftRoot,
           )
         } catch (e: Exception) {
           pl.logger.warning("[CarBuilder2 Pack] ビルド失敗 ($reason): ${e.message}")
@@ -273,8 +295,10 @@ object CarResourcePackManager : Listener {
     val prevSha1 = snapshotRef.getAndSet(snapshot)?.sha1Hex
     val kb = snapshot.zipBytes.size / 1024.0
     val msg =
-        "[CarBuilder2 Pack] ビルド完了 ($reason): ${snapshot.carSpecs.size}車種 " +
-            "(新規${snapshot.bakedCarCount}/キャッシュ${snapshot.cachedCarCount}), " +
+        "[CarBuilder2 Pack] ビルド完了 ($reason): 車${snapshot.carSpecs.size}種" +
+            "(新規${snapshot.bakedCarCount}/キャッシュ${snapshot.cachedCarCount})・" +
+            "航空機${snapshot.aircraftSpecs.size}種" +
+            "(新規${snapshot.bakedAircraftCount}/キャッシュ${snapshot.cachedAircraftCount}), " +
             String.format("%.1f KB", kb) +
             ", ${snapshot.buildTimeMs}ms, sha1=${snapshot.sha1Hex.take(10)}"
     pl.logger.info(msg)
@@ -347,13 +371,16 @@ object CarResourcePackManager : Listener {
                           Runnable {
                             if (ok) {
                               loadedCarHashes[uuid] = snap.carModelHashes
+                              loadedAircraftHashes[uuid] = snap.aircraftModelHashes
                               loadedPackSha1[uuid] = snap.sha1Hex
                             } else {
                               loadedCarHashes.remove(uuid)
+                              loadedAircraftHashes.remove(uuid)
                               loadedPackSha1.remove(uuid)
                             }
                             Bukkit.getPlayer(uuid)?.let { online ->
                               CarBuilder2EntityList.syncViewerPresentation(online)
+                              AircraftBuilderEntityList.syncViewerPresentation(online)
                             }
                           },
                       )
@@ -374,7 +401,7 @@ object CarResourcePackManager : Listener {
       "[CarBuilder2 Pack] enabled=$isEnabled, snapshot=未生成, http=${httpServer != null}, loaded=$loadedPlayers/$totalOnline"
     } else {
       val kb = String.format("%.1f KB", snap.zipBytes.size / 1024.0)
-      "[CarBuilder2 Pack] enabled=$isEnabled, cars=${snap.carSpecs.size}, size=$kb, " +
+      "[CarBuilder2 Pack] enabled=$isEnabled, cars=${snap.carSpecs.size}, aircraft=${snap.aircraftSpecs.size}, size=$kb, " +
           "build=${snap.buildTimeMs}ms, sha1=${snap.sha1Hex.take(10)}, " +
           "loaded=$loadedPlayers/$totalOnline, url=$url"
     }
@@ -384,6 +411,7 @@ object CarResourcePackManager : Listener {
   fun onPlayerJoin(event: PlayerJoinEvent) {
     val player = event.player
     loadedCarHashes.remove(player.uniqueId)
+    loadedAircraftHashes.remove(player.uniqueId)
     loadedPackSha1.remove(player.uniqueId)
     if (!isEnabled || !config.autoSendOnJoin || isBedrockPlayer(player)) return
     val pl = plugin ?: return
@@ -402,6 +430,7 @@ object CarResourcePackManager : Listener {
   fun onPlayerQuit(event: PlayerQuitEvent) {
     val uuid = event.player.uniqueId
     loadedCarHashes.remove(uuid)
+    loadedAircraftHashes.remove(uuid)
     loadedPackSha1.remove(uuid)
     latestRequestToken.remove(uuid)
   }
@@ -409,6 +438,7 @@ object CarResourcePackManager : Listener {
   private fun syncAllActiveVehicles() {
     for (player in Bukkit.getOnlinePlayers()) {
       CarBuilder2EntityList.syncViewerPresentation(player)
+      AircraftBuilderEntityList.syncViewerPresentation(player)
     }
   }
 

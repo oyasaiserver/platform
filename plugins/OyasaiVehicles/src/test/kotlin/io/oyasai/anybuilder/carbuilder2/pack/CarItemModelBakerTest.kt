@@ -306,6 +306,109 @@ class CarItemModelBakerTest {
     )
   }
 
+  @Test
+  fun fallbackDisplaysDespawnOnlyWhenPackActiveAndNoNonPackViewersRemain() {
+    assertFalse(
+        io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData.shouldDespawnFallback(
+            fallbackSpawned = true,
+            hasPackItems = true,
+            packEnabledForCar = true,
+            hasNonPackViewer = true,
+            idleChecks = 10,
+        )
+    )
+    assertFalse(
+        io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData.shouldDespawnFallback(
+            fallbackSpawned = true,
+            hasPackItems = false,
+            packEnabledForCar = true,
+            hasNonPackViewer = false,
+            idleChecks = 10,
+        )
+    )
+    assertFalse(
+        io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData.shouldDespawnFallback(
+            fallbackSpawned = true,
+            hasPackItems = true,
+            packEnabledForCar = false,
+            hasNonPackViewer = false,
+            idleChecks = 10,
+        )
+    )
+    assertFalse(
+        io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData.shouldDespawnFallback(
+            fallbackSpawned = true,
+            hasPackItems = true,
+            packEnabledForCar = true,
+            hasNonPackViewer = false,
+            idleChecks = 2,
+        )
+    )
+    assertTrue(
+        io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData.shouldDespawnFallback(
+            fallbackSpawned = true,
+            hasPackItems = true,
+            packEnabledForCar = true,
+            hasNonPackViewer = false,
+            idleChecks = 3,
+        )
+    )
+  }
+
+  @Test
+  fun resourcePackBuilderIncludesAircraftAsSingleMergedBaseModel() {
+    val tmpRoot = Files.createTempDirectory("aircraftpack-test").toFile()
+    try {
+      val carsDir = File(tmpRoot, "CarBuilder2").apply { mkdirs() }
+      val acDir = File(tmpRoot, "AircraftBuilder")
+      val jetDir = File(acDir, "Jet_01").apply { mkdirs() }
+      val cacheDir = File(tmpRoot, "pack-cache")
+      writeMinimalSpongeV3Schem(
+          File(jetDir, "Jet_01.schem"),
+          3,
+          2,
+          4,
+          "minecraft:smooth_quartz",
+      )
+
+      val snap1 =
+          CarResourcePackBuilder.buildPack(
+              carBuilderRoot = carsDir,
+              cacheDir = cacheDir,
+              aircraftBuilderRoot = acDir,
+          )
+      assertEquals(1, snap1.aircraftSpecs.size)
+      assertEquals(1, snap1.bakedAircraftCount)
+      assertEquals(0, snap1.cachedAircraftCount)
+      val acSpec = assertNotNull(snap1.aircraftSpecs["Jet_01"])
+      assertEquals(1, acSpec.body.layers.size)
+      assertEquals(CarPackLayer.BASE, acSpec.body.layers.single().layer)
+
+      val entries = LinkedHashSet<String>()
+      ZipInputStream(ByteArrayInputStream(snap1.zipBytes)).use { zis ->
+        while (true) {
+          val e = zis.nextEntry ?: break
+          entries.add(e.name)
+          zis.closeEntry()
+        }
+      }
+      assertTrue("assets/oyasaivehicles/models/aircraft/jet_01/body/base.json" in entries)
+      assertTrue("assets/oyasaivehicles/items/aircraft/jet_01/body/base.json" in entries)
+
+      val snap2 =
+          CarResourcePackBuilder.buildPack(
+              carBuilderRoot = carsDir,
+              cacheDir = cacheDir,
+              aircraftBuilderRoot = acDir,
+          )
+      assertEquals(0, snap2.bakedAircraftCount)
+      assertEquals(1, snap2.cachedAircraftCount)
+      assertEquals(snap1.sha1Hex, snap2.sha1Hex)
+    } finally {
+      tmpRoot.deleteRecursively()
+    }
+  }
+
   private fun writeMinimalSpongeV3Schem(file: File, w: Int, h: Int, l: Int, blockState: String) {
     val baos = ByteArrayOutputStream()
     DataOutputStream(GZIPOutputStream(baos)).use { dos ->

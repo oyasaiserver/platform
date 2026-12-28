@@ -48,7 +48,14 @@ data class BakedCarSpec(
     get() = parts.values.sumOf { it.layers.size } + flippedParts.values.sumOf { it.layers.size }
 }
 
-/** Immutable published snapshot of the built CarBuilder2 resource pack. */
+/** Runtime metadata for one baked AircraftBuilder vehicle (single merged BASE model). */
+data class BakedAircraftSpec(
+    val aircraftName: String,
+    val modelHash: String,
+    val body: BakedPartSpec,
+)
+
+/** Immutable published snapshot of the built vehicle resource pack. */
 data class CarPackSnapshot(
     val sha1Hex: String,
     val packUuid: UUID,
@@ -58,6 +65,10 @@ data class CarPackSnapshot(
     val buildTimeMs: Long,
     val bakedCarCount: Int,
     val cachedCarCount: Int,
+    val aircraftSpecs: Map<String, BakedAircraftSpec> = emptyMap(),
+    val aircraftModelHashes: Map<String, String> = emptyMap(),
+    val bakedAircraftCount: Int = 0,
+    val cachedAircraftCount: Int = 0,
 )
 
 /**
@@ -83,15 +94,21 @@ object CarResourcePackBuilder {
       val files: List<CachedEntry>,
   )
 
+  private data class BakedAircraftBundle(
+      val spec: BakedAircraftSpec,
+      val files: List<CachedEntry>,
+  )
+
   /**
-   * Builds the full resource pack ZIP from `carBuilderRoot` (e.g.
-   * `plugins/OyasaiVehicles/CarBuilder2`). Unchanged cars whose SHA-256 input fingerprint matches
-   * `cacheDir` are reused without re-baking.
+   * Builds the full resource pack ZIP from `carBuilderRoot` (and optionally `aircraftBuilderRoot`).
+   * Unchanged vehicles whose SHA-256 input fingerprint matches `cacheDir` are reused without
+   * re-baking.
    */
   fun buildPack(
       carBuilderRoot: File,
       cacheDir: File?,
       includeCars: Set<String> = emptySet(),
+      aircraftBuilderRoot: File? = null,
   ): CarPackSnapshot {
     val startNs = System.nanoTime()
     cacheDir?.mkdirs()
@@ -136,6 +153,38 @@ object CarResourcePackBuilder {
       allZipEntries.addAll(bundle.files)
     }
 
+    val aircraftSpecs = LinkedHashMap<String, BakedAircraftSpec>()
+    val aircraftHashes = LinkedHashMap<String, String>()
+    var bakedAircraft = 0
+    var cachedAircraft = 0
+    if (aircraftBuilderRoot != null && aircraftBuilderRoot.isDirectory) {
+      val acDirs =
+          aircraftBuilderRoot.listFiles { f -> f.isDirectory }?.sortedBy { it.name } ?: emptyList()
+      for (dir in acDirs) {
+        val acName = dir.name
+        val sanitizedId = sanitizeKey(acName)
+        if (sanitizedId.isEmpty()) continue
+        val schemFile = File(dir, "$acName.schem")
+        if (!schemFile.isFile) continue
+        val fingerprint = computeAircraftFingerprint(acName, schemFile)
+        val cacheFile = cacheDir?.let { File(it, "aircraft_$sanitizedId.bin") }
+        val cached = cacheFile?.let { readAircraftCache(it, acName, fingerprint) }
+        val bundle =
+            if (cached != null) {
+              cachedAircraft++
+              cached
+            } else {
+              val fresh = bakeAircraft(schemFile, acName, sanitizedId, fingerprint) ?: continue
+              bakedAircraft++
+              if (cacheFile != null) writeAircraftCache(cacheFile, fresh)
+              fresh
+            }
+        aircraftSpecs[acName] = bundle.spec
+        aircraftHashes[acName] = bundle.spec.modelHash
+        allZipEntries.addAll(bundle.files)
+      }
+    }
+
     val zipBytes = assembleZip(allZipEntries)
     val sha1Hex = sha1Hex(zipBytes)
     val packUuid =
@@ -153,6 +202,10 @@ object CarResourcePackBuilder {
         buildTimeMs = elapsedMs,
         bakedCarCount = bakedCount,
         cachedCarCount = cachedCount,
+        aircraftSpecs = aircraftSpecs,
+        aircraftModelHashes = aircraftHashes,
+        bakedAircraftCount = bakedAircraft,
+        cachedAircraftCount = cachedAircraft,
     )
   }
 
@@ -484,5 +537,97 @@ object CarResourcePackBuilder {
       map[type] = BakedPartSpec(layers, unbaked, totalQuads)
     }
     return map
+  }
+
+  private fun computeAircraftFingerprint(aircraftName: String, schemFile: File): String {
+    val md = MessageDigest.getInstance("SHA-256")
+    md.update("v$CACHE_FORMAT_VERSION:aircraft:$aircraftName:".toByteArray(StandardCharsets.UTF_8))
+    md.update(schemFile.readBytes())
+    return md.digest().take(8).joinToString("") { "%02x".format(it) }
+  }
+
+  private fun bakeAircraft(
+      schemFile: File,
+      aircraftName: String,
+      sanitizedId: String,
+      modelHash: String,
+  ): BakedAircraftBundle? {
+    val grid = SpongeSchematicReader.read(schemFile, stripHeadMarkers = false) ?: return null
+    val files = ArrayList<CachedEntry>()
+    val baked =
+        CarItemModelBaker.bakePart(
+            namespace = NAMESPACE,
+            partKeyPrefix = "aircraft/$sanitizedId/body",
+            width = grid.width,
+            height = grid.height,
+            length = grid.length,
+            grid = grid.grid,
+            palette = grid.palette,
+            centerX = grid.width / 2.0,
+            centerY = grid.height / 2.0,
+            centerZ = grid.length / 2.0,
+            isBody = false,
+            flipX = false,
+            splitLayers = false,
+        )
+    if (baked.layers.isEmpty()) return null
+    val bodySpec = collectBakedPart(baked, files)
+    return BakedAircraftBundle(
+        spec = BakedAircraftSpec(aircraftName, modelHash, bodySpec),
+        files = files,
+    )
+  }
+
+  private fun writeAircraftCache(file: File, bundle: BakedAircraftBundle) {
+    val tmp = File(file.parentFile, "${file.name}.tmp")
+    try {
+      DataOutputStream(BufferedOutputStream(FileOutputStream(tmp))).use { out ->
+        out.writeInt(CACHE_FORMAT_VERSION)
+        out.writeUTF(bundle.spec.aircraftName)
+        out.writeUTF(bundle.spec.modelHash)
+        writePartMap(out, mapOf(CarBuilder2BaseDataType.Body to bundle.spec.body))
+        out.writeInt(bundle.files.size)
+        for (entry in bundle.files) {
+          out.writeUTF(entry.relativePath)
+          out.writeInt(entry.content.size)
+          out.write(entry.content)
+        }
+      }
+      if (!tmp.renameTo(file)) {
+        tmp.copyTo(file, overwrite = true)
+        tmp.delete()
+      }
+    } catch (_: Exception) {
+      tmp.delete()
+    }
+  }
+
+  private fun readAircraftCache(
+      file: File,
+      expectedName: String,
+      expectedHash: String,
+  ): BakedAircraftBundle? {
+    if (!file.isFile) return null
+    return try {
+      DataInputStream(BufferedInputStream(FileInputStream(file))).use { inp ->
+        if (inp.readInt() != CACHE_FORMAT_VERSION) return null
+        val name = inp.readUTF()
+        val hash = inp.readUTF()
+        if (name != expectedName || hash != expectedHash) return null
+        val body = readPartMap(inp)[CarBuilder2BaseDataType.Body] ?: return null
+        val fileCount = inp.readInt()
+        val files = ArrayList<CachedEntry>(fileCount)
+        for (i in 0 until fileCount) {
+          val path = inp.readUTF()
+          val len = inp.readInt()
+          val bytes = ByteArray(len)
+          inp.readFully(bytes)
+          files.add(CachedEntry(path, bytes))
+        }
+        BakedAircraftBundle(BakedAircraftSpec(name, hash, body), files)
+      }
+    } catch (_: Exception) {
+      null
+    }
   }
 }

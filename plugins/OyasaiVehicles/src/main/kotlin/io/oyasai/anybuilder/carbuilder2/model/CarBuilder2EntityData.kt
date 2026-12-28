@@ -24,9 +24,11 @@ import io.oyasai.anybuilder.carbuilder2.presentation.updateBarImpl
 import io.oyasai.anybuilder.carbuilder2.presentation.wheelTaskImpl
 import io.oyasai.anybuilder.carbuilder2.spawnAutoFlip
 import io.oyasai.anybuilder.carbuilder2.spawnPackItemDisplays
+import io.oyasai.anybuilder.common.event.detachPassengers
 import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
 import io.oyasai.anybuilder.network.NmsMountBridge
 import io.oyasai.anybuilder.runtime.BaseVehicleEntityDataCore
+import io.oyasai.anybuilder.runtime.EntityRuntime
 import io.oyasai.toolbox.ControlKey
 import io.oyasai.toolbox.Tools
 import io.oyasai.vehicle.car.CarVehicle
@@ -95,6 +97,7 @@ class CarBuilder2EntityData(
   internal val renderState = CarRenderState()
   val fallbackBlockDisplays: MutableSet<BlockDisplay> = LinkedHashSet(initialFallbackBlockDisplays)
   private var fallbackSpawned: Boolean = packSpec == null
+  private var fallbackIdleChecks: Int = 0
   private val viewerPackMode: MutableMap<UUID, Boolean> = LinkedHashMap()
   var pitch: Float = 0f
   override var exit: Boolean = false
@@ -180,6 +183,29 @@ class CarBuilder2EntityData(
     for (player in nearby) {
       syncViewerPresentation(player, latestSpec)
     }
+    maybeDespawnIdleFallback(latestSpec)
+  }
+
+  private fun maybeDespawnIdleFallback(latestSpec: BakedCarSpec?, immediate: Boolean = false) {
+    val hasNonPackViewer = viewerPackMode.values.any { !it }
+    if (hasNonPackViewer) {
+      fallbackIdleChecks = 0
+      return
+    }
+    if (!immediate) {
+      fallbackIdleChecks++
+    }
+    if (
+        shouldDespawnFallback(
+            fallbackSpawned = fallbackSpawned,
+            hasPackItems = packItemDisplays.isNotEmpty(),
+            packEnabledForCar = latestSpec != null,
+            hasNonPackViewer = false,
+            idleChecks = if (immediate) FALLBACK_DESPAWN_IDLE_CHECKS else fallbackIdleChecks,
+        )
+    ) {
+      despawnFallbackDisplays()
+    }
   }
 
   fun syncViewerPresentationIfNearby(player: Player) {
@@ -190,6 +216,7 @@ class CarBuilder2EntityData(
     if (stand.world != player.world) return
     if (stand.location.distanceSquared(player.location) <= 64.0 * 64.0) {
       syncViewerPresentation(player, latestSpec)
+      maybeDespawnIdleFallback(latestSpec, immediate = true)
     }
   }
 
@@ -199,11 +226,11 @@ class CarBuilder2EntityData(
         activeSpec != null &&
             CarResourcePackManager.canPlayerSeePackCar(player, baseData.name, activeSpec.modelHash)
     val prev = viewerPackMode[player.uniqueId]
-    if (prev == usePack && (!usePack || packSpec?.modelHash == activeSpec?.modelHash)) return
+    if (prev == usePack && (!usePack || packSpec?.modelHash == activeSpec.modelHash)) return
 
-    if (usePack && activeSpec != null) {
+    if (usePack) {
       ensurePackItemDisplaysSpawned(activeSpec)
-    } else if (!usePack && !fallbackSpawned) {
+    } else if (!fallbackSpawned) {
       ensureFallbackDisplaysSpawned()
     }
 
@@ -270,9 +297,35 @@ class CarBuilder2EntityData(
     for (defMap in displayDef.values) {
       for (id in packItemDisplays) defMap.remove(id)
     }
-    for (id in packItemDisplays) id.remove()
+    for (id in packItemDisplays) {
+      EntityRuntime.displayEntityIds.remove(id.entityId)
+      detachPassengers(id)
+      id.remove()
+    }
     packItemDisplays.clear()
     packItemLayers.clear()
+  }
+
+  private fun despawnFallbackDisplays() {
+    if (!fallbackSpawned) return
+    fallbackSpawned = false
+    fallbackIdleChecks = 0
+    if (fallbackBlockDisplays.isEmpty()) return
+    for (typeMap in display.values) {
+      for (set in typeMap.values) set.removeAll(fallbackBlockDisplays)
+    }
+    for (defMap in displayDef.values) {
+      for (bd in fallbackBlockDisplays) defMap.remove(bd)
+    }
+    for (bd in fallbackBlockDisplays) {
+      EntityRuntime.displayEntityIds.remove(bd.entityId)
+      detachPassengers(bd)
+      bd.remove()
+    }
+    fallbackBlockDisplays.clear()
+    refreshDisplayList()
+    refreshDisplayEntityID()
+    isLightBlockToList()
   }
 
   private fun ensurePackItemDisplaysSpawned(spec: BakedCarSpec) {
@@ -508,4 +561,22 @@ class CarBuilder2EntityData(
       smokeParticleImpl(speed, slipAngle, yaw, player)
 
   fun isLightBlockToList() = isLightBlockToListImpl()
+
+  companion object {
+    const val FALLBACK_DESPAWN_IDLE_CHECKS = 3
+
+    internal fun shouldDespawnFallback(
+        fallbackSpawned: Boolean,
+        hasPackItems: Boolean,
+        packEnabledForCar: Boolean,
+        hasNonPackViewer: Boolean,
+        idleChecks: Int,
+        threshold: Int = FALLBACK_DESPAWN_IDLE_CHECKS,
+    ): Boolean =
+        fallbackSpawned &&
+            hasPackItems &&
+            packEnabledForCar &&
+            !hasNonPackViewer &&
+            idleChecks >= threshold
+  }
 }

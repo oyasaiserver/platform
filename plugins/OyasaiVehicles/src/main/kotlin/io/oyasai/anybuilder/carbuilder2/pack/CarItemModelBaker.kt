@@ -129,6 +129,7 @@ object CarItemModelBaker {
       extraOffsetZ: Double = 0.0,
       isBody: Boolean,
       flipX: Boolean = false,
+      splitLayers: Boolean = true,
   ): BakedPartResult {
     // Optionally mirror grid along X so flipX parts have exact positive-scale geometry & normals.
     val effGrid: IntArray =
@@ -185,7 +186,9 @@ object CarItemModelBaker {
             unbakedVoxels++
             continue
           }
-          val layer = classifyLayer(blockIds[pid]!!, isBody, centeredX)
+          val layer =
+              if (splitLayers) classifyLayer(blockIds[pid]!!, isBody, centeredX)
+              else CarPackLayer.BASE
           voxelLayer[gi] = layer
           if (!res.isOpaqueFullCube && res.kind != BlockShapeKind.TRANSLUCENT) {
             nonCubeGrid[gi] = pid
