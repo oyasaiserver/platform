@@ -1,7 +1,11 @@
 package io.oyasai.anybuilder.carbuilder2.model
 
 import io.oyasai.anybuilder.carbuilder2.CarBuilder2Spawn
+import io.oyasai.anybuilder.carbuilder2.CarView
+import io.oyasai.anybuilder.carbuilder2.CarViewers
 import io.oyasai.anybuilder.carbuilder2.controller.startImpl
+import io.oyasai.anybuilder.carbuilder2.fallback.CarFallbackSimplifier
+import io.oyasai.anybuilder.carbuilder2.fallback.FallbackDisplayMode
 import io.oyasai.anybuilder.carbuilder2.layout.reOffsetDisplayImpl
 import io.oyasai.anybuilder.carbuilder2.layout.reOffsetDisplayMapImpl
 import io.oyasai.anybuilder.carbuilder2.layout.saveDefImpl
@@ -13,6 +17,8 @@ import io.oyasai.anybuilder.carbuilder2.pack.CarPackLayer
 import io.oyasai.anybuilder.carbuilder2.pack.CarResourcePackManager
 import io.oyasai.anybuilder.carbuilder2.pack.VanillaBlockTextures
 import io.oyasai.anybuilder.carbuilder2.presentation.CarRenderState
+import io.oyasai.anybuilder.carbuilder2.presentation.applyBodyPose
+import io.oyasai.anybuilder.carbuilder2.presentation.applyLampPose
 import io.oyasai.anybuilder.carbuilder2.presentation.bodyLightTaskImpl
 import io.oyasai.anybuilder.carbuilder2.presentation.headLightTaskImpl
 import io.oyasai.anybuilder.carbuilder2.presentation.isLightBlockToListImpl
@@ -24,6 +30,7 @@ import io.oyasai.anybuilder.carbuilder2.presentation.updateBarImpl
 import io.oyasai.anybuilder.carbuilder2.presentation.wheelTaskImpl
 import io.oyasai.anybuilder.carbuilder2.spawnAutoFlip
 import io.oyasai.anybuilder.carbuilder2.spawnPackItemDisplays
+import io.oyasai.anybuilder.carbuilder2.spawnSimplifiedWheelDisplays
 import io.oyasai.anybuilder.common.event.detachPassengers
 import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
 import io.oyasai.anybuilder.network.NmsMountBridge
@@ -34,12 +41,10 @@ import io.oyasai.toolbox.Tools
 import io.oyasai.vehicle.car.CarVehicle
 import java.util.ArrayList
 import java.util.LinkedHashMap
-import java.util.LinkedHashSet
 import java.util.UUID
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.NamespacedKey
-import org.bukkit.block.data.BlockData
 import org.bukkit.boss.BarColor
 import org.bukkit.boss.BarStyle
 import org.bukkit.entity.ArmorStand
@@ -70,11 +75,6 @@ class CarBuilder2EntityData(
     private val displayAnchorRef: BlockDisplay? = null,
     private val seatHitboxesRef: Map<UUID, Interaction> = emptyMap(),
     private val seatMountByHitboxRef: Map<UUID, Entity> = emptyMap(),
-    var packSpec: BakedCarSpec? = null,
-    val packItemDisplays: MutableSet<ItemDisplay> = LinkedHashSet(),
-    val packItemLayers: MutableMap<ItemDisplay, CarPackLayer> = LinkedHashMap(),
-    val unbakedBlockDisplays: MutableSet<BlockDisplay> = LinkedHashSet(),
-    initialFallbackBlockDisplays: Set<BlockDisplay> = emptySet(),
     private val cullingWidth: Float = 0.0f,
     private val cullingHeight: Float = 0.0f,
 ) :
@@ -95,10 +95,12 @@ class CarBuilder2EntityData(
         seatMountByHitboxRef,
     ) {
   internal val renderState = CarRenderState()
-  val fallbackBlockDisplays: MutableSet<BlockDisplay> = LinkedHashSet(initialFallbackBlockDisplays)
-  private var fallbackSpawned: Boolean = packSpec == null
-  private var fallbackIdleChecks: Int = 0
-  private val viewerPackMode: MutableMap<UUID, Boolean> = LinkedHashMap()
+  private val viewers = CarViewers()
+  private var packHash: String? = null
+  private val groups = mutableMapOf<CarView, Set<Display>>()
+  internal val packItemDisplays = linkedSetOf<ItemDisplay>()
+  internal val packItemLayers = linkedMapOf<ItemDisplay, CarPackLayer>()
+  internal var lastSteering: Float? = null
   var pitch: Float = 0f
   override var exit: Boolean = false
   var driveStartSwitch: Boolean = false
@@ -152,379 +154,218 @@ class CarBuilder2EntityData(
     this.bodyLightTask(0, null)
     this.refreshDisplayList()
     this.refreshDisplayEntityID()
-    if (packSpec == null) {
-      mountIsolatedFallbackSubtrees()
-      this.joinBody()
-    } else {
-      mountIsolatedPackSubtrees()
-      this.joinBody()
-    }
+    joinBody()
   }
 
   override fun displayGroups(): Iterable<Iterable<Display>> =
       this.display.values.flatMap { it.values }
 
   override fun removeTrackedPlayer(uuid: UUID) {
-    super.removeTrackedPlayer(uuid)
-    viewerPackMode.remove(uuid)
+    val old = viewers.change(uuid, null) ?: return
+    Bukkit.getPlayer(uuid)?.let { player ->
+      for (part in groups[old].orEmpty()) player.hideEntity(plugin, part)
+    }
   }
 
   override fun joinBody() {
-    val latestSpec = CarResourcePackManager.getCarSpec(baseData.name)
-    if (latestSpec == null && packSpec == null) {
-      super.joinBody()
-      return
+    if (exit) return
+    val loc = bodyArmorStands[0].location
+    val nearby =
+        loc.world.getNearbyPlayers(loc, 64.0).filter {
+          it.location.distanceSquared(loc) <= 64.0 * 64.0
+        }
+    for (id in viewers.departed(nearby.mapTo(hashSetOf()) { it.uniqueId })) removeTrackedPlayer(id)
+    val spec = CarResourcePackManager.getCarSpec(baseData.name)
+    if (CarView.PACK in groups && packHash != spec?.modelHash) {
+      for (player in nearby) if (viewers[player.uniqueId] == CarView.PACK)
+          removeTrackedPlayer(player.uniqueId)
+      releaseUnused()
     }
-    val loc = this.bodyArmorStands[0].location
-    val nearby = Tools.getNearbyPlayers(loc, 64.0, 64.0, 64.0)
-    val nearbyIds = nearby.mapTo(HashSet(nearby.size)) { it.uniqueId }
-    viewerPackMode.keys.removeIf { it !in nearbyIds }
-    pLibPlayerList.removeIf { !it.isOnline || it.uniqueId !in nearbyIds }
-    for (player in nearby) {
-      syncViewerPresentation(player, latestSpec)
-    }
-    maybeDespawnIdleFallback(latestSpec)
-  }
-
-  private fun maybeDespawnIdleFallback(latestSpec: BakedCarSpec?, immediate: Boolean = false) {
-    val hasNonPackViewer = viewerPackMode.values.any { !it }
-    if (hasNonPackViewer) {
-      fallbackIdleChecks = 0
-      return
-    }
-    if (!immediate) {
-      fallbackIdleChecks++
-    }
-    if (
-        shouldDespawnFallback(
-            fallbackSpawned = fallbackSpawned,
-            hasPackItems = packItemDisplays.isNotEmpty(),
-            packEnabledForCar = latestSpec != null,
-            hasNonPackViewer = false,
-            idleChecks = if (immediate) FALLBACK_DESPAWN_IDLE_CHECKS else fallbackIdleChecks,
-        )
-    ) {
-      despawnFallbackDisplays()
-    }
+    for (player in nearby) syncViewer(player, loc, spec)
+    releaseUnused()
   }
 
   fun syncViewerPresentationIfNearby(player: Player) {
     if (exit) return
-    val latestSpec = CarResourcePackManager.getCarSpec(baseData.name)
-    if (latestSpec == null && packSpec == null) return
-    val stand = bodyArmorStands.firstOrNull() ?: return
-    if (stand.world != player.world) return
-    if (stand.location.distanceSquared(player.location) <= 64.0 * 64.0) {
-      syncViewerPresentation(player, latestSpec)
-      maybeDespawnIdleFallback(latestSpec, immediate = true)
-    }
+    val loc = bodyArmorStands[0].location
+    if (player.world == loc.world && loc.distanceSquared(player.location) <= 64.0 * 64.0) {
+      val spec = CarResourcePackManager.getCarSpec(baseData.name)
+      if (CarView.PACK in groups && packHash != spec?.modelHash) return joinBody()
+      syncViewer(player, loc, spec)
+    } else if (viewers[player.uniqueId] != null) {
+      joinBody()
+      return
+    } else return
+    releaseUnused()
   }
 
-  private fun syncViewerPresentation(player: Player, latestSpec: BakedCarSpec?) {
-    val activeSpec = latestSpec ?: packSpec
-    val usePack =
-        activeSpec != null &&
-            CarResourcePackManager.canPlayerSeePackCar(player, baseData.name, activeSpec.modelHash)
-    val prev = viewerPackMode[player.uniqueId]
-    if (prev == usePack && (!usePack || packSpec?.modelHash == activeSpec.modelHash)) return
-
-    if (usePack) {
-      ensurePackItemDisplaysSpawned(activeSpec)
-    } else if (!fallbackSpawned) {
-      ensureFallbackDisplaysSpawned()
-    }
-
-    viewerPackMode[player.uniqueId] = usePack
-    pLibPlayerList.add(player)
-
-    val rootEntityId = this.displayAnchor?.entityId ?: this.bodyArmorStands[0].entityId
-    val visibleIds: IntArray
-    if (usePack) {
-      for (bd in fallbackBlockDisplays) player.hideEntity(plugin, bd)
-      for (id in packItemDisplays) player.showEntity(plugin, id)
-      visibleIds = IntArray(packItemDisplays.size + unbakedBlockDisplays.size)
-      var i = 0
-      for (d in packItemDisplays) visibleIds[i++] = d.entityId
-      for (d in unbakedBlockDisplays) visibleIds[i++] = d.entityId
-    } else {
-      for (id in packItemDisplays) player.hideEntity(plugin, id)
-      for (bd in fallbackBlockDisplays) player.showEntity(plugin, bd)
-      visibleIds = IntArray(fallbackBlockDisplays.size + unbakedBlockDisplays.size)
-      var i = 0
-      for (d in fallbackBlockDisplays) visibleIds[i++] = d.entityId
-      for (d in unbakedBlockDisplays) visibleIds[i++] = d.entityId
-    }
-
-    // Send mount tree 1 tick later so Paper's end-of-tick entity tracker delivers AddEntity for
-    // newly shown displays before SetPassengers arrives on the client.
+  private fun syncViewer(player: Player, loc: Location, spec: BakedCarSpec?) {
+    val id = player.uniqueId
+    val previous = viewers[id]
+    val vehicleId = player.vehicle?.uniqueId
+    val next =
+        CarFallbackSimplifier.policy.choose(
+            CarResourcePackManager.setting(player),
+            previous,
+            loc.distanceSquared(player.location),
+            vehicleId != null && seatArmorStands.keys.any { it.second.uniqueId == vehicleId },
+            spec != null &&
+                CarResourcePackManager.canPlayerSeePackCar(player, baseData.name, spec.modelHash),
+            CarView.valueOf(CarFallbackSimplifier.mode.name),
+        )
+    if (previous == next) return
+    val parts = groups.getOrPut(next) { spawnView(next, spec) }
+    viewers.change(id, next)
+    for (part in groups[previous].orEmpty()) player.hideEntity(plugin, part)
+    for (part in parts) player.showEntity(plugin, part)
+    val root = displayAnchor ?: bodyArmorStands[0]
+    val ids = parts.map { it.entityId }.toIntArray()
+    NmsMountBridge.sendMountPacket(player, root.entityId, ids)
     Bukkit.getScheduler()
         .runTaskLater(
             plugin,
             Runnable {
-              if (!exit && player.isOnline && viewerPackMode[player.uniqueId] == usePack) {
-                NmsMountBridge.sendMountPacket(player, rootEntityId, visibleIds)
-              }
+              if (
+                  !exit &&
+                      player.isOnline &&
+                      player.world == root.world &&
+                      viewers[id] == next &&
+                      groups[next] === parts
+              )
+                  NmsMountBridge.sendMountPacket(player, root.entityId, ids)
             },
             1L,
         )
   }
 
-  private fun mountIsolatedFallbackSubtrees() {
-    val root: Entity = this.displayAnchor ?: this.bodyArmorStands.firstOrNull() ?: return
-    if (fallbackBlockDisplays.isNotEmpty()) {
-      BuilderSpawnSupport.mountPassengerTree(root, fallbackBlockDisplays)
-    }
-    if (unbakedBlockDisplays.isNotEmpty()) {
-      BuilderSpawnSupport.mountPassengerTree(root, unbakedBlockDisplays)
-    }
-  }
-
-  private fun mountIsolatedPackSubtrees() {
-    val root: Entity = this.displayAnchor ?: this.bodyArmorStands.firstOrNull() ?: return
-    // Keep pack ItemDisplays and unbaked BlockDisplays in separate subtrees so hiding one group
-    // never orphans passengers in another group.
-    BuilderSpawnSupport.mountPassengerTree(root, packItemDisplays)
-    if (unbakedBlockDisplays.isNotEmpty()) {
-      BuilderSpawnSupport.mountPassengerTree(root, unbakedBlockDisplays)
+  private fun releaseUnused() {
+    for (view in viewers.obsolete(groups.keys)) {
+      val parts = groups.remove(view) ?: continue
+      for (map in display.values) for (set in map.values) set.removeAll(parts)
+      for (map in displayDef.values) map.keys.removeAll(parts)
+      for (part in parts) {
+        if (part is ItemDisplay) {
+          packItemDisplays.remove(part)
+          packItemLayers.remove(part)
+        }
+        EntityRuntime.displayEntityIds.remove(part.entityId)
+        detachPassengers(part)
+        part.remove()
+      }
+      refreshParts(false)
     }
   }
 
-  private fun removeStalePackItemDisplays() {
-    if (packItemDisplays.isEmpty()) return
-    for (typeMap in display.values) {
-      for (set in typeMap.values) set.removeAll(packItemDisplays)
+  private fun spawnView(view: CarView, spec: BakedCarSpec?): Set<Display> {
+    val loc = bodyArmorStands[0].location
+    val pack = if (view == CarView.PACK) requireNotNull(spec) else null
+    if (pack != null) packHash = pack.modelHash
+    val mode =
+        if (pack == null) FallbackDisplayMode.valueOf(view.name) else FallbackDisplayMode.FULL
+    val parts = linkedSetOf<Display>()
+    for ((type, offsetGroups) in display) {
+      if (offsetGroups.isEmpty()) continue
+      val base = CarBuilder2BaseDataType.valueOf(type.name)
+      val size = baseData.config.getSize(base)
+      val box = baseData.boxSize[base]
+      val wheel = type == CarBuilder2EntityType.Wheel || type == CarBuilder2EntityType.Wheel2
+      val offsets = offsetGroups.keys.associateTo(linkedMapOf()) { it.first to it.second }
+      val original = baseData.simplifiedPartData(base, FallbackDisplayMode.FULL)
+      val blocks =
+          if (wheel && mode != FallbackDisplayMode.FULL && original.size > 4) {
+            CarBuilder2Spawn.spawnSimplifiedWheelDisplays(
+                loc,
+                baseData.simplifiedWheelEntries(base),
+                offsets,
+                cullingWidth,
+                cullingHeight,
+                false,
+            )
+          } else {
+            val raw = if (wheel) original else baseData.simplifiedPartData(base, mode)
+            val source =
+                if (pack == null) raw
+                else
+                    raw.filterValues { !VanillaBlockTextures.isSupported(it.first.asString) }
+                        .toMutableMap()
+            if (type == CarBuilder2EntityType.Body) {
+              mapOf(
+                  offsetGroups.keys.first() to
+                      BuilderSpawnSupport.spawnBlockDisplay(
+                          loc,
+                          bodyArmorStands,
+                          source,
+                          size,
+                          box,
+                          cullingWidth,
+                          cullingHeight,
+                          useDetailViewRange = mode == FallbackDisplayMode.FULL,
+                          visibleByDefault = false,
+                      )
+              )
+            } else
+                CarBuilder2Spawn.spawnAutoFlip(
+                    loc,
+                    bodyArmorStands,
+                    source,
+                    offsets,
+                    size,
+                    box,
+                    cullingWidth,
+                    cullingHeight,
+                    useDetailViewRange = mode == FallbackDisplayMode.FULL,
+                    visibleByDefault = false,
+                )
+          }
+      for ((key, target) in offsetGroups) {
+        val added = linkedSetOf<Display>()
+        added.addAll(blocks[key].orEmpty())
+        pack
+            ?.partSpec(base, flipped = type != CarBuilder2EntityType.Body && key.second.x < 0.0)
+            ?.let { part ->
+              val items =
+                  CarBuilder2Spawn.spawnPackItemDisplays(
+                      loc,
+                      part,
+                      size,
+                      box,
+                      cullingWidth,
+                      cullingHeight,
+                      packItemLayers,
+                  )
+              packItemDisplays.addAll(items)
+              added.addAll(items)
+            }
+        for (part in added) {
+          displayDef.getValue(type)[part] = part.transformation
+          EntityRuntime.displayEntityIds.add(part.entityId)
+        }
+        target.addAll(added)
+        parts.addAll(added)
+      }
     }
-    for (defMap in displayDef.values) {
-      for (id in packItemDisplays) defMap.remove(id)
-    }
-    for (id in packItemDisplays) {
-      EntityRuntime.displayEntityIds.remove(id.entityId)
-      detachPassengers(id)
-      id.remove()
-    }
-    packItemDisplays.clear()
-    packItemLayers.clear()
+    BuilderSpawnSupport.mountPassengerTree(displayAnchor ?: bodyArmorStands[0], parts)
+    refreshParts(true)
+    return parts
   }
 
-  private fun despawnFallbackDisplays() {
-    if (!fallbackSpawned) return
-    fallbackSpawned = false
-    fallbackIdleChecks = 0
-    if (fallbackBlockDisplays.isEmpty()) return
-    for (typeMap in display.values) {
-      for (set in typeMap.values) set.removeAll(fallbackBlockDisplays)
-    }
-    for (defMap in displayDef.values) {
-      for (bd in fallbackBlockDisplays) defMap.remove(bd)
-    }
-    for (bd in fallbackBlockDisplays) {
-      EntityRuntime.displayEntityIds.remove(bd.entityId)
-      detachPassengers(bd)
-      bd.remove()
-    }
-    fallbackBlockDisplays.clear()
+  private fun refreshParts(added: Boolean) {
+    val lights = renderState.brightness.toMap()
     refreshDisplayList()
     refreshDisplayEntityID()
     isLightBlockToList()
-  }
-
-  private fun ensurePackItemDisplaysSpawned(spec: BakedCarSpec) {
-    if (packSpec?.modelHash == spec.modelHash && packItemDisplays.isNotEmpty()) return
-    removeStalePackItemDisplays()
-    packSpec = spec
-    val loc = bodyArmorStands[0].location
-
-    spec.partSpec(CarBuilder2BaseDataType.Body, flipped = false)?.let { partSpec ->
-      val items =
-          CarBuilder2Spawn.spawnPackItemDisplays(
-              loc,
-              partSpec,
-              baseData.config.getSize(CarBuilder2BaseDataType.Body),
-              baseData.boxSize[CarBuilder2BaseDataType.Body],
-              cullingWidth,
-              cullingHeight,
-              packItemLayers,
-          )
-      val bodyMap = display.getOrPut(CarBuilder2EntityType.Body) { LinkedHashMap() }
-      val targetSet =
-          bodyMap.entries.firstOrNull()?.value
-              ?: LinkedHashSet<Display>().also { bodyMap[0 to bodyReOffset.clone()] = it }
-      val defMap = displayDef.getOrPut(CarBuilder2EntityType.Body) { LinkedHashMap() }
-      for (id in items) {
-        defMap[id] = id.transformation
-        targetSet.add(id)
-        packItemDisplays.add(id)
-      }
-    }
-
-    for ((entityType, baseType) in
-        listOf(
-            CarBuilder2EntityType.Wheel to CarBuilder2BaseDataType.Wheel,
-            CarBuilder2EntityType.Wheel2 to CarBuilder2BaseDataType.Wheel2,
-            CarBuilder2EntityType.HeadLight to CarBuilder2BaseDataType.HeadLight,
-        )) {
-      val currentTypeMap = display.getOrPut(entityType) { LinkedHashMap() }
-      val offsets = LinkedHashMap<Int, Vector>()
-      for (key in currentTypeMap.keys) offsets[key.first] = key.second
-      if (offsets.isEmpty()) offsets.putAll(baseData.config.getOffset(baseType))
-      val partSize = baseData.config.getSize(baseType)
-      val partBox = baseData.boxSize[baseType]
-      val defMap = displayDef.getOrPut(entityType) { LinkedHashMap() }
-      for ((idx, vec) in offsets) {
-        val partSpec = spec.partSpec(baseType, flipped = vec.x < 0.0) ?: continue
-        val items =
-            CarBuilder2Spawn.spawnPackItemDisplays(
-                loc,
-                partSpec,
-                partSize,
-                partBox,
-                cullingWidth,
-                cullingHeight,
-                packItemLayers,
-            )
-        val targetSet = currentTypeMap.getOrPut(idx to vec) { LinkedHashSet() }
-        for (id in items) {
-          defMap[id] = id.transformation
-          targetSet.add(id)
-          packItemDisplays.add(id)
-        }
-      }
-    }
-
-    if (packItemDisplays.isNotEmpty()) {
-      for (bd in fallbackBlockDisplays) {
-        if (bd.isVisibleByDefault) {
-          bd.isVisibleByDefault = false
-          for ((uuid, isPack) in viewerPackMode) {
-            if (!isPack) Bukkit.getPlayer(uuid)?.showEntity(plugin, bd)
-          }
-        }
-      }
-      for ((type, groups) in display) {
-        val currentAmbient = renderState.ambient[type]?.firstOrNull()?.brightness ?: continue
-        for (set in groups.values) {
-          for (d in set) {
-            if (d in packItemDisplays) d.brightness = currentAmbient
-          }
-        }
-      }
-      val root: Entity = this.displayAnchor ?: this.bodyArmorStands.firstOrNull() ?: return
-      BuilderSpawnSupport.mountPassengerTree(root, packItemDisplays)
-      refreshDisplayList()
-      refreshDisplayEntityID()
-      isLightBlockToList()
-      renderState.invalidate()
-      setBodyRotate(vehicle.speed.z)
-      wheelTask(0.0, 0.0f)
-      retractableTask(lightSwitch)
-      bodyLightTask(0, null)
-    }
-  }
-
-  private fun ensureFallbackDisplaysSpawned() {
-    if (fallbackSpawned) return
-    fallbackSpawned = true
-    val loc = bodyArmorStands[0].location
-
-    fun filterBaked(
-        src: Map<Vector, Pair<BlockData, Vector>>
-    ): MutableMap<Vector, Pair<BlockData, Vector>> {
-      val out = LinkedHashMap<Vector, Pair<BlockData, Vector>>()
-      for ((k, v) in src) {
-        if (VanillaBlockTextures.isSupported(v.first.asString)) out[k] = v
-      }
-      return out
-    }
-
-    val bodyBlocks = filterBaked(baseData.body)
-    if (bodyBlocks.isNotEmpty()) {
-      val spawned =
-          BuilderSpawnSupport.spawnBlockDisplay(
-              loc,
-              bodyArmorStands,
-              bodyBlocks,
-              baseData.config.getSize(CarBuilder2BaseDataType.Body),
-              baseData.boxSize[CarBuilder2BaseDataType.Body],
-              cullingWidth = cullingWidth,
-              cullingHeight = cullingHeight,
-              useDetailViewRange = true,
-              visibleByDefault = false,
-          )
-      val bodyMap = display.getOrPut(CarBuilder2EntityType.Body) { LinkedHashMap() }
-      val bodyEntry = bodyMap.entries.firstOrNull()
-      val targetSet =
-          bodyEntry?.value
-              ?: LinkedHashSet<Display>().also { bodyMap[0 to bodyReOffset.clone()] = it }
-      val defMap = displayDef.getOrPut(CarBuilder2EntityType.Body) { LinkedHashMap() }
-      for (bd in spawned) {
-        defMap[bd] = bd.transformation
-        targetSet.add(bd)
-        fallbackBlockDisplays.add(bd)
-      }
-    }
-
-    for ((entityType, baseType, blocks) in
-        listOf(
-            Triple(CarBuilder2EntityType.Wheel, CarBuilder2BaseDataType.Wheel, baseData.wheel),
-            Triple(CarBuilder2EntityType.Wheel2, CarBuilder2BaseDataType.Wheel2, baseData.wheel2),
-            Triple(
-                CarBuilder2EntityType.HeadLight,
-                CarBuilder2BaseDataType.HeadLight,
-                baseData.headLight,
-            ),
-        )) {
-      val bakedBlocks = filterBaked(blocks)
-      if (bakedBlocks.isEmpty()) continue
-      val currentTypeMap = display.getOrPut(entityType) { LinkedHashMap() }
-      val offsets = LinkedHashMap<Int, Vector>()
-      for (key in currentTypeMap.keys) offsets[key.first] = key.second
-      if (offsets.isEmpty()) offsets.putAll(baseData.config.getOffset(baseType))
-      val spawnedMap =
-          CarBuilder2Spawn.spawnAutoFlip(
-              loc,
-              bodyArmorStands,
-              bakedBlocks,
-              offsets,
-              baseData.config.getSize(baseType),
-              baseData.boxSize[baseType],
-              cullingWidth = cullingWidth,
-              cullingHeight = cullingHeight,
-              useDetailViewRange = true,
-              visibleByDefault = false,
-          )
-      val defMap = displayDef.getOrPut(entityType) { LinkedHashMap() }
-      for ((key, spawnedSet) in spawnedMap) {
-        val targetSet = currentTypeMap.getOrPut(key) { LinkedHashSet() }
-        for (bd in spawnedSet) {
-          defMap[bd] = bd.transformation
-          targetSet.add(bd)
-          fallbackBlockDisplays.add(bd)
-        }
-      }
-    }
-
-    if (fallbackBlockDisplays.isNotEmpty()) {
-      // Sync initial ambient brightness so newly spawned fallback displays don't wait for a light
-      // level change in bodyLightTask.
-      for ((type, groups) in display) {
-        val currentAmbient = renderState.ambient[type]?.firstOrNull()?.brightness ?: continue
-        for (set in groups.values) {
-          for (d in set) {
-            if (d in fallbackBlockDisplays) d.brightness = currentAmbient
-          }
-        }
-      }
-      val root: Entity = this.displayAnchor ?: this.bodyArmorStands.firstOrNull() ?: return
-      BuilderSpawnSupport.mountPassengerTree(root, fallbackBlockDisplays)
-      refreshDisplayList()
-      refreshDisplayEntityID()
-      isLightBlockToList()
-      renderState.invalidate()
-      setBodyRotate(vehicle.speed.z)
-      wheelTask(0.0, 0.0f)
-      retractableTask(lightSwitch)
-      bodyLightTask(0, null)
-    }
+    renderState.brightness.putAll(lights)
+    if (!added) return
+    // 表示だけを現在の姿勢へ合わせ、ばね・点滅・格納角の時間を進めない。
+    renderState.invalidate()
+    applyBodyPose()
+    wheelTask(0.0, lastSteering)
+    applyLampPose()
+    val block = bodyArmorStands[0].eyeLocation.block
+    val ambient =
+        Display.Brightness(minOf(8, block.lightFromBlocks.toInt()), block.lightFromSky.toInt())
+    for (parts in renderState.ambient.values) for (part in parts) part.brightness = ambient
+    for ((type, value) in lights) displayTypeList[type]?.forEach { it.brightness = value }
   }
 
   fun reOffsetDisplayMap(type: CarBuilder2EntityType, newOffset: Map<Int, Vector>) =

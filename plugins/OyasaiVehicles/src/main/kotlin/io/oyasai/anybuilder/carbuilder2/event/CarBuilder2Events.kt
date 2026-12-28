@@ -13,6 +13,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause
+import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerInteractAtEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerQuitEvent
@@ -89,9 +90,15 @@ object CarBuilder2Events : VehicleEventListenerBase() {
   }
 
   @EventHandler
+  fun onWorldChange(event: PlayerChangedWorldEvent) {
+    CarBuilder2EntityList.forgetViewer(event.player.uniqueId)
+    CarBuilder2EntityList.syncViewerPresentation(event.player)
+  }
+
+  @EventHandler
   fun playerQuitEvent(event: PlayerQuitEvent) {
+    CarBuilder2EntityList.forgetViewer(event.player.uniqueId)
     handleVehicleQuit(event, { uuid -> CarBuilder2EntityList.getData(uuid) }) { data, playerUUID ->
-      data.removeTrackedPlayer(playerUUID)
       event.player.leaveVehicle()
       if (data.summoner?.uniqueId == playerUUID) {
         markVehicleExit(data)

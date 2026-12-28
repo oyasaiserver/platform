@@ -59,6 +59,26 @@ class CarRenderTest {
   }
 
   @Test
+  fun fallbackRotationCadenceThrottlesContinuousTurnAndFlushesOnStop() {
+    val s = CarRenderState()
+    // First angle flushes immediately
+    assertTrue(s.shouldFlushFallbackBody(0f, 0f, bodyChanged = true, cadence = 4))
+    // Tiny angle within same quantized byte (360/256 = 1.40625 deg) is skipped completely
+    assertFalse(s.shouldFlushFallbackBody(0.2f, 0f, bodyChanged = true, cadence = 4))
+    // Continuous turning flushes once every 4 ticks
+    assertFalse(s.shouldFlushFallbackBody(5f, 0f, bodyChanged = true, cadence = 4))
+    assertFalse(s.shouldFlushFallbackBody(10f, 0f, bodyChanged = true, cadence = 4))
+    assertFalse(s.shouldFlushFallbackBody(15f, 0f, bodyChanged = true, cadence = 4))
+    assertTrue(s.shouldFlushFallbackBody(20f, 0f, bodyChanged = true, cadence = 4))
+    // Deferred angle flushes immediately when turning stops
+    assertFalse(s.shouldFlushFallbackBody(25f, 0f, bodyChanged = true, cadence = 4))
+    assertTrue(s.shouldFlushFallbackBody(25f, 0f, bodyChanged = false, cadence = 4))
+    assertFalse(s.shouldFlushFallbackBody(25f, 0f, bodyChanged = false, cadence = 4))
+
+    // Wheel cadence merges FRONT + ALL and flushes on stop
+  }
+
+  @Test
   fun networkModes() {
     val dropped = listOf(emptyList(), listOf(3), listOf(0, 2), listOf(1, 2, 3))
     for ((mode, ticks) in dropped.withIndex()) {

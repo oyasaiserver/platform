@@ -2,7 +2,10 @@ package io.oyasai.anybuilder.carbuilder2.pack
 
 import com.sun.net.httpserver.HttpServer
 import io.oyasai.anybuilder.aircraftbuilder.model.AircraftBuilderEntityList
+import io.oyasai.anybuilder.carbuilder2.CarDisplayPreferences
+import io.oyasai.anybuilder.carbuilder2.CarDisplaySetting
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityList
+import io.oyasai.toolbox.CustomYaml
 import java.io.File
 import java.net.InetSocketAddress
 import java.net.URI
@@ -69,6 +72,7 @@ object CarResourcePackManager : Listener {
   private val loadedCarHashes = ConcurrentHashMap<UUID, Map<String, String>>()
   private val loadedAircraftHashes = ConcurrentHashMap<UUID, Map<String, String>>()
   private val loadedPackSha1 = ConcurrentHashMap<UUID, String>()
+  private val pendingSha = mutableMapOf<UUID, String>()
   private val latestRequestToken = ConcurrentHashMap<UUID, Int>()
 
   private var executor: ExecutorService? = null
@@ -81,7 +85,32 @@ object CarResourcePackManager : Listener {
   val currentSnapshot: CarPackSnapshot?
     get() = snapshotRef.get()
 
+  private lateinit var settingsFile: CustomYaml
+  private lateinit var preferences: CarDisplayPreferences
+
+  fun setting(player: Player) = preferences[player.uniqueId]
+
+  fun available(player: Player) =
+      isEnabled &&
+          !isBedrockPlayer(player) &&
+          currentSnapshot?.let { resolveDownloadUrl(it) } != null
+
+  private fun eligible(player: Player) = setting(player).maySend(isEnabled, isBedrockPlayer(player))
+
+  fun select(player: Player, next: CarDisplaySetting) {
+    preferences[player.uniqueId] = next
+    if (next == CarDisplaySetting.PACK) sendPackToPlayer(player)
+    else {
+      pendingSha.remove(player.uniqueId)
+      latestRequestToken.remove(player.uniqueId)
+    }
+    CarBuilder2EntityList.syncViewerPresentation(player)
+    AircraftBuilderEntityList.syncViewerPresentation(player)
+  }
+
   fun enable(plugin: Plugin) {
+    settingsFile = CustomYaml("CarDisplaySetting.yml")
+    preferences = CarDisplayPreferences(settingsFile)
     this.plugin = plugin
     this.runtimeEnabledOverride = null
     this.executor = Executors.newSingleThreadExecutor { r ->
@@ -92,12 +121,14 @@ object CarResourcePackManager : Listener {
   }
 
   fun disable() {
+    if (::settingsFile.isInitialized) settingsFile.save()
     stopHttpServer()
     executor?.shutdownNow()
     executor = null
     loadedCarHashes.clear()
     loadedAircraftHashes.clear()
     loadedPackSha1.clear()
+    pendingSha.clear()
     latestRequestToken.clear()
     snapshotRef.set(null)
     runtimeEnabledOverride = null
@@ -196,14 +227,12 @@ object CarResourcePackManager : Listener {
    * containing [carName] at the exact [modelHash].
    */
   fun canPlayerSeePackCar(player: Player, carName: String, modelHash: String): Boolean {
-    if (!isEnabled) return false
-    if (isBedrockPlayer(player)) return false
+    if (!eligible(player)) return false
     return loadedCarHashes[player.uniqueId]?.get(carName) == modelHash
   }
 
   fun canPlayerSeePackAircraft(player: Player, aircraftName: String, modelHash: String): Boolean {
-    if (!isEnabled) return false
-    if (isBedrockPlayer(player)) return false
+    if (!eligible(player)) return false
     return loadedAircraftHashes[player.uniqueId]?.get(aircraftName) == modelHash
   }
 
@@ -309,7 +338,10 @@ object CarResourcePackManager : Listener {
             Runnable {
               notifySender?.sendMessage(msg)
               syncAllActiveVehicles()
-              if (cfg.autoPushOnRebuild && prevSha1 != snapshot.sha1Hex) {
+              if (
+                  (cfg.autoPushOnRebuild || (prevSha1 == null && cfg.autoSendOnJoin)) &&
+                      prevSha1 != snapshot.sha1Hex
+              ) {
                 sendPackToAllEligible()
               }
             },
@@ -328,11 +360,11 @@ object CarResourcePackManager : Listener {
 
   fun sendPackToPlayer(player: Player): Boolean {
     val pl = plugin ?: return false
-    if (!isEnabled) return false
-    if (isBedrockPlayer(player)) return false
+    if (!eligible(player)) return false
     val snap = snapshotRef.get() ?: return false
     val urlStr = resolveDownloadUrl(snap) ?: return false
     if (loadedPackSha1[player.uniqueId] == snap.sha1Hex) return false
+    if (pendingSha[player.uniqueId] == snap.sha1Hex) return false
 
     val uri =
         try {
@@ -344,6 +376,7 @@ object CarResourcePackManager : Listener {
 
     val token = requestSeq.incrementAndGet()
     val uuid = player.uniqueId
+    pendingSha[uuid] = snap.sha1Hex
     latestRequestToken[uuid] = token
 
     val info =
@@ -369,6 +402,9 @@ object CarResourcePackManager : Listener {
                       .runTask(
                           pl,
                           Runnable {
+                            if (latestRequestToken[uuid] != token || !player.isOnline)
+                                return@Runnable
+                            pendingSha.remove(uuid)
                             if (ok) {
                               loadedCarHashes[uuid] = snap.carModelHashes
                               loadedAircraftHashes[uuid] = snap.aircraftModelHashes
@@ -413,14 +449,15 @@ object CarResourcePackManager : Listener {
     loadedCarHashes.remove(player.uniqueId)
     loadedAircraftHashes.remove(player.uniqueId)
     loadedPackSha1.remove(player.uniqueId)
-    if (!isEnabled || !config.autoSendOnJoin || isBedrockPlayer(player)) return
+    if (!config.autoSendOnJoin || !eligible(player)) return
     val pl = plugin ?: return
     // Delay 1s after join so initial chunk/world load settles before prompting.
     Bukkit.getScheduler()
         .runTaskLater(
             pl,
             Runnable {
-              if (player.isOnline) sendPackToPlayer(player)
+              if (player.isOnline && player.uniqueId !in latestRequestToken.keys)
+                  sendPackToPlayer(player)
             },
             20L,
         )
@@ -432,6 +469,7 @@ object CarResourcePackManager : Listener {
     loadedCarHashes.remove(uuid)
     loadedAircraftHashes.remove(uuid)
     loadedPackSha1.remove(uuid)
+    pendingSha.remove(uuid)
     latestRequestToken.remove(uuid)
   }
 

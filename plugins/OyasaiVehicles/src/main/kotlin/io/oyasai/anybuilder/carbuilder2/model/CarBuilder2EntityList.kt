@@ -20,6 +20,10 @@ object CarBuilder2EntityList : BaseVehicleEntityList<CarBuilder2EntityData>() {
     data.bodyArmorStands.firstOrNull()?.takeIf { it.uniqueId != uuid }
   }
 
+  fun forgetViewer(id: UUID) {
+    for (data in cache) data.removeTrackedPlayer(id)
+  }
+
   fun syncViewerPresentation(player: Player) {
     for (data in cache) {
       data.syncViewerPresentationIfNearby(player)

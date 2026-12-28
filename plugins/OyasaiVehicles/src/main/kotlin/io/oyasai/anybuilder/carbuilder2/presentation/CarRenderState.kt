@@ -3,6 +3,7 @@ package io.oyasai.anybuilder.carbuilder2.presentation
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2DisplayType
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityType
 import io.oyasai.anybuilder.runtime.EntityRuntime
+import kotlin.math.floor
 import org.bukkit.entity.Display
 import org.bukkit.entity.Display.Brightness
 import org.bukkit.util.Vector
@@ -15,6 +16,11 @@ internal class CarRenderState {
   var bodyUsesEntityRotation: Boolean = false
   val ambient = mutableMapOf<CarBuilder2EntityType, List<Display>>()
   val brightness = mutableMapOf<CarBuilder2DisplayType, Brightness>()
+
+  private var fallbackBodyTick: Int = 0
+  private var fallbackBodyDirty: Boolean = false
+  private var lastFallbackYawByte: Int = Int.MIN_VALUE
+  private var lastFallbackPitchByte: Int = Int.MIN_VALUE
 
   private data class Body(val yaw: Float, val pitch: Float)
 
@@ -43,6 +49,10 @@ internal class CarRenderState {
     wheels = null
     lamps = null
     bodyUsesEntityRotation = false
+    fallbackBodyTick = 0
+    fallbackBodyDirty = false
+    lastFallbackYawByte = Int.MIN_VALUE
+    lastFallbackPitchByte = Int.MIN_VALUE
   }
 
   fun updateBody(yaw: Float, pitch: Float): Boolean {
@@ -50,6 +60,47 @@ internal class CarRenderState {
     if (EntityRuntime.optimized && body == next) return false
     body = next
     return true
+  }
+
+  /**
+   * Throttles entity-rotation updates for large pack-less BlockDisplay bodies (> 32 parts) to
+   * [cadence]-tick intervals while interpolating smoothly on the client (`teleportDuration = 4`),
+   * skipping no-op quantized byte angles and immediately flushing the final resting angle.
+   */
+  fun shouldFlushFallbackBody(
+      entityYaw: Float,
+      pitch: Float,
+      bodyChanged: Boolean,
+      cadence: Int = FALLBACK_ROTATION_CADENCE,
+  ): Boolean {
+    if (!EntityRuntime.optimized) return bodyChanged
+    val yawByte = packDegrees(entityYaw)
+    val pitchByte = packDegrees(pitch)
+    val packedChanged = yawByte != lastFallbackYawByte || pitchByte != lastFallbackPitchByte
+    if (!packedChanged) {
+      fallbackBodyDirty = false
+      return false
+    }
+    if (!bodyChanged) {
+      // Turning stopped while a deferred angle was still pending -> flush exact final angle now.
+      if (!fallbackBodyDirty) return false
+      fallbackBodyDirty = false
+      fallbackBodyTick = 0
+      lastFallbackYawByte = yawByte
+      lastFallbackPitchByte = pitchByte
+      return true
+    }
+    val first = lastFallbackYawByte == Int.MIN_VALUE
+    fallbackBodyDirty = true
+    fallbackBodyTick++
+    if (first || fallbackBodyTick >= cadence) {
+      fallbackBodyDirty = false
+      fallbackBodyTick = 0
+      lastFallbackYawByte = yawByte
+      lastFallbackPitchByte = pitchByte
+      return true
+    }
+    return false
   }
 
   fun updateWheels(yaw: Float, rpm: Double, steering: Double, offset: Vector): WheelUpdate {
@@ -67,6 +118,13 @@ internal class CarRenderState {
     if (EntityRuntime.optimized && lamps == next) return false
     lamps = next
     return true
+  }
+
+  companion object {
+    const val FALLBACK_ROTATION_CADENCE = 4
+    const val LARGE_BODY_THRESHOLD = 32
+
+    fun packDegrees(degrees: Float): Int = floor(degrees * 256.0f / 360.0f).toInt() and 0xFF
   }
 }
 

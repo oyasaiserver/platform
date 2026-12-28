@@ -152,7 +152,10 @@ object BuilderSpawnSupport {
     val fixWidth = size / (box?.maxX ?: 1.0)
 
     for ((vec, pair) in data) {
-      val blockDisplay = world.spawnEntity(spawnLoc, EntityType.BLOCK_DISPLAY) as BlockDisplay
+      val blockDisplay =
+          world.spawn(spawnLoc, BlockDisplay::class.java) {
+            it.isVisibleByDefault = visibleByDefault
+          }
       blockDisplay.setBlock(pair.first)
       blockDisplay.brightness = Brightness(0, 15)
       blockDisplay.isPersistent = false
@@ -177,9 +180,7 @@ object BuilderSpawnSupport {
       }
       blockDisplay.setRotation(0.0f, 0.0f)
       blockDisplay.addScoreboardTag("machinev")
-      if (!visibleByDefault) {
-        blockDisplay.isVisibleByDefault = false
-      }
+
       list.add(blockDisplay)
     }
     return list

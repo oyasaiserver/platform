@@ -166,6 +166,11 @@ fun CarBuilder2EntityData.retractableTaskImpl(switch: Boolean) {
     this.headlightAngle = min(this.headlightAngle + 2.25f, maxAngle)
   }
 
+  applyLampPose()
+}
+
+internal fun CarBuilder2EntityData.applyLampPose() {
+  val config = baseData.config.renderSettings
   val headlightMap = display[CarBuilder2EntityType.HeadLight] ?: return
   if (headlightMap.isEmpty()) return
   val bodyOffset = config.bodyOffset

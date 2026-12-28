@@ -1,5 +1,6 @@
 package io.oyasai.anybuilder.carbuilder2
 
+import io.oyasai.anybuilder.carbuilder2.fallback.SimplifiedBoxEntry
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2BaseData
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2BaseDataType
 import io.oyasai.anybuilder.carbuilder2.pack.BakedPartSpec
@@ -21,7 +22,6 @@ import org.bukkit.block.data.Rotatable
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.Display.Brightness
-import org.bukkit.entity.EntityType
 import org.bukkit.entity.ItemDisplay
 import org.bukkit.inventory.ItemStack
 import org.bukkit.util.BoundingBox
@@ -47,7 +47,8 @@ fun CarBuilder2Spawn.spawnPackItemDisplays(
   val fixWidth = size / (box?.maxX ?: 1.0)
 
   for (layerSpec in partSpec.layers) {
-    val itemDisplay = world.spawnEntity(spawnLoc, EntityType.ITEM_DISPLAY) as ItemDisplay
+    val itemDisplay =
+        world.spawn(spawnLoc, ItemDisplay::class.java) { it.isVisibleByDefault = false }
     val itemStack = ItemStack(Material.PAPER)
     val meta = itemStack.itemMeta
     meta.setItemModel(NamespacedKey(CarResourcePackBuilder.NAMESPACE, layerSpec.itemKeyPath))
@@ -56,7 +57,7 @@ fun CarBuilder2Spawn.spawnPackItemDisplays(
     itemDisplay.itemDisplayTransform = ItemDisplay.ItemDisplayTransform.NONE
     itemDisplay.brightness = Brightness(0, 15)
     itemDisplay.isPersistent = false
-    itemDisplay.isVisibleByDefault = false
+
     val scale = (layerSpec.displayScaleFactor * fixWidth).toFloat()
     itemDisplay.transformation =
         Transformation(
@@ -78,6 +79,57 @@ fun CarBuilder2Spawn.spawnPackItemDisplays(
     list.add(itemDisplay)
   }
   return list
+}
+
+fun CarBuilder2Spawn.spawnSimplifiedWheelDisplays(
+    loc: Location,
+    entries: List<SimplifiedBoxEntry>,
+    offsetData: Map<Int, Vector>,
+    cullingWidth: Float,
+    cullingHeight: Float,
+    visibleByDefault: Boolean = true,
+): MutableMap<Pair<Int, Vector>, MutableSet<BlockDisplay>> {
+  val map = LinkedHashMap<Pair<Int, Vector>, MutableSet<BlockDisplay>>(offsetData.size)
+  val world = loc.world ?: return map
+  val spawnLoc = loc.clone().add(0.0, BuilderSpawnSupport.ANCHOR_Y_OFFSET, 0.0)
+
+  for ((idx, vec) in offsetData) {
+    val set = LinkedHashSet<BlockDisplay>(entries.size)
+    val flipX = vec.x < 0.0
+    for (entry in entries) {
+      val bd =
+          world.spawn(spawnLoc, BlockDisplay::class.java) {
+            it.isVisibleByDefault = visibleByDefault
+          }
+      bd.block = entry.blockData.clone()
+      bd.brightness = Brightness(0, 15)
+      bd.isPersistent = false
+      val trans = entry.localTranslation.clone()
+      if (flipX) {
+        trans.x = -trans.x - entry.scale.x
+      }
+      bd.transformation =
+          Transformation(
+              trans.toVector3f(),
+              Quaternionf(),
+              entry.scale.toVector3f(),
+              Quaternionf(entry.rightRotation),
+          )
+      bd.interpolationDuration = 2
+      bd.interpolationDelay = 0
+      bd.teleportDuration = 2
+      if (cullingWidth > 0.0f && cullingHeight > 0.0f) {
+        bd.displayWidth = cullingWidth
+        bd.displayHeight = cullingHeight
+      }
+      bd.setRotation(0.0f, 0.0f)
+      bd.addScoreboardTag("machinev")
+
+      set.add(bd)
+    }
+    map[idx to vec] = set
+  }
+  return map
 }
 
 fun CarBuilder2Spawn.spawnAutoFlip(

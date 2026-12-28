@@ -3,6 +3,9 @@ package io.oyasai
 import io.oyasai.anybuilder.aircraftbuilder.AircraftBuilderGUI
 import io.oyasai.anybuilder.carbuilder2.CarBuilder2GUI
 import io.oyasai.anybuilder.carbuilder2.CarBuilder2SmokeGUI
+import io.oyasai.anybuilder.carbuilder2.CarDisplaySetting
+import io.oyasai.anybuilder.carbuilder2.fallback.CarFallbackSimplifier
+import io.oyasai.anybuilder.carbuilder2.fallback.FallbackDisplayMode
 import io.oyasai.anybuilder.carbuilder2.pack.CarResourcePackManager
 import io.oyasai.anybuilder.common.VehicleRegistry
 import io.oyasai.anybuilder.runtime.EntityRuntime
@@ -49,6 +52,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
   private const val SUB_RELOAD = "reload"
   private const val SUB_ROTATION = "rotation"
   private const val SUB_PACK = "pack"
+  private const val SUB_FALLBACK = "fallback"
   private const val SUB_VIP_SMOKE = "car_smoke"
   private const val MENU_SIZE = 45
   private const val HINT_ROW_WIDTH = 9
@@ -81,6 +85,10 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
     }
 
     return when (args[0]) {
+      "display" -> {
+        if (sender is Player) displayMenu(sender, args.getOrNull(1))
+        true
+      }
       SUB_CAMERA -> handleCameraCommand(sender)
       SUB_GARAGE -> handleGarageCommand(sender)
       SUB_NETWORK,
@@ -107,13 +115,22 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
       0,
       1 -> {
         if (sender.hasOyasaiAdminPermission()) {
-          mutableListOf(SUB_GARAGE, SUB_BREAK, SUB_ADMIN, SUB_CAMERA, SUB_NETWORK, SUB_VIP)
+          mutableListOf(
+              SUB_GARAGE,
+              SUB_BREAK,
+              SUB_ADMIN,
+              SUB_CAMERA,
+              SUB_NETWORK,
+              SUB_VIP,
+              "display",
+          )
         } else {
-          mutableListOf(SUB_GARAGE, SUB_BREAK, SUB_CAMERA, SUB_NETWORK, SUB_VIP)
+          mutableListOf(SUB_GARAGE, SUB_BREAK, SUB_CAMERA, SUB_NETWORK, SUB_VIP, "display")
         }
       }
       2 ->
           when (args[0]) {
+            "display" -> CarDisplaySetting.entries.mapTo(mutableListOf()) { it.name.lowercase() }
             SUB_ADMIN ->
                 if (sender.hasOyasaiAdminPermission())
                     mutableListOf(
@@ -122,6 +139,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
                         SUB_RELOAD,
                         SUB_ROTATION,
                         SUB_PACK,
+                        SUB_FALLBACK,
                     )
                 else mutableListOf()
             SUB_VIP -> mutableListOf(SUB_VIP_SMOKE)
@@ -132,6 +150,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
             SUB_RELOAD -> mutableListOf("all", "config", "vehicles")
             SUB_ROTATION -> mutableListOf("optimized", "legacy", "smooth", "reset")
             SUB_PACK -> mutableListOf("status", "rebuild", "send", "on", "off")
+            SUB_FALLBACK -> mutableListOf("status", "full", "compact", "lite")
             else -> mutableListOf()
           }
       else -> mutableListOf()
@@ -198,7 +217,58 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
       openCommand(it.whoClicked as Player, "$COMMAND_ALIAS $SUB_GARAGE")
     }
 
+    gui.setItem(
+        22,
+        ItemStack(Material.SPYGLASS).allHide().addText("&a車の表示設定", listOf("&f標準 / くっきり / リソースパック")),
+    ) {
+      displayMenu(it.whoClicked as Player, null)
+    }
     return gui
+  }
+
+  private fun displayMenu(player: Player, arg: String?) {
+    val manager = CarResourcePackManager
+    val available = manager.available(player)
+    if (arg != null) {
+      val choice =
+          CarDisplaySetting.entries.firstOrNull { it.name.equals(arg, true) || it.label == arg }
+      if (choice == null) {
+        player.sendMessage("/realvehicle display standard | full | pack")
+        return
+      }
+      if (choice == CarDisplaySetting.PACK && !available) {
+        player.sendMessage("現在リソースパックは利用できません")
+        return
+      }
+      manager.select(player, choice)
+      player.sendMessage("車の表示設定を${choice.label}に変更しました")
+      return
+    }
+    val menu = OyasaiMenu(9, "車の表示設定")
+    menu.setGlobalClickAction { it.isCancelled = true }
+    menu.setGlobalDragAction { it.isCancelled = true }
+    for (choice in CarDisplaySetting.entries) {
+      val description =
+          when (choice) {
+            CarDisplaySetting.STANDARD -> "遠くの車を簡略表示"
+            CarDisplaySetting.FULL -> "遠くの車も全部品を表示"
+            CarDisplaySetting.PACK -> if (available) "パックを受け取る。未適用時は標準" else "現在は利用できません"
+          }
+      val selected = if (manager.setting(player) == choice) "（選択中）" else ""
+      menu.setItem(
+          2 + choice.ordinal * 2,
+          ItemStack(
+                  if (choice == CarDisplaySetting.PACK && !available) Material.BARRIER
+                  else Material.PAPER
+              )
+              .allHide()
+              .addText("&a${choice.label}$selected", listOf("&f$description")),
+      ) {
+        player.closeInventory()
+        displayMenu(player, choice.name)
+      }
+    }
+    menu.open(player)
   }
 
   private fun handleCameraCommand(sender: CommandSender): Boolean {
@@ -277,6 +347,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
           }
       SUB_ROTATION -> handleRotationCommand(sender, args.getOrNull(2)?.lowercase(Locale.ROOT))
       SUB_PACK -> handlePackCommand(sender, args.getOrNull(2)?.lowercase(Locale.ROOT))
+      SUB_FALLBACK -> handleFallbackCommand(sender, args.getOrNull(2)?.lowercase(Locale.ROOT))
       null -> Unit
       else ->
           sender.sendMessage(Tools.color("[OyasaiVehicles] Unknown admin subcommand: ${args[1]}"))
@@ -327,6 +398,24 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
               Tools.color("[OyasaiVehicles] status / rebuild / send / on / off のどれかを指定してください")
           )
     }
+  }
+
+  private fun handleFallbackCommand(sender: CommandSender, action: String?) {
+    if (action == null || action == "status") {
+      sender.sendMessage(
+          "[CarBuilder2 Fallback] 現在の遠距離表示モード: ${CarFallbackSimplifier.mode.configName} (既定: compact)"
+      )
+      return
+    }
+    val next = FallbackDisplayMode.parse(action)
+    if (next == null) {
+      sender.sendMessage(
+          Tools.color("[OyasaiVehicles] full / compact / lite / status のどれかを指定してください")
+      )
+      return
+    }
+    CarFallbackSimplifier.mode = next
+    sender.sendMessage("[CarBuilder2 Fallback] 遠距離表示モードを ${next.configName} に切り替えました（次回の距離判定から反映）")
   }
 
   private fun handleBreakCommand(sender: CommandSender): Boolean {

@@ -1,6 +1,9 @@
 package io.oyasai.anybuilder.carbuilder2.model
 
 import com.sk89q.worldedit.WorldEdit
+import io.oyasai.anybuilder.carbuilder2.fallback.CarFallbackSimplifier
+import io.oyasai.anybuilder.carbuilder2.fallback.FallbackDisplayMode
+import io.oyasai.anybuilder.carbuilder2.fallback.SimplifiedBoxEntry
 import io.oyasai.anybuilder.runtime.BaseVehicleBaseDataCore
 import io.oyasai.anybuilder.runtime.BaseVehicleCache
 import io.oyasai.anybuilder.schematic.SchematicToData
@@ -25,6 +28,63 @@ class CarBuilder2BaseData(name: String) :
   val wheel2: MutableMap<Vector, Pair<BlockData, Vector>> = LinkedHashMap()
   val headLight: MutableMap<Vector, Pair<BlockData, Vector>> = LinkedHashMap()
   val boxSize: MutableMap<CarBuilder2BaseDataType, BoundingBox> = LinkedHashMap()
+  private val cachedSizes = mutableMapOf<CarBuilder2BaseDataType, Double>()
+
+  private fun currentSize(type: CarBuilder2BaseDataType): Double {
+    val size = config.getSize(type)
+    if (cachedSizes.put(type, size) != size) {
+      simplifiedBodyCache.keys.removeIf { it.first == type }
+      simplifiedWheelCache.remove(type)
+    }
+    return size
+  }
+
+  private val simplifiedBodyCache:
+      MutableMap<
+          Pair<CarBuilder2BaseDataType, FallbackDisplayMode>,
+          MutableMap<Vector, Pair<BlockData, Vector>>,
+      > =
+      LinkedHashMap()
+  private val simplifiedWheelCache: MutableMap<CarBuilder2BaseDataType, List<SimplifiedBoxEntry>> =
+      LinkedHashMap()
+
+  fun simplifiedPartData(
+      type: CarBuilder2BaseDataType,
+      mode: FallbackDisplayMode,
+  ): MutableMap<Vector, Pair<BlockData, Vector>> {
+    val raw =
+        when (type) {
+          CarBuilder2BaseDataType.Body -> body
+          CarBuilder2BaseDataType.Wheel -> wheel
+          CarBuilder2BaseDataType.Wheel2 -> wheel2
+          CarBuilder2BaseDataType.HeadLight -> headLight
+        }
+    if (mode == FallbackDisplayMode.FULL || raw.isEmpty()) return raw
+    val size = currentSize(type)
+    return simplifiedBodyCache.getOrPut(type to mode) {
+      CarFallbackSimplifier.simplifyBlockMap(
+          source = raw,
+          box = boxSize[type],
+          partSize = size,
+          mode = mode,
+          isHeadLight = type == CarBuilder2BaseDataType.HeadLight,
+      )
+    }
+  }
+
+  fun simplifiedWheelEntries(type: CarBuilder2BaseDataType): List<SimplifiedBoxEntry> {
+    val raw =
+        when (type) {
+          CarBuilder2BaseDataType.Wheel -> wheel
+          CarBuilder2BaseDataType.Wheel2 -> wheel2
+          else -> return emptyList()
+        }
+    if (raw.isEmpty()) return emptyList()
+    val size = currentSize(type)
+    return simplifiedWheelCache.getOrPut(type) {
+      CarFallbackSimplifier.buildOctagonalWheel(raw, boxSize[type], size)
+    }
+  }
 
   init {
     load()
@@ -70,6 +130,8 @@ class CarBuilder2BaseData(name: String) :
       CarBuilder2BaseDataType.Wheel2 -> wheel2.clear()
       CarBuilder2BaseDataType.HeadLight -> headLight.clear()
     }
+    simplifiedBodyCache.keys.removeIf { it.first == type }
+    simplifiedWheelCache.remove(type)
 
     val raw: MutableMap<Vector, BlockData> =
         SchematicToData.fileToRawBlockData(

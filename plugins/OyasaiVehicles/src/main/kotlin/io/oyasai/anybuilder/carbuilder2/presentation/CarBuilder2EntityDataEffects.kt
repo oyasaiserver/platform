@@ -18,6 +18,7 @@ import org.joml.Vector3f
 
 fun CarBuilder2EntityData.wheelTaskImpl(speed: Double, handleAngle: Float?) {
   val bodyOffset = baseData.config.renderSettings.bodyOffset
+  lastSteering = handleAngle
   this.wheelRPM += speed * 62.8
   this.wheelRPM %= 360.0
   val rpmRad = Math.toRadians(this.wheelRPM)
@@ -83,17 +84,35 @@ fun CarBuilder2EntityData.setBodyRotateImpl(oldSpeed: Double) {
 
   this.pitch = -this.bodyPitch * 50.0f
 
-  if (!renderState.updateBody(setYaw, pitch)) return
+  applyBodyPose()
+}
+
+internal fun CarBuilder2EntityData.applyBodyPose() {
+  val bodyChanged = renderState.updateBody(setYaw, pitch)
   val bodyDef = displayDef[CarBuilder2EntityType.Body] ?: return
   val pivotY = BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET
   if (EntityRuntime.optimized) {
-    // FIXED BlockDisplay rotates around its origin via entity yaw/pitch (6-byte MoveEntity.Rot)
-    // and smoothly interpolates via LinearInterpolationHandler (teleportDuration = 2),
-    // avoiding per-tick Transformation metadata & client-side Transformation.slerp.
+    // FIXED Display rotates around its origin via entity yaw/pitch (MoveEntity.Rot) and
+    // interpolates smoothly via LinearInterpolationHandler. Large pack-less BlockDisplay bodies
+    // (> 32 parts) throttle to 4-tick cadence with teleportDuration=4 (~4x less bandwidth & CPU),
+    // while compact ItemDisplay bodies update every tick.
     val entityYaw = -setYaw
+    val nonPackCount = bodyDef.size - (packItemDisplays.count { it in bodyDef })
+    val throttleFallback = nonPackCount > CarRenderState.LARGE_BODY_THRESHOLD
+    val flushFallback =
+        if (throttleFallback) {
+          renderState.shouldFlushFallbackBody(entityYaw, pitch, bodyChanged)
+        } else {
+          bodyChanged
+        }
+    if (!bodyChanged && !flushFallback && renderState.bodyUsesEntityRotation) return
+
     if (!renderState.bodyUsesEntityRotation) {
       val offset = bodyReOffset.toVector3f()
       for ((display, def) in bodyDef) {
+        val isLargeFallback = throttleFallback && display !in packItemDisplays
+        display.teleportDuration =
+            if (isLargeFallback) CarRenderState.FALLBACK_ROTATION_CADENCE else 2
         display.transformation =
             Transformation(
                 Vector3f(def.translation).add(offset).add(0f, pivotY, 0f),
@@ -106,11 +125,22 @@ fun CarBuilder2EntityData.setBodyRotateImpl(oldSpeed: Double) {
       renderState.bodyUsesEntityRotation = true
     } else {
       for (display in bodyDef.keys) {
-        display.setRotation(entityYaw, pitch)
+        val isLargeFallback = throttleFallback && display !in packItemDisplays
+        if (isLargeFallback) {
+          if (flushFallback) {
+            if (display.teleportDuration != CarRenderState.FALLBACK_ROTATION_CADENCE) {
+              display.teleportDuration = CarRenderState.FALLBACK_ROTATION_CADENCE
+            }
+            display.setRotation(entityYaw, pitch)
+          }
+        } else if (bodyChanged) {
+          display.setRotation(entityYaw, pitch)
+        }
       }
     }
     return
   }
+  if (!bodyChanged) return
   renderState.bodyUsesEntityRotation = false
   val yawRad = Math.toRadians(setYaw.toDouble()).toFloat()
   val pitchRad = Math.toRadians(pitch.toDouble()).toFloat()

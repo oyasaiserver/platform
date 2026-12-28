@@ -10,7 +10,9 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import net.minecraft.network.VarInt
 import net.minecraft.network.protocol.Packet
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.network.protocol.game.ClientboundBundlePacket
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket
 import org.bukkit.Bukkit
 import org.bukkit.craftbukkit.entity.CraftPlayer
@@ -26,6 +28,14 @@ import org.joml.Vector3fc
 object NmsMetadataFilterService : Listener {
   private const val HANDLER_PREFIX = "oyasaivehicles_metadata_filter_"
   private val injectedPlayers: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
+  private val moveEntityIdField by lazy {
+    runCatching {
+          ClientboundMoveEntityPacket::class.java.getDeclaredField("entityId").apply {
+            isAccessible = true
+          }
+        }
+        .getOrNull()
+  }
 
   fun enable(plugin: Plugin) {
     plugin.server.pluginManager.registerEvents(this, plugin)
@@ -85,7 +95,15 @@ object NmsMetadataFilterService : Listener {
               return
             }
           }
+          is ClientboundMoveEntityPacket.Rot -> {
+            countRotation(msg)
+          }
           is ClientboundBundlePacket -> {
+            // 表示切替で新たに追跡する部品は、初期姿勢・ブロック情報を必ず送る。
+            if (msg.subPackets().firstOrNull() is ClientboundAddEntityPacket) {
+              super.write(ctx, msg, promise)
+              return
+            }
             val kept = filterBundle(msg.subPackets()) { shouldCancelPacket(setting, it) }
             if (kept != null) {
               when (kept.size) {
@@ -104,7 +122,23 @@ object NmsMetadataFilterService : Listener {
   }
 
   private fun shouldCancelPacket(setting: NetworkModeSetting, packet: Packet<*>): Boolean {
-    return packet is ClientboundSetEntityDataPacket && shouldCancelMetadataPacket(setting, packet)
+    return when (packet) {
+      is ClientboundSetEntityDataPacket -> shouldCancelMetadataPacket(setting, packet)
+      is ClientboundMoveEntityPacket.Rot -> {
+        countRotation(packet)
+        false
+      }
+      else -> false
+    }
+  }
+
+  // 車体側の送信周期と packetTick はともに4。再度間引くと同じ位相の旋回を全て失う。
+  private fun countRotation(packet: ClientboundMoveEntityPacket.Rot) {
+    val entityId =
+        moveEntityIdField?.let { runCatching { it.getInt(packet) }.getOrNull() } ?: return
+    if (!EntityRuntime.displayEntityIds.contains(entityId)) return
+    EntityRuntime.Stats.sentPackets.increment()
+    EntityRuntime.Stats.sentBytes.add((5 + VarInt.getByteSize(entityId)).toLong())
   }
 
   private fun shouldCancelMetadataPacket(
