@@ -13,6 +13,7 @@ import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.mockito.Mockito.*
 
 class VoteStorageTest {
@@ -37,8 +38,18 @@ class VoteStorageTest {
     }
   }
 
+  @Test fun savesVotesAndProtectsRegisteredCoordinates() = saveAndReload(throughLink = false)
+
   @Test
-  fun savesVotesAndProtectsRegisteredCoordinates() {
+  fun keepsPermissionsAndSymbolicLinkWhenSaving() {
+    assumeTrue(
+        "posix" in java.nio.file.FileSystems.getDefault().supportedFileAttributeViews(),
+        "POSIX permissions and symbolic links are unavailable",
+    )
+    saveAndReload(throughLink = true)
+  }
+
+  private fun saveAndReload(throughLink: Boolean) {
     val dir = kotlin.io.path.createTempDirectory().toFile()
     val plugin = mock(Plugin::class.java)
     doReturn(dir).`when`(plugin).dataFolder
@@ -118,20 +129,20 @@ class VoteStorageTest {
         dm.save()
       }
       dm.saveAndClose()
-      val plain = dir.resolve("plain").apply { writeText("") }
-      assertEquals(
-          java.nio.file.Files.getPosixFilePermissions(plain.toPath()),
-          java.nio.file.Files.getPosixFilePermissions(dir.resolve("data.yml").toPath()),
-      )
-      plain.delete()
-      val real = dir.resolve("real.yml")
-      check(dir.resolve("data.yml").renameTo(real))
-      java.nio.file.Files.createSymbolicLink(
-          dir.resolve("data.yml").toPath(),
-          real.toPath().toAbsolutePath(),
-      )
+      val data = dir.resolve("data.yml")
+      val real = if (throughLink) dir.resolve("real.yml") else data
       val ownerOnly = java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")
-      java.nio.file.Files.setPosixFilePermissions(real.toPath(), ownerOnly)
+      if (throughLink) {
+        val plain = dir.resolve("plain").apply { writeText("") }
+        assertEquals(
+            java.nio.file.Files.getPosixFilePermissions(plain.toPath()),
+            java.nio.file.Files.getPosixFilePermissions(data.toPath()),
+        )
+        plain.delete()
+        check(data.renameTo(real))
+        java.nio.file.Files.createSymbolicLink(data.toPath(), real.toPath().toAbsolutePath())
+        java.nio.file.Files.setPosixFilePermissions(real.toPath(), ownerOnly)
+      }
       real.writeText("")
       DataManager(plugin).let { again ->
         dm.signById.values.forEach { again.indexSign(it) }
@@ -140,8 +151,10 @@ class VoteStorageTest {
         again.playerVotesPerSign.putAll(dm.playerVotesPerSign)
         again.saveAndClose()
       }
-      assertTrue(java.nio.file.Files.isSymbolicLink(dir.resolve("data.yml").toPath()))
-      assertEquals(ownerOnly, java.nio.file.Files.getPosixFilePermissions(real.toPath()))
+      if (throughLink) {
+        assertTrue(java.nio.file.Files.isSymbolicLink(data.toPath()))
+        assertEquals(ownerOnly, java.nio.file.Files.getPosixFilePermissions(real.toPath()))
+      }
       assertFalse(dir.resolve("data.yml.tmp").exists())
       val yaml = YamlConfiguration.loadConfiguration(dir.resolve("data.yml"))
       assertEquals(22, yaml.getInt("signs.1.votes"))
