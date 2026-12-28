@@ -183,6 +183,23 @@ class LanguageEngine(
     return foreignMarker(text).thenApply { message.copy(foreign = it) }
   }
 
+  /** Everything done for the speaker's own message, including all of its external requests. */
+  fun prepareSpeech(
+      text: String,
+      mode: String,
+      names: Collection<String>,
+      dictionary: Map<String, String>,
+  ): CompletableFuture<ChatMessage> =
+      prepare(text, mode, names, dictionary)
+          .handle { message, error ->
+            (if (error == null) message else ChatMessage(text)).copy(input = text)
+          }
+          .thenCompose { message ->
+            // Detection is an external request too: "off" keeps the text on this server.
+            if (mode == "off") CompletableFuture.completedFuture(message)
+            else prepareForeignMarker(message)
+          }
+
   private fun display(original: String, translated: String): ChatMessage =
       if (
           original == translated ||

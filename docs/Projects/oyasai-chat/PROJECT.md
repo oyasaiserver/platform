@@ -74,12 +74,12 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 
 - Public chat、shortcut、PM は送信元 Paper で1回だけ準備し、受信 Paper や Velocity で Google 変換を再実行しない。Discord 起点の文章はこの変換経路を通らない。
 - LunaChat のコードは参照・移植せず、独立したローマ字変換を行う。`auto` は既定で有効。空白だけではない ASCII 文が対象で、英字は必須ではない。数字式も transliterate へ送り、数字の辞書キーも置換する。英字を含まない文で NFKC 正規化後の結果が原文と同じなら変換表示しない。URL、online player name、辞書置換語は分離し、auto の transliterate では保護部分を Google へ送らない。英語と高い確度で判定された複数語文は日本語翻訳を試し、それ以外はローマ字かな変換と Google transliterate 第1候補を使う。失敗・timeout・空結果時はかな変換または元文へ戻る。
-- 変換・翻訳は `common/japanize/Japanize.kt` の Google HTTP endpoint へ本文を送る。auto の翻訳判定では保護語がない複数語文全体、transliterate では保護されていない変換対象部分を送る。明示した翻訳先では名前・URL・辞書置換語も含む準備済み本文全体を送り、`/lang check` も判定本文を送る（`common/japanize/LanguageMode.kt`）。PM も `paper/japanize/SourceMessageQueue.kt` の同じ経路を使う。
+- 変換・翻訳は `common/japanize/Japanize.kt` の Google HTTP endpoint へ本文を送る。auto の翻訳判定では保護語がない複数語文全体、transliterate では保護されていない変換対象部分を送る。明示した翻訳先では名前・URL・辞書置換語も含む準備済み本文全体を送り、`/lang check` も判定本文を送る（`common/japanize/LanguageMode.kt`）。PM も `paper/japanize/SourceMessageQueue.kt` の同じ経路を使う。発言時の変換と判定は `LanguageEngine.prepareSpeech` にまとめ、enqueue 時点の mode を両方に使う。mode が `off` の発言は変換・翻訳・言語判定のいずれも外部へ要求しない（Discord への配送はこの対象外）。
 - `/japanize on` は `PlayerChatState.japanizeEnabled` の setter により languageMode を `auto` へ変更し、選択済み翻訳先を解除する。
 - `/lang <language-name>` は英語名を受け付ける。保存値や内部処理には language code を使うが、コマンド入力で code や日本語名は受け付けない。Japanese はローマ字かな変換をせず、日本語翻訳を要求する。指定翻訳で要求に失敗した場合は auto の処理へ戻る。
 - 既定 marker `#` は auto 変換を止める。既定では先頭の1個を表示から除去する。明示した翻訳先では marker は翻訳要求を止めない。`japanize.enabled: false` なら変換も marker 除去もしない。
 - 変換後表示は既定で `<converted> <gray><original></gray>`。format は 512 文字以下で各 placeholder を1回ずつ含む必要がある。本文・原文は MiniMessage の unparsed placeholder に入れる。同じ結果、空結果、長さ上限超過では原文だけを表示する。
-- 各 public player chat と PM に `[?]` を付ける。判定文はメモリ上の最大500件。表示を受け取った UUID だけが判定でき、同じ UUID の判定は3秒間隔。HTTP/JSON error、timeout 等で判定できない場合がある。
+- `[?]` は、送信元の mode が `off` でなく、表示が入力と同じで、ひらがな・カタカナがなく英字を含む語が2つ以上あり（`w` だけの語は除く）、日本語以外が確度0.9以上と判定された public player chat と PM にだけ付ける。別 backend から受信した発言には付けない。判定用の ID は `[?]` を付けるときだけ作り、判定文はメモリ上の最大500件。表示を受け取った UUID だけが判定でき、同じ UUID の判定は3秒間隔。HTTP/JSON error、timeout 等で判定できない場合がある。
 
 ### データ形式と永続化
 
@@ -122,6 +122,7 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 |---|---|
 | `JapanizeTest`、`JapanizeTranslationTest` | ローマ字、保護語、URL、marker、Google 応答 parse、timeout/failure fallback、長さ上限 |
 | `LanguageModeTest`、`JapanizeConfigTest` | language name/引数、mode 保存互換、判定アクセスと throttle、設定 validation、unparsed 表示 |
+| `LanguageOffTest`、`ForeignMarkerTest` | mode `off`（`/japanize off` の保存値を含む）で外部要求が0回、`auto`・言語名の判定要求、`[?]` の条件と順序 |
 | `JapanizeDictionaryTest` | key/value validation、config 優先、ページング、atomic save、順序、失敗後の再保存 |
 | `LunaImportResolverTest`、`LunaInvalidImportTest` | UUID cache/LuckPerms/Bukkit cache の解決順、無効な行、flat YAML |
 | `BackendIdentityTest`、`StandaloneNetworkTest` | correlated backend ID 応答、conflict、standalone/network 分岐 |
@@ -137,6 +138,8 @@ Paper のチャンネルチャット、PM、日本語変換を扱い、必要に
 - 2026-10-13: 3文書へのレビュー指摘を実装と照合し、読者別に訂正した。PM 応答なし経路、auto-join の再追加、Google への送信範囲、transformer の完了待ちは利用・運用上の制限として明記。数字だけの変換表示には NFKC 同一結果を除く条件がある。PM 受信設定は reload 前の保存で手動編集が消えるため、正常停止後に編集する手順とした。build・実サービス・ゲーム内での確認は未実施。
 
 - 2026-12-24: `/leave` した auto-join channel が次の状態正規化で参加に戻り、受信が止まらなかった。`joined-channels` だけでは「未参加」と「自分で抜けた」を区別できないため、`left-channels` を追加した。後から増えた auto-join channel は、これまでどおり既存プレイヤーも自動参加する。
+
+- 2026-12-28: 言語 mode が `off` でも、条件を満たす発言は `[?]` の判定のために本文を外部へ送っていた。`off` は判定も行わないこととし、その発言には `[?]` が付かない。ゲーム内での確認は未実施。
 
 ## 既知の制限
 

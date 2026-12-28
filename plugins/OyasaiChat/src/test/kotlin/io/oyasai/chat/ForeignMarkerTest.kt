@@ -246,8 +246,7 @@ class ForeignMarkerTest {
     assertTrue(
         queue.enqueue(reader) {
           engine
-              .prepare("hello world", "off", emptyList(), emptyMap())
-              .thenCompose { engine.prepareForeignMarker(it.copy(input = "hello world")) }
+              .prepareSpeech("hello world", "auto", listOf("hello", "world"), emptyMap())
               .thenCompose { prepared ->
                 delivered += prepared
                 committed
@@ -256,10 +255,9 @@ class ForeignMarkerTest {
     )
     assertTrue(
         queue.enqueue(reader) {
-          engine
-              .prepare("good", "off", emptyList(), emptyMap())
-              .thenCompose { engine.prepareForeignMarker(it.copy(input = "good")) }
-              .thenAccept { delivered += it }
+          engine.prepareSpeech("good", "auto", listOf("good"), emptyMap()).thenAccept {
+            delivered += it
+          }
         }
     )
     assertTrue(delivered.isEmpty())

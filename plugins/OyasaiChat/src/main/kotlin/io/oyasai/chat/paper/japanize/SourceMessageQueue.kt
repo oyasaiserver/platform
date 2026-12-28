@@ -45,37 +45,33 @@ class SourceMessageQueue(private val plugin: OyasaiChatPlugin) : AutoCloseable {
     val accepted =
         ordered.enqueue(player.uniqueId) {
           val done = CompletableFuture<Void>()
-          engine
-              .prepare(text, mode, names, dictionary.effective())
-              .handle { message, error ->
-                (if (error == null) message else ChatMessage(text)).copy(input = text)
-              }
-              // Keep detection in the source slot, before scheduling the main-thread commit.
-              .thenCompose(engine::prepareForeignMarker)
-              .whenComplete { message, error ->
-                runCatching {
-                      val commit = Runnable {
-                        try {
-                          if (
-                              !closed &&
-                                  player.isOnline &&
-                                  plugin.server.getPlayer(player.uniqueId) === player
-                          ) {
-                            val prepared =
-                                if (error == null) message else ChatMessage(text, input = text)
-                            if (!prepared.isBlank()) deliver(prepared)
-                          }
-                        } catch (failure: Exception) {
-                          plugin.logger.warning("Unable to commit chat message: ${failure.message}")
-                        } finally {
-                          finishWhenPrivateIdle(player.uniqueId, done)
-                        }
+          // Keep detection in the source slot, before scheduling the main-thread commit.
+          engine.prepareSpeech(text, mode, names, dictionary.effective()).whenComplete {
+              message,
+              error ->
+            runCatching {
+                  val commit = Runnable {
+                    try {
+                      if (
+                          !closed &&
+                              player.isOnline &&
+                              plugin.server.getPlayer(player.uniqueId) === player
+                      ) {
+                        val prepared =
+                            if (error == null) message else ChatMessage(text, input = text)
+                        if (!prepared.isBlank()) deliver(prepared)
                       }
-                      if (plugin.server.isPrimaryThread) commit.run()
-                      else plugin.server.scheduler.runTask(plugin, commit)
+                    } catch (failure: Exception) {
+                      plugin.logger.warning("Unable to commit chat message: ${failure.message}")
+                    } finally {
+                      finishWhenPrivateIdle(player.uniqueId, done)
                     }
-                    .onFailure { done.complete(null) }
-              }
+                  }
+                  if (plugin.server.isPrimaryThread) commit.run()
+                  else plugin.server.scheduler.runTask(plugin, commit)
+                }
+                .onFailure { done.complete(null) }
+          }
           done
         }
     if (!accepted)
