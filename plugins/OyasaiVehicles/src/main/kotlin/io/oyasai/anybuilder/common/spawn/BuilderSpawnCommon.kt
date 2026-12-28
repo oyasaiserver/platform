@@ -144,6 +144,7 @@ object BuilderSpawnSupport {
       cullingHeight: Float = 0.0f,
       useDetailViewRange: Boolean = false,
       teleportDuration: Int = 2,
+      visibleByDefault: Boolean = true,
   ): MutableSet<BlockDisplay> {
     val list = LinkedHashSet<BlockDisplay>()
     val world = loc.world ?: return list
@@ -176,6 +177,9 @@ object BuilderSpawnSupport {
       }
       blockDisplay.setRotation(0.0f, 0.0f)
       blockDisplay.addScoreboardTag("machinev")
+      if (!visibleByDefault) {
+        blockDisplay.isVisibleByDefault = false
+      }
       list.add(blockDisplay)
     }
     return list

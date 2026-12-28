@@ -204,7 +204,7 @@ fun CarBuilder2EntityData.retractableTaskImpl(switch: Boolean) {
                   .add(0f, BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET, 0f),
               rotation,
               if (EntityRuntime.optimized) defTrans.scale else display.transformation.scale,
-              Quaternionf(),
+              defTrans.rightRotation,
           ),
       )
     }

@@ -4,6 +4,7 @@ import io.oyasai.anybuilder.carbuilder2.CarBuilder2SmokeGUI
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2DisplayType
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityData
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityType
+import io.oyasai.anybuilder.carbuilder2.pack.CarPackLayer
 import java.util.LinkedHashSet
 import kotlin.math.abs
 import kotlin.math.min
@@ -13,6 +14,8 @@ import org.bukkit.Particle
 import org.bukkit.Particle.DustOptions
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
+import org.bukkit.entity.BlockDisplay
+import org.bukkit.entity.ItemDisplay
 import org.bukkit.entity.Player
 import org.bukkit.util.Vector
 
@@ -111,6 +114,20 @@ fun CarBuilder2EntityData.isLightBlockToListImpl() {
   for ((type, map) in this.display) {
     for (displaySet in map.values) {
       for (display in displaySet) {
+        if (display is ItemDisplay) {
+          when (this.packItemLayers[display]) {
+            CarPackLayer.LIGHT -> displayTypeList[CarBuilder2DisplayType.LightBlock]?.add(display)
+            CarPackLayer.BRAKE -> displayTypeList[CarBuilder2DisplayType.BrakeBlock]?.add(display)
+            CarPackLayer.WINKER_LEFT ->
+                displayTypeList[CarBuilder2DisplayType.WinkerLeft]?.add(display)
+            CarPackLayer.WINKER_RIGHT ->
+                displayTypeList[CarBuilder2DisplayType.WinkerRight]?.add(display)
+            CarPackLayer.BASE,
+            null -> Unit
+          }
+          continue
+        }
+        if (display !is BlockDisplay) continue
         val material = display.block.placementMaterial
         if (lightMaterials.contains(material)) {
           displayTypeList[CarBuilder2DisplayType.LightBlock]?.add(display)

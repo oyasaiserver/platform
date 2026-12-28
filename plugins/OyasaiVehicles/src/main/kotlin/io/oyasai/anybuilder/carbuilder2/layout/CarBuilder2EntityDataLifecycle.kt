@@ -21,9 +21,9 @@ fun CarBuilder2EntityData.reOffsetDisplayMapImpl(
 
 fun CarBuilder2EntityData.saveDefImpl(type: CarBuilder2EntityType) {
   renderState.invalidate()
-  val map = LinkedHashMap<org.bukkit.entity.BlockDisplay, Transformation>()
+  val map = LinkedHashMap<org.bukkit.entity.Display, Transformation>()
   this.display[type]?.values?.forEach { set ->
-    set.forEach { blockDisplay -> map[blockDisplay] = blockDisplay.transformation }
+    set.forEach { d -> map[d] = d.transformation }
   }
   this.displayDef[type] = map
 }

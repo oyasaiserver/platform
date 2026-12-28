@@ -2,11 +2,17 @@ package io.oyasai.anybuilder.carbuilder2
 
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2BaseData
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2BaseDataType
+import io.oyasai.anybuilder.carbuilder2.pack.BakedPartSpec
+import io.oyasai.anybuilder.carbuilder2.pack.CarPackLayer
+import io.oyasai.anybuilder.carbuilder2.pack.CarResourcePackBuilder
 import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
+import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import org.bukkit.Location
+import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.BlockData
 import org.bukkit.block.data.Directional
@@ -14,8 +20,65 @@ import org.bukkit.block.data.MultipleFacing
 import org.bukkit.block.data.Rotatable
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.BlockDisplay
+import org.bukkit.entity.Display.Brightness
+import org.bukkit.entity.EntityType
+import org.bukkit.entity.ItemDisplay
+import org.bukkit.inventory.ItemStack
 import org.bukkit.util.BoundingBox
+import org.bukkit.util.Transformation
 import org.bukkit.util.Vector
+import org.joml.Quaternionf
+import org.joml.Vector3f
+
+private val ITEM_DISPLAY_CANCEL_ROTATION = Quaternionf().rotationY(PI.toFloat())
+
+fun CarBuilder2Spawn.spawnPackItemDisplays(
+    loc: Location,
+    partSpec: BakedPartSpec,
+    size: Double,
+    box: BoundingBox?,
+    cullingWidth: Float,
+    cullingHeight: Float,
+    layerOut: MutableMap<ItemDisplay, CarPackLayer>,
+): MutableSet<ItemDisplay> {
+  val list = LinkedHashSet<ItemDisplay>(partSpec.layers.size)
+  val world = loc.world ?: return list
+  val spawnLoc = loc.clone().add(0.0, BuilderSpawnSupport.ANCHOR_Y_OFFSET, 0.0)
+  val fixWidth = size / (box?.maxX ?: 1.0)
+
+  for (layerSpec in partSpec.layers) {
+    val itemDisplay = world.spawnEntity(spawnLoc, EntityType.ITEM_DISPLAY) as ItemDisplay
+    val itemStack = ItemStack(Material.PAPER)
+    val meta = itemStack.itemMeta
+    meta.setItemModel(NamespacedKey(CarResourcePackBuilder.NAMESPACE, layerSpec.itemKeyPath))
+    itemStack.itemMeta = meta
+    itemDisplay.setItemStack(itemStack)
+    itemDisplay.itemDisplayTransform = ItemDisplay.ItemDisplayTransform.NONE
+    itemDisplay.brightness = Brightness(0, 15)
+    itemDisplay.isPersistent = false
+    itemDisplay.isVisibleByDefault = false
+    val scale = (layerSpec.displayScaleFactor * fixWidth).toFloat()
+    itemDisplay.transformation =
+        Transformation(
+            Vector3f(0f, 0f, 0f),
+            Quaternionf(),
+            Vector3f(scale, scale, scale),
+            Quaternionf(ITEM_DISPLAY_CANCEL_ROTATION),
+        )
+    itemDisplay.interpolationDuration = 2
+    itemDisplay.interpolationDelay = 0
+    itemDisplay.teleportDuration = 2
+    if (cullingWidth > 0.0f && cullingHeight > 0.0f) {
+      itemDisplay.displayWidth = cullingWidth
+      itemDisplay.displayHeight = cullingHeight
+    }
+    itemDisplay.setRotation(0.0f, 0.0f)
+    itemDisplay.addScoreboardTag("machinev")
+    layerOut[itemDisplay] = layerSpec.layer
+    list.add(itemDisplay)
+  }
+  return list
+}
 
 fun CarBuilder2Spawn.spawnAutoFlip(
     loc: Location,
@@ -27,6 +90,7 @@ fun CarBuilder2Spawn.spawnAutoFlip(
     cullingWidth: Float = 0.0f,
     cullingHeight: Float = 0.0f,
     useDetailViewRange: Boolean = false,
+    visibleByDefault: Boolean = true,
 ): MutableMap<Pair<Int, Vector>, MutableSet<BlockDisplay>> {
   val map = mutableMapOf<Pair<Int, Vector>, MutableSet<BlockDisplay>>()
 
@@ -42,6 +106,7 @@ fun CarBuilder2Spawn.spawnAutoFlip(
               cullingWidth = cullingWidth,
               cullingHeight = cullingHeight,
               useDetailViewRange = useDetailViewRange,
+              visibleByDefault = visibleByDefault,
           )
         } else {
           val flippedBD = mutableMapOf<Vector, Pair<BlockData, Vector>>()
@@ -84,6 +149,7 @@ fun CarBuilder2Spawn.spawnAutoFlip(
               cullingWidth = cullingWidth,
               cullingHeight = cullingHeight,
               useDetailViewRange = useDetailViewRange,
+              visibleByDefault = visibleByDefault,
           )
         }
     map[i to vec] = blockDisplays

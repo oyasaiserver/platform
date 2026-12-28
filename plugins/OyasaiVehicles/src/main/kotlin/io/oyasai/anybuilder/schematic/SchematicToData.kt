@@ -153,7 +153,12 @@ object SchematicToData {
     return !material.isAir && material.isOccluding
   }
 
-  internal fun computeHiddenMask(
+  /**
+   * 6-connected exterior flood-fill on a padded `(width+2) x (height+2) x (length+2)` grid. Returns
+   * `ext[(gy+1)*pw*pl + (gx+1)*pl + (gz+1)] == true` for every non-opaque cell reachable from
+   * outside the bounding box.
+   */
+  internal fun computeExteriorMask(
       width: Int,
       height: Int,
       length: Int,
@@ -203,6 +208,22 @@ object SchematicToData {
         }
       }
     }
+    return ext
+  }
+
+  internal fun computeHiddenMask(
+      width: Int,
+      height: Int,
+      length: Int,
+      grid: IntArray,
+      opaquePalette: BooleanArray,
+  ): BooleanArray {
+    val pw = width + 2
+    val pl = length + 2
+    val ext = computeExteriorMask(width, height, length, grid, opaquePalette)
+    val dx = intArrayOf(1, -1, 0, 0, 0, 0)
+    val dy = intArrayOf(0, 0, 1, -1, 0, 0)
+    val dz = intArrayOf(0, 0, 0, 0, 1, -1)
 
     val hidden = BooleanArray(width * height * length)
     for (y in 0 until height) {

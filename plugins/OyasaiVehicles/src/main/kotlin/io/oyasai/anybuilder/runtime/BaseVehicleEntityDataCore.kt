@@ -51,11 +51,11 @@ abstract class BaseVehicleEntityDataCore(
     BuilderSpawnSupport.mountPassengerTree(root, this.displayList)
   }
 
-  fun removeTrackedPlayer(uuid: UUID) {
+  open fun removeTrackedPlayer(uuid: UUID) {
     this.pLibPlayerList.removeAll { it.uniqueId == uuid }
   }
 
-  fun joinBody() {
+  open fun joinBody() {
     val loc = this.bodyArmorStands[0].location
     val players = Tools.getNearbyPlayers(loc, 64.0, 64.0, 64.0)
     val rootEntityId = this.displayAnchor?.entityId ?: this.bodyArmorStands[0].entityId

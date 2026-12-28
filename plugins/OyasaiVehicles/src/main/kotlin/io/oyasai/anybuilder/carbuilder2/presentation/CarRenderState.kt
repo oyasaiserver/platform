@@ -3,7 +3,7 @@ package io.oyasai.anybuilder.carbuilder2.presentation
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2DisplayType
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2EntityType
 import io.oyasai.anybuilder.runtime.EntityRuntime
-import org.bukkit.entity.BlockDisplay
+import org.bukkit.entity.Display
 import org.bukkit.entity.Display.Brightness
 import org.bukkit.util.Vector
 
@@ -13,7 +13,7 @@ internal class CarRenderState {
   private var wheels: Wheels? = null
   private var lamps: Lamps? = null
   var bodyUsesEntityRotation: Boolean = false
-  val ambient = mutableMapOf<CarBuilder2EntityType, List<BlockDisplay>>()
+  val ambient = mutableMapOf<CarBuilder2EntityType, List<Display>>()
   val brightness = mutableMapOf<CarBuilder2DisplayType, Brightness>()
 
   private data class Body(val yaw: Float, val pitch: Float)

@@ -6,6 +6,7 @@ import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2BaseData
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2BaseDataType
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2Config
 import io.oyasai.anybuilder.carbuilder2.model.CarBuilder2Schematic
+import io.oyasai.anybuilder.carbuilder2.pack.CarResourcePackManager
 import io.oyasai.canCreateCarBuilder2
 import io.oyasai.getEntityLimitByPermission
 import java.util.Locale
@@ -69,6 +70,7 @@ fun CarBuilder2Command.handleCarBuilder2Save(
                   if (!vehicleData.isEmpty()) {
                     vehicleData.config.set("owner", ownerUUID.toString())
                     vehicleData.config.save()
+                    CarResourcePackManager.onCarDataChanged(name)
                     player.sendMessage(
                         "[CarBuilder2] Finished saving $baseDataTypeName for $name. Entity count: ${vehicleData.totalEntity()}"
                     )

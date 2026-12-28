@@ -62,7 +62,7 @@ fun CarBuilder2EntityData.wheelTaskImpl(speed: Double, handleAngle: Float?) {
                 world.rotateY(translation).add(0f, BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET, 0f),
                 currentRotation,
                 if (EntityRuntime.optimized) defTrans.scale else display.transformation.scale,
-                Quaternionf(),
+                defTrans.rightRotation,
             ),
         )
       }

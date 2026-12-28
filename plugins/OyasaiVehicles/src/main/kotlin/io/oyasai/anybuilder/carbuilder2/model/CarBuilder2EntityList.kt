@@ -20,6 +20,12 @@ object CarBuilder2EntityList : BaseVehicleEntityList<CarBuilder2EntityData>() {
     data.bodyArmorStands.firstOrNull()?.takeIf { it.uniqueId != uuid }
   }
 
+  fun syncViewerPresentation(player: Player) {
+    for (data in cache) {
+      data.syncViewerPresentationIfNearby(player)
+    }
+  }
+
   fun getInvSlotChange(data: CarBuilder2EntityData, player: Player?): Int {
     if (player == null) {
       data.newPlayerSlot = true

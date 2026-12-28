@@ -3,6 +3,7 @@ package io.oyasai
 import io.oyasai.anybuilder.aircraftbuilder.AircraftBuilderGUI
 import io.oyasai.anybuilder.carbuilder2.CarBuilder2GUI
 import io.oyasai.anybuilder.carbuilder2.CarBuilder2SmokeGUI
+import io.oyasai.anybuilder.carbuilder2.pack.CarResourcePackManager
 import io.oyasai.anybuilder.common.VehicleRegistry
 import io.oyasai.anybuilder.runtime.EntityRuntime
 import io.oyasai.toolbox.CustomHead
@@ -47,6 +48,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
   private const val SUB_UNDER_BLOCK = "ubc"
   private const val SUB_RELOAD = "reload"
   private const val SUB_ROTATION = "rotation"
+  private const val SUB_PACK = "pack"
   private const val SUB_VIP_SMOKE = "car_smoke"
   private const val MENU_SIZE = 45
   private const val HINT_ROW_WIDTH = 9
@@ -114,7 +116,13 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
           when (args[0]) {
             SUB_ADMIN ->
                 if (sender.hasOyasaiAdminPermission())
-                    mutableListOf(SUB_EVENT_MODE, SUB_UNDER_BLOCK, SUB_RELOAD, SUB_ROTATION)
+                    mutableListOf(
+                        SUB_EVENT_MODE,
+                        SUB_UNDER_BLOCK,
+                        SUB_RELOAD,
+                        SUB_ROTATION,
+                        SUB_PACK,
+                    )
                 else mutableListOf()
             SUB_VIP -> mutableListOf(SUB_VIP_SMOKE)
             else -> mutableListOf()
@@ -123,6 +131,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
           when (args[1].lowercase(Locale.ROOT)) {
             SUB_RELOAD -> mutableListOf("all", "config", "vehicles")
             SUB_ROTATION -> mutableListOf("optimized", "legacy", "smooth", "reset")
+            SUB_PACK -> mutableListOf("status", "rebuild", "send", "on", "off")
             else -> mutableListOf()
           }
       else -> mutableListOf()
@@ -267,6 +276,7 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
                 )
           }
       SUB_ROTATION -> handleRotationCommand(sender, args.getOrNull(2)?.lowercase(Locale.ROOT))
+      SUB_PACK -> handlePackCommand(sender, args.getOrNull(2)?.lowercase(Locale.ROOT))
       null -> Unit
       else ->
           sender.sendMessage(Tools.color("[OyasaiVehicles] Unknown admin subcommand: ${args[1]}"))
@@ -296,6 +306,27 @@ object VehicleMenuCommand : CommandExecutor, TabCompleter {
     sender.sendMessage(
         Tools.color("[OyasaiVehicles] 回転: &e$current&r ${EntityRuntime.Stats.report()}")
     )
+  }
+
+  private fun handlePackCommand(sender: CommandSender, action: String?) {
+    when (action) {
+      null,
+      "status" -> sender.sendMessage(CarResourcePackManager.statusReport())
+      "rebuild" -> {
+        sender.sendMessage("[CarBuilder2 Pack] リソースパックの再ビルドを開始しました")
+        CarResourcePackManager.scheduleRebuild("admin-command", sender)
+      }
+      "send" -> {
+        val count = CarResourcePackManager.sendPackToAllEligible()
+        sender.sendMessage("[CarBuilder2 Pack] 対象プレイヤー $count 名へパックを送信しました")
+      }
+      "on" -> sender.sendMessage(CarResourcePackManager.setEnabled(true))
+      "off" -> sender.sendMessage(CarResourcePackManager.setEnabled(false))
+      else ->
+          sender.sendMessage(
+              Tools.color("[OyasaiVehicles] status / rebuild / send / on / off のどれかを指定してください")
+          )
+    }
   }
 
   private fun handleBreakCommand(sender: CommandSender): Boolean {
