@@ -50,10 +50,10 @@ class TankCityTest {
     val arrived
       get() = car.position.distance(course.goal) <= 1.5
 
-    fun decide(terrain: TankTerrain) {
+    fun decide(terrain: TankTerrain, allies: List<BotVehicle> = emptyList()) {
       val gun = car.position.copy(y = car.position.y + car.deck)
       controls =
-          bot.tick(car, speed, gun, course.goal, emptyList(), emptyList(), terrain) { _, _ -> true }
+          bot.tick(car, speed, gun, course.goal, allies, emptyList(), terrain) { _, _ -> true }
               .controls
     }
 
@@ -114,6 +114,25 @@ class TankCityTest {
       }
       car = car.copy(position = at, yaw = yaw)
     }
+  }
+
+  @Test
+  fun `a parked ally at the goal does not pin a heavy tank at spawn`() {
+    val run = Run(1, Course(5, 26, -90.0, 47, 26), TankRules.spec("heavy")!!)
+    val ally = run.car.copy(id = 2, position = run.course.goal)
+    val terrain = TankTerrain { x, y, z -> y < height(x, z) }
+    repeat(800) {
+      run.decide(terrain, listOf(ally))
+      run.move()
+      assertTrue(run.car.position.distance(ally.position) >= run.spec.length)
+    }
+    assertTrue(run.car.position.distance(ally.position) <= 12)
+    repeat(500) {
+      run.decide(terrain)
+      run.move()
+      if (run.arrived) return
+    }
+    assertTrue(run.arrived, "did not resume after ally left")
   }
 
   private class Sample(val nanos: Long, val reads: Int)

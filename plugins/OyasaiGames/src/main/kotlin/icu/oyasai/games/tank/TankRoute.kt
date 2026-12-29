@@ -34,21 +34,25 @@ internal class TankRoute(
   private data class State(val cell: RouteCell, val heading: Heading?)
 
   private class Node(val state: State, val cost: Int, val remaining: Int, val parent: Node?) {
-    val priority = 4 * cost + 5 * remaining
+    val priority = cost + 2 * remaining
   }
 
   private val open = PriorityQueue(compareBy<Node> { it.priority }.thenBy { it.remaining })
   private val costs = HashMap<State, Int>()
   private var left = MAX_EXPANSIONS
+  private var closest: Node? = null
+  private var junction: Node? = null
   private var result: List<RouteCell>? = null
 
-  private val halfWidth = reach(spec.width / 2)
+  // 停止位置・操舵角のずれで隣の壁や瓦礫に掛からないよう、両側に余裕を取る。
+  private val trackEdge = reach(spec.width / 2)
+  private val halfWidth = reach(spec.width / 2 + CLEARANCE)
   private val halfLength = reach(spec.length / 2)
   private val height = ceil(spec.height).toInt()
   private val yawStep = spec.hullTurnDegPerSec / 20
 
   // 外接円の各列で、ブロックの最も近い点が円内にある範囲を一度だけ計算する。
-  private val turnRadius = hypot(spec.width, spec.length) / 2
+  private val turnRadius = hypot(spec.width, spec.length) / 2 + 0.32
   private val turnReach = reach(turnRadius)
   private val turnSpan =
       IntArray(turnReach + 1) { dx ->
@@ -59,6 +63,17 @@ internal class TankRoute(
   init {
     offer(State(start, null), 0, null)
   }
+
+  /** 行き止まりや探索打ち切り時にも、通れると確認した範囲だけ前進できる。 */
+  fun approach(): List<RouteCell> {
+    val stop = closest ?: return emptyList()
+    // まだ先が長ければ、次の探索で方向を変えられる場所までに留める。
+    val turn = junction
+    return path(if (stop.remaining > 12 && turn?.parent != null) turn else stop)
+  }
+
+  private fun path(node: Node) =
+      generateSequence(node) { it.parent }.map { it.state.cell }.toList().asReversed()
 
   /** 未完なら null、行き止まり・上限到達なら空、成功なら出発地を含む 1 マスずつの経路。 */
   fun advance(budget: Int): List<RouteCell>? {
@@ -71,11 +86,8 @@ internal class TankRoute(
       // より安い経路が後から入った場合も、古い候補を取り出す処理を予算に数える。
       if (node.cost == costs[node.state]) {
         val at = node.state.cell
-        if (node.remaining == 0 && abs(at.y - goal.y) <= 1) {
-          return finish(
-              generateSequence(node) { it.parent }.map { it.state.cell }.toList().asReversed()
-          )
-        }
+        if (node.remaining < (closest?.remaining ?: Int.MAX_VALUE)) closest = node
+        if (node.remaining == 0 && abs(at.y - goal.y) <= 1) return finish(path(node))
         expand(node)
       }
       if (left == 0 || open.isEmpty()) return finish(emptyList())
@@ -99,23 +111,30 @@ internal class TankRoute(
     val at = node.state.cell
     val yaw = node.state.heading?.yaw ?: startYaw
     val turn = canTurn(at)
+    if (turn && node.remaining < (junction?.remaining ?: Int.MAX_VALUE)) junction = node
     for (dir in Heading.entries) {
       val angle = abs(TankRules.wrapYaw(dir.yaw - yaw))
       val straight = angle <= yawStep
       if (!straight && !turn) continue
       val next = step(at, dir) ?: continue
       val penalty = if (straight) 0 else if (angle > 135) 16 else 8
-      offer(State(next, dir), node.cost + 1 + penalty + edgeCost(next, dir), node)
+      offer(
+          State(next, dir),
+          node.cost + 1 + penalty + edgeCost(next, dir) + if (next.y > at.y) 6 else 0,
+          node,
+      )
     }
   }
 
-  // ぴったり幅の道も通れるが、操作の角度刻みや制動誤差があるので、余裕のある車線を優先する。
+  // 両側の余裕が同じなら、さらに外側にも壁がない車線を優先する。
   private fun edgeCost(at: RouteCell, dir: Heading): Int {
     for (side in listOf(-1, 1)) {
+      val shoulder = halfWidth * side
+      if (column(at.x + dir.dz * shoulder, at.y, at.z - dir.dx * shoulder).low > at.y) return 8
       val offset = (halfWidth + 1) * side
       val x = at.x + dir.dz * offset
       val z = at.z - dir.dx * offset
-      if (column(x, at.y, z).low > at.y + 1) return 3
+      if (column(x, at.y, z).low > at.y) return 3
     }
     return 0
   }
@@ -158,15 +177,19 @@ internal class TankRoute(
     // 先端が段差に触れた時点で上がり、後端まで通り過ぎたら下がる。支えのない崖は進まない。
     var floor = Int.MIN_VALUE
     var ceiling = at.y + 1
+    var shoulder = Int.MIN_VALUE
     for (bx in x - rx..x + rx) {
       for (bz in z - rz..z + rz) {
         val space = column(bx, at.y, bz)
-        floor = maxOf(floor, space.low)
+        // 余白だけにある瓦礫は実際の履帯の支えにならない。そこに乗って旋回する経路を除く。
+        val lateral = if (dir.dx == 0) abs(bx - x) else abs(bz - z)
+        if (lateral > trackEdge) shoulder = maxOf(shoulder, space.low)
+        else floor = maxOf(floor, space.low)
         ceiling = minOf(ceiling, space.high)
         if (floor > ceiling) return null
       }
     }
-    if (floor == Int.MIN_VALUE) return null
+    if (floor == Int.MIN_VALUE || shoulder > floor + 1) return null
     // 段差の手前で後端だけが低い天井に当たる場合も登れない。
     if (floor > at.y) {
       for (i in -halfWidth..halfWidth) {
@@ -179,6 +202,7 @@ internal class TankRoute(
   }
 
   private companion object {
+    const val CLEARANCE = 0.2
     const val MAX_EXPANSIONS = 2048
     const val MAX_BATCH = 16
     val BLOCKED = Column(Int.MAX_VALUE, Int.MIN_VALUE)

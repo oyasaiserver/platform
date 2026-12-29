@@ -22,6 +22,23 @@ class TankBotTest {
   ) = tick(me, speed, me.position.copy(y = 2.0), goal, friends, enemies, terrain, clear)
 
   @Test
+  fun `starts within three seconds even if the far objective is inside a building`() {
+    val nav = TankNavigator()
+    val building = TankTerrain { _, y, z -> y < 0 || z >= 140 }
+    val keys = List(60) { nav.drive(self, 0.0, goal.copy(z = 150.5), emptyList(), building) }
+    assertTrue(keys.any { it.forward })
+  }
+
+  @Test
+  fun `stalled hull can reverse off a single step`() {
+    val nav = TankNavigator()
+    val rubble = TankTerrain { _, y, z -> y < 0 || (z == 2 && y == 0) }
+    val atop = self.copy(position = self.position.copy(y = 1.0))
+    nav.backUp(12)
+    assertTrue(nav.drive(atop, 0.0, goal, emptyList(), rubble).backward)
+  }
+
+  @Test
   fun `stalled hull backs out and replans even if the yaw cannot change`() {
     val bot = bot()
     val controls = List(75) { bot.step().controls }
