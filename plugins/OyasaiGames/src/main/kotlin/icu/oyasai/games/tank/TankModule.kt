@@ -1,6 +1,7 @@
 package icu.oyasai.games.tank
 
 import icu.oyasai.games.OyasaiGamesPlugin
+import java.util.UUID
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Color
@@ -158,7 +159,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     when {
       action != "spawn" && action != "dummy" ->
           player.sendMessage(
-              "/tank join <red|blue> [車種] | /tank select <車種> [地点番号] | /tank leave | /tank status | /tank start | /tank stop\n" +
+              "/tank join [red|blue] [車種] | /tank select <車種> [地点番号] | /tank leave | /tank status | /tank start | /tank stop\n" +
                   "/tank spawn [種類]（乗る） | /tank dummy [種類]（標的） | /tank clear | /tank rpm [数]\n$kinds"
           )
       spec == null -> player.sendMessage("その種類はありません。\n$kinds")
@@ -189,11 +190,13 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       spec: TankSpec,
       difficulty: BotDifficulty,
       style: BotStyle,
+      team: BattleTeam,
+      id: UUID,
       mission: (Tank) -> BotMission,
   ): Tank {
     check(Bukkit.isPrimaryThread() && task != null)
     val skill = difficulty.read { (plugin.config.get(it) as? Number)?.toDouble() }
-    val tank = Tank(requireNotNull(at.world), at, null, spec, model(spec))
+    val tank = Tank(requireNotNull(at.world), at, null, spec, model(spec), team, id)
     tank.pilot = TankPilot(tank, tanks, skill, style, mission)
     tanks += tank
     return tank
@@ -298,8 +301,8 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     }
   }
 
-  internal fun clearBattleShells(player: Player) {
-    shells.removeIf { it.shooter.team != null && it.shooter.driver == player }
+  internal fun clearBattleShells(id: UUID) {
+    shells.removeIf { it.shooter.team != null && it.shooter.participant == id }
   }
 
   internal fun destroy(tank: Tank) {
@@ -396,7 +399,12 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     tickCount++
     for (tank in tanks.toList()) {
       if (tank !in tanks) continue
-      if (!tank.isSeated() || (tank.team != null && tank.y < tank.world.minHeight)) {
+      if (
+          !tank.isSeated() ||
+              (tank.team != null &&
+                  (tank.y < tank.world.minHeight ||
+                      battle?.config?.contains(tank.x, tank.z) != true))
+      ) {
         destroy(tank)
         if (tank.team != null) battle?.destroyed(tank, null)
         continue
@@ -688,7 +696,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     target.driver?.sendMessage(message)
     if (target.hp <= 0.0) {
       explode(target)
-      if (target.team != null) battle?.destroyed(target, shell.shooter.driver)
+      if (target.team != null) battle?.destroyed(target, shell.shooter)
     }
     return cos >= TankRules.RICOCHET_COS && penetration >= effective
   }

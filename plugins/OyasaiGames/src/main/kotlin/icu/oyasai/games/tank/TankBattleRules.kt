@@ -106,6 +106,26 @@ internal class TankBattleRules(
     return true
   }
 
+  fun canReplace(old: UUID, vehicle: BattleVehicle): Boolean {
+    val member = roster[old] ?: return false
+    if (!running) return false
+    return !vehicle.heavy ||
+        roster.count { (id, other) ->
+          id != old && other.team == member.team && other.alive && other.vehicle.heavy
+        } < heavyLimits[initialTeamSize - 1]
+  }
+
+  /** 交代で一時的に空のチームを作らず、撃破済みなら元の車両の残り時間をそのまま引き継ぐ。 */
+  fun replace(old: UUID, id: UUID, vehicle: BattleVehicle, waitForRespawn: Boolean): Boolean {
+    if (id in roster || !canReplace(old, vehicle)) return false
+    val member = roster.remove(old) ?: return false
+    val wait =
+        if (member.alive && waitForRespawn) member.vehicle.respawnSeconds * TICKS_PER_SECOND
+        else member.waitTicks
+    roster[id] = BattleMember(member.team, vehicle, waitTicks = wait)
+    return true
+  }
+
   fun leave(id: UUID) {
     val member = roster.remove(id) ?: return
     if (!running) return

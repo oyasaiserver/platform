@@ -10,6 +10,9 @@ import org.bukkit.World
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
+internal val TankSpec.battleName: String
+  get() = if (key == "sherman") "シャーマン" else model
+
 private val BattleTeam.label: String
   get() = if (this == BattleTeam.RED) "§c赤§r" else "§9青§r"
 
@@ -28,16 +31,15 @@ internal class TankBattle(
     private val module: TankModule,
     val config: TankBattleConfig,
 ) {
-  private class Driver(val player: Player, val home: Int, var tank: Tank? = null)
-
-  private val drivers = linkedMapOf<UUID, Driver>()
+  private val drivers = linkedMapOf<UUID, Player>()
   private val joining = mutableSetOf<UUID>()
   private val players = TankBattlePlayers(plugin, drivers::containsKey, ::leave)
-  private var rules = newMatch()
-  private var arena: World? = null
+  private var match = TankBattleMatch(config)
+  private val rules
+    get() = match.rules
 
-  private fun newMatch() =
-      TankBattleRules(config.scoring, config.heavyLimits, config.minTeamSize, config.maxTeamSize)
+  private var arena: World? = null
+  private var fleet: TankBattleFleet? = null
 
   fun enable() = players.enable()
 
@@ -57,14 +59,14 @@ internal class TankBattle(
   }
 
   private fun announce(message: String) {
-    drivers.values.forEach { it.player.sendMessage(message) }
+    drivers.values.forEach { it.sendMessage(message) }
   }
 
   private fun scores() = "§c赤 ${rules.score(BattleTeam.RED)} §9青 ${rules.score(BattleTeam.BLUE)}§r"
 
   private fun status(): String {
     if (rules.running)
-        return "${scores()}  拠点 ${rules.capture.label}  残り ${rules.remainingSeconds}秒"
+        return "${scores()}  拠点 ${rules.capture.label}  残り ${rules.remainingSeconds}秒  人 ${drivers.size}・自動 ${match.bots.size}"
     val red = rules.members.values.count { it.team == BattleTeam.RED }
     return "参加待ち  赤 $red 両・青 ${drivers.size - red} 両（各 ${config.minTeamSize}〜${config.maxTeamSize} 両）"
   }
@@ -94,23 +96,25 @@ internal class TankBattle(
   }
 
   private fun join(player: Player, args: Array<out String>) {
-    if (rules.running || rules.finished) return player.sendMessage("試合中です。次の試合をお待ちください。")
     if (playing(player)) return player.sendMessage("すでに参加しています。")
     val team =
-        BattleTeam.entries.find { it.name.equals(args.getOrNull(1), ignoreCase = true) }
-            ?: return player.sendMessage("/tank join <red|blue> [車種]")
+        args.getOrNull(1)?.let { name ->
+          BattleTeam.entries.find { it.name.equals(name, ignoreCase = true) }
+              ?: return player.sendMessage("/tank join [red|blue] [車種]")
+        }
     val vehicle =
         config.vehicles[args.getOrNull(2)?.lowercase() ?: config.vehicles.keys.first()]
             ?: return player.sendMessage("選べる車種は ${config.vehicles.keys.joinToString(" ")} です。")
+    val place =
+        match.place(team, vehicle)
+            ?: return player.sendMessage(
+                if (rules.running) "交代できる自動操縦の枠がありません。チームか車種を変えてください。" else "このチームの出撃枠は満員です。"
+            )
     val world =
         arena
             ?: config.worldName.takeIf { it.isNotBlank() }?.let { plugin.server.getWorld(it) }
             ?: return player.sendMessage("試合用のワールドが未設定か、読み込まれていません。")
-    val points = config.spawns(team, world)
-    val used = drivers.filterKeys { rules.members.getValue(it).team == team }.values.map { it.home }
-    val home =
-        points.indices.firstOrNull { it !in used && it < config.maxTeamSize }
-            ?: return player.sendMessage("このチームの出撃枠は満員です。")
+    val points = config.spawns(place.team, world)
     if (points.any { it.y < world.minHeight || it.y >= world.maxHeight }) {
       return player.sendMessage("出撃地点の高さがワールドの範囲外です。")
     }
@@ -120,10 +124,15 @@ internal class TankBattle(
     try {
       players.capture(player)
       captured = true
-      check(player.isOnline && rules.join(id, team, vehicle))
-      drivers[id] = Driver(player, home)
+      check(player.isOnline && match.join(id, place, vehicle))
+      drivers[id] = player
       arena = world
-      players.teleport(player, points[home])
+      place.replaces?.let { previous ->
+        checkNotNull(fleet).release(previous)
+        fleet?.updateAssignments()
+      }
+      players.teleport(player, points[place.home])
+      check(drivers[id] === player)
     } catch (failure: Exception) {
       if (playing(player)) leave(player) else if (captured) players.restore(player)
       plugin.logger.log(Level.WARNING, "戦車バトルに参加できませんでした。", failure)
@@ -132,31 +141,55 @@ internal class TankBattle(
       joining.remove(id)
     }
     announce(status())
-    player.sendMessage("${team.label}チーム・${vehicle.spec.model} で参加しました。退出は /tank leave です。")
-    choices(player)
+    player.sendMessage("${place.team.label}チーム・${vehicle.spec.model} で参加しました。退出は /tank leave です。")
+    val member = rules.members.getValue(id)
+    when {
+      !rules.running -> choices(player)
+      member.waitTicks > 0 -> {
+        player.sendMessage("交代した車両の出直しまで ${member.waitSeconds} 秒です。")
+        showPoints(player, points)
+      }
+      else -> select(player, arrayOf("select", vehicle.spec.key))
+    }
   }
 
   private fun start(sender: CommandSender) {
     if (rules.running || rules.finished) return sender.sendMessage("すでに試合中です。")
-    val missing = BattleTeam.entries.joinToString("・") { "${it.label} ${rules.missing(it)} 両" }
-    if (BattleTeam.entries.any { rules.missing(it) > 0 }) {
+    val world = arena ?: return sender.sendMessage("先に1人以上参加してください。")
+    if (!config.fillBots && BattleTeam.entries.any { rules.missing(it) > 0 }) {
+      val missing = BattleTeam.entries.joinToString("・") { "${it.label} ${rules.missing(it)} 両" }
       return sender.sendMessage("両チームを同じ人数にそろえてください。あと $missing です。")
     }
-    if (!rules.start()) {
-      val limit = config.heavyLimits[drivers.size / 2 - 1]
+    // 地形の世代によって出撃点に段差がある。試合前に予備地点も含めて管理者に知らせる。
+    config.spawnWarnings(world).forEach { sender.sendMessage("§e注意 §r$it") }
+    if (
+        config.spawnPoints.values.flatten().any {
+          it.y < world.minHeight || it.y >= world.maxHeight
+        }
+    )
+        return sender.sendMessage("ワールドの高さの範囲外には出撃できません。")
+    if (!match.start()) {
+      val limit = config.heavyLimits[rules.teamSize - 1]
       return sender.sendMessage("この人数では、重戦車は各チーム ${limit}両までです。/tank select で変更してください。")
     }
     try {
-      for ((id, driver) in drivers.toMap()) {
+      val vehicles = TankBattleFleet(plugin, module, config, match, world)
+      fleet = vehicles
+      vehicles.updateAssignments()
+      for ((id, player) in drivers.toMap()) {
         val team = rules.members.getValue(id).team
-        deploy(driver, config.spawns(team, checkNotNull(arena))[driver.home])
+        deploy(player, config.spawns(team, world)[match.home(id)])
       }
+      vehicles.dispatch()
+      check(rules.members.values.all { it.alive })
     } catch (failure: Exception) {
       plugin.logger.log(Level.SEVERE, "戦車バトルの開始に失敗しました。", failure)
       stop()
       return sender.sendMessage("出撃できなかったため試合を中止しました。")
     }
-    announce("試合開始！ 拠点を占領して ${config.scoring.target} 点を目指しましょう。")
+    announce(
+        "試合開始！ 人 ${drivers.size}・自動 ${match.bots.size}。拠点を占領して ${config.scoring.target} 点を目指しましょう。"
+    )
   }
 
   private fun choices(player: Player) {
@@ -173,7 +206,7 @@ internal class TankBattle(
 
   private fun select(player: Player, args: Array<out String>) {
     val id = player.uniqueId
-    val driver = drivers[id] ?: return player.sendMessage("先に /tank join <red|blue> で参加してください。")
+    if (id !in drivers) return player.sendMessage("先に /tank join で参加してください。")
     val member = rules.members.getValue(id)
     if (member.alive) return player.sendMessage("出撃中は変更できません。")
     if (member.waitTicks > 0) return player.sendMessage("あと ${member.waitSeconds} 秒で出撃できます。")
@@ -183,23 +216,14 @@ internal class TankBattle(
     val points = config.spawns(member.team, checkNotNull(arena))
     val requested = args.getOrNull(2)?.toIntOrNull()
     if (args.size > 2 && requested == null) return showPoints(player, points)
-    val occupied =
-        points.indices.filterTo(mutableSetOf()) { index ->
-          val at = points[index]
-          drivers.values.any { other ->
-            val tank = other.tank ?: return@any false
-            val dx = tank.x - at.x
-            val dz = tank.z - at.z
-            dx * dx + dz * dz < 36.0
-          }
-        }
+    val occupied = checkNotNull(fleet).occupied(member.team)
     val index =
-        chooseSpawn(points.size, driver.home, requested, occupied)
+        chooseSpawn(points.size, match.home(id), requested, occupied)
             ?: return player.sendMessage(
                 "その地点には出撃できません。空きは ${points.indices.filter { it !in occupied }.map { it + 1 }} です。"
             )
     try {
-      deploy(driver, points[index])
+      deploy(player, points[index])
     } catch (failure: Exception) {
       plugin.logger.log(Level.WARNING, "戦車バトルで再出撃できませんでした。", failure)
       player.sendMessage("出撃に失敗したため退出します。")
@@ -213,29 +237,33 @@ internal class TankBattle(
     )
   }
 
-  private fun deploy(driver: Driver, at: Location) {
-    val player = driver.player
+  private fun deploy(player: Player, at: Location) {
     val id = player.uniqueId
     check(rules.deploy(id))
     val member = rules.members.getValue(id)
     players.teleport(player, at)
-    check(drivers[id] === driver && player.isOnline)
-    driver.tank = module.spawnForBattle(player, at, member.vehicle.spec, member.team)
+    check(drivers[id] === player && player.isOnline)
+    checkNotNull(fleet)
+        .register(id, module.spawnForBattle(player, at, member.vehicle.spec, member.team))
   }
 
   /** 降車・落下は撃破点を渡さず、通常の出直し時間を課す。 */
-  fun destroyed(tank: Tank, killer: Player?) {
-    val player = tank.driver ?: return
-    val id = player.uniqueId
-    val driver = drivers[id] ?: return
-    if (driver.tank !== tank) return
-    driver.tank = null
-    rules.destroy(id, killer?.uniqueId)
+  fun destroyed(tank: Tank, killer: Tank?) {
+    val id = tank.participant ?: return
+    if (fleet?.lost(tank) != true) return
+    rules.destroy(id, killer?.participant)
+    if (killer != null) {
+      val attacker = killer.driver?.name ?: "[敵] ${killer.spec.battleName}"
+      val victim = tank.driver?.name ?: "[敵] ${tank.spec.battleName}"
+      killer.driver?.sendMessage("${victim} を撃破しました。")
+      tank.driver?.sendMessage("${attacker} に撃破されました。")
+    }
     if (!rules.running) return
+    val player = drivers[id] ?: return
     val member = rules.members.getValue(id)
     try {
       val points = config.spawns(member.team, tank.world)
-      players.teleport(player, points[driver.home])
+      players.teleport(player, points[match.home(id)])
       player.sendMessage("出直しまで ${member.waitSeconds} 秒です。")
       showPoints(player, points)
       if (member.waitTicks == 0) choices(player)
@@ -248,16 +276,20 @@ internal class TankBattle(
   fun tick() {
     val world = arena ?: return
     if (rules.running) {
-      val inside = mutableSetOf<UUID>()
-      val ready = mutableListOf<Player>()
-      for ((id, driver) in drivers) {
-        val tank = driver.tank
-        if (tank != null && config.inBase(tank.x, tank.z)) inside += id
-        if (rules.members.getValue(id).waitTicks == 1) ready += driver.player
-      }
+      val vehicles = checkNotNull(fleet)
+      val ready = drivers.filterKeys { rules.members.getValue(it).waitTicks == 1 }.values
       val previous = rules.capture
-      rules.tick(inside)
-      ready.forEach(::choices)
+      match.tick(vehicles::position)
+      if (rules.running) {
+        ready.forEach(::choices)
+        try {
+          vehicles.tick()
+        } catch (failure: Exception) {
+          plugin.logger.log(Level.SEVERE, "自動操縦車の出撃に失敗しました。", failure)
+          stop()
+          return
+        }
+      }
       notifyChange(world, previous, rules.capture)
     }
     if (rules.finished) stop()
@@ -269,20 +301,27 @@ internal class TankBattle(
   }
 
   private fun leave(player: Player) {
-    val driver = drivers.remove(player.uniqueId) ?: return
-    rules.leave(player.uniqueId)
-    release(driver)
-    if (rules.finished) stop() else if (drivers.isEmpty()) arena = null else announce(status())
+    val id = player.uniqueId
+    if (drivers.remove(id) == null) return
+    match.leave(id)
+    release(id, player)
+    if (rules.finished || drivers.isEmpty()) return stop()
+    try {
+      fleet?.updateAssignments()
+    } catch (failure: Exception) {
+      plugin.logger.log(Level.SEVERE, "戦車の交代に失敗しました。", failure)
+      return stop()
+    }
+    announce(status())
   }
 
-  private fun release(driver: Driver) {
+  private fun release(id: UUID, player: Player?) {
     try {
-      module.clearBattleShells(driver.player)
-      driver.tank?.let(module::destroy)
+      fleet?.release(id)
     } catch (failure: Exception) {
       plugin.logger.log(Level.SEVERE, "退出時の戦車の撤去に失敗しました。", failure)
     } finally {
-      players.restore(driver.player)
+      if (player != null) players.restore(player)
     }
   }
 
@@ -298,11 +337,17 @@ internal class TankBattle(
       )
     }
     val previous = rules.capture
-    val exiting = drivers.values.toList()
+    val exiting = drivers.toMap()
+    val ids = rules.members.keys.toList()
     drivers.clear()
     arena = null
-    rules = newMatch()
-    for (driver in exiting) release(driver)
+    match = TankBattleMatch(config)
+    try {
+      for (id in ids) release(id, exiting[id])
+    } finally {
+      fleet?.close()
+      fleet = null
+    }
     notifyChange(world, previous, CaptureState.EMPTY)
   }
 }

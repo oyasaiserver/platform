@@ -1,6 +1,7 @@
 package icu.oyasai.games.tank
 
 import io.papermc.paper.entity.TeleportFlag
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
@@ -42,6 +43,7 @@ internal class Tank(
     val spec: TankSpec,
     private val model: TankModel,
     val team: BattleTeam? = null,
+    val participant: UUID? = driver?.uniqueId,
 ) {
   companion object {
     private const val INTERPOLATION = 2
@@ -105,9 +107,12 @@ internal class Tank(
     world
         .spawn(seat.location, TextDisplay::class.java) { label ->
           prepare(label)
-          label.text(
+          val teamName =
               if (side == BattleTeam.RED) Component.text("赤", NamedTextColor.RED)
               else Component.text("青", NamedTextColor.BLUE)
+          label.text(
+              if (driver == null) teamName.append(Component.text(" [自動] ${spec.battleName}"))
+              else teamName
           )
           label.billboard = Display.Billboard.VERTICAL
           label.setTransformationMatrix(
@@ -141,7 +146,9 @@ internal class Tank(
   /** 運転手を座席へ乗せる。乗れなければ false。 */
   fun mount(): Boolean = driver == null || seat.addPassenger(driver)
 
-  fun isSeated(): Boolean = driver == null || (driver.isOnline && seat.passengers.contains(driver))
+  fun isSeated(): Boolean =
+      (team == null || seat.isValid) &&
+          (driver == null || (driver.isOnline && seat.passengers.contains(driver)))
 
   /** 人が乗っていれば常に人の操作を優先する。 */
   private fun playerControls(player: Player): TankControls {
