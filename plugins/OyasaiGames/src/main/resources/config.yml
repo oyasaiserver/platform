@@ -121,6 +121,48 @@ weapons:
 tank:
   # 最高速のときの転輪・軸の毎分回転数。速さに比例して回る。/tank rpm <数> でも変えられる。
   wheel-rpm: 280
+  battle:
+    # 試合用ワールドの名前。空欄では試合を開けない。
+    world: ""
+    bounds: [-150, 150, -100, 100] # 最小X, 最大X, 最小Z, 最大Z
+    # 拠点は bounds と同じ順の長方形。円にする場合は [中心X, 中心Z, 半径]。
+    base: [-14, 14, -14, 14]
+    min-team-size: 3 # 1〜5 の範囲で、チームあたりの参加人数を指定
+    max-team-size: 5
+    # 各チームの出撃地点は人数分用意する。順に X, Y（足元）, Z, yaw（度）。
+    red-spawns:
+      - [-136, 64, -26, -90]
+      - [-138, 62, 0, -90]
+      - [-136, 64, 26, -90]
+      - [-136, 64, -16, -90]
+      - [-136, 64, 16, -90]
+    blue-spawns:
+      - [136, 64, -26, 90]
+      - [138, 62, 0, 90]
+      - [136, 64, 26, 90]
+      - [136, 64, -16, 90]
+      - [136, 64, 16, 90]
+    seconds: 480
+    target: 500
+    capture: 2 # 拠点に自チームだけがいる間、1秒ごとに加算
+    kill: 0 # 撃破した側に加算
+    loss: 0 # 撃破された側に加算（負なら減点）
+    heavy-limits: [1, 1, 1, 2, 2] # 1対1から5対5まで、チームごとの重戦車上限
+    # 選べる車種。撃破された車種の秒数を待つ。heavy は省略時 false。
+    # 速さ（km/h）と装甲（mm）は試合中だけ上書きし、省略した項目は元の諸元を使う。
+    vehicles:
+      - key: light
+        respawn-seconds: 5
+      - key: sherman
+        respawn-seconds: 7
+      - key: heavy
+        respawn-seconds: 12
+        heavy: true
+        max-speed-kmh: 38
+        hull-side: 60
+        hull-rear: 60
+        turret-side: 60
+        turret-rear: 60
 
 # おやさいタイマー（4色ゾーンのビジュアルバータイマー）
 timer:

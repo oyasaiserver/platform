@@ -1,0 +1,223 @@
+package icu.oyasai.games.tank
+
+import java.util.PriorityQueue
+import java.util.UUID
+
+enum class BattleTeam {
+  RED,
+  BLUE,
+}
+
+enum class CaptureState(val owner: BattleTeam? = null) {
+  EMPTY,
+  CONTESTED,
+  RED(BattleTeam.RED),
+  BLUE(BattleTeam.BLUE),
+}
+
+internal data class BattleScoring(
+    val seconds: Int = 480,
+    val target: Int = 500,
+    val capture: Int = 2,
+    val kill: Int = 0,
+    val loss: Int = 0,
+)
+
+private const val TICKS_PER_SECOND = 20
+
+private fun secondsLeft(ticks: Int) = ((ticks + (TICKS_PER_SECOND - 1L)) / TICKS_PER_SECOND).toInt()
+
+internal data class BattleMember(
+    val team: BattleTeam,
+    val vehicle: BattleVehicle,
+    val alive: Boolean = false,
+    val waitTicks: Int = 0,
+) {
+  val waitSeconds: Int
+    get() = secondsLeft(waitTicks)
+}
+
+/** 1 試合の参加枠・出撃・得点。操縦者の種類やワールドとの対応は呼び出し側が持つ。 */
+internal class TankBattleRules(
+    private val scoring: BattleScoring,
+    private val heavyLimits: List<Int>,
+    private val minTeamSize: Int = 3,
+    private val maxTeamSize: Int = 5,
+) {
+  init {
+    require(minTeamSize in 1..maxTeamSize && maxTeamSize <= 5)
+  }
+
+  private val roster = linkedMapOf<UUID, BattleMember>()
+  val members: Map<UUID, BattleMember>
+    get() = roster
+
+  private val scores = BattleTeam.entries.associateWith { 0 }.toMutableMap()
+  private var remainingTicks = scoring.seconds * TICKS_PER_SECOND
+  val remainingSeconds: Int
+    get() = secondsLeft(remainingTicks)
+
+  // 途中退出で出撃済みの重戦車が上限を超えないよう、開始時の人数で固定する。
+  private var initialTeamSize = 0
+
+  private fun size(team: BattleTeam) = roster.values.count { it.team == team }
+
+  val teamSize: Int
+    get() =
+        if (initialTeamSize > 0) initialTeamSize
+        else maxOf(minTeamSize, size(BattleTeam.RED), size(BattleTeam.BLUE))
+
+  fun missing(team: BattleTeam): Int = if (finished) 0 else teamSize - size(team)
+
+  // 退出した枠は補充前にも待ち時間が進む。複数なら出撃可能になるのが早い枠から使う。
+  private val vacantReadyAt = BattleTeam.entries.associateWith { PriorityQueue<Long>() }
+  private val elapsedTicks: Long
+    get() = scoring.seconds.toLong() * TICKS_PER_SECOND - remainingTicks
+
+  val running: Boolean
+    get() = initialTeamSize > 0 && !finished
+
+  var capture = CaptureState.EMPTY
+    private set
+
+  var contestedTicks = 0
+    private set
+
+  var emptyTicks = 0
+    private set
+
+  var finished = false
+    private set
+
+  /** finished かつ winner が null なら引き分け。 */
+  var winner: BattleTeam? = null
+    private set
+
+  fun score(team: BattleTeam): Int = scores.getValue(team)
+
+  fun join(id: UUID, team: BattleTeam, vehicle: BattleVehicle): Boolean {
+    if (finished || id in roster || size(team) >= maxTeamSize) return false
+    val wait =
+        if (running) {
+          val readyAt = vacantReadyAt.getValue(team).poll() ?: return false
+          (readyAt - elapsedTicks).coerceAtLeast(0).toInt()
+        } else 0
+    roster[id] = BattleMember(team, vehicle, waitTicks = wait)
+    return true
+  }
+
+  fun leave(id: UUID) {
+    val member = roster.remove(id) ?: return
+    if (!running) return
+    if (size(member.team) == 0) {
+      finish(roster.values.first().team)
+      return
+    }
+    val wait =
+        if (member.alive) member.vehicle.respawnSeconds * TICKS_PER_SECOND else member.waitTicks
+    vacantReadyAt.getValue(member.team).add(elapsedTicks + wait)
+  }
+
+  fun start(): Boolean {
+    if (running || finished) return false
+    val size = teamSize
+    if (roster.size != 2 * size) return false
+    if (
+        BattleTeam.entries.any { team ->
+          roster.values.count { it.team == team && it.vehicle.heavy } > heavyLimits[size - 1]
+        }
+    )
+        return false
+    initialTeamSize = size
+    return true
+  }
+
+  // 出直しの待機中は枠を予約しない。出撃時にもう一度、現在の台数と照合する。
+  private fun available(team: BattleTeam, vehicle: BattleVehicle): Boolean =
+      !running ||
+          !vehicle.heavy ||
+          roster.values.count { it.team == team && it.alive && it.vehicle.heavy } <
+              heavyLimits[initialTeamSize - 1]
+
+  fun select(id: UUID, vehicle: BattleVehicle): Boolean {
+    val member = roster[id] ?: return false
+    if (finished || member.alive || !available(member.team, vehicle)) return false
+    roster[id] = member.copy(vehicle = vehicle)
+    return true
+  }
+
+  fun deploy(id: UUID): Boolean {
+    val member = roster[id] ?: return false
+    if (!running || member.alive || member.waitTicks > 0 || !available(member.team, member.vehicle))
+        return false
+    roster[id] = member.copy(alive = true)
+    return true
+  }
+
+  fun destroy(id: UUID, killer: UUID?) {
+    val victim = roster[id] ?: return
+    if (!running || !victim.alive) return
+    val wait = victim.vehicle.respawnSeconds * TICKS_PER_SECOND
+    roster[id] = victim.copy(alive = false, waitTicks = wait)
+    val attacker = roster[killer]
+    if (attacker != null && attacker.team != victim.team) add(attacker.team, scoring.kill)
+    add(victim.team, scoring.loss)
+    checkResult()
+  }
+
+  /** 毎 tick、拠点内の参加枠を渡す。占領は即時反映し、得点は試合開始から 1 秒ごとに判定。 */
+  fun tick(inside: Set<UUID>) {
+    if (!running) return
+    for (entry in roster.entries) {
+      val member = entry.value
+      if (member.waitTicks > 0) entry.setValue(member.copy(waitTicks = member.waitTicks - 1))
+    }
+
+    fun present(team: BattleTeam) = roster.any { (id, member) ->
+      member.alive && member.team == team && id in inside
+    }
+    val red = present(BattleTeam.RED)
+    val blue = present(BattleTeam.BLUE)
+    capture =
+        when {
+          red && blue -> CaptureState.CONTESTED
+          red -> CaptureState.RED
+          blue -> CaptureState.BLUE
+          else -> CaptureState.EMPTY
+        }
+
+    if (capture == CaptureState.CONTESTED) contestedTicks++
+    if (capture == CaptureState.EMPTY) emptyTicks++
+    remainingTicks--
+    if (remainingTicks % TICKS_PER_SECOND == 0) {
+      capture.owner?.let { add(it, scoring.capture) }
+      checkResult()
+    }
+  }
+
+  private fun add(team: BattleTeam, delta: Int) {
+    scores[team] =
+        (score(team).toLong() + delta)
+            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
+            .toInt()
+  }
+
+  private fun checkResult() {
+    val red = score(BattleTeam.RED)
+    val blue = score(BattleTeam.BLUE)
+    if (remainingTicks == 0 || maxOf(red, blue) >= scoring.target) {
+      finish(
+          when {
+            red > blue -> BattleTeam.RED
+            blue > red -> BattleTeam.BLUE
+            else -> null
+          }
+      )
+    }
+  }
+
+  private fun finish(team: BattleTeam?) {
+    winner = team
+    finished = true
+  }
+}
