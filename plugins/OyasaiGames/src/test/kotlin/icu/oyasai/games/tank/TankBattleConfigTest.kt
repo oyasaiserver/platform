@@ -2,6 +2,7 @@ package icu.oyasai.games.tank
 
 import kotlin.test.*
 import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.util.BoundingBox
 
 class TankBattleConfigTest {
   private fun bundled() =
@@ -15,6 +16,11 @@ class TankBattleConfigTest {
     assertEquals("", config.worldName)
     assertEquals(3, config.minTeamSize)
     assertEquals(5, config.maxTeamSize)
+    assertTrue(config.fillBots)
+    assertEquals(BotDifficulty.NORMAL, config.difficulty)
+    assertEquals(listOf(-14.0, 14.0, -14.0, 14.0), config.baseBounds)
+    assertEquals(-150.0..150.0, config.xRange)
+    assertEquals(-100.0..100.0, config.zRange)
     assertEquals(0, config.scoring.kill)
     assertEquals(BattleScoring(), config.scoring)
     assertEquals(listOf(1, 1, 1, 2, 2), config.heavyLimits)
@@ -54,7 +60,8 @@ class TankBattleConfigTest {
     assertFalse(config.inBase(14.01, 0.0))
     val red = config.spawnPoints.getValue(BattleTeam.RED)
     assertEquals(5, red.size)
-    assertEquals(BattleSpawn(-138.0, 62.0, 0.0, -90f), red[1])
+    assertTrue(config.spawnPoints.values.flatten().all { it.y == 64.0 })
+    assertEquals(BattleSpawn(-138.0, 64.0, 0.0, -90f), red[1])
     assertEquals(
         red.map { it.copy(x = -it.x, yaw = -it.yaw) },
         config.spawnPoints.getValue(BattleTeam.BLUE),
@@ -71,6 +78,8 @@ class TankBattleConfigTest {
             world: test
             min-team-size: 1
             max-team-size: 2
+            fill-bots: false
+            difficulty: hard
             bounds: [100, 180, 40, 100]
             base: [140, 70, 5]
             red-spawns: [[102, 20, 70, -90], [102, 20, 55, -90]]
@@ -91,6 +100,9 @@ class TankBattleConfigTest {
     val config = TankBattleConfig.read(yaml)
     assertEquals(1, config.minTeamSize)
     assertEquals(2, config.maxTeamSize)
+    assertFalse(config.fillBots)
+    assertEquals(BotDifficulty.HARD, config.difficulty)
+    assertEquals(listOf(135.0, 145.0, 65.0, 75.0), config.baseBounds)
     assertEquals(BattleScoring(120, 60, 3, 15, -2), config.scoring)
     assertEquals(listOf(0, 1, 1, 1, 2), config.heavyLimits)
     assertTrue(config.inBase(143.0, 74.0))
@@ -113,10 +125,62 @@ class TankBattleConfigTest {
     val yaml = bundled()
     yaml.set("tank.battle.base", listOf(-23, 10, -1, 4))
     val config = TankBattleConfig.read(yaml)
+    assertEquals(listOf(-23.0, 10.0, -1.0, 4.0), config.baseBounds)
     assertTrue(config.inBase(-23.0, 4.0))
     assertTrue(config.inBase(10.0, -1.0))
     assertFalse(config.inBase(-23.01, 2.0))
     assertFalse(config.inBase(0.0, 4.01))
+  }
+
+  @Test
+  fun `spawn checks report every buried or floating position including reserves`() {
+    val config = TankBattleConfig.read(bundled())
+    val full = listOf(BoundingBox(0.0, 0.0, 0.0, 1.0, 1.0, 1.0))
+    val slab = listOf(BoundingBox(0.0, 0.0, 0.0, 1.0, 0.5, 1.0))
+    assertTrue(
+        config
+            .spawnWarnings(-64, 320) { _, y, _ ->
+              if (y == 63) full else emptyList()
+            }
+            .isEmpty()
+    )
+    val warnings =
+        config.spawnWarnings(-64, 320) { x, y, z ->
+          when {
+            x == -138 && y == 64 -> full
+            x == 136 && y == 63 && z == 16 -> slab
+            y == 63 -> full
+            else -> emptyList()
+          }
+        }
+    assertEquals(2, warnings.size)
+    assertContains(warnings[0], "赤チームの出撃地点2")
+    assertContains(warnings[0], "X -138.0, Y 64.0, Z 0.0")
+    assertContains(warnings[0], "埋まっています")
+    assertContains(warnings[1], "青チームの出撃地点5")
+    assertContains(warnings[1], "浮いています")
+    val invalid = config.spawnWarnings(-64, 64) { _, _, _ -> error("outside world") }
+    assertEquals(10, invalid.size)
+    assertTrue(invalid.all { "範囲外" in it })
+  }
+
+  @Test
+  fun `half block floors support fractional spawn heights and fences can protrude`() {
+    val yaml = bundled()
+    yaml.set("tank.battle.min-team-size", 1)
+    yaml.set("tank.battle.max-team-size", 1)
+    yaml.set("tank.battle.red-spawns", listOf(listOf(-2.5, 63.5, 0.5, -90)))
+    yaml.set("tank.battle.blue-spawns", listOf(listOf(2.5, 64, 0.5, 90)))
+    val warnings =
+        TankBattleConfig.read(yaml).spawnWarnings(-64, 320) { x, y, _ ->
+          when {
+            y != 63 -> emptyList()
+            x == -3 -> listOf(BoundingBox(0.0, 0.0, 0.0, 1.0, 0.5, 1.0))
+            else -> listOf(BoundingBox(0.375, 0.0, 0.375, 0.625, 1.5, 0.625))
+          }
+        }
+    assertContains(warnings.single(), "青チームの出撃地点1")
+    assertContains(warnings.single(), "埋まっています")
   }
 
   @Test
@@ -128,6 +192,8 @@ class TankBattleConfigTest {
             "min-team-size" to 0,
             "max-team-size" to 2,
             "max-team-size" to 6,
+            "fill-bots" to "false",
+            "difficulty" to "unknown",
             "base" to listOf(-151, 10, -20, 20),
             "base" to listOf(4, -4, -10, 10),
             "base" to listOf(0, 0, Double.NaN),
