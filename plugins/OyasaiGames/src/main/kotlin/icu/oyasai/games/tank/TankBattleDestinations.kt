@@ -70,7 +70,11 @@ internal fun battleDestination(
         add(via(120, lane))
         add(via(24, lane))
         // 3両が広場に入るときは中央車の手前で両端を外に振り、先着した味方の脇を通る。
-        if (attackers == 3 && row != 0) add(via(16, row * 8))
+        if (attackers == 3 && row != 0) {
+          // 町の地形で左右から走らせ、味方と道端の障害物をどちらも避けられる位置を使う。
+          val turn = if (team == BattleTeam.RED) 18 else 16
+          add(via(turn, row * 8))
+        }
       }
       northern -> {
         add(via(120, -60))

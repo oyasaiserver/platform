@@ -112,15 +112,27 @@ internal class TankRoute(
     val yaw = node.state.heading?.yaw ?: startYaw
     val turn = canTurn(at)
     if (turn && node.remaining < (junction?.remaining ?: Int.MAX_VALUE)) junction = node
+    // 遠い目的地が前方なら、出発直後にその場で旋回するより、まず空いた車線を進む。
+    val forwardStart =
+        node.parent == null &&
+            node.remaining > 24 &&
+            (goal.x - at.x) * TankRules.forwardX(yaw) + (goal.z - at.z) * TankRules.forwardZ(yaw) >
+                0
     for (dir in Heading.entries) {
       val angle = abs(TankRules.wrapYaw(dir.yaw - yaw))
       val straight = angle <= yawStep
       if (!straight && !turn) continue
       val next = step(at, dir) ?: continue
+      val startPenalty = if (forwardStart && !straight) 4 else 0
       val penalty = if (straight) 0 else if (angle > 135) 16 else 8
       offer(
           State(next, dir),
-          node.cost + 1 + penalty + edgeCost(next, dir) + if (next.y > at.y) 6 else 0,
+          node.cost +
+              1 +
+              startPenalty +
+              penalty +
+              edgeCost(next, dir) +
+              if (next.y > at.y) 6 else 0,
           node,
       )
     }
