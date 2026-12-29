@@ -46,6 +46,23 @@ class TankBattleDestinationsTest {
   }
 
   @Test
+  fun `one human on either team sends the two sentries through opposite outskirts`() {
+    val config = TankBattleConfig.read(defaults())
+    for (human in BattleTeam.entries) {
+      val sentries =
+          BattleTeam.entries.map { team ->
+            val count = if (team == human) 2 else 3
+            val from = config.spawnPoints.getValue(team)[2]
+            val order = battleDestination(config, team, count - 1, count, from)
+            assertFalse(config.inBase(order.goal.x, order.goal.z))
+            order
+          }
+      assertTrue(sentries.any { it.goal.z < -14 && it.waypoints.any { p -> p.z <= -60 } })
+      assertTrue(sentries.any { it.goal.z > 14 && it.waypoints.any { p -> p.z >= 60 } })
+    }
+  }
+
+  @Test
   fun `three attackers spread before reaching the centre tank in the square`() {
     val config = TankBattleConfig.read(defaults())
     for (team in BattleTeam.entries) for (count in 4..5) {

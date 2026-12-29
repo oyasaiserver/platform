@@ -29,7 +29,8 @@ internal fun battleDestination(
       }
   val entry = BotPoint(cx + side * dx * 0.7, spawn.y, cz + row * dz * 0.65)
   val guard = index >= attackers
-  val northern = index == 3
+  // 見張りが各軍1両のときも北の廃墟と南の農地に分ける。2両なら同じ軍で両方を回る。
+  val northern = if (count == 5) index == 3 else team == BattleTeam.RED
 
   // 北は広場と大聖堂の間、南は農道に続く道から見張る。ほかの地図で端に当たる場合は反対側も試す。
   val goal =
