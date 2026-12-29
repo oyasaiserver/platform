@@ -30,7 +30,7 @@ class TankHit(val distance: Double, val box: HitBox, val face: ArmorFace, val lo
  * 戦車 1 台。バニラの表示エンティティ（BlockDisplay・ItemDisplay）だけで見た目を作る。透明な ItemDisplay（[seat]）を土台にして、
  * 運転手と見た目の表示をすべてその乗客にする（BDEngine と同じ作り）。動かすのは土台だけで、乗客はクライアント側で付いてくる。 大きさは [spec] の実寸（1 ブロック = 1
  * m）。向きは毎 tick 自前で計算して各表示の変換行列にする（補間は teleportDuration と interpolationDuration）。 [driver] が null
- * のときは動かない標的。
+ * と自動操縦の入力がともに null のときは動かない標的。
  */
 internal class Tank(
     val world: World,
@@ -118,19 +118,32 @@ internal class Tank(
 
   fun isSeated(): Boolean = driver == null || (driver.isOnline && seat.passengers.contains(driver))
 
-  /** 移動と旋回と砲塔の追従。入力は [driver] の現在の WASD、砲塔は視線へ実車の旋回速度で向かう。 */
-  fun tick(wheelRpm: Double) {
+  /** 人が乗っていれば常に人の操作を優先する。 */
+  private fun playerControls(player: Player): TankControls {
+    val keys = player.currentInput
+    val look = player.location
+    return TankControls(
+        keys.isForward,
+        keys.isBackward,
+        keys.isLeft,
+        keys.isRight,
+        look.yaw.toDouble(),
+        look.pitch.toDouble(),
+    )
+  }
+
+  fun tick(wheelRpm: Double, controls: TankControls? = null) {
     if (reload > 0) reload--
-    if (driver != null) {
-      val input = driver.currentInput
-      speed = TankRules.nextSpeed(spec, speed, input.isForward, input.isBackward)
+    val input = driver?.let(::playerControls) ?: controls
+    if (input != null) {
+      speed = TankRules.nextSpeed(spec, speed, input.forward, input.backward)
       // 回ると壁にめり込むなら回らない。
-      val turned = TankRules.nextYaw(spec, hullYaw, input.isLeft, input.isRight)
+      val turned = TankRules.nextYaw(spec, hullYaw, input.left, input.right)
       if (!blocked(x, y, z, turned)) hullYaw = turned
       // 車体が回った後で、視線との差を車体に対する角度で詰める（第二次大戦の戦車に砲の安定化装置はない）。
-      val aim = TankRules.wrapYaw(driver.location.yaw.toDouble() - hullYaw)
+      val aim = TankRules.wrapYaw(input.yaw - hullYaw)
       turretRelative = TankRules.traverse(spec, turretRelative, aim)
-      gunPitch = TankRules.clampGunPitch(spec, driver.location.pitch.toDouble())
+      gunPitch = TankRules.clampGunPitch(spec, input.pitch)
     }
     move()
     spin = (spin + TankRules.spinStep(spec, speed, wheelRpm)) % TAU

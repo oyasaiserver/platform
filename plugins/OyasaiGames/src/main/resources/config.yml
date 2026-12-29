@@ -121,6 +121,20 @@ weapons:
 tank:
   # 最高速のときの転輪・軸の毎分回転数。速さに比例して回る。/tank rpm <数> でも変えられる。
   wheel-rpm: 280
+  # 自動操縦。発見から発射までの最短 tick、照準のずれ（度）、弱い面を狙う確率（0〜1）。
+  bot:
+    easy:
+      reaction-ticks: 36
+      error-degrees: 3.0
+      weak-spot-chance: 0.0
+    normal:
+      reaction-ticks: 20
+      error-degrees: 1.5
+      weak-spot-chance: 0.35
+    hard:
+      reaction-ticks: 10
+      error-degrees: 0.6
+      weak-spot-chance: 0.8
 
 # おやさいタイマー（4色ゾーンのビジュアルバータイマー）
 timer:
