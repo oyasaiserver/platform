@@ -102,6 +102,7 @@ internal class DirectStateCommand(
           onGiveWhiskWand = { player -> whiskManager?.giveWand(player) },
           onWhiskSettingsChanged = { player -> whiskManager?.onSettingsChanged(player) },
           whiskDefaultMagicRadius = whiskManager?.config?.magicDefaultRadius ?: 3,
+          whiskDefaultExtrudeRadius = whiskManager?.config?.extrudeDefaultRadius ?: 16,
           whiskDefaultBigStep = whiskManager?.config?.defaultBigStep ?: 5,
       )
 

@@ -18,7 +18,7 @@ import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 
-// Shift+F で開く Whisk ツール　のメニュー
+// Shift+F で開く Whisk ツール選択メニュー
 internal class WhiskToolMenu(
     private val settings: (Player) -> PlayerSettings,
     private val onSelectTool: (Player, WhiskToolType) -> Unit,
@@ -34,22 +34,25 @@ internal class WhiskToolMenu(
     val holder = ToolMenuHolder()
     val menu = Bukkit.createInventory(holder, MENU_SIZE, Component.text("Whisk ツール選択"))
     holder.menu = menu
+    render(player, menu)
+    player.openInventory(menu)
+  }
 
+  private fun render(player: Player, menu: Inventory) {
     val configured = settings(player)
     val currentTool = configured.whiskToolType
     val quickTools = configured.whiskQuickTools
 
     WhiskToolType.entries.forEachIndexed { index, tool ->
       val toolSlot = TOOL_SLOT_START + index
-      val quickSlot = QUICK_SLOT_START + index
       val isSelected = tool == currentTool
       val isQuick = tool in quickTools
+      val pane = createQuickPane(isQuick)
 
+      menu.setItem(toolSlot - ROW_SIZE, pane)
       menu.setItem(toolSlot, createToolItem(tool, isSelected, isQuick))
-      menu.setItem(quickSlot, createQuickToggleItem(tool, isQuick))
+      menu.setItem(toolSlot + ROW_SIZE, pane)
     }
-
-    player.openInventory(menu)
   }
 
   @EventHandler
@@ -61,24 +64,20 @@ internal class WhiskToolMenu(
     if (slot !in 0 until MENU_SIZE) return
 
     val tools = WhiskToolType.entries
+    val index = slot - TOOL_SLOT_START
+    if (index !in tools.indices) return
+
+    val tool = tools[index]
     when {
-      slot in TOOL_SLOT_START until (TOOL_SLOT_START + tools.size) -> {
-        val tool = tools[slot - TOOL_SLOT_START]
-        if (event.isRightClick) {
-          onToggleQuickTool(player, tool)
-          playClick(player, 1.3f)
-          open(player)
-        } else {
-          onSelectTool(player, tool)
-          playClick(player, 1.2f)
-          player.closeInventory()
-        }
-      }
-      slot in QUICK_SLOT_START until (QUICK_SLOT_START + tools.size) -> {
-        val tool = tools[slot - QUICK_SLOT_START]
+      event.isRightClick -> {
         onToggleQuickTool(player, tool)
         playClick(player, 1.3f)
-        open(player)
+        render(player, event.view.topInventory)
+      }
+      event.isLeftClick -> {
+        onSelectTool(player, tool)
+        playClick(player, 1.2f)
+        player.closeInventory()
       }
     }
   }
@@ -106,52 +105,44 @@ internal class WhiskToolMenu(
                 Component.text(tool.displayName, color)
               }
           meta.displayName(title.decoration(TextDecoration.ITALIC, false))
-          meta.lore(
-              listOf(
-                  Component.text(tool.description, NamedTextColor.GRAY)
-                      .decoration(TextDecoration.ITALIC, false),
-                  Component.text("クイック登録: ", NamedTextColor.GRAY)
-                      .append(
-                          if (isQuick) Component.text("ON", NamedTextColor.GREEN)
-                          else Component.text("OFF", NamedTextColor.DARK_GRAY),
-                      )
-                      .decoration(TextDecoration.ITALIC, false),
-                  Component.text("左クリック: ツールを選択", NamedTextColor.YELLOW)
-                      .decoration(TextDecoration.ITALIC, false),
-                  Component.text("右クリック: クイック登録を切替", NamedTextColor.AQUA)
-                      .decoration(TextDecoration.ITALIC, false),
-              ),
-          )
+          val lore = buildList {
+            add(
+                Component.text(tool.description, NamedTextColor.GRAY)
+                    .decoration(TextDecoration.ITALIC, false)
+            )
+            if (isQuick) {
+              add(
+                  Component.text("クイックツール", NamedTextColor.GREEN)
+                      .decoration(TextDecoration.ITALIC, false)
+              )
+            }
+            add(
+                Component.text("左: 選択 / 右: クイック切替", NamedTextColor.DARK_GRAY)
+                    .decoration(TextDecoration.ITALIC, false)
+            )
+          }
+          meta.lore(lore)
           meta.setEnchantmentGlintOverride(isSelected)
           meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
         }
       }
 
-  private fun createQuickToggleItem(tool: WhiskToolType, isQuick: Boolean): ItemStack =
-      ItemStack(if (isQuick) Material.LIME_DYE else Material.GRAY_DYE).apply {
-        editMeta { meta ->
-          val statusColor = if (isQuick) NamedTextColor.GREEN else NamedTextColor.GRAY
-          val statusLabel = if (isQuick) "ON" else "OFF"
-          meta.displayName(
-              Component.text("${tool.displayName} クイック: $statusLabel", statusColor)
-                  .decoration(TextDecoration.ITALIC, false),
-          )
-          meta.lore(
-              listOf(
-                  Component.text("クリックでクイック登録を切替", NamedTextColor.GRAY)
-                      .decoration(TextDecoration.ITALIC, false),
-              ),
-          )
-        }
-      }
+  private fun createQuickPane(isQuick: Boolean): ItemStack =
+      ItemStack(if (isQuick) Material.LIME_STAINED_GLASS_PANE else Material.GRAY_STAINED_GLASS_PANE)
+          .apply {
+            editMeta { meta ->
+              meta.displayName(Component.empty())
+              meta.isHideTooltip = true
+            }
+          }
 
   private fun playClick(player: Player, pitch: Float) {
     player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.25f, pitch)
   }
 
   companion object {
-    private const val MENU_SIZE = 27
+    private const val ROW_SIZE = 9
+    internal const val MENU_SIZE = 27
     internal const val TOOL_SLOT_START = 10
-    internal const val QUICK_SLOT_START = 19
   }
 }
