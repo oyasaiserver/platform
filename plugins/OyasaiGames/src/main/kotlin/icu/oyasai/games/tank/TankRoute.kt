@@ -140,9 +140,12 @@ internal class TankRoute(
 
   // 両側の余裕が同じなら、さらに外側にも壁がない車線を優先する。
   private fun edgeCost(at: RouteCell, dir: Heading): Int {
+    // 片側の外に障害物があっても、反対側の路肩の方が近ければそちらを優先する。
     for (side in listOf(-1, 1)) {
       val shoulder = halfWidth * side
       if (column(at.x + dir.dz * shoulder, at.y, at.z - dir.dx * shoulder).low > at.y) return 8
+    }
+    for (side in listOf(-1, 1)) {
       val offset = (halfWidth + 1) * side
       val x = at.x + dir.dz * offset
       val z = at.z - dir.dx * offset

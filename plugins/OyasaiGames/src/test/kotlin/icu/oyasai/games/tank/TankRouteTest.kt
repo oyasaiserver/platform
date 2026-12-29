@@ -26,6 +26,20 @@ class TankRouteTest {
   }
 
   @Test
+  fun `an obstacle on the shoulder outweighs one further away on either side`() {
+    fun route(sign: Int): List<RouteCell> {
+      val terrain = TankTerrain { x, y, z ->
+        y < 0 || (y == 0 && z == 4 && (x == -3 * sign || x == 2 * sign))
+      }
+      return complete(TankRoute(light, origin, 0.0, RouteCell(4 * sign, 0, 6), terrain))
+    }
+
+    val path = route(1)
+    assertEquals(11, path.size)
+    assertEquals(path.map { it.copy(x = -it.x) }, route(-1))
+  }
+
+  @Test
   fun `search pauses between ticks and caches overlapping footprints`() {
     var reads = 0
     val route =
