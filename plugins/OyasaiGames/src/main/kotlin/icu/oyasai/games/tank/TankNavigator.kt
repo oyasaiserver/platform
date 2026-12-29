@@ -10,14 +10,27 @@ internal fun BotPoint.cell() = RouteCell(floor(x).toInt(), y.roundToInt(), floor
 
 /** 経路上の直線ごとに加速・制動し、曲がり角に着いてから旋回する。 */
 internal class TankNavigator {
+  // 味方が先着しているときはこの範囲で空きを待ち、後退で隊列を押し戻さない。
+  private companion object {
+    const val WAIT_DISTANCE = 24.0
+    const val START_SEARCH_TICKS = 56
+    const val NORMAL_SEARCH_TICKS = 128
+  }
+
   private var destination: RouteCell? = null
   private var search: TankRoute? = null
   private val corners = ArrayDeque<RouteCell>()
   private var retry = 0
+  private var searchTicks = 0
+  private var firstSearch = true
+  private var blockedByAlly = false
+  private var waiting = 0
   private var reversing = 0
   private var reverseStop: BotPoint? = null
   private var previous: BotVehicle? = null
   private var stalled = 0
+  private var lastStall: BotPoint? = null
+  private var extraReverse = 0
 
   fun backUp(ticks: Int, stop: BotPoint? = null) {
     reverseStop = stop
@@ -25,12 +38,22 @@ internal class TankNavigator {
     reversing = ticks
   }
 
+  /** 同じ段差や袋小路に戻ったら、車体全体が離れるように長めに下がる。 */
+  private fun recover(self: BotVehicle) {
+    val repeated = lastStall?.let { it.distance(self.position) < self.spec.length } == true
+    extraReverse = if (repeated) minOf(60, extraReverse + 20) else 0
+    lastStall = self.position
+    backUp(36 + extraReverse)
+  }
+
   private fun reset() {
     corners.clear()
     search = null
+    searchTicks = 0
     retry = 0
     stalled = 0
     previous = null
+    waiting = 0
   }
 
   fun drive(
@@ -55,11 +78,15 @@ internal class TankNavigator {
         reversing = 0
         return brake()
       }
-      if (!roomAhead(self, allies, -1, braking) || !supportedBehind(self, terrain, braking)) {
+      if (blocker(self, allies, -1, braking) != null || !supportedBehind(self, terrain, braking)) {
         reversing = 0
         return brake()
       }
-      return input(-1)
+      val correction = TankRules.wrapYaw((self.yaw / 90.0).roundToInt() * 90.0 - self.yaw)
+      val steer =
+          if (abs(correction) <= self.spec.hullTurnDegPerSec / 40.0 || abs(correction) > 10) 0
+          else correction.compareTo(0.0)
+      return input(-1, steer)
     }
 
     // 移動中の目標が少し動くたびに探索を破棄しない。旧経路の終点では最新の位置へ更新する。
@@ -72,6 +99,8 @@ internal class TankNavigator {
         } ?: requested
     if (destination != end) {
       reset()
+      blockedByAlly = false
+      lastStall = null
       destination = end
     }
     if (at.cell() == end && corners.isEmpty()) return brake()
@@ -85,13 +114,31 @@ internal class TankNavigator {
       if (speed != 0.0) return brake()
       val route =
           search
-              ?: TankRoute(self.spec, at.cell(), self.yaw, end, avoid(terrain, allies)).also {
-                search = it
-              }
-      val cells = route.advance(4) ?: return brake()
+              ?: TankRoute(
+                      self.spec,
+                      at.cell(),
+                      self.yaw,
+                      end,
+                      if (blockedByAlly) avoid(terrain, allies) else terrain,
+                  )
+                  .also { search = it }
+      // 出撃時だけ 1 tick の探索量を増やす。時間内に見つからなくても、途中までの安全な経路を使う。
+      val found = route.advance(if (firstSearch) 16 else 8)
+      searchTicks++
+      if (
+          found == null &&
+              searchTicks < (if (firstSearch) START_SEARCH_TICKS else NORMAL_SEARCH_TICKS)
+      )
+          return brake()
+      val cells = if (found.isNullOrEmpty()) route.approach() else found
       search = null
-      if (cells.isEmpty()) {
-        retry = 40
+      searchTicks = 0
+      firstSearch = false
+      if (cells.size < 2) {
+        // 袋小路は後退して出直す。目的地の近くや味方の直後なら、停止してから再探索する。
+        if (at.distance(goal) > WAIT_DISTANCE && blocker(self, allies, 1, 0.0) == null)
+            recover(self)
+        else retry = 40
         return brake()
       }
       for (i in 1 until cells.lastIndex) {
@@ -117,19 +164,34 @@ internal class TankNavigator {
     val stuck = last != null && last.position.distance(at) < 0.001 && last.yaw == self.yaw
     stalled = if (stuck) stalled + 1 else 0
     if (stalled >= 24) {
-      backUp(32)
+      recover(self)
       return brake()
     }
 
     val error = TankRules.wrapYaw(Math.toDegrees(atan2(-dx, dz)) - self.yaw)
     val turn = if (abs(error) <= self.spec.hullTurnDegPerSec / 40.0) 0 else error.compareTo(0.0)
-    if (abs(error) > 6) return if (speed != 0.0) brake() else input(turn = turn)
-    if (!roomAhead(self, allies, 1, braking)) {
-      // 味方が予定経路へ入った。制動して、最新の位置を織り込んで探し直す。
-      reset()
-      retry = 10
+    val turning = abs(error) > 2
+    if (turning && speed != 0.0) return brake()
+    val friend = if (turning) blocker(self, allies, 0, 0.0) else blocker(self, allies, 1, braking)
+    if (friend != null) {
+      stalled = 0
+      // 向かい合うと双方が同時に後退して戻るため、片方が先に道を譲る。
+      val wait =
+          if (self.id < friend.id && abs(TankRules.wrapYaw(friend.yaw - self.yaw)) > 135) 120
+          else 20
+      if (speed != 0.0) {
+        retry = 1
+        return brake()
+      }
+      if (++waiting < wait) return brake()
+      // 目的地付近では後退を繰り返さず、道が空くまで待つ。
+      if (at.distance(goal) > WAIT_DISTANCE) backUp(42) else reset()
+      blockedByAlly = true
+      retry = 5 + self.id.mod(9)
       return brake()
     }
+    waiting = 0
+    if (turning) return input(turn = turn)
     val throttle =
         when {
           speed > 0 && distance <= braking + speed -> -1
@@ -139,21 +201,35 @@ internal class TankNavigator {
     return input(throttle, turn)
   }
 
-  private fun radius(v: BotVehicle) = hypot(v.spec.length, v.spec.width) / 2
-
-  /** 旋回しても触れない外接円の間に、自車と対向車の制動分を残す。 */
-  private fun roomAhead(
+  /** 味方の車体を進行方向とその垂直方向に投影し、両車の制動分を残す。 */
+  private fun blocker(
       self: BotVehicle,
       allies: List<BotVehicle>,
       direction: Int,
       braking: Double,
-  ): Boolean = allies.none { friend ->
+  ): BotVehicle? = allies.firstOrNull { friend ->
     val dx = friend.position.x - self.position.x
     val dz = friend.position.z - self.position.z
+    if (direction == 0) {
+      // 旋回中は車体の四隅が描く円を空ける。
+      val x = abs(dx * TankRules.forwardZ(friend.yaw) - dz * TankRules.forwardX(friend.yaw))
+      val z = abs(dx * TankRules.forwardX(friend.yaw) + dz * TankRules.forwardZ(friend.yaw))
+      return@firstOrNull hypot(
+          maxOf(0.0, x - friend.spec.width / 2),
+          maxOf(0.0, z - friend.spec.length / 2),
+      ) < hypot(self.spec.width, self.spec.length) / 2 + 0.25
+    }
     val along = dx * TankRules.forwardX(self.yaw) + dz * TankRules.forwardZ(self.yaw)
     val across = dx * TankRules.forwardZ(self.yaw) - dz * TankRules.forwardX(self.yaw)
-    val gap = radius(self) + radius(friend)
-    along * direction > 0 && abs(across) < gap && hypot(dx, dz) < gap + 2 * braking + 1.0
+    val angle = Math.toRadians(friend.yaw - self.yaw)
+    val c = abs(kotlin.math.cos(angle))
+    val s = abs(kotlin.math.sin(angle))
+    val width = (self.spec.width + friend.spec.width * c + friend.spec.length * s) / 2
+    val length = (self.spec.length + friend.spec.width * s + friend.spec.length * c) / 2
+    // 交差する車両には横方向にも制動分を取る。
+    along * direction > 0 &&
+        abs(across) < width + 0.4 + s * (braking + 1.8) &&
+        abs(along) < length + 2 * braking + 1.8
   }
 
   private fun supportedBehind(self: BotVehicle, terrain: TankTerrain, braking: Double): Boolean {
@@ -161,7 +237,8 @@ internal class TankNavigator {
     val x = floor(self.position.x - TankRules.forwardX(self.yaw) * d).toInt()
     val z = floor(self.position.z - TankRules.forwardZ(self.yaw) * d).toInt()
     val y = self.position.y.roundToInt()
-    return !terrain.solid(x, y + 1, z) && (terrain.solid(x, y - 1, z) || terrain.solid(x, y, z))
+    return !terrain.solid(x, y + 1, z) &&
+        (terrain.solid(x, y - 1, z) || terrain.solid(x, y, z) || terrain.solid(x, y - 2, z))
   }
 
   private fun avoid(terrain: TankTerrain, allies: List<BotVehicle>): TankTerrain {
@@ -170,8 +247,9 @@ internal class TankNavigator {
       allies.any { friend ->
         val dx = x + 0.5 - friend.position.x
         val dz = z + 0.5 - friend.position.z
-        val r = radius(friend) + 0.5
-        dx * dx + dz * dz < r * r
+        val along = dx * TankRules.forwardX(friend.yaw) + dz * TankRules.forwardZ(friend.yaw)
+        val across = dx * TankRules.forwardZ(friend.yaw) - dz * TankRules.forwardX(friend.yaw)
+        abs(along) < friend.spec.length / 2 + 1.8 && abs(across) < friend.spec.width / 2 + 0.35
       } || terrain.solid(x, y, z)
     }
   }

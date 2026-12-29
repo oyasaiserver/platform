@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class TankRouteTest {
+  private val narrow = TankRules.spec("hago")!!
   private val light = TankRules.spec("light")!!
   private val medium = TankRules.spec("medium")!!
   private val origin = RouteCell(0, 0, 0)
@@ -89,8 +90,29 @@ class TankRouteTest {
     val gate = TankTerrain { x, y, z ->
       y < 0 || abs(x) > 5 || z !in -4..16 || (z == 6 && abs(x) > 1)
     }
-    assertEquals(south, complete(TankRoute(light, origin, 0.0, south, gate)).last())
+    assertEquals(south, complete(TankRoute(narrow, origin, 0.0, south, gate)).last())
+    // 車幅がちょうど 3 のときは、入口にわずかでも斜めに入ると接触する。
+    assertTrue(complete(TankRoute(light, origin, 0.0, south, gate)).isEmpty())
     assertTrue(complete(TankRoute(medium, origin, 0.0, south, gate)).isEmpty())
+  }
+
+  @Test
+  fun `blocked goal yields an approach ending before the obstacle`() {
+    val route =
+        TankRoute(light, origin, 0.0, south) { x, y, z ->
+          y < 0 || z >= 12 || abs(x) > 2
+        }
+    assertTrue(complete(route).isEmpty())
+    assertEquals((0..8).map { RouteCell(0, 0, it) }, route.approach())
+  }
+
+  @Test
+  fun `rubble under the safety margin alone cannot lift the hull`() {
+    val route =
+        TankRoute(light, origin, 0.0, south) { x, y, z ->
+          y < 0 || abs(x) > 2 || (x == 2 && z == 6 && y == 0)
+        }
+    assertEquals((0..12).map { RouteCell(0, 0, it) }, complete(route))
   }
 
   @Test
@@ -103,8 +125,8 @@ class TankRouteTest {
           abs(z) > 12 ||
           (abs(x) > 1 && abs(z) > 1 && maxOf(abs(x), abs(z)) > square)
     }
-    assertTrue(complete(TankRoute(light, start, 0.0, end, cross(0))).isEmpty())
-    val via = complete(TankRoute(light, start, 0.0, end, cross(3)))
+    assertTrue(complete(TankRoute(narrow, start, 0.0, end, cross(0))).isEmpty())
+    val via = complete(TankRoute(narrow, start, 0.0, end, cross(3)))
     assertEquals(start, via.first())
     assertEquals(end, via.last())
     assertTrue(origin in via)
@@ -113,7 +135,7 @@ class TankRouteTest {
 
   @Test
   fun `rotation from the initial yaw also needs clear space`() {
-    val lane = TankTerrain { x, y, _ -> y < 0 || abs(x) > 1 }
+    val lane = TankTerrain { x, y, _ -> y < 0 || abs(x) > 2 }
     assertTrue(complete(TankRoute(light, origin, 180.0, south, lane)).isEmpty())
     assertEquals(south, complete(TankRoute(light, origin, 360.0, south, lane)).last())
     assertEquals(
