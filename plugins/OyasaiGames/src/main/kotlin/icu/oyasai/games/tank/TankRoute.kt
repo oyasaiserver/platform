@@ -105,8 +105,19 @@ internal class TankRoute(
       if (!straight && !turn) continue
       val next = step(at, dir) ?: continue
       val penalty = if (straight) 0 else if (angle > 135) 16 else 8
-      offer(State(next, dir), node.cost + 1 + penalty, node)
+      offer(State(next, dir), node.cost + 1 + penalty + edgeCost(next, dir), node)
     }
+  }
+
+  // ぴったり幅の道も通れるが、操作の角度刻みや制動誤差があるので、余裕のある車線を優先する。
+  private fun edgeCost(at: RouteCell, dir: Heading): Int {
+    for (side in listOf(-1, 1)) {
+      val offset = (halfWidth + 1) * side
+      val x = at.x + dir.dz * offset
+      val z = at.z - dir.dx * offset
+      if (column(x, at.y, z).low > at.y + 1) return 3
+    }
+    return 0
   }
 
   /** 同じ高さから調べた列を隣のマスや別方向からも使う。low, high は車体下端を置ける範囲。 */
