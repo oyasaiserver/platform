@@ -12,9 +12,9 @@ internal fun BotPoint.cell() = RouteCell(floor(x).toInt(), y.roundToInt(), floor
 internal class TankNavigator {
   // 味方が先着しているときはこの範囲で空きを待ち、後退で隊列を押し戻さない。
   private companion object {
-    const val WAIT_DISTANCE = 24.0
+    const val WAIT_DISTANCE = 32.0
     const val START_SEARCH_TICKS = 56
-    const val NORMAL_SEARCH_TICKS = 128
+    const val NORMAL_SEARCH_TICKS = 104
   }
 
   private var destination: RouteCell? = null
@@ -123,7 +123,7 @@ internal class TankNavigator {
                   )
                   .also { search = it }
       // 出撃時だけ 1 tick の探索量を増やす。時間内に見つからなくても、途中までの安全な経路を使う。
-      val found = route.advance(if (firstSearch) 16 else 8)
+      val found = route.advance(if (firstSearch) 16 else 10)
       searchTicks++
       if (
           found == null &&
