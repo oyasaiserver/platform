@@ -46,6 +46,21 @@ class TankBattleDestinationsTest {
   }
 
   @Test
+  fun `three attackers spread before reaching the centre tank in the square`() {
+    val config = TankBattleConfig.read(defaults())
+    for (team in BattleTeam.entries) for (count in 4..5) {
+      val (north, middle, south) = assignments(config, team, count)
+      for (order in listOf(north, south)) {
+        val turn = order.waypoints.last()
+        assertFalse(config.inBase(turn.x, turn.z))
+        assertTrue(abs(turn.x) < abs(middle.waypoints.last().x))
+        assertTrue(turn.z * order.goal.z > 0)
+        assertTrue(abs(turn.z - middle.goal.z) >= 8.0)
+      }
+    }
+  }
+
+  @Test
   fun `a shifted circular arena uses its own bounds and no town waypoints`() {
     val yaml = defaults()
     yaml.set("tank.battle.bounds", listOf(510, 710, 100, 300))

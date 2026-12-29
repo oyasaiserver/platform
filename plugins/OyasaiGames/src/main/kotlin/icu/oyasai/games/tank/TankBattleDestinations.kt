@@ -69,6 +69,8 @@ internal fun battleDestination(
         val lane = row * 4
         add(via(120, lane))
         add(via(24, lane))
+        // 3両が広場に入るときは中央車の手前で両端を外に振り、先着した味方の脇を通る。
+        if (attackers == 3 && row != 0) add(via(16, row * 8))
       }
       northern -> {
         add(via(120, -60))
