@@ -73,8 +73,8 @@ class TankBattleConfigTest {
             max-team-size: 2
             bounds: [100, 180, 40, 100]
             base: [140, 70, 5]
-            red-spawns: [[102, 20, 70, -90]]
-            blue-spawns: [[178, 20, 70, 90]]
+            red-spawns: [[102, 20, 70, -90], [102, 20, 55, -90]]
+            blue-spawns: [[178, 20, 70, 90], [178, 20, 55, 90]]
             seconds: 120
             target: 60
             capture: 3
@@ -150,6 +150,9 @@ class TankBattleConfigTest {
             "vehicles" to listOf(vehicle + ("hull-rear" to 0)),
         )
     val defaults = bundled()
+    val short = bundled()
+    short.set("tank.battle.blue-spawns", short.getList("tank.battle.blue-spawns")!!.take(3))
+    assertFailsWith<IllegalArgumentException> { TankBattleConfig.read(short) }
     for ((key, value) in errors) {
       val yaml = YamlConfiguration()
       yaml.setDefaults(defaults)

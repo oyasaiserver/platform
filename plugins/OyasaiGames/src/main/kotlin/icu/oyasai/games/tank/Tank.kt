@@ -5,6 +5,8 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
@@ -14,6 +16,7 @@ import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.Display
 import org.bukkit.entity.ItemDisplay
 import org.bukkit.entity.Player
+import org.bukkit.entity.TextDisplay
 import org.bukkit.event.player.PlayerTeleportEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.util.BoundingBox
@@ -38,6 +41,7 @@ internal class Tank(
     val driver: Player?,
     val spec: TankSpec,
     private val model: TankModel,
+    val team: BattleTeam? = null,
 ) {
   companion object {
     private const val INTERPOLATION = 2
@@ -95,6 +99,23 @@ internal class Tank(
         part to display
       }
 
+  /** 同じ車種が両陣営にいるため、車体の上に色と文字の両方でチームを示す。 */
+  private val teamLabel = team?.let { side ->
+    world
+        .spawn(seat.location, TextDisplay::class.java) { label ->
+          prepare(label)
+          label.text(
+              if (side == BattleTeam.RED) Component.text("赤", NamedTextColor.RED)
+              else Component.text("青", NamedTextColor.BLUE)
+          )
+          label.billboard = Display.Billboard.VERTICAL
+          label.setTransformationMatrix(
+              Matrix4f().translation(0f, (spec.height - seatY + 0.5).toFloat(), 0f)
+          )
+        }
+        .also { seat.addPassenger(it) }
+  }
+
   /** 各表示へ最後に送った変換。変わった tick だけ送る（下の render のコメント）。 */
   private val sent = arrayOfNulls<Matrix4f>(model.parts.size)
 
@@ -119,7 +140,7 @@ internal class Tank(
   fun isSeated(): Boolean = driver == null || (driver.isOnline && seat.passengers.contains(driver))
 
   /** 移動と旋回と砲塔の追従。入力は [driver] の現在の WASD、砲塔は視線へ実車の旋回速度で向かう。 */
-  fun tick(wheelRpm: Double) {
+  fun tick(wheelRpm: Double, arena: TankBattleConfig? = null) {
     if (reload > 0) reload--
     if (driver != null) {
       val input = driver.currentInput
@@ -132,7 +153,7 @@ internal class Tank(
       turretRelative = TankRules.traverse(spec, turretRelative, aim)
       gunPitch = TankRules.clampGunPitch(spec, driver.location.pitch.toDouble())
     }
-    move()
+    move(arena)
     spin = (spin + TankRules.spinStep(spec, speed, wheelRpm)) % TAU
     render()
   }
@@ -173,11 +194,12 @@ internal class Tank(
     }
   }
 
-  private fun move() {
+  private fun move(arena: TankBattleConfig?) {
     val nx = x + TankRules.forwardX(hullYaw) * speed
     val nz = z + TankRules.forwardZ(hullYaw) * speed
     when {
       speed == 0.0 -> Unit
+      arena != null && !arena.contains(nx, nz) -> speed = 0.0
       !blocked(nx, y, nz) -> {
         x = nx
         z = nz
@@ -318,6 +340,7 @@ internal class Tank(
 
   fun remove() {
     seat.remove()
+    teamLabel?.remove()
     displays.forEach { it.second.remove() }
   }
 }

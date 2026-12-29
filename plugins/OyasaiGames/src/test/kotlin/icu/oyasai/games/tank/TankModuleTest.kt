@@ -23,7 +23,31 @@ class TankModuleTest {
     assertEquals(listOf("pz3", "pz2", "pz4"), tankCompletions(arrayOf("dummy", "pz")))
     assertEquals(listOf("tiger2", "tiger"), tankCompletions(arrayOf("spawn", "tig")))
     assertEquals(emptyList(), tankCompletions(arrayOf("spawn", "x")))
-    assertEquals(listOf("spawn"), tankCompletions(arrayOf("s")))
+    assertEquals(
+        listOf("spawn", "select", "status", "start", "stop"),
+        tankCompletions(arrayOf("s")),
+    )
     assertEquals(emptyList(), tankCompletions(arrayOf("spawn", "m3", "")))
+  }
+
+  @Test
+  fun `battle completions use the allowed roster and team spawn positions`() {
+    val roster = setOf("light", "heavy")
+    assertEquals(listOf("red", "blue"), tankCompletions(arrayOf("join", "")))
+    assertEquals(listOf("heavy"), tankCompletions(arrayOf("join", "red", "h"), roster))
+    assertEquals(roster.toList(), tankCompletions(arrayOf("select", ""), roster))
+    assertEquals(listOf("1", "2", "3"), tankCompletions(arrayOf("select", "light", ""), roster, 3))
+    assertEquals(emptyList(), tankCompletions(arrayOf("leave", ""), roster))
+  }
+
+  @Test
+  fun `redeployment respects a chosen point or finds a free one starting at home`() {
+    assertEquals(1, chooseSpawn(3, 0, 2, emptySet()))
+    assertEquals(null, chooseSpawn(3, 0, 2, setOf(1)))
+    assertEquals(null, chooseSpawn(3, 0, 0, emptySet()))
+    assertEquals(null, chooseSpawn(3, 0, 4, emptySet()))
+    assertEquals(0, chooseSpawn(3, 2, null, setOf(2)))
+    assertEquals(2, chooseSpawn(3, 2, null, emptySet()))
+    assertEquals(null, chooseSpawn(3, 0, null, setOf(0, 1, 2)))
   }
 }

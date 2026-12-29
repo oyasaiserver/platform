@@ -68,7 +68,7 @@ private constructor(
 
       fun spawns(key: String): List<BattleSpawn> {
         val rows = list(key)
-        require(rows.size in minTeamSize..5) { "tank.battle.$key" }
+        require(rows.size in maxTeamSize..5) { "tank.battle.$key" }
         return rows.map {
           val (x, y, z, yaw) = numbers(it, 4, key)
           require(x in xRange && z in zRange && yaw.toFloat().isFinite()) {
