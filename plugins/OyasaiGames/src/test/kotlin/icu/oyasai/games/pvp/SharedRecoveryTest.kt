@@ -20,7 +20,7 @@ class SharedRecoveryTest {
 
   @Test
   fun `all inventory modules reject another module journal`(@TempDir root: File) {
-    val modules = listOf("pvp", "bedwars", "tntrun")
+    val modules = listOf("pvp", "bedwars", "tntrun", "tank")
     for (owner in modules) {
       val directory = File(root, "$owner/players").also { it.mkdirs() }
       val journal = File(directory, "fictional.yml").also { it.writeText("original inventory") }

@@ -43,7 +43,7 @@ internal fun recoverSavedState(file: File, restoreAndSave: (YamlConfiguration) -
 internal fun requireExclusiveSnapshot(directory: File, fileName: String) {
   val moduleRoot = directory.parentFile.parentFile
   // Inventory-replacing games use the same journal shape and ownership rule.
-  for (module in listOf("pvp", "bedwars", "tntrun")) {
+  for (module in listOf("pvp", "bedwars", "tntrun", "tank")) {
     val other = File(moduleRoot, "$module/players/$fileName")
     check(other.canonicalFile == File(directory, fileName).canonicalFile || !other.exists()) {
       "Another game's inventory recovery is pending"
