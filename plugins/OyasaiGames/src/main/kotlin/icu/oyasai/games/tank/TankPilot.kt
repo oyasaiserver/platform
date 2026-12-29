@@ -16,6 +16,7 @@ internal data class BotMission(
 /** TankModule の同期 tick だけで使う Paper との接点。 */
 internal class TankPilot(
     private val tank: Tank,
+    private val active: List<Tank>,
     skill: BotSkill,
     style: BotStyle,
     private val mission: (Tank) -> BotMission,
@@ -28,10 +29,13 @@ internal class TankPilot(
         !world.getBlockAt(x, y, z).isPassable
   }
 
-  fun tick(active: List<Tank>, wheelRpm: Double, fire: (Tank) -> Unit) {
+  private var pending: BotAim? = null
+  private var allies = emptyList<Tank>()
+
+  fun decide(): TankControls {
     val orders = mission(tank)
     val others = active.filter { it !== tank && it.world == world && it.hp > 0 }
-    val allies = others.filter { it in orders.allies }
+    allies = others.filter { it in orders.allies }
     val enemies = others.filter { it in orders.enemies && it !in orders.allies }
     val decision =
         bot.tick(
@@ -45,8 +49,14 @@ internal class TankPilot(
         ) { from, to ->
           clear(from, to, emptyList())
         }
-    tank.tick(wheelRpm, decision.controls)
-    val aim = decision.aim ?: return
+    pending = decision.aim
+    return decision.controls
+  }
+
+  /** 車体と砲塔が移動し終わった同じ tick で一度だけ試す。 */
+  fun shoot(fire: (Tank) -> Unit) {
+    val aim = pending ?: return
+    pending = null
     if (tank.reload > 0 || tank.ammo <= 0 || !aim.ready) return
     if (
         !canFireAt(

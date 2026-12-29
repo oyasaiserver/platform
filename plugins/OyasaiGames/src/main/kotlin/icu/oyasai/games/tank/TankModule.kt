@@ -61,7 +61,6 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   )
 
   private val tanks = mutableListOf<Tank>()
-  private val pilots = mutableMapOf<Tank, TankPilot>()
   private val shells = mutableListOf<Shell>()
   private var task: BukkitTask? = null
   private var tickCount = 0
@@ -152,14 +151,14 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     check(Bukkit.isPrimaryThread() && task != null)
     val skill = difficulty.read { (plugin.config.get(it) as? Number)?.toDouble() }
     val tank = Tank(requireNotNull(at.world), at, null, spec, model(spec))
-    pilots[tank] = TankPilot(tank, skill, style, mission)
+    tank.pilot = TankPilot(tank, tanks, skill, style, mission)
     tanks += tank
     return tank
   }
 
   internal fun removeBot(tank: Tank) {
     check(Bukkit.isPrimaryThread())
-    if (tank in pilots) destroy(tank)
+    if (tank in tanks && tank.pilot != null) destroy(tank)
   }
 
   private fun spawn(player: Player, driven: Boolean, spec: TankSpec) {
@@ -228,7 +227,6 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   }
 
   private fun destroy(tank: Tank) {
-    pilots.remove(tank)
     tanks.remove(tank)
     tank.driver?.let(::removeControl)
     tank.remove()
@@ -322,8 +320,9 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         destroy(tank)
         continue
       }
-      pilots[tank]?.tick(tanks, wheelRpm, ::fire) ?: tank.tick(wheelRpm)
+      tank.tick(wheelRpm)
       engineSound(tank)
+      tank.pilot?.shoot(::fire)
       if (tank.mgUntil >= tickCount) machineGun(tank)
       tank.driver?.let { hud(it, tank) }
     }

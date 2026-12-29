@@ -64,6 +64,7 @@ internal class Tank(
   var hp = TankRules.MAX_HP
   var reload = 0
   var ammo = spec.ammo
+  var pilot: TankPilot? = null
 
   /** 機銃を撃ち続ける最後の tick（右クリックを押している間は約 4 tick ごとに延びる）と、発射数の端数。 */
   /** エンジン音の回転数（0.1〜1）。 */
@@ -135,9 +136,11 @@ internal class Tank(
     )
   }
 
-  fun tick(wheelRpm: Double, controls: TankControls? = null) {
+  /** 移動と旋回と砲塔の追従。入力は [driver] の現在の WASD、砲塔は視線へ実車の旋回速度で向かう。 */
+  fun tick(wheelRpm: Double) {
     if (reload > 0) reload--
-    val input = driver?.let(::playerControls) ?: controls
+    // 無人のときだけ自動操縦の入力を使い、登録のない標的は動かさない。
+    val input = driver?.let(::playerControls) ?: pilot?.decide()
     if (input != null) {
       speed = TankRules.nextSpeed(spec, speed, input.forward, input.backward)
       // 回ると壁にめり込むなら回らない。
@@ -333,6 +336,7 @@ internal class Tank(
   }
 
   fun remove() {
+    pilot = null
     seat.remove()
     displays.forEach { it.second.remove() }
   }

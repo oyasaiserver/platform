@@ -26,6 +26,7 @@ internal class TankGunner(private val skill: BotSkill, private val random: Rando
   private var tracked: Int? = null
   private var visibleTicks = 0
   private var searchIndex = 0
+  private var aimTicks = 0
   private var yawError = 0.0
   private var pitchError = 0.0
   private var seekWeakSpot = false
@@ -47,6 +48,8 @@ internal class TankGunner(private val skill: BotSkill, private val random: Rando
       rollAim()
     } else {
       visibleTicks++
+      // ずれた射線が地面や遮蔽に当たり続けても、同じ狙いで永久に待たない。
+      if (++aimTicks >= 80) rollAim()
     }
 
     val weak = if (seekWeakSpot) weakPoint(target, gunRoot) else null
@@ -67,10 +70,11 @@ internal class TankGunner(private val skill: BotSkill, private val random: Rando
     return BotAim(target, point, yaw, pitch, ready)
   }
 
-  /** 砲塔が追いつけるよう、狙いのずれは捕捉時と実際に撃ったときだけ変える。 */
+  /** 砲塔が追いつけるよう、狙いのずれは少なくとも照準中の短い間は固定する。 */
   fun fired() = rollAim()
 
   private fun rollAim() {
+    aimTicks = 0
     yawError = (random.nextDouble() * 2 - 1) * skill.errorDegrees
     pitchError = (random.nextDouble() * 2 - 1) * skill.errorDegrees
     seekWeakSpot = random.nextDouble() < skill.weakSpotChance

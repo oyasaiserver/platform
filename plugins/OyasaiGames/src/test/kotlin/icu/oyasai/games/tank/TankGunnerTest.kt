@@ -127,4 +127,15 @@ class TankGunnerTest {
     val muzzle = root.copy(z = medium.gunLength)
     assertFalse(canFireAt(aim, self, root, muzzle, aim.yaw, aim.pitch) { a, _ -> a.z < 45 })
   }
+
+  @Test
+  fun `a shot obstructed indefinitely gets a fresh aim without faking a shot`() {
+    val gunner = gunner(delay = 20, error = 2.0)
+    fun step() = assertNotNull(gunner.aim(self, root, listOf(enemy), visible))
+    val initial = step()
+    repeat(79) { assertEquals(initial.yaw, step().yaw) }
+    val corrected = step()
+    assertNotEquals(initial.yaw, corrected.yaw)
+    assertTrue(corrected.ready)
+  }
 }
