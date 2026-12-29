@@ -104,7 +104,7 @@ internal class Tank(
 
   private fun prepare(display: Display) {
     display.isPersistent = false
-    display.viewRange = 2.0f
+    display.viewRange = 4.0f
     display.teleportDuration = INTERPOLATION
     display.interpolationDuration = INTERPOLATION
     display.interpolationDelay = 0
