@@ -17,10 +17,10 @@ internal data class BotAim(
 
 /** 1 両分の照準。毎 tick 視界を確かめ、遮られたら見つけ直しから始める。 */
 internal class TankGunner(private val skill: BotSkill, private val random: Random) {
-  private companion object {
-    const val SIGHT = 256.0
+  companion object {
+    private const val SIGHT = 256.0
     const val RANGE = 150.0
-    const val SEARCH_PER_TICK = 2
+    private const val SEARCH_PER_TICK = 2
   }
 
   private var tracked: Int? = null
@@ -149,4 +149,44 @@ internal class TankGunner(private val skill: BotSkill, private val random: Rando
     val whole = ticks.toInt()
     return TankRules.GRAVITY * whole * ((whole - 1) / 2.0 + (ticks - whole))
   }
+}
+
+/** 移動・旋回後の発射判定。砲口だけが壁を抜けている場合や、ずれた射線に味方がいる場合も撃たない。 */
+internal fun canFireAt(
+    aim: BotAim,
+    self: BotVehicle,
+    root: BotPoint,
+    muzzle: BotPoint,
+    yaw: Double,
+    pitch: Double,
+    clear: (BotPoint, BotPoint) -> Boolean,
+): Boolean {
+  if (
+      !aim.ready ||
+          self.position.distance(aim.target.position) > TankGunner.RANGE ||
+          abs(TankRules.wrapYaw(yaw - aim.yaw)) > 0.1 ||
+          abs(pitch - aim.pitch) > 0.1
+  )
+      return false
+  val center = self.position.copy(y = root.y)
+  if (!clear(center, root) || !clear(root, aim.point) || !clear(root, muzzle)) return false
+  // 目標の手前まで、実際の砲身方向と stepShell の tick ごとの重力を使う。
+  var from = muzzle
+  var remaining = root.distance(aim.point) - root.distance(muzzle)
+  if (remaining <= 0.0) return false
+  val speed = self.spec.muzzleVelocity / 20
+  val horizontal = speed * kotlin.math.cos(Math.toRadians(pitch))
+  val vx = horizontal * TankRules.forwardX(yaw)
+  val vz = horizontal * TankRules.forwardZ(yaw)
+  var vy = -speed * kotlin.math.sin(Math.toRadians(pitch))
+  while (remaining > 0) {
+    val length = hypot(horizontal, vy)
+    val step = minOf(remaining / length, 1.0)
+    val to = BotPoint(from.x + vx * step, from.y + vy * step, from.z + vz * step)
+    if (!clear(from, to)) return false
+    remaining -= length
+    vy -= TankRules.GRAVITY
+    from = to
+  }
+  return true
 }

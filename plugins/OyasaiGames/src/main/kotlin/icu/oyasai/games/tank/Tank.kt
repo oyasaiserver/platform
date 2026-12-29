@@ -113,6 +113,9 @@ internal class Tank(
   private fun blockItem(block: String): ItemStack =
       ItemStack(Material.matchMaterial(block.substringBefore('[')) ?: error("unknown block $block"))
 
+  fun observation() =
+      BotVehicle(seat.entityId, BotPoint(x, y, z), hullYaw, spec, pivot.y.toDouble())
+
   /** 運転手を座席へ乗せる。乗れなければ false。 */
   fun mount(): Boolean = driver == null || seat.addPassenger(driver)
 

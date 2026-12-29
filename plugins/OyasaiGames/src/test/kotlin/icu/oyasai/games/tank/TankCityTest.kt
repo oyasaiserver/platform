@@ -6,6 +6,7 @@ import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TankCityTest {
@@ -160,5 +161,57 @@ class TankCityTest {
             "ticks with terrain reads=${times.count { it.reads > 0 }}, peak reads=${times.maxOf { it.reads }}"
     )
     assertTrue(stalled.isEmpty(), stalled.toString())
+  }
+
+  @Test
+  fun `ten crews evaluate friendlies and visible targets together`() {
+    // 独立走行と分けた判断処理の計測。固定位置で互いに対面し、視界は常に開けている。
+    val spec = requireNotNull(TankRules.spec("sherman"))
+    val vehicles =
+        List(10) { id ->
+          val near = id < 5
+          BotVehicle(
+              id,
+              BotPoint(0.5 + 12 * (id % 5), 0.0, if (near) 0.5 else 80.5),
+              if (near) 0.0 else 180.0,
+              spec,
+              1.6,
+          )
+        }
+    val terrain = TankTerrain { _, y, _ -> y < 0 }
+    fun sample(): List<Long> {
+      val bots =
+          List(10) { TankBot(BotDifficulty.NORMAL.defaults, BotStyle.entries[it % 2], Random(it)) }
+      var ready = 0
+      val times =
+          List(240) { tick ->
+            val start = System.nanoTime()
+            for (v in vehicles) {
+              val friends = vehicles.filter { it !== v && it.id / 5 == v.id / 5 }
+              val enemies = vehicles.filter { it.id / 5 != v.id / 5 }
+              val bot = bots[v.id]
+              val goal = v.position.copy(z = 40.5)
+              val order =
+                  bot.tick(v, 0.0, v.position.copy(y = v.deck), goal, friends, enemies, terrain) {
+                      _,
+                      _ ->
+                    true
+                  }
+              val aim = order.aim
+              if (aim != null && aim.ready && tick % 120 == 30) {
+                ready++
+                bot.fired(aim)
+              }
+            }
+            System.nanoTime() - start
+          }
+      assertEquals(20, ready)
+      return times
+    }
+    sample()
+    val us = sample().map { it / 1000.0 }.sorted()
+    println(
+        "10 crews with contacts/tick (us), n=${us.size}, mean=${us.average()}, p95=${us[(us.size * 95 - 1) / 100]}, max=${us.last()}"
+    )
   }
 }

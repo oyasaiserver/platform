@@ -15,10 +15,12 @@ internal class TankNavigator {
   private val corners = ArrayDeque<RouteCell>()
   private var retry = 0
   private var reversing = 0
+  private var reverseStop: BotPoint? = null
   private var previous: BotVehicle? = null
   private var stalled = 0
 
-  fun backUp(ticks: Int) {
+  fun backUp(ticks: Int, stop: BotPoint? = null) {
+    reverseStop = stop
     reset()
     reversing = ticks
   }
@@ -46,7 +48,13 @@ internal class TankNavigator {
     fun brake() = input(-speed.compareTo(0.0))
 
     if (reversing > 0) {
+      if (speed > 0) return brake()
       reversing--
+      val stop = reverseStop
+      if (stop != null && hypot(stop.x - at.x, stop.z - at.z) <= braking + 0.35) {
+        reversing = 0
+        return brake()
+      }
       if (!roomAhead(self, allies, -1, braking) || !supportedBehind(self, terrain, braking)) {
         reversing = 0
         return brake()
@@ -54,7 +62,14 @@ internal class TankNavigator {
       return input(-1)
     }
 
-    val end = goal.cell()
+    // 移動中の目標が少し動くたびに探索を破棄しない。旧経路の終点では最新の位置へ更新する。
+    val requested = goal.cell()
+    val end =
+        destination?.takeIf {
+          (search != null || corners.isNotEmpty()) &&
+              abs(it.x - requested.x) + abs(it.z - requested.z) <= 8 &&
+              abs(it.y - requested.y) <= 1
+        } ?: requested
     if (destination != end) {
       reset()
       destination = end
@@ -82,7 +97,7 @@ internal class TankNavigator {
       for (i in 1 until cells.lastIndex) {
         val a = cells[i - 1]
         val b = cells[i + 1]
-        if (a.x != b.x && a.z != b.z) corners.addLast(cells[i])
+        if (abs(a.x - b.x) != 2 && abs(a.z - b.z) != 2) corners.addLast(cells[i])
       }
       corners.addLast(cells.last())
     }
@@ -136,8 +151,9 @@ internal class TankNavigator {
     val dx = friend.position.x - self.position.x
     val dz = friend.position.z - self.position.z
     val along = dx * TankRules.forwardX(self.yaw) + dz * TankRules.forwardZ(self.yaw)
-    val margin = radius(self) + radius(friend) + 2 * braking + 1.0
-    along * direction > 0 && hypot(dx, dz) < margin
+    val across = dx * TankRules.forwardZ(self.yaw) - dz * TankRules.forwardX(self.yaw)
+    val gap = radius(self) + radius(friend)
+    along * direction > 0 && abs(across) < gap && hypot(dx, dz) < gap + 2 * braking + 1.0
   }
 
   private fun supportedBehind(self: BotVehicle, terrain: TankTerrain, braking: Double): Boolean {

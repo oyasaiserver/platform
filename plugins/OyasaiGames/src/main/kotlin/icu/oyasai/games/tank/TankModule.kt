@@ -2,6 +2,7 @@ package icu.oyasai.games.tank
 
 import icu.oyasai.games.OyasaiGamesPlugin
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import org.bukkit.Bukkit
 import org.bukkit.Color
 import org.bukkit.FluidCollisionMode
 import org.bukkit.Location
@@ -60,6 +61,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   )
 
   private val tanks = mutableListOf<Tank>()
+  private val pilots = mutableMapOf<Tank, TankPilot>()
   private val shells = mutableListOf<Shell>()
   private var task: BukkitTask? = null
   private var tickCount = 0
@@ -139,6 +141,27 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       args: Array<out String>,
   ): List<String> = tankCompletions(args)
 
+  /** 試合側から 1 両ずつ登録する。通常の spawn / dummy は従来どおり。 */
+  internal fun spawnBot(
+      at: Location,
+      spec: TankSpec,
+      difficulty: BotDifficulty,
+      style: BotStyle,
+      mission: (Tank) -> BotMission,
+  ): Tank {
+    check(Bukkit.isPrimaryThread() && task != null)
+    val skill = difficulty.read { (plugin.config.get(it) as? Number)?.toDouble() }
+    val tank = Tank(requireNotNull(at.world), at, null, spec, model(spec))
+    pilots[tank] = TankPilot(tank, skill, style, mission)
+    tanks += tank
+    return tank
+  }
+
+  internal fun removeBot(tank: Tank) {
+    check(Bukkit.isPrimaryThread())
+    if (tank in pilots) destroy(tank)
+  }
+
   private fun spawn(player: Player, driven: Boolean, spec: TankSpec) {
     if (driven && tanks.any { it.driver == player }) {
       player.sendMessage("すでに戦車に乗っています。")
@@ -205,6 +228,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   }
 
   private fun destroy(tank: Tank) {
+    pilots.remove(tank)
     tanks.remove(tank)
     tank.driver?.let(::removeControl)
     tank.remove()
@@ -217,7 +241,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     destroy(tank)
   }
 
-  private fun driving(player: Player): Tank? = tanks.firstOrNull { it.driver == player }
+  internal fun driving(player: Player): Tank? = tanks.firstOrNull { it.driver == player }
 
   @EventHandler
   fun onClick(event: PlayerInteractEvent) {
@@ -298,7 +322,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         destroy(tank)
         continue
       }
-      tank.tick(wheelRpm)
+      pilots[tank]?.tick(tanks, wheelRpm, ::fire) ?: tank.tick(wheelRpm)
       engineSound(tank)
       if (tank.mgUntil >= tickCount) machineGun(tank)
       tank.driver?.let { hud(it, tank) }
@@ -428,7 +452,11 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   /** 砲弾を 1 tick 進める。当たった・寿命が尽きたら false。 */
   private fun stepShell(shell: Shell): Boolean {
     val world = shell.world
-    val length = shell.vel.length()
+    // 自動操縦の外れ弾も射程で止める。人が撃った弾は従来どおり。
+    val remaining =
+        if (shell.shooter.driver == null) TankGunner.RANGE - shell.travelled
+        else Double.POSITIVE_INFINITY
+    val length = minOf(shell.vel.length(), remaining)
     val dir = shell.vel.clone().normalize()
     var best = length
     val block =
@@ -472,6 +500,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       )
       return false
     }
+    if (length >= remaining) return false
     shell.pos.add(shell.vel)
     shell.travelled += length
     shell.vel.y -= TankRules.GRAVITY

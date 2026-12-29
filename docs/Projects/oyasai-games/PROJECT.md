@@ -54,6 +54,25 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 - **Weapons:** `weapons/` の YAML 定義を読み、武器・弾薬・装置状態をアイテム PDC やデータファイルに保持します。射撃、再装填、爆発などはイベントとスケジュール処理で実行します。有効な定義が0件なら起動失敗、再読込失敗後は武器処理が停止したままです。3武器のID別固定上書きは `WeaponObservedOverrides.kt` が定義し、`WeaponCombat.kt`・`WeaponFiring.kt`・`WeaponProjectiles.kt`・`WeaponReload.kt` が適用します。数値と運営上の注意は [operator.md](https://github.com/oyasaiserver/docs/blob/main/Projects/oyasai-games/operator.md) の武器節を参照。
 - **肝試し:** 予約・役割・進行を管理し、SQLite にイベントポイント、参加者スナップショット、進行中状態を保存します。旧 Skript CSV から取り込むのは累計ポイントと名前のみです。
 
+### 戦車の自動操縦（試作）
+
+試合側から `TankModule.spawnBot(at, spec, difficulty, style) { tank -> BotMission(destination, allies, enemies) }` で 1 両ずつ登録する。戻り値は `Tank`。目的地は同じワールドの地面上の座標（車体底面の中心）。コールバックでは毎 tick、その試合の味方と敵の戦車を渡す。人の車両は `driving(player)` で引ける。撃破・全消去・停止時に操縦も解除し、個別に片付けるときは `removeBot(tank)` を使う。参加枠の決定や自動補充は呼び出し側が担当する。既存の `/tank dummy` は静止標的のままで、新しいコマンドはない。
+
+- `TankPilot` は同期 tick で車両・地形・射線を調べ、`TankBot` の結果を人と同じ操作入力、砲塔の追従、装填・発射処理に渡す。他ワールドや未登録の車両を除き、敵味方の両方に含まれる場合は味方を優先する。経路探索と視界判定では未読込チャンクを遮蔽として扱う。
+- `TankRoute` は 4 方向と向きを区別した重み付き A*。1 両につき 1 tick に最大 4 候補、1 回の探索で最大 2,048 候補。車幅・車長・高さと旋回時の外接円、1 ブロックの段差を調べる。列の判定は探索中だけ再利用する。通れないブロックは 1 マス全体を占める近似なので、半ブロックなどの細部は実際の衝突判定と異なる。
+- `TankNavigator` は曲がり角で減速して旋回し、24 tick 続けて動けないときは後方を確認して下がり、再探索する。味方の位置と制動距離を見て停止・迂回する。`CAUTIOUS` は発砲後、後方や左右で射線が切れる場所を探し、見つからなければ短く後退する。`FLANKER` は視認した相手の横へ回り込む。どちらも目的地への移動に戻る。
+- `TankGunner` は車体底面中心間の 3 次元距離で 256 ブロック以内、車体中央への視界が通る敵だけを捕捉する。見失うか敵が変わると反応待ちをやり直す。発射できるのは 150 ブロック以内。移動後にも砲塔・射程・砲身・射線と味方を確認し、自動操縦の外れ弾も砲口から 150 ブロックで打ち切る。
+
+強さは登録時に `config.yml` の `tank.bot.<強さ>` から読む。未指定・範囲外なら項目ごとに下表の既定値を使う。
+
+| 強さ | 発見後の待ち `reaction-ticks`（1〜1200） | 各軸のずれの上限 `error-degrees`（0.01〜45 度） | 弱点を狙う確率 `weak-spot-chance`（0〜1） |
+|---|---:|---:|---:|
+| `easy` | 36 | 3.0 | 0 |
+| `normal` | 20 | 1.5 | 0.35 |
+| `hard` | 10 | 0.6 | 0.8 |
+
+`TankCityTest` は建物・通行止め・1 段の瓦礫を置いた 53×53 の街で、3 車種各 10 経路を独立に走らせる。1,800 tick 以内に目的地から 1.5 ブロック以内へ入れば到達とする。テスト結果の標準出力に、到達数と 10 両分の判断時間を記録する。走行中の計時には地形参照と経路探索を含め、車体の移動計算は含めない。別に 5 対 5 の固定配置で視界を常に通し、標的選択を含む判断を測る。どちらもサーバーの地形取得・レイ判定・描画・通信を含まず、実際の試合の負荷や混雑時の到達率は未確認。
+
 ### データ形式と永続化
 
 データパスはプラグインのデータフォルダーからの相対パスです。以下のファイルは YAML、SQLite、またはワールド内 PDC を使います。
@@ -195,6 +214,8 @@ T-34-85（`t34`）: 6.1×3.0×2.72 m、32 t、500 hp、54 km/h。85mm ZiS-S-53�
 - `vickers`: [Vickers Medium Mark I](https://en.wikipedia.org/wiki/Vickers_Medium_Mark_I)、[Vickers Medium Mark I（ロシア語版）](https://ru.wikipedia.org/wiki/Vickers_Medium_Mark_I)、[Tank Encyclopedia: Vickers Medium](https://tanks-encyclopedia.com/ww2/gb/Vickers_Medium_MkI-MkII.php)、[OQF 3-pounder gun](https://en.wikipedia.org/wiki/OQF_3-pounder_gun)、[Hotchkiss M1909](https://en.wikipedia.org/wiki/Hotchkiss_M1909_Ben%C3%A9t%E2%80%93Merci%C3%A9_machine_gun)
 
 ## 判断の記録
+
+- 2026-12-30: 自動操縦とワールドの接点を分け、試合ルールと独立に 1 両の判断をテストできるようにした。車幅ぴったりの経路は制動や旋回のわずかなずれで壁に掛かるため、余裕のある車線を優先する。
 
 - BedWars のショップでは、所持判定とツールの段階を配布時の素材名で照合する。例えば `minecraft:wooden_pickaxe` と `WOODEN_PICKAXE` は同じ段階として扱う。段階表にない銅の斧・ツルハシも同じ素材の再購入を拒否する。quickbuy の保存と照合には従来どおり設定上の表記を使う。
 - 2026-12-23: BedWars の全ライフサイクル監査に基づき、待機室・開始・進行・終了の既知および潜在バグを修正した。主な修正: (1) 待機室での引き戻し判定をアリーナ境界基準から待機ワールド・奈落基準（`shouldReturnToLobby`）へ変更し、別ワールドやアリーナ外の待機室で動けない不具合を解消。(2) `PlayerInteractEvent` の `ignoreCancelled = true` を外し、空中右クリック（`RIGHT_CLICK_AIR`）でのチーム選択・退出・観戦メニュー操作を有効化するとともに、左クリック誤動作・左クリックでのエンダーチェスト誤開閉・オフハンド二重発火・`BedWarsSpecials` 消費後の誤動作を防止。(3) 参加時の `preferredTeam` が待機中常に空文字の `team` を参照していた不具合を `selectedTeam` 参照・パーティー時のみ付与に修正し、カウントダウン中と `start()` 冒頭の両方で `canStartAssigning` による2チーム以上必須チェックを実施（1チームのみでの即勝利を防止）。(4) ジェネレーターの `startLevel` 二重適用（個数と速度倍率）を解消し、ベッド跡地の設置ブロック破壊不可、水バケツの保護範囲外漏れ、水のベッド破壊、Fireball 打ち返し時の `shooter` 優先問題、オーナー退出・死亡後のゴーレム/シルバーフィッシュ/Bedbug/遅延キル、ショップと強化の最大レベル表示・`&` 色コード・`NamespacedKey` 小文字化、日本語・長名チーム名のスコアボード／一時チャット衝突、`PlayerQuitEvent` でのパーティー全員巻き込み、`PlayerRespawnEvent` での観戦状態喪失、勝利チーム残留味方の勝敗判定、`ENDING` スコアボード表示、スポンジ消去の `match.id` 検証、`rejoin` 掃除などを修正した。

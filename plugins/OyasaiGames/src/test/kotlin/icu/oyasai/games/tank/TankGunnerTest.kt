@@ -103,4 +103,28 @@ class TankGunnerTest {
     assertTrue(at(130.0).pitch < 0.0)
     assertFalse(at(40.0, 40.0).ready)
   }
+
+  @Test
+  fun `post move check rejects over range misalignment and a barrel sticking through cover`() {
+    val aim = assertNotNull(gunner().aim(self, root, listOf(enemy), visible))
+    val muzzle = root.copy(z = medium.gunLength)
+    fun canShoot(
+        tank: BotVehicle = self,
+        yaw: Double = aim.yaw,
+        clear: (BotPoint, BotPoint) -> Boolean = visible,
+    ) = canFireAt(aim, tank, root, muzzle, yaw, aim.pitch, clear)
+    assertTrue(canShoot())
+    assertFalse(canShoot(yaw = aim.yaw + 1.0))
+    assertFalse(canShoot(self.copy(position = self.position.copy(z = -71.0))))
+    assertFalse(canShoot { a, b -> a != root || b != muzzle })
+    assertFalse(canShoot { a, b -> a != root || b != aim.point })
+    assertFalse(canShoot { a, _ -> a != muzzle })
+  }
+
+  @Test
+  fun `a later shell segment can be obstructed even with direct sight`() {
+    val aim = assertNotNull(gunner().aim(self, root, listOf(enemy), visible))
+    val muzzle = root.copy(z = medium.gunLength)
+    assertFalse(canFireAt(aim, self, root, muzzle, aim.yaw, aim.pitch) { a, _ -> a.z < 45 })
+  }
 }

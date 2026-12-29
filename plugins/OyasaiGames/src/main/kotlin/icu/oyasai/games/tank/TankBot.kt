@@ -17,6 +17,7 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
   private val side = if (random.nextBoolean()) 1 else -1
   private var lastShot: BotPoint? = null
   private var detour: BotPoint? = null
+  private var flanked: Int? = null
   private var remaining = 0
 
   /** 実際に主砲を発射したときだけ呼ぶ。 */
@@ -41,11 +42,29 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
       lastShot = null
       detour = cover(self, gunRoot, shot, terrain, clear)
       remaining = (self.spec.reloadSeconds * 20).toInt().coerceAtLeast(120)
-      if (detour == null) navigator.backUp(40)
-    } else if (remaining <= 0 && style == BotStyle.FLANKER && aim != null) {
-      detour = flank(self.position, aim.target.position)
+      val cover = detour
+      if (cover == null) {
+        navigator.backUp(40)
+      } else {
+        val along =
+            (cover.x - self.position.x) * TankRules.forwardX(self.yaw) +
+                (cover.z - self.position.z) * TankRules.forwardZ(self.yaw)
+        if (along < -1) navigator.backUp(remaining, cover)
+      }
+    } else if (
+        remaining <= 0 && style == BotStyle.FLANKER && aim != null && aim.target.id != flanked
+    ) {
+      flanked = aim.target.id
+      detour =
+          listOf(side, -side)
+              .map { flank(self.position, aim.target.position, it) }
+              .firstOrNull {
+                val cell = it.cell()
+                !terrain.solid(cell.x, cell.y + 1, cell.z)
+              }
       remaining = 240
     }
+    if (aim == null && remaining <= 0) flanked = null
     val destination =
         if (remaining > 0) {
           remaining--
@@ -56,7 +75,7 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
   }
 
   /** 相手に正対する線から横へずらした中継点。位置は決めた時のままで、見えない敵を追跡しない。 */
-  private fun flank(at: BotPoint, enemy: BotPoint): BotPoint {
+  private fun flank(at: BotPoint, enemy: BotPoint, side: Int): BotPoint {
     val dx = enemy.x - at.x
     val dz = enemy.z - at.z
     val distance = hypot(dx, dz).coerceAtLeast(1.0)

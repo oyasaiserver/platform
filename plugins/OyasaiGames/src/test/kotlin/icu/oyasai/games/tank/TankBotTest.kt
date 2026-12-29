@@ -90,4 +90,51 @@ class TankBotTest {
     assertTrue(orders.any { it.controls.left || it.controls.right })
     assertNull(bot.step(enemies = targets) { _, _ -> false }.aim)
   }
+
+  @Test
+  fun `drives alongside an ally outside the swept width`() {
+    val bot = bot()
+    val friend = enemy.copy(position = BotPoint(8.5, 0.0, 1.5))
+    assertTrue(List(15) { bot.step(friends = listOf(friend)) }.any { it.controls.forward })
+  }
+
+  @Test
+  fun `backs straight into cover behind the hull without turning around`() {
+    val bot = bot()
+    val aim = assertNotNull(List(12) { bot.step(enemies = listOf(enemy)) }.last().aim)
+    bot.fired(aim)
+    val keys = bot.step { from, _ -> from.z >= -5 }.controls
+    assertTrue(keys.backward)
+    assertFalse(keys.left || keys.right)
+  }
+
+  @Test
+  fun `blocked flanking waypoints do not prevent advancing down the road`() {
+    val bot = bot(BotStyle.FLANKER)
+    val street = TankTerrain { x, y, _ -> y < 0 || kotlin.math.abs(x) > 10 }
+    assertTrue(
+        List(20) { bot.step(enemies = listOf(enemy), terrain = street) }.any { it.controls.forward }
+    )
+  }
+
+  @Test
+  fun `small destination changes allow incremental search to finish`() {
+    val bot = bot()
+    val keys =
+        List(20) { tick ->
+          bot.tick(
+                  self,
+                  0.0,
+                  self.position,
+                  goal.copy(z = 60.5 + tick / 4),
+                  emptyList(),
+                  emptyList(),
+                  flat,
+              ) { _, _ ->
+                true
+              }
+              .controls
+        }
+    assertTrue(keys.any { it.forward })
+  }
 }
