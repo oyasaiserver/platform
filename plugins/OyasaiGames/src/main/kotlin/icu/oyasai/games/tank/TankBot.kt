@@ -10,15 +10,59 @@ internal enum class BotStyle {
 
 internal data class BotOrder(val controls: TankControls, val aim: BotAim?)
 
+/** 同じ経由点列を毎 tick 渡しても、通過した場所には戻らない。進捗は 1 両ごとに持つ。 */
+internal class TankWaypoints {
+  private var points = emptyList<BotPoint>()
+  private var index = 0
+  private var closest = Double.POSITIVE_INFINITY
+  private var waiting = 0
+
+  fun update(route: List<BotPoint>) {
+    if (route == points) return
+    points = route.toList()
+    index = 0
+    resetProgress()
+  }
+
+  /** 交差点では中心まで押し合わずに通過させる。戦闘での退避・回り込み中は待ち時間を数えない。 */
+  fun next(at: BotPoint, goal: BotPoint, onRoute: Boolean): BotPoint {
+    while (index < points.size) {
+      val point = points[index]
+      val distance = at.distance(point)
+      if (distance > 4.0) {
+        if (closest - distance >= 0.5) {
+          closest = distance
+          waiting = 0
+        } else if (onRoute) {
+          waiting++
+        }
+        // 味方や障害物に塞がれ、20 秒間近づけない経由点は飛ばす。
+        if (waiting < 400) return point
+      }
+      index++
+      resetProgress()
+    }
+    return goal
+  }
+
+  private fun resetProgress() {
+    closest = Double.POSITIVE_INFINITY
+    waiting = 0
+  }
+}
+
 /** 1 両専用。試合側から与えられた目的地と、その車両から見える敵に基づいて入力を返す。 */
 internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Random) {
   private val gunner = TankGunner(skill, random)
   private val navigator = TankNavigator()
+  private val waypoints = TankWaypoints()
   private val side = if (random.nextBoolean()) 1 else -1
   private var lastShot: BotPoint? = null
   private var detour: BotPoint? = null
   private var flanked: Int? = null
   private var remaining = 0
+
+  fun setWaypoints(points: List<BotPoint>) = waypoints.update(points)
 
   /** 実際に主砲を発射したときだけ呼ぶ。 */
   fun fired(aim: BotAim) {
@@ -65,11 +109,12 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
       remaining = 240
     }
     if (aim == null && remaining <= 0) flanked = null
+    val next = waypoints.next(self.position, goal, remaining <= 0)
     val destination =
         if (remaining > 0) {
           remaining--
-          detour ?: goal
-        } else goal
+          detour ?: next
+        } else next
     val drive = navigator.drive(self, speed, destination, allies, terrain)
     return BotOrder(if (aim == null) drive else drive.copy(yaw = aim.yaw, pitch = aim.pitch), aim)
   }

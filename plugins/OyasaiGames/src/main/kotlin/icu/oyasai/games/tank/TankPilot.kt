@@ -11,6 +11,8 @@ internal data class BotMission(
     val destination: BotPoint,
     val allies: Collection<Tank>,
     val enemies: Collection<Tank>,
+    /** 出撃する車両ごとに、通ってほしい道の上の座標を順に渡す。空なら目的地へ直行する。 */
+    val waypoints: List<BotPoint> = emptyList(),
 )
 
 /** TankModule の同期 tick だけで使う Paper との接点。 */
@@ -37,6 +39,7 @@ internal class TankPilot(
     val others = active.filter { it !== tank && it.world == world && it.hp > 0 }
     allies = others.filter { it in orders.allies }
     val enemies = others.filter { it in orders.enemies && it !in orders.allies }
+    bot.setWaypoints(orders.waypoints)
     val decision =
         bot.tick(
             tank.observation(),
