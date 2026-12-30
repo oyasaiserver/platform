@@ -314,4 +314,18 @@ class TankRulesTest {
     assertTrue(turret.length / 2 <= spec.length / 2 - 0.41)
     assertTrue(turret.width <= spec.width && turret.length <= spec.width)
   }
+
+  @Test
+  fun `the is-3 and matilda i boxes reach the visible hull sides`() {
+    // 見た目のモデルを車体長に合わせたときの、車体の上面の高さと、車体のほぼ全長にわたる片側の幅（m）。
+    for ((key, deck, side) in listOf(Triple("is3", 1.419, 1.66), Triple("matilda1", 1.489, 1.24))) {
+      val boxes = TankRules.hitBoxes(TankRules.spec(key)!!, deck)
+      val reach = boxes.filter { !it.turret }.maxOf { kotlin.math.abs(it.x) + it.width / 2 }
+      assertEquals(side, reach, 0.03, key)
+    }
+    // マチルダI は砲塔の上まで当たる。
+    val turret = TankRules.hitBoxes(TankRules.spec("matilda1")!!, 1.489).single { it.turret }
+    assertEquals(2.2, 1.489 + turret.y + turret.height / 2, 0.03)
+    assertEquals(1.34, turret.width, 0.02)
+  }
 }

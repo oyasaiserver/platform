@@ -959,8 +959,8 @@ internal object TankSpecs {
                   label = "歩兵戦車（英・I型）",
                   model = "マチルダI（A11）",
                   length = 4.85,
-                  width = 2.28,
-                  height = 1.86,
+                  width = 2.5, // ゲーム上の値（資料は 2.28）
+                  height = 2.2, // ゲーム上の値（資料は 1.86）
                   gunLength = 0.79,
                   tonnes = 11.2,
                   horsepower = 70.0,
@@ -981,8 +981,8 @@ internal object TankSpecs {
                   armor =
                       Armor(front = 60.0, frontSlope = 0.0, side = 60.0, rear = 50.0, top = 12.0),
                   trackWidth = 0.292,
-                  turretWidth = 1.1, // 推定
-                  turretLength = 1.2, // 推定
+                  turretWidth = 1.34, // モデルの実寸
+                  turretLength = 1.34, // モデルの実寸
                   // 正面・側面・背面・上面は推定。
                   turretArmor =
                       Armor(front = 60.0, frontSlope = 0.0, side = 60.0, rear = 60.0, top = 10.0),
@@ -1206,7 +1206,7 @@ internal object TankSpecs {
                   label = "重戦車（ソ・IS-3）",
                   model = "IS-3",
                   length = 6.9,
-                  width = 3.07,
+                  width = 3.34, // ゲーム上の値（資料は 3.07）
                   height = 2.45,
                   gunLength = 5.86,
                   tonnes = 45.8,
