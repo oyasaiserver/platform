@@ -48,7 +48,7 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 - **ルーレット:** GUI で抽選条件を選択し、材料候補を分類してランダム抽選します。結果は Bukkit スケジューラーで順次表示します。選択内容、実行中タスク、完了後の待ち時間はメモリ上にあります。
 - **Dice:** アイテムに種類・個数と公開/非公開の真偽値を保持します。公開チャットの通知範囲は同ワールドの周囲30ブロック固定です。チャージ操作後に表示エンティティを動かし、停止・回収・時間切れで所有者へ返却します。結果は物理的な出目からではなく、停止時に乱数で決めます。
 - **HeadHunt:** 宝HEADの配置を登録・検証し、ブロックの TileState に宝UUIDを保存します。開始時に宝と参加チームを検証し、ゲーム中の発見状況をメモリで管理します。
-- **Tank（試作）:** `tank/`。実車 10 種（第二次大戦の `light` M24 チャーフィー、`sherman` M4A3(75)W シャーマン、`t34` T-34-85、`medium` パンターG型、`heavy` ティーガーI、`pz3` III号戦車 N型、`hago` 九五式軽戦車 ハ号、`chiha` 九七式中戦車 チハ（新砲塔）、戦後の `type90` 90式戦車、`type10` 10式戦車。ほかに `heavy` と同じ諸元で見た目だけ違う `tiger`）を、1 ブロック = 1 m・1 秒 = 20 tick で再現する。諸元は `TankRules.SPECS`。見た目は、サーバーの `plugins/OyasaiGames/tank-models/<車種>.json` があればそれ（`TankModels.load`）、なければ組み込みの簡易モデル（`TankModels.create`、40 枚以内）。どちらも表示 1 枚ごとに「グループ（車体・砲塔・砲身）＋グループの原点からの変換行列」を持つ。透明な ItemDisplay を土台にして、運転手と全表示をその乗客にし、毎 tick は土台だけを動かす（BDEngine と同じ作り。乗客はクライアント側で付いてくる）。向きは各表示の変換行列（`setTransformationMatrix`）にし、変わった tick だけ送る。モデルファイルは `plugins/OyasaiGames/tools/bdengine_tank.py` で BDEngine の書き出し（datapack の `create.mcfunction`）から作る。部品を形から車体・砲塔・砲身に分け、実車の車体長へ等倍で合わせる。`--spin` で指定した部品（転輪）には `spin` が付き、箱の中心を通る横向きの軸まわりに、すべて同じ角度で回る（最高速で `tank.wheel-rpm`、既定 280 rpm、速さに比例。`/tank rpm <数>` で変えて config に残す）。回る部品はブロックのアイテムの ItemDisplay で出す。BlockDisplay は箱の角が原点なので、中心まわりに回すと平行移動が円を描き、クライアントの補間（平行移動は直線、回転は球面）で軸から外れて揺れる。ItemDisplay は中心が原点なので平行移動が変わらない。1 tick に 180 度を超えると補間が逆向きに回って見える（最高速で約 590 rpm）。分け方は推定なので `--preview` の色分け図で確かめる。モデルの著作物はリポジトリに入れない。毎 tick `Tank.tick` が運転手の `currentInput`（WASD）から速度（最高速・出力重量比の加速）と車体の向きを更新し、砲塔は視線へ実車の旋回速度で向かい、砲身は俯仰の範囲で視線に追従する。表示の補間は `teleportDuration`・`interpolationDuration`（2 tick）。左クリックで主砲（実車の装填時間・搭載弾数）。運転手の目は砲より上にあるので、主砲・機銃とも、目から砲の向きに見た先（400 m まで、ブロック・生き物・戦車の最も近い所）へ砲口から向けて撃つ（砲塔が視線に追いついていればクロスヘアの先）。砲弾は実際の弾速で飛び、弧が見えるよう実物の 10 倍の重力（98.1 m/s²、ゲーム上の値）で落ち、1 tick ごとに `rayTraceBlocks`・`rayTraceEntities`（生き物。戦車の運転手は除く）と、戦車ごとの 4 つの箱（`TankRules.hitBoxes`：車体・左右の履帯は車体の向き、砲塔は砲塔の向きに回す）で当たりを判定し、最も近い箱を採る（`Tank.hitTest`）。箱ごとに装甲厚（砲塔は `turretArmor`、履帯は車体の側面と同じ）を持ち、前・後・横・上の面で判定する。車体は上面（砲塔の回転中心の高さ）まで、履帯はその 7 割の高さまで。壁・地形の衝突は、車体と履帯の箱を車体の向きに回し、ブロックの当たり判定（`collisionShape`）と分離軸判定で調べる（`TankRules.overlapsXZ`）。回るとめり込むときは回らない。段差の乗り越え（1 ブロック）は以前のまま。表示（ブロックディスプレイ）ごとの判定は、重く、小さな飾りが引っかかるのでしない。生き物に直撃すると、戦車の貫通と同じダメージを与える。地形・生き物への着弾ではブロックを壊さない爆発（`createExplosion`、強さは口径に比例し 75mm で 2、TNT は 4）で周りにもダメージを与える。戦車への命中では爆発させず、装甲の計算だけにする。当たった面（正面・側面・背面・上面）の装甲を、正面の傾斜と入射角で実質の厚さにし、距離で減る貫通力と比べて貫通・非貫通・跳弾（法線から 70 度超）を決める。貫通したときだけ耐久（100）が減る。砲弾は毎 tick 飛んだ線分に橙色の光点（1 m ごと）と煙（2 m ごと）を出し、着弾で口径に比例した爆発（地形なら破片、貫通なら火花）を出す。粒子は遠くからも見えるよう強制表示。エンジン音は OyasaiVehicles の CarBuilder2 の標準の音と同じ式で毎 tick 鳴らし、回転数の代わりに最高速に対する速さの割合を使う。右クリック長押しで同軸機銃（実車の毎分発射数、射程 400、即着）。生き物に当たるとダメージ 4、戦車には効かず止まる。右クリックは手に物を持たないとサーバーへ届かないため、乗っている間はホットバーの空き枠に操縦用の棒（PDC `tank_control`）を置いて持たせ、降りると取り除く。持ち替え・落とす・動かすは止め、参加時に残りを取り除く。運転手が座席から外れる（Shift・退出・死亡）と戦車を消す。表示は `isPersistent=false` で、停止時と `/tank clear` でも消す。
+- **Tank（試作）:** `tank/`。実車 36 種（第二次大戦の `light` M24 チャーフィー、`sherman` M4A3(75)W シャーマン、`t34` T-34-85、`medium` パンターG型、`heavy` ティーガーI、`pz3` III号戦車 N型、`hago` 九五式軽戦車 ハ号、`chiha` 九七式中戦車 チハ（新砲塔）、戦後の `type90` 90式戦車、`type10` 10式戦車。ほかに下の「追加の 13 車種」「追加の 12 車種」「四式中戦車 チト」と、`heavy` と同じ諸元で見た目だけ違う `tiger`）を、1 ブロック = 1 m・1 秒 = 20 tick で再現する。諸元は `TankSpecs.kt` の車種表（参照は `TankRules.SPECS`）。見た目は、サーバーの `plugins/OyasaiGames/tank-models/<車種>.json` があればそれ（`TankModels.load`）、なければ組み込みの簡易モデル（`TankModels.create`、40 枚以内）。どちらも表示 1 枚ごとに「グループ（車体・砲塔・砲身）＋グループの原点からの変換行列」を持つ。透明な ItemDisplay を土台にして、運転手と全表示をその乗客にし、毎 tick は土台だけを動かす（BDEngine と同じ作り。乗客はクライアント側で付いてくる）。向きは各表示の変換行列（`setTransformationMatrix`）にし、変わった tick だけ送る。モデルファイルは `plugins/OyasaiGames/tools/bdengine_tank.py` で BDEngine の書き出し（datapack の `create.mcfunction`）から作る。部品を形から車体・砲塔・砲身に分け、実車の車体長へ等倍で合わせる。`--spin` で指定した部品（転輪）には `spin` が付き、箱の中心を通る横向きの軸まわりに、すべて同じ角度で回る（最高速で `tank.wheel-rpm`、既定 280 rpm、速さに比例。`/tank rpm <数>` で変えて config に残す）。回る部品はブロックのアイテムの ItemDisplay で出す。BlockDisplay は箱の角が原点なので、中心まわりに回すと平行移動が円を描き、クライアントの補間（平行移動は直線、回転は球面）で軸から外れて揺れる。ItemDisplay は中心が原点なので平行移動が変わらない。1 tick に 180 度を超えると補間が逆向きに回って見える（最高速で約 590 rpm）。分け方は推定なので `--preview` の色分け図で確かめる。砲塔の回転中心は上のほうの部品の広がりから推定するので、対空機銃などが片側に付く車種では `--pivot`（砲塔の中心、y は車体の上面）と `--gun-root`（砲身の付け根）を元のファイルの座標で渡す。渡したときは車体の長さ・砲口・座席の高さも番号で指定した分類から測る。`--gun-tilt` は上を向いた砲身を水平へ戻し、`--coax` は同軸機銃の銃口を指定する。モデルの著作物はリポジトリに入れない。毎 tick `Tank.tick` が運転手の `currentInput`（WASD）から速度（最高速・出力重量比の加速）と車体の向きを更新し、砲塔は視線へ実車の旋回速度で向かい、砲身は俯仰の範囲で視線に追従する。表示の補間は `teleportDuration`・`interpolationDuration`（2 tick）。左クリックで主砲（実車の装填時間・搭載弾数）。運転手の目は砲より上にあるので、主砲・機銃とも、目から砲の向きに見た先（400 m まで、ブロック・生き物・戦車の最も近い所）へ砲口から向けて撃つ（砲塔が視線に追いついていればクロスヘアの先）。砲弾は実際の弾速で飛び、弧が見えるよう実物の 10 倍の重力（98.1 m/s²、ゲーム上の値）で落ち、1 tick ごとに `rayTraceBlocks`・`rayTraceEntities`（生き物。戦車の運転手は除く）と、戦車ごとの 4 つの箱（`TankRules.hitBoxes`：車体・左右の履帯は車体の向き、砲塔は砲塔の向きに回す）で当たりを判定し、最も近い箱を採る（`Tank.hitTest`）。箱ごとに装甲厚（砲塔は `turretArmor`、履帯は車体の側面と同じ）を持ち、前・後・横・上の面で判定する。車体は上面（砲塔の回転中心の高さ）まで、履帯はその 7 割の高さまで。壁・地形の衝突は、車体と履帯の箱を車体の向きに回し、ブロックの当たり判定（`collisionShape`）と分離軸判定で調べる（`TankRules.overlapsXZ`）。回るとめり込むときは回らない。段差の乗り越え（1 ブロック）は以前のまま。表示（ブロックディスプレイ）ごとの判定は、重く、小さな飾りが引っかかるのでしない。生き物に直撃すると、戦車の貫通と同じダメージを与える。地形・生き物への着弾ではブロックを壊さない爆発（`createExplosion`、強さは口径に比例し 75mm で 2、TNT は 4）で周りにもダメージを与える。戦車への命中では爆発させず、装甲の計算だけにする。当たった面（正面・側面・背面・上面）の装甲を、正面の傾斜と入射角で実質の厚さにし、距離で減る貫通力と比べて貫通・非貫通・跳弾（法線から 70 度超）を決める。貫通したときだけ耐久（100）が減る。砲弾は毎 tick 飛んだ線分に橙色の光点（1 m ごと）と煙（2 m ごと）を出し、着弾で口径に比例した爆発（地形なら破片、貫通なら火花）を出す。粒子は遠くからも見えるよう強制表示。エンジン音は OyasaiVehicles の CarBuilder2 の標準の音と同じ式で毎 tick 鳴らし、回転数の代わりに最高速に対する速さの割合を使う。右クリック長押しで同軸機銃（実車の毎分発射数、射程 400、即着）。生き物に当たるとダメージ 4、戦車には効かず止まる。右クリックは手に物を持たないとサーバーへ届かないため、乗っている間はホットバーの空き枠に操縦用の棒（PDC `tank_control`）を置いて持たせ、降りると取り除く。持ち替え・落とす・動かすは止め、参加時に残りを取り除く。運転手が座席から外れる（Shift・退出・死亡）と戦車を消す。表示は `isPersistent=false` で、停止時と `/tank clear` でも消す。
 - **PvP・BedWars・TNTRun:** 参加前に PlayerStore が持ち物とプレイヤー状態を YAML に退避します。退出・死亡・再接続時に復元します。PvP/BedWars の地形記録と PvPEconomy の決済台帳は各モジュールで共有します。
 - **Slot:** 抽選前に料金と受取可能枠を確認し、決済段階をファイルへ保存してから賞品処理を進めます。起動時の再試行対象と、結果不明として止める段階は `SlotPayment.kt` が定義します。
 - **Weapons:** `weapons/` の YAML 定義を読み、武器・弾薬・装置状態をアイテム PDC やデータファイルに保持します。射撃、再装填、爆発などはイベントとスケジュール処理で実行します。有効な定義が0件なら起動失敗、再読込失敗後は武器処理が停止したままです。3武器のID別固定上書きは `WeaponObservedOverrides.kt` が定義し、`WeaponCombat.kt`・`WeaponFiring.kt`・`WeaponProjectiles.kt`・`WeaponReload.kt` が適用します。数値と運営上の注意は [operator.md](https://github.com/oyasaiserver/docs/blob/main/Projects/oyasai-games/operator.md) の武器節を参照。
@@ -143,6 +143,133 @@ T-34-85（`t34`）: 6.1×3.0×2.72 m、32 t、500 hp、54 km/h。85mm ZiS-S-53�
 足回りの参考: [The Tank Museum: Tiger Wheels](https://tankmuseum.org/article/tiger-wheels/)（ティーガーの挟み込み式転輪）、[AFV Weapons Profile: M4 Medium Sherman](https://ciar.org/ttk/mbt/afv_weapons_profile_pack/afv_weapons_profile_29__m4_medium_sherman.pdf)（シャーマンのサスペンション）。
 
 出典: Wikipedia の [M24 Chaffee](https://en.wikipedia.org/wiki/M24_Chaffee)、[M4 Sherman](https://en.wikipedia.org/wiki/M4_Sherman)、[Tiger I](https://en.wikipedia.org/wiki/Tiger_I)、[75 mm gun M2–M6](https://en.wikipedia.org/wiki/75_mm_gun_M2%E2%80%93M6)（M61 APC の 90 度・RHA の推定値、毎分 20 発）、[8.8 cm KwK 36](https://en.wikipedia.org/wiki/8.8_cm_KwK_36)（PzGr. 39、毎分 10 発）、[M1919](https://en.wikipedia.org/wiki/M1919_Browning_machine_gun)。シャーマンの装甲と砲塔旋回は [armedconflicts.com](https://www.armedconflicts.com/-t6347)・[AFV Database](https://afvdatabase.com/usa/m4sherman.html)。MG 34 の発射速度は [War Thunder Wiki](https://wiki.warthunder.com/MG34_(7.92_mm)) の幅（400〜900）の上寄りで、ゲームの資料。ティーガーの最高速は初期型の値（後に約 38 km/h に制限）。
+
+#### 追加の 13 車種の諸元と出典（2026-12-29 調査）
+
+寸法は車体長（砲身を除く）×全幅×全高。装甲は「車体の正面（傾斜）・側面・背面・上面 / 砲塔の正面（傾斜）・側面・背面・上面」（mm）。貫通は徹甲弾が垂直の均質圧延鋼板を抜ける厚さ（100 m / 1000 m）。
+
+| key・型 | 寸法 m | t・hp・km/h | 主砲（砲身 m・m/s） | 貫通 | 装填・弾数 | 装甲 | 旋回 度/秒・俯仰 |
+|---|---|---|---|---|---|---|---|
+| `m3` M3（後期型） | 4.53×2.24×2.40 | 12.7・250・58 | 37mm M6（2.1・884） | 67 / 52 | 2.5 秒（推定）・103 | 38(17)・25・25・13 / 38(10)・32・32・13 | 20（推定）・+20/-10 |
+| `comet` コメット | 6.40×3.00×2.68 | 33.5・600・51 | 77mm HV（4.2・785） | 147 / 126 | 5 秒（推定）・61 | 76(0)・32・32・14（正面以外は推定） / 102(0)・63.5・57・20 | 24（推定）・+20/-14 |
+| `kv1` KV-1（F-34、1941） | 6.675×3.32×2.71 | 47.5・600・34 | 76.2mm F-34（3.16・655） | 75 / 61 | 7 秒（推定）・114 | 75(30)・75・60・30 / 75(20)・75・75・40 | 14（推定）・+25/-7 |
+| `kv2` KV-2（1940） | 6.67×3.35×3.25 | 52・600・28 | 152mm M-10T（3.7・457） | 75 / 65（推定） | 20 秒（推定）・36 | 75(30)・75・60・30 / 75(0)・75・75・30 | 8（推定）・+12/-3（推定） |
+| `m15` M15/42 | 5.09×2.28×2.37 | 15.5・192・38 | 47mm L/40（1.88・755） | 70 / 38 | 6.5 秒・111 | 42(12)・25・25・15 / 45(13)・25・25・15 | 20（推定）・+20/-10 |
+| `m4a2` M4A2（75mm、初期） | 5.93×2.62×2.74 | 29.7・375・40 | 75mm M3（3.0・618） | 88 / 73 | 3 秒・97 | 51(56)・38・38・19 / 76(0)・51・51・25 | 24・+25/-12 |
+| `firefly` シャーマン ファイアフライ | 5.89×2.64×2.74 | 35.3・425・40 | 17 ポンド（4.2・884） | 174 / 150 | 6 秒・77 | 51(56)・38・38・19 / 89(0)・51・65・25 | 24（推定）・+20/-5 |
+| `pantherd` パンター D型 | 6.87×3.27×2.99 | 44.8・690・55 | 7.5cm KwK 42（5.25・935） | 159 / 129 | 6 秒（ゲーム上）・79 | 80(55)・40・40・17 / 110(10)・45・45・16（上面は推定） | 6・+18/-8 |
+| `pz2` II号 F型 | 4.81×2.28×2.02 | 9.5・138・40 | 2cm KwK 30（1.1・780） | 27 / 9（1000 m は推定） | 0.5 秒（ゲーム上）・180 | 35(0)・15・15・10 / 30(0)・15・15・10 | 20（推定）・+20/-9.5 |
+| `pz4` IV号 H型 | 5.92×2.88×2.68 | 25・296・38 | 7.5cm KwK 40 L/48（3.6・750） | 122 / 98 | 5 秒・87 | 80(10)・30・20・12（傾斜と上面は推定） / 50(0)・30・30・18 | 14（推定）・+20/-10 |
+| `t3476` T-34-76（F-34、1942） | 5.92×3.00×2.405 | 30.9・500・53 | 76.2mm F-34（3.16・655） | 75 / 61 | 8 秒（推定）・100 | 45(60)・45・40・20 / 52(0)・45・45・15 | 24（推定）・+25/-5 |
+| `tiger2` ティーガーII | 7.38×3.75×3.09 | 69.8・690・41.5 | 8.8cm KwK 43（6.25・1000） | 233 / 191 | 8 秒・86 | 150(50)・80・80・40 / 185(10)・80・80・44 | 19・+15/-8 |
+| `vickers` ヴィッカース中戦車 Mk.I | 5.33×2.78×2.82 | 11.9・90・29 | 3 ポンド（1.5・500、弾速は推定） | 40 / 22（推定） | 4 秒（推定）・90（推定） | 6.25 均一 / 6.25 均一 | 20（推定）・+20/-10（推定） |
+
+全車種で、車体の旋回の速さ・砲塔の外形・損害はゲーム上の値または推定。KV-1・KV-2・T-34-76 の履帯幅（0.7・0.7・0.5 m）と Vickers の履帯幅（0.3 m）も推定。機銃の毎分発射数は M1919A4 450、ベサ 750（高速設定 750〜850 の下限）、DT 600、ブレダ M38 550（理論値）、MG 34 850、ホチキス 500（400〜600 の中間）。
+
+型の決め方と、値の出し方:
+
+- `pantherd` の弾速と貫通は出典の現在の値（935 m/s、30 度板の 138 / 112）を使うので、以前からの `medium`（925 m/s、138 / 111）とわずかに違う。
+- `pantherd` の装填は 6 秒。7.5cm KwK 42 の資料は毎分 6〜7 発（約 9〜10 秒）だが、同じ砲を積む `medium` とそろえるゲーム上の値にした。
+- 型は元モデルの題名と形で決めた。`pz2` は 5 個の板ばね式の転輪と角ばった車体前面から F型、`pantherd` は題名どおり D型（初期の砲塔旋回は 6 度/秒）、`tiger2` は量産型（ヘンシェル）砲塔、`m4a2` は 75mm 砲の M4A2。`m3` は M6 砲と後期型の装甲の表を使う（砲塔側面は資料により 25〜38 mm）。
+- 貫通は、垂直板の値がある砲はその値（77mm HV・17 ポンド砲は Bird と Livingston の計算値の APCBC、47mm L/40 は角度の記載がない値、75mm M3 は `sherman` と同じ）。ドイツの砲は既存の車種と同じく 30 度傾斜板の値を cos30 で割る（KwK 40 は 106 / 85、KwK 43 は 202 / 165、2cm は PzGr. 39 の 100 m 23 mm）。これは近似で、米英の垂直板の計算値と厳密には同じ基準ではない。
+- `m3` は 30 度の均質鋼板の 53 mm（457 m）・46 mm（914 m）を換算して直線で延長。F-34（BR-350A）は 500 m 69 mm・1000 m 61 mm（角度の記載なし、垂直とみなす）を 100 m へ延長。
+- `kv2` の貫通は垂直板の資料がなく推定（大重量で低速の弾として 75mm 級と同程度に置いた）。弾速は対コンクリート弾 G-530 の第 1 装薬の値。榴弾砲の榴弾は再現せず、貫通を判定する砲弾を撃つ。
+- `pz2` の 2cm は本来は連射する機関砲（10 発弾倉）。撃ち方の仕組みに合わせて 1 発ずつにし、装填 0.5 秒にした。
+- `vickers` の 3 ポンド砲（L/32）は弾速と貫通の資料がなく推定。貫通は 47mm L/32 砲（630 m/s で 100 m 58 mm・1000 m 30 mm）を弾速比の 1.43 乗で縮めて丸めた。
+- 出典どうしの食い違い: KV-1 の出力は 600 hp（ロシア語版の表は 500）。KV-2 の車体長・速度は 6.67 m・28 km/h（ロシア語版は 6.95 m・34 km/h。車体長と明記した方を採った）、搭載数は 36 発（英語版は 20）。M15/42 の車体長は 5.09 m（英語版は 4.92）、47/40 の弾速は 755 m/s（900 とする資料もある）。コメットの重量は資料で 32.7〜36 t の幅がある。
+
+出典:
+
+- `m3`: [AFV Database: M3 Stuart](http://afvdb.50megs.com/usa/m3stuart.html)、[37 mm Gun M3](https://en.wikipedia.org/wiki/37_mm_gun_M3)
+- `comet`: [Comet (tank)](https://en.wikipedia.org/wiki/Comet_(tank))、[Tank Encyclopedia: Comet](https://tanks-encyclopedia.com/ww2/gb/a34-cruiser-tank-comet-mark-i)、[GlobalSecurity: Comet](https://globalsecurity.org/military/world/europe/history/comet-a34-specs.htm)、[Ordnance QF 17-pounder（77mm HV の節）](https://en.wikipedia.org/wiki/Ordnance_QF_17-pounder)、[Besa machine gun](https://en.wikipedia.org/wiki/Besa_machine_gun)
+- `kv1`: [КВ-1](https://ru.wikipedia.org/wiki/%D0%9A%D0%92-1)、[76 mm tank gun M1940 F-34](https://en.wikipedia.org/wiki/76_mm_tank_gun_M1940_F-34)、[KV tank family](https://en.wikipedia.org/wiki/KV_tank_family)
+- `kv2`: [KV tank family](https://en.wikipedia.org/wiki/KV_tank_family)、[КВ-2](https://ru.wikipedia.org/wiki/%D0%9A%D0%92-2)、[152 mm howitzer M1938 (M-10)](https://en.wikipedia.org/wiki/152_mm_howitzer_M1938_(M-10))
+- `m15`: [M15/42（イタリア語版）](https://it.wikipedia.org/wiki/M15/42)、[M15/42 tank](https://en.wikipedia.org/wiki/M15/42_tank)、[Tank Encyclopedia: M15/42](https://tanks-encyclopedia.com/ww2/italy/carro-armato-medio-m15-42.php)、[Cannone da 47/32](https://en.wikipedia.org/wiki/Cannone_da_47/32)、[Breda 38](https://en.wikipedia.org/wiki/Breda_38)
+- `m4a2`: [AFV Database: M4 Sherman](http://afvdb.50megs.com/usa/m4sherman.html)
+- `firefly`: [Sherman Firefly](https://en.wikipedia.org/wiki/Sherman_Firefly)、[Sherman Firefly（ロシア語版）](https://ru.wikipedia.org/wiki/Sherman_Firefly)、[Ordnance QF 17-pounder](https://en.wikipedia.org/wiki/Ordnance_QF_17-pounder)
+- `pantherd`: [Panther tank](https://en.wikipedia.org/wiki/Panther_tank)、[Пантера](https://ru.wikipedia.org/wiki/%D0%9F%D0%B0%D0%BD%D1%82%D0%B5%D1%80%D0%B0_(%D1%82%D0%B0%D0%BD%D0%BA))、[7.5 cm KwK 42](https://en.wikipedia.org/wiki/7.5_cm_KwK_42)
+- `pz2`: [Panzer II](https://en.wikipedia.org/wiki/Panzer_II)、[Pz.Kpfw. II（ロシア語版）](https://ru.wikipedia.org/wiki/Pz.Kpfw._II)、[2 cm KwK 30](https://en.wikipedia.org/wiki/2_cm_KwK_30)
+- `pz4`: [Panzer IV](https://en.wikipedia.org/wiki/Panzer_IV)、[Pz.Kpfw. IV（ロシア語版）](https://ru.wikipedia.org/wiki/Pz.Kpfw._IV)、[7.5 cm KwK 40](https://en.wikipedia.org/wiki/7.5_cm_KwK_40)
+- `t3476`: [Т-34](https://ru.wikipedia.org/wiki/%D0%A2-34)、[T-34](https://en.wikipedia.org/wiki/T-34)、[76 mm tank gun M1940 F-34](https://en.wikipedia.org/wiki/76_mm_tank_gun_M1940_F-34)
+- `tiger2`: [Tiger II](https://en.wikipedia.org/wiki/Tiger_II)、[Тигр II](https://ru.wikipedia.org/wiki/%D0%A2%D0%B8%D0%B3%D1%80_II)、[8.8 cm KwK 43](https://en.wikipedia.org/wiki/8.8_cm_KwK_43)
+- `vickers`: [Vickers Medium Mark I](https://en.wikipedia.org/wiki/Vickers_Medium_Mark_I)、[Vickers Medium Mark I（ロシア語版）](https://ru.wikipedia.org/wiki/Vickers_Medium_Mark_I)、[Tank Encyclopedia: Vickers Medium](https://tanks-encyclopedia.com/ww2/gb/Vickers_Medium_MkI-MkII.php)、[OQF 3-pounder gun](https://en.wikipedia.org/wiki/OQF_3-pounder_gun)、[Hotchkiss M1909](https://en.wikipedia.org/wiki/Hotchkiss_M1909_Ben%C3%A9t%E2%80%93Merci%C3%A9_machine_gun)
+
+#### 追加の 12 車種の諸元と出典（2026-12-30 調査）
+
+表の読み方は「追加の 13 車種」と同じ。
+
+| key・型 | 寸法 m | t・hp・km/h | 主砲（砲身 m・m/s） | 貫通 | 装填・弾数 | 装甲 | 旋回 度/秒・俯仰 |
+|---|---|---|---|---|---|---|---|
+| `9tp` 9TP（7TP 強化型、単砲塔） | 4.56×1.89×1.84（幅・高さはゲーム上。資料は 2.43・2.30） | 10.6・99・29 | 37mm ボフォース wz.37（1.67・810） | 58 / 35（100 m・1000 m は推定） | 6 秒・80 | 40(22)・25・25・13（正面の傾斜・背面・上面は推定） / 40(0)・25・25・10（側面と背面は推定） | 20（推定）・+25/-10 |
+| `pz38t` 38(t)戦車 E/F型 | 4.61×2.14×2.25 | 9.85・123・42 | 3.7cm KwK 38(t)（1.77・741） | 42 / 28 | 4 秒・90 | 50(15)・30・15・12 / 50(10)・30・22・12 | 20（推定）・+25/-10 |
+| `pz3e` III号戦車 E型 | 5.38×2.91×2.44 | 19.5・296・40 | 3.7cm KwK 36（1.72・745） | 39 / 27 | 4 秒（推定）・131 | 30(9)・30・21・17 / 30(15)・30・30・16 | 15（推定）・+20/-10 |
+| `maus` VIII号戦車マウス（V2） | 9.05×3.67×3.66 | 188・1200・20 | 12.8cm KwK 44（7.02・950） | 297 / 266（100 m は推定） | 15 秒（推定）・68 | 200(55)・185・160・55 / 240(0)・210・210・66 | 10（推定）・+23/-7 |
+| `matilda1` マチルダI（A11） | 4.85×2.50×2.20（幅・高さはゲーム上。資料は 2.28・1.86） | 11.2・70・12.9 | 0.5 インチ ヴィッカース重機関銃（0.79・774） | 18 / 9（1000 m は推定） | 0.25 秒（ゲーム上）・4000 | 60(0)・60・50・12 / 60(0)・60・60・10（正面・側面・背面・上面は推定） | 20（推定）・+25/-15 |
+| `a10` 巡航戦車 Mk.II（A10） | 5.59×2.54×2.64 | 14.3・150・25.7 | 2 ポンド砲（2.08・792） | 61 / 46 | 3 秒・100 | 30(0)・22・12・7（正面の傾斜は推定） / 30(20)・26・30・7 | 20（推定）・+20/-15（推定） |
+| `cromwell` クロムウェル Mk.IV | 6.35×2.91×2.49 | 28・600・64 | 75mm QF Mk.V（2.74・619） | 88 / 73 | 3 秒（推定）・64 | 64(0)・32・25・14 / 76(0)・63.7・63.7・20 | 24（推定）・+20/-12.5 |
+| `churchill` チャーチル Mk.III | 7.44×3.25×2.49 | 39.6・350・26 | 6 ポンド砲 Mk.V（2.82・831） | 115 / 90 | 5 秒・84 | 102(0)・76・51・16 / 89(0)・76・76・20 | 14・+20/-11 |
+| `churchill4` チャーチル Mk.IV（75mm 砲） | 7.44×3.25×2.49 | 39.6・350・26 | 75mm QF Mk.V（2.74・619） | 88 / 73 | 3 秒（推定）・84（推定） | 102(0)・76・51・16 / 89(0)・76・76・20 | 14・+20/-11 |
+| `m10` M10 ウルヴァリン | 5.97×3.05×2.57 | 29.6・375・48 | 3 インチ M7（3.81・792） | 125 / 106 | 4 秒（推定）・54 | 38(55)・19・19・10 / 57(45)・25・25・1（上面は推定） | 4.5・+30/-10 |
+| `is2` IS-2（1944年型） | 6.77×3.07×2.63 | 46・513・37 | 122mm D-25T（5.86・800） | 164 / 130 | 20 秒・28 | 120(60)・90・60・30 / 100(0)・100・100・30 | 14・+20/-3 |
+| `is3` IS-3 | 6.90×3.34×2.45（幅はゲーム上。資料は 3.07） | 45.8・513・37 | 122mm D-25T（5.86・800） | 164 / 130 | 20 秒・28 | 110(66)・90・60・20 / 250(0)・165・110・20（側面と背面は推定） | 14（推定）・+20/-3 |
+
+全車種で、車体の旋回の速さ・砲塔の外形・損害はゲーム上の値または推定。砲塔の外形は、元モデルの形を車体長に合わせて測って丸めた（`9tp`・`matilda1` は下の説明）。履帯の幅（m）は `9tp` 0.32、`pz38t` 0.293、`pz3e` 0.38、`maus` 1.1、`matilda1` 0.292、`a10` 0.28（推定）、`cromwell` 0.356、`churchill` 0.56（推定）、`churchill4` 0.56（推定）、`m10` 0.42、`is2` 0.65（推定）、`is3` 0.65。機銃の毎分発射数は wz.30 600、MG 37(t) 650（500〜800 の中間）、MG 34 850、ヴィッカース .303 500、ベサ 750、M2HB 500、DT・DTM 600。
+
+型の決め方:
+
+- `9tp`: 元モデルは 1 門の砲塔。9TP は後から付いた呼び名で、7TP の強化型（計画）の値を使う。
+- `pz38t`: リベット留めで段のない正面装甲から E/F型。`pz3e`: 題名どおり E型で、砲は 3.7cm。`maus`: 砲塔と主砲が付いた試作 2 号車（V2）。
+- `matilda1`: 主武装は 0.5 インチ重機関銃の型にした（.303 の型もある）。`a10`: ベサ機関銃を積む Mk.IA。
+- `cromwell`: 制退器付きの 75mm 砲とリベット留めの車体から Mk.IV。`churchill`: 角ばった溶接砲塔と長い 6 ポンド砲から Mk.III。ただしモデルの側面の扉は丸く、後期型に近い。`churchill4`: 鋳造砲塔から Mk.IV。モデルの砲に制退器があるので 75mm 砲へ替えた車両とした。
+- `m10`: 後期のくさび形の釣合い重りでも性能は変わらないので、M10 の共通の値。`is2`: 正面が段のない一枚板なので 1944年型。`is3`: 量産型。
+
+値の出し方と、推定・食い違い:
+
+- **ドイツの砲**（38(t) の砲を含む）は、これまでと同じく 30 度傾斜板の値を cos30 で割る。3.7cm KwK 36 には米英の基準での計算値（垂直 100 m 64 mm・1000 m 40 mm）もあるが、ほかのドイツ車とそろえて使わない。
+- **`9tp` の貫通**は、同じ系統のスウェーデンの弾の値（30 度板で 200 m 45 mm・1000 m 29 mm、垂直板で 200 m 55 mm）から、同じ比で垂直へ直して 100 m へ延長した推定。最高速は設計値の 29 km/h（別の設計案は 34、改造車の試験では 26.6）。装甲は資料が部位別でなく幅（正面 13〜40、側面・背面 13〜25、上面 6〜13、砲塔 10〜40 mm）なので、主な板をその上限とみなした。正面の傾斜は 7TP の値。
+- **`9tp` の大きさ**は、見えている所に当たるように、見た目のモデルに合わせたゲーム上の値。元モデルは車体長を資料の 4.56 m に合わせても幅 1.89 m・高さ 1.84 m で、資料の幅 2.43 m・高さ 2.30 m より小さい。砲塔の箱もモデルの幅 1.22 m・長さ 1.7 m（防盾の先と砲は含まない）にした。車体長・履帯の幅・重さ・装甲・砲は資料と推定のまま。
+- **`is3`・`matilda1` の大きさ**も、同じ理由でモデルに合わせたゲーム上の値。車体長を資料に合わせると、`is3` の幅は 3.34 m（資料 3.07 m）、`matilda1` は幅 2.50 m・高さ 2.20 m（資料 2.28 m・1.86 m）で、車体のほぼ全長が資料の幅より外へ出る。`matilda1` の砲塔の箱もモデルの 1.34 m 四方にした。`is3` のモデルの高さは 2.88 m あるが、砲塔より上は対空機銃なので高さは資料のまま。`churchill` もモデルの最大の幅は 3.65 m だが、出ているのは左右の吸気口だけで車体の大部分は 3.0〜3.1 m なので、資料の 3.25 m のままにする。
+- **`maus` の貫通**は 30 度板の 1000 m 230 mm・2000 m 200 mm を換算し、100 m へ直線で延長した。同じ資料の 500 m 312 mm は前後の値とつながらないので使わない。1000 m を 200 mm とする資料もある。装填は同じ砲の Pak 80 の毎分 6 発（10 秒）より、遅い 15 秒と推定（重い弾を砲塔の中で込めるため）。弾数は 68（61 とする資料もある）、出力は V2 の 1200 hp（V1 は 1080）。砲塔の側面・背面は 210 mm（200 とする資料もある）。
+- **`matilda1` の貫通**は、100 ヤードで 18 mm という当時の弾の値を 100 m に使い、1000 m は別の計算値（100 m 21 mm、800 m 12 mm、1200 m 8 mm）の減り方から推定。実際は毎分 500〜600 発で連射する機関銃で、1 発 0.25 秒・損害 3 はゲーム上の値。弾数 4000 と俯仰は .303 の型の値。右クリックの機銃は実車にない。
+- **`a10` の貫通**は 30 度での 100 ヤード 53 mm・1000 ヤード 40 mm を cos30 で割った（元の表には、出典と合わないという注記がある）。車体の正面は最大の 30 mm（22 mm とする資料もある）。俯仰は推定。
+- **`cromwell`・`churchill4`** の 75mm 砲は M3 と同じ弾・ほぼ同じ弾速なので、貫通は `sherman` と同じ値。装填 3 秒も同じ弾からの推定。砲身は 36.5 口径として計算した。`cromwell` の最高速は初期の減速比の 64 km/h（後に約 51 km/h へ制限）。全幅は 2.91 m（ロシア語版は 3.05 m）。
+- **`churchill`** の 6 ポンド砲は長砲身（L/50）の APCBC の垂直の値。`churchill4` の弾数 84 は 6 ポンド砲の数をそのまま使った推定。砲塔の正面は 2 車種とも 89 mm（`churchill4` の中央は 114 mm、127 mm とする資料もある）。
+- **`m10`** の貫通は M62 の垂直の均質鋼板の値。砲塔は手回しで、1 周 80 秒から 4.5 度/秒（約 2 分とする資料もある）。**砲塔の上は開いている**ので、仕組み上 0 にできない上面の装甲を 1 mm とした（ゲーム上の値）。資料には砲塔の上 19 mm とあるが、大部分が開いているので使わない。機銃は砲塔の後ろに載る対空用で、ここでは主砲と同じ向きに撃つ。
+- **`is2`・`is3`** の貫通は BR-471 の垂直の値（100 m 164 mm・1000 m 130 mm。1000 m を 143 mm とする資料もある）。装填 20 秒は毎分 2〜3 発から。砲塔の旋回は `is2` が毎秒 13〜16 度の間の 14 度で、`is3` は同じと推定。弾数は 28（`is2` は表に 35 とする資料もあるが、本文の 28 を採った）。`is2` の車体正面は 120 mm（100 mm とする資料もある）。`is3` の車体正面は上下と左右の両方に傾くので、2 つを合わせた 66 度の 1 枚として扱う（cos55 × cos43 = 0.42）。`is3` の砲塔の側面・背面は 110〜220 mm の幅からの推定。重さ 45.8 t・全幅 3.07 m（49 t・3.39 m とする資料もある）。
+- 出力の PS は約 0.986 を掛けて hp にした。
+
+出典:
+
+- `9tp`: [7TP „wzmocniony”（ポーランド語版）](https://pl.wikipedia.org/wiki/7TP_%E2%80%9Ewzmocniony%E2%80%9D)、[7TP（ロシア語版）](https://ru.wikipedia.org/wiki/7TP)、[7TP](https://en.wikipedia.org/wiki/7TP)、[Bofors 37 mm anti-tank gun](https://en.wikipedia.org/wiki/Bofors_37_mm_anti-tank_gun)、[Ciężki karabin maszynowy wz. 30](https://en.wikipedia.org/wiki/Ci%C4%99%C5%BCki_karabin_maszynowy_wz._30)
+- `pz38t`: [Panzer 38(t)](https://en.wikipedia.org/wiki/Panzer_38%28t%29)、[Panzerkampfwagen 38 (t)（ドイツ語版）](https://de.wikipedia.org/wiki/Panzerkampfwagen_38_%28t%29)、[LT vz.38（ロシア語版）](https://ru.wikipedia.org/wiki/LT_vz.38)、[ZB vz. 37](https://en.wikipedia.org/wiki/ZB_vz._37)
+- `pz3e`: [Quartermaster Section: Pz III Ausf. E](https://www.quartermastersection.com/german/afvs/438/PzIIIAsufE)、[Panzer III](https://en.wikipedia.org/wiki/Panzer_III)、[Panzerkampfwagen III（ドイツ語版）](https://de.wikipedia.org/wiki/Panzerkampfwagen_III)、[Pz.Kpfw. III（ロシア語版）](https://ru.wikipedia.org/wiki/Pz.Kpfw._III)、[3.7 cm KwK 36](https://en.wikipedia.org/wiki/3.7_cm_KwK_36)
+- `maus`: [Panzer VIII Maus](https://en.wikipedia.org/wiki/Panzer_VIII_Maus)、[Panzerkampfwagen VIII Maus（ドイツ語版）](https://de.wikipedia.org/wiki/Panzerkampfwagen_VIII_Maus)、[Маус (танк)（ロシア語版）](https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%83%D1%81_%28%D1%82%D0%B0%D0%BD%D0%BA%29)、[Mike's Research: Panzer VIII Maus](https://mikesresearch.com/2024/05/27/panzer-viii-maus)、[12.8 cm Pak 44](https://en.wikipedia.org/wiki/12.8_cm_Pak_44)
+- `matilda1`: [Matilda I (tank)](https://en.wikipedia.org/wiki/Matilda_I_%28tank%29)、[Arcane AFVs: Matilda I](https://arcaneafvs.com/matilda1.html)、[OnWar: Infantry Mk.I](https://mail.onwar.com/wwii/tanks/uk/uk019infmk1.html)、[Vickers .50 machine gun](https://en.wikipedia.org/wiki/Vickers_.50_machine_gun)、[Vickers MG: 12.7×81 V/580](https://vickersmg.blog/the-guns/ammunition/12-7-x-81-v-580/)、[Vickers machine gun](https://en.wikipedia.org/wiki/Vickers_machine_gun)
+- `a10`: [Cruiser Mk II](https://en.wikipedia.org/wiki/Cruiser_Mk_II)、[Tank-AFV: A10 Cruiser Mk.II](https://tank-afv.com/ww2/gb/A10_Cruiser_MkII.php)、[WWII Tanks: A10](https://www.wwiitanks.co.uk/FORM-Tank_Data.php?I=301)、[Ordnance QF 2-pounder](https://en.wikipedia.org/wiki/Ordnance_QF_2-pounder)、[Besa machine gun](https://en.wikipedia.org/wiki/Besa_machine_gun)
+- `cromwell`: [Cromwell tank](https://en.wikipedia.org/wiki/Cromwell_tank)、[Кромвель (танк)（ロシア語版）](https://ru.wikipedia.org/wiki/%D0%9A%D1%80%D0%BE%D0%BC%D0%B2%D0%B5%D0%BB%D1%8C_%28%D1%82%D0%B0%D0%BD%D0%BA%29)、[Ordnance QF 75 mm](https://en.wikipedia.org/wiki/Ordnance_QF_75_mm)、[Besa machine gun](https://en.wikipedia.org/wiki/Besa_machine_gun)
+- `churchill`: [Churchill tank](https://en.wikipedia.org/wiki/Churchill_tank)、[Черчилль (танк)（ロシア語版）](https://ru.wikipedia.org/wiki/%D0%A7%D0%B5%D1%80%D1%87%D0%B8%D0%BB%D0%BB%D1%8C_%28%D1%82%D0%B0%D0%BD%D0%BA%29)、[History of War: Churchill III](https://www.historyofwar.org/articles/weapons_churchill_III.html)、[WWII Tanks: Churchill III](https://wwiitanks.co.uk/FORM-Tank_Data.php?I=25)、[IL-2 Sturmovik: Churchill IV](https://il2sturmovik.com/museum/vehicles/churchill-iv/)、[Ordnance QF 6-pounder](https://en.wikipedia.org/wiki/Ordnance_QF_6-pounder)、[Besa machine gun](https://en.wikipedia.org/wiki/Besa_machine_gun)
+- `churchill4`: `churchill` と同じ車体の資料、[History of War: Churchill IV](https://www.historyofwar.org/articles/weapons_churchill_IV.html)、[Ordnance QF 75 mm](https://en.wikipedia.org/wiki/Ordnance_QF_75_mm)
+- `m10`: [AFV Database: 3in GMC M10](http://afvdb.50megs.com/usa/3ingmcm10.html)、[M10 tank destroyer](https://en.wikipedia.org/wiki/M10_tank_destroyer)、[M10 Wolverine（ドイツ語版）](https://de.wikipedia.org/wiki/M10_Wolverine)、[M10 (САУ)（ロシア語版）](https://ru.wikipedia.org/wiki/M10_%28%D0%A1%D0%90%D0%A3%29)、[76 mm gun M1](https://en.wikipedia.org/wiki/76_mm_gun_M1)、[M2 Browning](https://en.wikipedia.org/wiki/M2_Browning)
+- `is2`: [ИС-2（ロシア語版）](https://ru.wikipedia.org/wiki/%D0%98%D0%A1-2)、[IS-2](https://en.wikipedia.org/wiki/IS-2)、[IS tank family](https://en.wikipedia.org/wiki/IS_tank_family)、[ИС-3（ロシア語版）](https://ru.wikipedia.org/wiki/%D0%98%D0%A1-3)
+- `is3`: [ИС-3（ロシア語版）](https://ru.wikipedia.org/wiki/%D0%98%D0%A1-3)、[IS-3](https://en.wikipedia.org/wiki/IS-3)
+
+#### 四式中戦車 チト（`chito`）の諸元と出典（2026-12-30 調査）
+
+表の読み方は「追加の 13 車種」と同じ。
+
+| key・型 | 寸法 m | t・hp・km/h | 主砲（砲身 m・m/s） | 貫通 | 装填・弾数 | 装甲 | 旋回 度/秒・俯仰 |
+|---|---|---|---|---|---|---|---|
+| `chito` 四式中戦車 チト（量産計画型） | 6.34×2.87×2.77 | 30・412・45 | 五式七糎半戦車砲 II型（4.23・821） | 124 / 100（100 m は推定） | 5 秒（推定）・65 | 75(35)・35・35・20（正面の傾斜は推定） / 75(0)・50・50・20（正面の傾斜は推定） | 15（推定）・+20/-6.5 |
+
+履帯の幅は 0.45 m。車体の旋回の速さ・砲塔の外形・損害はゲーム上の値または推定。機銃は `chiha` と同じ毎分 500 発（600 発とする資料もある）。
+
+- **車種の決め方:** 元モデルの題名は「Chi- Ha」だが、九七式中戦車 チハではない。片側の転輪が 7 個、上部転輪が 3 個で、これは四式中戦車の数と合う。九七式と三式中戦車 チヌの転輪は 6 個、五式中戦車 チリは 8 個で、車体に副砲もある。砲塔・砲の上の筒・傾いた車体前面と機銃・後部の斜めの蓋の形は、四式の量産計画型の図面と合う。試作 2 号車（鋳造砲塔）とは砲塔の形が違う。
+- **寸法:** 車体長 6.34 m・全高 2.77 m は量産計画型の図面の値。試作 2 号車の全高は 2.87 m。全長を 6.42 m・6.73 m とする資料もあるが、図面に合う値を採った。
+- **装甲:** 量産計画型の値は資料になく、試作 2 号車の値を使う。車体の側面は 25〜35 mm の上限、背面は 35 mm（20〜35 mm とする資料と 50 mm とする資料がある）。砲塔の正面は 75 mm（50 mm とする資料もある）。車体正面の傾斜 35 度は図面の前面の板から読んだ推定。
+- **貫通:** 当時の資料の 300 m 118 mm・500 m 112 mm を 100 m へ直線で延長し、1000 m は別の資料の 100 mm を使う。どちらも板の種類と当たる角度の記載がなく、垂直とみなした。鋳鋼板での値（100 m 200 mm・1000 m 140 mm）は板が弱く、ほかの車種と基準が違うので使わない。
+- **そのほか:** 出力 412 hp（400・500 とする資料もある）、弾数 65（55 とする資料もある）、弾速は一式徹甲弾の試射の値。装填は同じ級の 75mm 砲（`pz4`）と同じ 5 秒と推定。機銃は実車では車体の前と砲塔の後ろにあり、ここではほかの車種と同じく主砲と同じ向きに撃つ。
+
+出典: [四式中戦車](https://ja.wikipedia.org/wiki/%E5%9B%9B%E5%BC%8F%E4%B8%AD%E6%88%A6%E8%BB%8A)、[量産計画型の図面](https://commons.wikimedia.org/wiki/File:Type_4_medium_tank_Chi-To_planned_production_model_01.jpg)、[Type 4 Chi-To medium tank](https://en.wikipedia.org/wiki/Type_4_Chi-To_medium_tank)、[Чи-То（ロシア語版）](https://ru.wikipedia.org/wiki/%D0%A7%D0%B8-%D0%A2%D0%BE)、[Typ 4 Chi-To（ドイツ語版）](https://de.wikipedia.org/wiki/Typ_4_Chi-To)、[Type 5 75 mm tank gun](https://en.wikipedia.org/wiki/Type_5_75_mm_tank_gun)、[五式七糎半戦車砲](https://ja.wikipedia.org/wiki/%E4%BA%94%E5%BC%8F%E4%B8%83%E7%B3%8E%E5%8D%8A%E6%88%A6%E8%BB%8A%E7%A0%B2)、[Type 97 Chi-Ha medium tank](https://en.wikipedia.org/wiki/Type_97_Chi-Ha_medium_tank)、[三式中戦車](https://ja.wikipedia.org/wiki/%E4%B8%89%E5%BC%8F%E4%B8%AD%E6%88%A6%E8%BB%8A)、[五式中戦車](https://ja.wikipedia.org/wiki/%E4%BA%94%E5%BC%8F%E4%B8%AD%E6%88%A6%E8%BB%8A)、[九七式車載重機関銃](https://ja.wikipedia.org/wiki/%E4%B9%9D%E4%B8%83%E5%BC%8F%E8%BB%8A%E8%BC%89%E9%87%8D%E6%A9%9F%E9%96%A2%E9%8A%83)、[Type 97 heavy tank machine gun](https://en.wikipedia.org/wiki/Type_97_heavy_tank_machine_gun)
 
 ## 判断の記録
 

@@ -34,8 +34,16 @@ import org.bukkit.persistence.PersistentDataType
 import org.bukkit.scheduler.BukkitTask
 import org.bukkit.util.Vector
 
+/** `/tank` の Tab 補完の候補。サーバーなしで試せるように分けている。 */
+internal fun tankCompletions(args: Array<out String>): List<String> =
+    when (args.size) {
+      1 -> listOf("spawn", "dummy", "clear", "rpm").filter { it.startsWith(args[0]) }
+      2 -> TankRules.SPECS.map { it.key }.filter { it.startsWith(args[1]) }
+      else -> emptyList()
+    }
+
 /**
- * 戦車バトルの試作。`/tank spawn [light|medium|heavy]` で自分が乗る戦車、`/tank dummy [種類]` で動かない標的を出す。
+ * 戦車バトルの試作。`/tank spawn [種類]` で自分が乗る戦車、`/tank dummy [種類]` で動かない標的を出す。
  * 左クリックで主砲、右クリック（押し続け）で同軸機銃。降りる（Shift）と戦車は消える。試合・チーム・報酬はまだない。
  *
  * 右クリックは手に何か持っていないとサーバーへ届かないので、乗っている間はホットバーの空き枠に操縦用のアイテムを置いて持たせる。 降りる・消えると取り除き、
@@ -112,28 +120,24 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     when {
       action != "spawn" && action != "dummy" ->
           player.sendMessage(
-              "/tank spawn [${TankRules.SPECS.joinToString("|") { it.key }}]（乗る） | /tank dummy [種類]（標的） | /tank clear | /tank rpm [数]"
+              "/tank spawn [種類]（乗る） | /tank dummy [種類]（標的） | /tank clear | /tank rpm [数]\n$kinds"
           )
-      spec == null ->
-          player.sendMessage(
-              "種類は ${TankRules.SPECS.joinToString("・") { "${it.key}（${it.label}: ${it.model}）" }} です。"
-          )
+      spec == null -> player.sendMessage("その種類はありません。\n$kinds")
       else -> spawn(player, action == "spawn", spec)
     }
     return true
   }
+
+  /** 車種は多いので、案内には名前だけを並べる（車種と戦車の対応は説明書、入力は Tab で補完する）。 */
+  private val kinds: String
+    get() = "種類（Tab で補完）: ${TankRules.SPECS.joinToString(" ") { it.key }}"
 
   override fun onTabComplete(
       sender: CommandSender,
       command: Command,
       alias: String,
       args: Array<out String>,
-  ): List<String> =
-      when (args.size) {
-        1 -> listOf("spawn", "dummy", "clear", "rpm").filter { it.startsWith(args[0]) }
-        2 -> TankRules.SPECS.map { it.key }.filter { it.startsWith(args[1]) }
-        else -> emptyList()
-      }
+  ): List<String> = tankCompletions(args)
 
   private fun spawn(player: Player, driven: Boolean, spec: TankSpec) {
     if (driven && tanks.any { it.driver == player }) {

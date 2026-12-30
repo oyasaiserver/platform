@@ -11,6 +11,11 @@
   砲塔の範囲は、車体の上面から 0.3 m 以上上にある部品（天板・キューポラなど）の広がりで決める。天板が砲塔全体を覆っている前提。
   転輪は --spin に番号を渡すと、進んだ距離に合わせて回る。
   外れた部品は --list で番号（ファイル内の順、0 から）を調べ、--turret / --hull / --barrel に番号をカンマ区切りで渡して直す。
+- 砲塔の回転中心の推定は、対空機銃やアンテナが片側に付いた車種でずれる。測った値があれば --pivot と --gun-root で渡す
+  （元のファイルの座標の x,y,z。例 --pivot=0.03,3.22,-0.33）。どちらかを渡すと、車体の長さ・砲口・座席の高さも、
+  番号での指定を当てた後の分類から測る。このため、全部品の分類を番号で渡しておくと、形からの推定は結果に影響しない。
+- --gun-tilt: 元のモデルの砲身が上を向いている角度（度）。砲身の付け根を中心に、水平へ戻す。
+- --coax: 同軸機銃の銃口（元のファイルの座標の x,y,z）。省くと砲の右 0.3 m。
 
 出力した JSON をサーバーの plugins/OyasaiGames/tank-models/<車種>.json に置くと、その車種の見た目になる。
 モデルの著作物はリポジトリに入れない（サーバーにだけ置く）。
@@ -85,6 +90,17 @@ def corners(m, kind):
             for z in (lo, hi):
                 out.append(tuple(m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3] for r in range(3)))
     return out
+
+
+def apply(m, point):
+    return [sum(m[r * 4 + k] * point[k] for k in range(3)) + m[r * 4 + 3] for r in range(3)]
+
+
+def lower_gun(root, degrees):
+    """上を向いた砲身（前が +z）を、付け根 root を通る横向きの軸まわりに degrees 度下げる変換。"""
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    turn = [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 0, 0, 1]
+    return mul(translate(*root), mul(turn, translate(*(-v for v in root))))
 
 
 def bounds(points):
@@ -162,7 +178,17 @@ def classify(parts, given=None):
     }
 
 
-def convert(text, front, length, overrides=None, listing=False):
+def measure(parts, groups, g):
+    """決まった分類から、車体の範囲・砲口・砲塔の上端を測り直す。"""
+    missing = [name for name in ("HULL", "TURRET", "BARREL") if name not in groups]
+    if missing:
+        raise SystemExit(f"{'・'.join(missing)} に入る部品がない")
+    boxes = {name: bounds([c for p, q in zip(parts, groups) if q == name for c in corners(p["m"], p["kind"])]) for name in set(groups)}
+    return {**g, "hull": boxes["HULL"], "muzzle_z": boxes["BARREL"][1][2], "turret_top": boxes["TURRET"][1][1]}
+
+
+def convert(text, front, length, overrides=None, listing=False, pivot=None, gun_root=None, gun_tilt=0.0, coax=None):
+    """pivot（砲塔の回転中心）・gun_root（砲身の付け根）・coax（同軸機銃の銃口）は、元のファイルの座標の (x, y, z)。"""
     parts = parse(text)
     orient = ORIENT[front]
     for p in parts:
@@ -171,6 +197,21 @@ def convert(text, front, length, overrides=None, listing=False):
     for group, indices in (overrides or {}).items():
         for i in indices:
             groups[i] = group
+    if gun_tilt and not gun_root:
+        raise SystemExit("--gun-tilt には --gun-root も要る")
+    if pivot:
+        x, g["deck"], z = apply(orient, pivot)
+        g["center"] = (x, z)
+    if gun_root:
+        gun_root = apply(orient, gun_root)
+        g["axis"], g["root_z"] = (gun_root[0], gun_root[1]), gun_root[2]
+        if gun_tilt:
+            level = lower_gun(gun_root, gun_tilt)
+            for p, group in zip(parts, groups):
+                if group == "BARREL":
+                    p["m"] = mul(level, p["m"])
+    if pivot or gun_root:
+        g = measure(parts, groups, g)
     if listing:
         # 上面より上の部品（砲塔・砲身の候補）を、砲塔の中心からの位置で出す。前が +z、右が -x。
         cx, cz = g["center"]
@@ -194,6 +235,12 @@ def convert(text, front, length, overrides=None, listing=False):
     pivot = local(g["center"][0], g["deck"], g["center"][1])
     root = local(g["axis"][0], g["axis"][1], g["root_z"])
     gun_root = [root[k] - pivot[k] for k in range(3)]
+    # 同軸機銃は砲の右 0.3 m（右は local の -x）。
+    coax_root = [gun_root[0] - 0.3, gun_root[1], gun_root[2] + 0.3]
+    if coax:
+        # 読み込み側（Tank.coaxialMuzzle）は、x を砲身の付け根から、z を砲塔の回転中心からの距離として使う。
+        x, y, z = local(*apply(orient, coax))
+        coax_root = [x - root[0], y - pivot[1], z - pivot[2]]
     out_parts = []
     for p, group in zip(parts, groups):
         m = mul(to_local, p["m"])
@@ -208,8 +255,7 @@ def convert(text, front, length, overrides=None, listing=False):
         "pivot": [round(v, 4) for v in pivot],
         "gunRoot": [round(v, 4) for v in gun_root],
         "gunLength": round((g["muzzle_z"] - g["root_z"]) * s, 4),
-        # 同軸機銃は砲の右 0.3 m（右は local の -x）。
-        "coaxRoot": [round(gun_root[0] - 0.3, 4), round(gun_root[1], 4), round(gun_root[2] + 0.3, 4)],
+        "coaxRoot": [round(v, 4) for v in coax_root],
         "seatY": round((g["turret_top"] - origin[1]) * s - 0.6, 4),
         "scale": round(s, 4),
         "counts": {k: groups.count(k) for k in ("HULL", "TURRET", "BARREL")},
@@ -288,6 +334,13 @@ def inside(poly, x, y):
     return result
 
 
+def point(text):
+    values = [float(v) for v in text.split(",")]
+    if len(values) != 3 or not all(math.isfinite(v) for v in values):
+        raise argparse.ArgumentTypeError("x,y,z の 3 つの数で渡す")
+    return values
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source")
@@ -299,13 +352,17 @@ def main():
     for group in ("turret", "hull", "barrel"):
         parser.add_argument("--" + group, default="", help="この分類にする部品の番号（カンマ区切り）")
     parser.add_argument("--spin", default="", help="進んだ距離に合わせて横向きの軸まわりに回る転輪の部品の番号（カンマ区切り）")
+    parser.add_argument("--pivot", type=point, help="砲塔の回転中心。元のファイルの座標の x,y,z（y は車体の上面の高さ）")
+    parser.add_argument("--gun-root", type=point, help="砲身の付け根（仰角の中心）。元のファイルの座標の x,y,z")
+    parser.add_argument("--gun-tilt", type=float, default=0.0, help="元のモデルの砲身が上を向いている角度（度）。水平へ戻す")
+    parser.add_argument("--coax", type=point, help="同軸機銃の銃口。元のファイルの座標の x,y,z")
     args = parser.parse_args()
     overrides = {
         group.upper(): [int(i) for i in getattr(args, group).split(",") if i.strip()]
         for group in ("turret", "hull", "barrel")
     }
     with open(args.source, encoding="utf-8") as f:
-        model = convert(f.read(), args.front, args.length, overrides, args.list)
+        model = convert(f.read(), args.front, args.length, overrides, args.list, args.pivot, args.gun_root, args.gun_tilt, args.coax)
     for i in (int(i) for i in args.spin.split(",") if i.strip()):
         model["parts"][i]["spin"] = True
     with open(args.output, "w", encoding="utf-8") as f:
