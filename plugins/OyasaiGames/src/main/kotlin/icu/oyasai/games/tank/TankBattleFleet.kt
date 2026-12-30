@@ -62,9 +62,14 @@ internal class TankBattleFleet(
       val tank = active[id] ?: continue
       val from =
           BattleSpawn(tank.x, destinations.getValue(id).goal.y, tank.z, tank.hullYaw.toFloat())
-      val goal = match.destination(id, from).goal
-      if (destinations[id]?.goal != goal) {
-        val changed = BattleDestination(goal, emptyList())
+      val updated = match.destination(id, from)
+      val current = destinations.getValue(id)
+      if (
+          current.goal != updated.goal ||
+              current.support != updated.support ||
+              current.guard != updated.guard
+      ) {
+        val changed = updated.copy(waypoints = emptyList())
         destinations[id] = changed
         chunks?.route(from, changed)
       }
@@ -100,7 +105,8 @@ internal class TankBattleFleet(
             val target = destinations.getValue(id)
             val (allies, enemies) =
                 active.values.filter { it !== self }.partition { it.team == team }
-            BotMission(target.goal, allies, enemies, target.waypoints)
+            val owner = match.rules.capture.owner
+            BotMission(target, allies, enemies, owner != null && owner != team)
           }
       register(id, tank)
     }

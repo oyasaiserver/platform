@@ -51,6 +51,41 @@ internal class TankWaypoints {
   }
 }
 
+/** 作戦が変わるまで同じ目標を保持する。外周を通過中の無射撃では経由点を捨てない。 */
+internal class BattlePatrol {
+  var order: BattleDestination? = null
+    private set
+
+  private var quiet = 0
+  private var helping = false
+
+  fun assign(next: BattleDestination, recapture: Boolean) {
+    if (next !== order) {
+      order = next
+      quiet = 0
+      helping = false
+    }
+    if (recapture && next.guard) {
+      helping = true
+      quiet = 0
+    }
+  }
+
+  fun contact() {
+    quiet = 0
+  }
+
+  fun destination(at: BotPoint, fallback: BotPoint): BotPoint {
+    val plan = order ?: return fallback
+    // 30秒ごとに広場周辺で位置を変える。走行中の経由点や射撃後の退避は優先する。
+    if (++quiet >= 600 && at.distance(plan.goal) <= 36.0) {
+      helping = !helping
+      quiet = 0
+    }
+    return if (helping) plan.support else plan.goal
+  }
+}
+
 /** 1 両専用。試合側から与えられた目的地と、その車両から見える敵に基づいて入力を返す。 */
 internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Random) {
   private val gunner = TankGunner(skill, random)
@@ -62,10 +97,20 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
   private var flanked: Int? = null
   private var remaining = 0
 
+  private val patrol = BattlePatrol()
+
+  fun setBattle(order: BattleDestination, recapture: Boolean) {
+    if (order !== patrol.order) setWaypoints(order.waypoints)
+    patrol.assign(order, recapture)
+  }
+
+  fun hit() = patrol.contact()
+
   fun setWaypoints(points: List<BotPoint>) = waypoints.update(points)
 
   /** 実際に主砲を発射したときだけ呼ぶ。 */
   fun fired(aim: BotAim) {
+    patrol.contact()
     gunner.fired()
     if (style == BotStyle.CAUTIOUS) lastShot = aim.point
   }
@@ -109,7 +154,8 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
       remaining = 240
     }
     if (aim == null && remaining <= 0) flanked = null
-    val next = waypoints.next(self.position, goal, remaining <= 0)
+    val next =
+        waypoints.next(self.position, patrol.destination(self.position, goal), remaining <= 0)
     val destination =
         if (remaining > 0) {
           remaining--
@@ -143,7 +189,7 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
     val fx = TankRules.forwardX(self.yaw)
     val fz = TankRules.forwardZ(self.yaw)
     for (d in listOf(6.0, 10.0)) {
-      for ((dx, dz) in listOf(-fx to -fz, fz to -fx, -fz to fx)) {
+      for ((dx, dz) in listOf(-fx to -fz, side * fz to -side * fx, -side * fz to side * fx)) {
         val p = self.position.copy(x = self.position.x + dx * d, z = self.position.z + dz * d)
         val cell = p.cell()
         if (

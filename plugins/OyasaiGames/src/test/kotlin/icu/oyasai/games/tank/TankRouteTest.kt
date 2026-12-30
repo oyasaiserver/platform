@@ -26,6 +26,13 @@ class TankRouteTest {
   }
 
   @Test
+  fun `equal cost corner choices reflect with the route`() {
+    fun path(sign: Int) =
+        complete(TankRoute(light, origin, -135.0 * sign, RouteCell(6 * sign, 0, -6), flat))
+    assertEquals(path(1).map { it.copy(x = -it.x) }, path(-1))
+  }
+
+  @Test
   fun `an obstacle on the shoulder outweighs one further away on either side`() {
     fun route(sign: Int): List<RouteCell> {
       val terrain = TankTerrain { x, y, z ->

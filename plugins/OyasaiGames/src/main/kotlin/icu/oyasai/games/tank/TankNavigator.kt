@@ -243,12 +243,16 @@ internal class TankNavigator {
 
   private fun avoid(terrain: TankTerrain, allies: List<BotVehicle>): TankTerrain {
     if (allies.isEmpty()) return terrain
+    // 探索中は味方の観測位置が変わらない。列ごとの三角関数の再計算を避ける。
+    val fx = DoubleArray(allies.size) { TankRules.forwardX(allies[it].yaw) }
+    val fz = DoubleArray(allies.size) { TankRules.forwardZ(allies[it].yaw) }
     return TankTerrain { x, y, z ->
-      allies.any { friend ->
+      allies.indices.any { i ->
+        val friend = allies[i]
         val dx = x + 0.5 - friend.position.x
         val dz = z + 0.5 - friend.position.z
-        val along = dx * TankRules.forwardX(friend.yaw) + dz * TankRules.forwardZ(friend.yaw)
-        val across = dx * TankRules.forwardZ(friend.yaw) - dz * TankRules.forwardX(friend.yaw)
+        val along = dx * fx[i] + dz * fz[i]
+        val across = dx * fz[i] - dz * fx[i]
         abs(along) < friend.spec.length / 2 + 1.8 && abs(across) < friend.spec.width / 2 + 0.35
       } || terrain.solid(x, y, z)
     }

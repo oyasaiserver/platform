@@ -12,7 +12,7 @@ class TankBattleSoloTest {
       checkNotNull(javaClass.classLoader.getResourceAsStream("config.yml")).bufferedReader().use {
         TankBattleConfig.read(YamlConfiguration.loadConfiguration(it))
       }
-  private val match = TankBattleMatch(config)
+  private val match = TankBattleMatch(config, Random(76))
   private val rules = match.rules
   private val human = UUID(0, 1)
   private val light = config.vehicles.getValue("light")
@@ -44,6 +44,29 @@ class TankBattleSoloTest {
         match.tick(positions::get)
         match.dispatchBots(match::home, ::spawn)
       }
+
+  @Test
+  fun `fill order is drawn per match independently of the common guard flank`() {
+    val seen = mutableSetOf<Pair<Boolean, BattleTeam>>()
+    for (seed in 0..31) {
+      val game = TankBattleMatch(config, Random(seed))
+      assertTrue(game.join(human, assertNotNull(game.place(RED, light)), light))
+      assertTrue(game.start())
+      val order = game.bots.map { game.rules.members.getValue(it).team }.distinct()
+      assertEquals(game.fillOrder, order)
+      seen.add(game.guardNorth to order.first())
+      for (id in game.bots) {
+        val side = game.rules.members.getValue(id).team
+        val points = config.spawnPoints.getValue(side)
+        val plan = game.destination(id, points.first())
+        if (plan.guard) {
+          assertEquals(game.guardNorth, plan.goal.z < 0)
+          assertEquals(plan.goal, game.destination(id, points.last()).goal)
+        }
+      }
+    }
+    assertEquals(4, seen.size)
+  }
 
   /** 車体座標と砲弾の撃破通知を入力し、既定の人数・時間・得点で1試合を通す。 */
   @Test
@@ -140,7 +163,7 @@ class TankBattleSoloTest {
     }
     val brains = bots.mapIndexed { i, id ->
       TankBot(config.difficulty.defaults, match.style(id), Random(i)).apply {
-        setWaypoints(orders[i].waypoints)
+        setBattle(orders[i], false)
       }
     }
     // 射線なしの平地。実際の判断と速度・旋回式を使い、車体の表示とブロック衝突は省く。
@@ -152,6 +175,7 @@ class TankBattleSoloTest {
         val allies = vehicles.filter {
           it.id != i && rules.members.getValue(bots[it.id]).team == team
         }
+        brains[i].setBattle(orders[i], rules.capture.owner?.let { it != team } == true)
         val drive =
             brains[i]
                 .tick(

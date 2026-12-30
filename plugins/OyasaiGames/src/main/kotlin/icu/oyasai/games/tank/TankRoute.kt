@@ -37,6 +37,9 @@ internal class TankRoute(
     val priority = cost + 2 * remaining
   }
 
+  // 同コストの候補を調べる順序も、左右反転した経路では東西を入れ替える。
+  private val directions =
+      if (goal.x < start.x || (goal.x == start.x && start.x > 0)) WESTWARD else Heading.entries
   private val open = PriorityQueue(compareBy<Node> { it.priority }.thenBy { it.remaining })
   private val costs = HashMap<State, Int>()
   private var left = MAX_EXPANSIONS
@@ -118,7 +121,7 @@ internal class TankRoute(
             node.remaining > 24 &&
             (goal.x - at.x) * TankRules.forwardX(yaw) + (goal.z - at.z) * TankRules.forwardZ(yaw) >
                 0
-    for (dir in Heading.entries) {
+    for (dir in directions) {
       val angle = abs(TankRules.wrapYaw(dir.yaw - yaw))
       val straight = angle <= yawStep
       if (!straight && !turn) continue
@@ -141,11 +144,11 @@ internal class TankRoute(
   // 両側の余裕が同じなら、さらに外側にも壁がない車線を優先する。
   private fun edgeCost(at: RouteCell, dir: Heading): Int {
     // 片側の外に障害物があっても、反対側の路肩の方が近ければそちらを優先する。
-    for (side in listOf(-1, 1)) {
+    for (side in -1..1 step 2) {
       val shoulder = halfWidth * side
       if (column(at.x + dir.dz * shoulder, at.y, at.z - dir.dx * shoulder).low > at.y) return 8
     }
-    for (side in listOf(-1, 1)) {
+    for (side in -1..1 step 2) {
       val offset = (halfWidth + 1) * side
       val x = at.x + dir.dz * offset
       val z = at.z - dir.dx * offset
@@ -217,6 +220,7 @@ internal class TankRoute(
   }
 
   private companion object {
+    val WESTWARD = listOf(Heading.SOUTH, Heading.EAST, Heading.NORTH, Heading.WEST)
     const val CLEARANCE = 0.2
     const val MAX_EXPANSIONS = 2048
     const val MAX_BATCH = 16

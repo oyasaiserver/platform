@@ -667,6 +667,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       shell.shooter.driver?.sendMessage("味方の戦車にはダメージが入りません。")
       return false
     }
+    target.pilot?.hit()
     val armor = hit.box.armor
     val cos =
         TankRules.impactCos(

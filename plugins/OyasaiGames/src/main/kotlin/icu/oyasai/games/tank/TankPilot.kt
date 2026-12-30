@@ -8,11 +8,10 @@ import org.bukkit.util.Vector
 
 /** 試合側が毎 tick 渡す対象。敵として明示した戦車以外を照準の候補にしない。 */
 internal data class BotMission(
-    val destination: BotPoint,
+    val destination: BattleDestination,
     val allies: Collection<Tank>,
     val enemies: Collection<Tank>,
-    /** 出撃する車両ごとに、通ってほしい道の上の座標を順に渡す。空なら目的地へ直行する。 */
-    val waypoints: List<BotPoint> = emptyList(),
+    val recapture: Boolean,
 )
 
 /** TankModule の同期 tick だけで使う Paper との接点。 */
@@ -34,18 +33,20 @@ internal class TankPilot(
   private var pending: BotAim? = null
   private var allies = emptyList<Tank>()
 
+  fun hit() = bot.hit()
+
   fun decide(): TankControls {
     val orders = mission(tank)
     val others = active.filter { it !== tank && it.world == world && it.hp > 0 }
     allies = others.filter { it in orders.allies }
     val enemies = others.filter { it in orders.enemies && it !in orders.allies }
-    bot.setWaypoints(orders.waypoints)
+    bot.setBattle(orders.destination, orders.recapture)
     val decision =
         bot.tick(
             tank.observation(),
             tank.speed,
             tank.gunPoint(0.0).point(),
-            orders.destination,
+            orders.destination.goal,
             allies.map { it.observation() },
             enemies.map { it.observation() },
             terrain,

@@ -1,11 +1,21 @@
 package icu.oyasai.games.tank
 
 import java.util.UUID
+import kotlin.random.Random
 
 internal data class BattlePlace(val team: BattleTeam, val home: Int, val replaces: UUID? = null)
 
 /** 人と自動操縦車の交代を同じ参加枠と時計で管理する。車両の生成・消去は試合側で行う。 */
-internal class TankBattleMatch(private val config: TankBattleConfig) {
+internal class TankBattleMatch(
+    private val config: TankBattleConfig,
+    random: Random = Random.Default,
+) {
+  // 同じ試合の再出撃・途中交代でも見張りの側をそろえる。
+  val guardNorth = random.nextBoolean()
+
+  // 自動補充の順がそのまま初回の出撃・更新順になる。毎試合、先に動く側も抽選する。
+  val fillOrder = if (random.nextBoolean()) BattleTeam.entries else BattleTeam.entries.reversed()
+
   val rules =
       TankBattleRules(config.scoring, config.heavyLimits, config.minTeamSize, config.maxTeamSize)
   private val homes = linkedMapOf<UUID, Int>()
@@ -85,7 +95,7 @@ internal class TankBattleMatch(private val config: TankBattleConfig) {
   fun start(): Boolean {
     if (rules.running || rules.finished || homes.isEmpty()) return false
     if (config.fillBots) {
-      for (team in BattleTeam.entries) {
+      for (team in fillOrder) {
         val used = teamIds(team).map(::home)
         for (index in 0 until rules.teamSize) {
           if (rules.missing(team) == 0) break
@@ -120,7 +130,7 @@ internal class TankBattleMatch(private val config: TankBattleConfig) {
   fun destination(id: UUID, spawn: BattleSpawn): BattleDestination {
     val side = rules.members.getValue(id).team
     val vehicles = teamIds(side).filter { it in bots }.sortedBy(::home)
-    return battleDestination(config, side, vehicles.indexOf(id), vehicles.size, spawn)
+    return battleDestination(config, side, vehicles.indexOf(id), vehicles.size, spawn, guardNorth)
   }
 
   /** 人に重戦車の空きを譲った車両は、出撃できる軽・中戦車に切り替える。 */
