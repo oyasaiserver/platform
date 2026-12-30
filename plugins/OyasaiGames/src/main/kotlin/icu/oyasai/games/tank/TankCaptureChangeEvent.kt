@@ -10,11 +10,11 @@ class TankCaptureChangeEvent(
     val previous: CaptureState,
     val current: CaptureState,
 ) : Event() {
-  override fun getHandlers(): HandlerList = handlers
+  override fun getHandlers(): HandlerList = HANDLER_LIST
 
   companion object {
-    private val handlers = HandlerList()
+    private val HANDLER_LIST = HandlerList()
 
-    @JvmStatic fun getHandlerList(): HandlerList = handlers
+    @JvmStatic fun getHandlerList(): HandlerList = HANDLER_LIST
   }
 }
