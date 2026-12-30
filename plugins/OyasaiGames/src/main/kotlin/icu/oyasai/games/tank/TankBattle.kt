@@ -68,7 +68,8 @@ internal class TankBattle(
     if (rules.running)
         return "${scores()}  拠点 ${rules.capture.label}  残り ${rules.remainingSeconds}秒  人 ${drivers.size}・自動 ${match.bots.size}"
     val red = rules.members.values.count { it.team == BattleTeam.RED }
-    return "参加待ち  赤 $red 両・青 ${drivers.size - red} 両（各 ${config.minTeamSize}〜${config.maxTeamSize} 両）"
+    val phase = if (match.countdownSeconds > 0) "開始まで ${match.countdownSeconds}秒" else "参加待ち"
+    return "$phase  赤 $red 両・青 ${drivers.size - red} 両（各 ${config.minTeamSize}〜${config.maxTeamSize} 両）"
   }
 
   fun hud(tank: Tank): String =
@@ -77,15 +78,23 @@ internal class TankBattle(
   fun command(sender: CommandSender, args: Array<out String>) {
     val action = args[0].lowercase()
     if (action == "status") return sender.sendMessage(status())
-    if (action == "start" || action == "stop") {
-      if (!sender.hasPermission("oyasaigames.admin"))
-          return sender.sendMessage("試合の開始・中止には管理権限が必要です。")
-      if (action == "start") start(sender)
-      else {
-        stop()
-        sender.sendMessage("戦車バトルの受付と試合を終了しました。")
-      }
+    if (action == "start") {
+      val admin = sender.hasPermission("oyasaigames.admin")
+      val player = sender as? Player
+      if (!admin && (player == null || !playing(player)))
+          return sender.sendMessage("先に /tank join で参加してください。")
+      val world = arena ?: return sender.sendMessage("先に1人以上参加してください。")
+      if (!match.requestStart(player?.uniqueId, admin)) return sender.sendMessage(status())
+      if (admin) config.spawnWarnings(world).forEach { sender.sendMessage("§e注意 §r$it") }
+      val notice = "戦車バトルは15秒後に開始します。参加・退出・車種変更ができます。"
+      announce(notice)
+      if (player == null || !playing(player)) sender.sendMessage(notice)
       return
+    }
+    if (action == "stop") {
+      if (!sender.hasPermission("oyasaigames.admin")) return sender.sendMessage("試合の中止には管理権限が必要です。")
+      stop()
+      return sender.sendMessage("戦車バトルの受付と試合を終了しました。")
     }
     val player = sender as? Player ?: return sender.sendMessage("プレイヤーのみ使えます。")
     when (action) {
@@ -144,7 +153,10 @@ internal class TankBattle(
     player.sendMessage("${place.team.label}チーム・${vehicle.spec.model} で参加しました。退出は /tank leave です。")
     val member = rules.members.getValue(id)
     when {
-      !rules.running -> choices(player)
+      !rules.running -> {
+        choices(player)
+        if (match.countdownSeconds == 0) player.sendMessage("/tank start で15秒後に試合を始めます。")
+      }
       member.waitTicks > 0 -> {
         player.sendMessage("交代した車両の出直しまで ${member.waitSeconds} 秒です。")
         showPoints(player, points)
@@ -153,24 +165,20 @@ internal class TankBattle(
     }
   }
 
-  private fun start(sender: CommandSender) {
-    if (rules.running || rules.finished) return sender.sendMessage("すでに試合中です。")
-    val world = arena ?: return sender.sendMessage("先に1人以上参加してください。")
+  private fun start(world: World) {
     if (!config.fillBots && BattleTeam.entries.any { rules.missing(it) > 0 }) {
       val missing = BattleTeam.entries.joinToString("・") { "${it.label} ${rules.missing(it)} 両" }
-      return sender.sendMessage("両チームを同じ人数にそろえてください。あと $missing です。")
+      return announce("両チームを同じ人数にそろえてください。あと $missing です。")
     }
-    // 地形の世代によって出撃点に段差がある。試合前に予備地点も含めて管理者に知らせる。
-    config.spawnWarnings(world).forEach { sender.sendMessage("§e注意 §r$it") }
     if (
         config.spawnPoints.values.flatten().any {
           it.y < world.minHeight || it.y >= world.maxHeight
         }
     )
-        return sender.sendMessage("ワールドの高さの範囲外には出撃できません。")
+        return announce("ワールドの高さの範囲外には出撃できません。")
     if (!match.start()) {
       val limit = config.heavyLimits[rules.teamSize - 1]
-      return sender.sendMessage("この人数では、重戦車は各チーム ${limit}両までです。/tank select で変更してください。")
+      return announce("この人数では、重戦車は各チーム ${limit}両までです。/tank select で変更してください。")
     }
     try {
       val vehicles = TankBattleFleet(plugin, module, config, match, world)
@@ -184,8 +192,8 @@ internal class TankBattle(
       check(rules.members.values.all { it.alive })
     } catch (failure: Exception) {
       plugin.logger.log(Level.SEVERE, "戦車バトルの開始に失敗しました。", failure)
-      stop()
-      return sender.sendMessage("出撃できなかったため試合を中止しました。")
+      announce("出撃できなかったため試合を中止しました。")
+      return stop()
     }
     announce(
         "試合開始！ 人 ${drivers.size}・自動 ${match.bots.size}。拠点を占領して ${config.scoring.target} 点を目指しましょう。"
@@ -275,6 +283,13 @@ internal class TankBattle(
 
   fun tick() {
     val world = arena ?: return
+    if (match.countdownSeconds > 0) {
+      val before = match.countdownSeconds
+      if (match.countdown()) return start(world)
+      val left = match.countdownSeconds
+      if (before != left && (left == 10 || left <= 5)) announce("試合開始まで ${left}秒")
+      return
+    }
     if (rules.running) {
       val vehicles = checkNotNull(fleet)
       val ready = drivers.filterKeys { rules.members.getValue(it).waitTicks == 1 }.values

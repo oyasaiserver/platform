@@ -38,6 +38,45 @@ class TankBattleMatchTest {
   private fun TankBattleMatch.advance(ticks: Int) = repeat(ticks) { tick { null } }
 
   @Test
+  fun `only participants and admins can schedule one start with the final roster`() {
+    with(setup()) {
+      assertFalse(requestStart(null, true))
+      val first = player(RED)
+      assertFalse(requestStart(UUID.randomUUID(), false))
+      assertTrue(requestStart(first, false))
+      assertEquals(15, countdownSeconds)
+      repeat(100) { assertFalse(countdown()) }
+      assertFalse(requestStart(null, true))
+      assertEquals(10, countdownSeconds)
+      val next = player(BLUE)
+      leave(first)
+      assertTrue(rules.select(next, vehicles.getValue("heavy")))
+      repeat(199) { assertFalse(countdown()) }
+      assertFalse(rules.running)
+      assertTrue(countdown())
+      assertFalse(countdown())
+      launch()
+      assertTrue(rules.members.getValue(next).vehicle.heavy)
+      assertFalse(requestStart(next, false))
+    }
+  }
+
+  @Test
+  fun `empty lobby cancels countdown and invalid final lineup may retry`() {
+    with(setup("fill-bots" to false, "min-team-size" to 1)) {
+      val first = player(RED)
+      assertTrue(requestStart(null, true))
+      leave(first)
+      val second = player(RED)
+      repeat(300) { assertFalse(countdown()) }
+      assertTrue(requestStart(second, false))
+      repeat(300) { countdown() }
+      assertFalse(start())
+      assertTrue(requestStart(null, true))
+    }
+  }
+
+  @Test
   fun `without autofill a vacant seat never becomes a bot`() {
     with(setup("fill-bots" to false, "min-team-size" to 1, "max-team-size" to 2)) {
       assertFalse(start())

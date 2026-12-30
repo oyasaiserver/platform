@@ -23,6 +23,20 @@ internal class TankBattleMatch(
   val bots: Set<UUID>
     get() = styles.keys
 
+  private var countdownTicks = 0
+  val countdownSeconds: Int
+    get() = (countdownTicks + 19) / 20
+
+  fun requestStart(id: UUID?, admin: Boolean): Boolean {
+    if (rules.running || rules.finished || homes.isEmpty() || countdownTicks > 0) return false
+    if (!admin && (id !in homes || id in bots)) return false
+    countdownTicks = 15 * 20
+    return true
+  }
+
+  /** 予告中は待機状態のまま。出撃の可否は最後の tick に最新の編成で判定する。 */
+  fun countdown(): Boolean = countdownTicks > 0 && --countdownTicks == 0
+
   fun home(id: UUID) = homes.getValue(id)
 
   fun style(id: UUID) = styles.getValue(id)
@@ -125,6 +139,7 @@ internal class TankBattleMatch(
     homes.remove(id)
     styles.remove(id)
     rules.leave(id)
+    if (homes.isEmpty()) countdownTicks = 0
   }
 
   fun destination(id: UUID, spawn: BattleSpawn): BattleDestination {
