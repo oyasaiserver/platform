@@ -4,6 +4,7 @@ import com.github.srain3.sociallikes.Tools
 import com.github.srain3.sociallikes.Tools.color
 import com.github.srain3.sociallikes.datas.SignPdcMigration
 import com.github.srain3.sociallikes.stats.SLDataLogger
+import com.github.srain3.sociallikes.stats.SLDataStatsService.RankingPeriod
 import org.bukkit.Bukkit
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -89,7 +90,7 @@ object SLDataOp : CommandExecutor, TabCompleter {
         }
         val targetName = args.getOrNull(1)
         if (targetName == null) {
-          SLData.openDialogStats(sender)
+          SLDataDialogs.open(sender, SLDataView(SLDataTab.YOU, RankingPeriod.ALL))
           SLDataLogger.log(
               sender,
               label,
@@ -101,7 +102,11 @@ object SLDataOp : CommandExecutor, TabCompleter {
         } else {
           val offline = Bukkit.getOfflinePlayer(targetName)
           val targetUuid = offline.uniqueId
-          SLData.openDialogStats(sender, targetUuid, offline.name ?: targetName)
+          SLDataDialogs.open(
+              sender,
+              SLDataView(SLDataTab.YOU, RankingPeriod.ALL),
+              SLDataDialogs.DialogStatsTarget(targetUuid, offline.name ?: targetName),
+          )
           SLDataLogger.log(
               sender,
               label,

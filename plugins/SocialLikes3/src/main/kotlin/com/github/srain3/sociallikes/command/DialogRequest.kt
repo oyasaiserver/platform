@@ -1,32 +1,21 @@
 package com.github.srain3.sociallikes.command
 
-import com.github.srain3.sociallikes.stats.SLDataStatsService.Period
+import com.github.srain3.sociallikes.stats.SLDataStatsService.RankingPeriod
 
-internal fun parseDialogRequest(args: List<String>): DialogRequest {
-  var period = Period.WEEK
-  args.forEach { arg ->
-    dialogPeriod(arg)?.let {
-      period = it
-      return@forEach
-    }
-  }
-  return DialogRequest(period)
-}
+/** 推移グラフの期間。読めない引数は無視し、最後に書かれた期間を使う。指定が無ければ今週。 */
+internal fun parseTrendPeriod(args: List<String>): RankingPeriod =
+    args.mapNotNull(::trendPeriod).lastOrNull() ?: RankingPeriod.WEEK
 
-private fun dialogPeriod(raw: String?): Period? =
-    when (raw?.lowercase()) {
+private fun trendPeriod(raw: String): RankingPeriod? =
+    when (raw.lowercase()) {
       "week",
       "weekly",
-      "w" -> Period.WEEK
+      "w" -> RankingPeriod.WEEK
       "month",
       "monthly",
-      "m" -> Period.MONTH
+      "m" -> RankingPeriod.MONTH
       "year",
       "yearly",
-      "y" -> Period.YEAR
+      "y" -> RankingPeriod.YEAR
       else -> null
     }
-
-internal data class DialogRequest(
-    val period: Period,
-)

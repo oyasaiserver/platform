@@ -6,7 +6,6 @@ import com.github.srain3.sociallikes.Tools
 import com.github.srain3.sociallikes.Tools.color
 import com.github.srain3.sociallikes.datas.SLDatabase
 import com.github.srain3.sociallikes.stats.SLDataStatsService
-import com.github.srain3.sociallikes.stats.SLDataStatsService.LikeSeries
 import com.github.srain3.sociallikes.stats.SLDataStatsService.Period
 import com.github.srain3.sociallikes.stats.SLDataStatsService.RankingPeriod
 import io.papermc.paper.connection.PlayerGameConnection
@@ -18,43 +17,26 @@ import io.papermc.paper.registry.data.dialog.action.DialogAction
 import io.papermc.paper.registry.data.dialog.body.DialogBody
 import io.papermc.paper.registry.data.dialog.type.DialogType
 import java.io.File
-import java.time.LocalDate
 import java.util.UUID
-import kotlin.math.max
+import java.util.logging.Level
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.Style
 import org.bukkit.Bukkit
-import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerQuitEvent
-import org.bukkit.inventory.ItemStack
-import org.bukkit.inventory.meta.SkullMeta
 
 internal object SLDataDialogs {
   private const val DIALOG_BODY_WIDTH = 520
   private const val DIALOG_BUTTON_WIDTH = 130
   private const val DIALOG_ACTION_COLUMNS = 2
 
-  private val activeDialogRequests = mutableMapOf<UUID, DialogRequest>()
-  private val activeDialogRankingPeriods = mutableMapOf<UUID, RankingPeriod>()
+  private val latestRequests = java.util.concurrent.ConcurrentHashMap<UUID, Any>()
   private val activeDialogStatsTargets = mutableMapOf<UUID, DialogStatsTarget>()
   private val activeDialogStatsCategories = mutableMapOf<UUID, DialogStatsCategory>()
   private val dialogStatsIncludeLifeWorld = mutableMapOf<UUID, Boolean>()
 
-  private val dialogWeekKey = Key.key("sociallikes3", "sldata_week")
-  private val dialogMonthKey = Key.key("sociallikes3", "sldata_month")
-  private val dialogYearKey = Key.key("sociallikes3", "sldata_year")
-  private val dialogOtherFormatsKey = Key.key("sociallikes3", "sldata_other_formats")
-  private val dialogOtherFormatsBackKey = Key.key("sociallikes3", "sldata_other_formats_back")
-  private val dialogPreviewGraphKey = Key.key("sociallikes3", "sldata_preview_graph")
-  private val dialogRankingKey = Key.key("sociallikes3", "sldata_ranking")
-  private val dialogRankingWeekKey = Key.key("sociallikes3", "sldata_ranking_week")
-  private val dialogRankingMonthKey = Key.key("sociallikes3", "sldata_ranking_month")
-  private val dialogRankingYearKey = Key.key("sociallikes3", "sldata_ranking_year")
-  private val dialogRankingAllKey = Key.key("sociallikes3", "sldata_ranking_all")
-  private val dialogStatsKey = Key.key("sociallikes3", "sldata_stats2")
   private val dialogStatsReloadKey = Key.key("sociallikes3", "sldata_stats2_reload")
   private val dialogStatsPeriodKey = Key.key("sociallikes3", "sldata_stats2_period")
   private val activeDialogStatsPeriods =
@@ -63,6 +45,7 @@ internal object SLDataDialogs {
   private val dialogStatsSettingsKey = Key.key("sociallikes3", "sldata_stats2_settings")
   private val dialogStatsSettingsBackKey = Key.key("sociallikes3", "sldata_stats2_settings_back")
 
+  private val dialogStatsHomeKey = Key.key("sociallikes3", "sldata_stats2_home")
   private val dialogCloseKey = Key.key("sociallikes3", "sldata_close")
 
   /**
@@ -124,225 +107,116 @@ internal object SLDataDialogs {
     player.sendMessage(Tools.socialLikesLOGO + " &fserver: 宣伝の公開集計を送信しました。".color())
   }
 
-  internal fun openDialog(player: Player, request: DialogRequest) {
-    openDialog(player, request.period)
+  /** `/sldata` の4画面を開く。集計は別スレッドで行い、続けて押されたときは最後の1回だけ表示する。 */
+  internal fun open(
+      player: Player,
+      view: SLDataView,
+      target: DialogStatsTarget = DialogStatsTarget(player.uniqueId, player.name),
+  ) {
+    val request = Any()
+    latestRequests[player.uniqueId] = request
+    activeDialogStatsTargets[player.uniqueId] = target
+    Bukkit.getScheduler()
+        .runTaskAsynchronously(
+            Tools.plugin,
+            Runnable {
+              val dialog =
+                  try {
+                    buildScreen(player.uniqueId, view, target)
+                  } catch (e: Exception) {
+                    Tools.plugin.logger.log(Level.SEVERE, "[SLData] 画面を作れませんでした: $view", e)
+                    null
+                  }
+              Bukkit.getScheduler()
+                  .runTask(
+                      Tools.plugin,
+                      Runnable {
+                        if (!player.isOnline || !latestRequests.remove(player.uniqueId, request))
+                            return@Runnable
+                        if (dialog != null) player.showDialog(dialog)
+                        else player.sendMessage(Tools.socialLikesLOGO + " &c統計を表示できませんでした。".color())
+                      },
+                  )
+            },
+        )
   }
 
-  internal fun openDialog(player: Player, period: Period) {
-    // The dialog graph is intentionally fixed at 2x with the low-block axis.
-    val size = DialogGraphSize.LARGE
-    val config = currentDialogRenderConfig().withWidthStyle(DialogWidthStyle.ASCII_LOW)
-    activeDialogRequests[player.uniqueId] = DialogRequest(period)
-    val palette = dialogTextPalette(player)
-    val series = SLDataStatsService.loadSeries(period, 9)
-    val subtitle = dialogSubtitle(series, size, config)
-    val graph = buildDialogGraph(series, size, config)
-    val bodyWidth = dialogBodyWidth(graph)
-    val playerHeadBody = dialogPlayerHeadBody(player, series, bodyWidth, 32, 32)
-
-    val actions =
-        listOf(
-            dialogButton("週間", "週次に切替", dialogWeekKey),
-            dialogButton("月間", "月次に切替", dialogMonthKey),
-            dialogButton("年間", "年次に切替", dialogYearKey),
-            dialogButton(
-                stats2Text("Section.stats2.actions.details_label", "詳細統計"),
-                stats2Text(
-                    "Section.stats2.actions.details_tooltip",
-                    "交流・応援・一番乗りの詳細を表示",
-                ),
-                dialogStatsKey,
-            ),
-            dialogButton(
-                stats2Text("Section.stats2.actions.other_formats_label", "他の形式で見る"),
-                "ランキング",
-                dialogOtherFormatsKey,
-            ),
-        )
-    val dialog = Dialog.create { builder ->
+  private fun buildScreen(viewer: UUID, view: SLDataView, target: DialogStatsTarget): Dialog {
+    val body =
+        when (view.tab) {
+          SLDataTab.TREND ->
+              SLDataScreens.trend(
+                  SLDataStatsService.loadSeries(
+                      when (view.period) {
+                        RankingPeriod.WEEK -> Period.WEEK
+                        RankingPeriod.YEAR -> Period.YEAR
+                        RankingPeriod.MONTH,
+                        RankingPeriod.ALL -> Period.MONTH
+                      },
+                      SLDataScreens.CHART_BUCKETS,
+                  )
+              )
+          SLDataTab.RANKING -> rankingScreen(viewer, view.period)
+          SLDataTab.YOU -> SLDataScreens.you(getOrLoadExtendedStats(target.uuid, false))
+          SLDataTab.RHYTHM -> SLDataScreens.rhythm(getOrLoadExtendedStats(target.uuid, false))
+        }
+    val title =
+        when (view.tab) {
+          SLDataTab.TREND,
+          SLDataTab.RANKING -> "みんなのいいね"
+          SLDataTab.YOU,
+          SLDataTab.RHYTHM -> "${target.name} のいいね"
+        }
+    return Dialog.create { builder ->
       builder
           .empty()
           .base(
-              DialogBase.builder(Component.text(summaryTitle(series), NamedTextColor.LIGHT_PURPLE))
+              DialogBase.builder(Component.text(title).font(DIALOG_FONT))
                   .canCloseWithEscape(true)
+                  .pause(false)
                   .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                  .body(
-                      listOf(
-                          playerHeadBody,
-                          DialogBody.plainMessage(
-                              Component.text(
-                                      subtitle,
-                                      palette.secondary,
-                                  )
-                                  .font(DIALOG_FONT),
-                              bodyWidth,
-                          ),
-                          DialogBody.plainMessage(
-                              graph.component,
-                              bodyWidth,
-                          ),
-                      )
-                  )
+                  .body(listOf(DialogBody.plainMessage(body, PIXEL_ROW_WIDTH + 10)))
                   .build()
           )
           .type(
-              DialogType.multiAction(actions)
-                  .columns(2)
-                  .exitAction(dialogButton("閉じる", "閉じます", dialogCloseKey))
-                  .build()
+              DialogType.notice(
+                  ActionButton.builder(Component.text("閉じる").font(DIALOG_FONT)).width(120).build()
+              )
           )
     }
-    player.showDialog(dialog)
-    player.sendMessage(
-        Tools.socialLikesLOGO + " &fdialog: Paper Dialog APIで送信しました。統合版は不可見込みです。".color()
+  }
+
+  private fun rankingScreen(viewer: UUID, period: RankingPeriod): Component {
+    val ranking = SLDataStatsService.loadOwnerLikeRanking(period, Int.MAX_VALUE)
+    val shown =
+        ranking.leaders
+            .withIndex()
+            .filter {
+              it.index < SLDataScreens.RANKING_ROWS || it.value.ownerUuid == viewer.toString()
+            }
+            .let { rows ->
+              // 見ている人が圏外なら、最後の1行をその人の順位にする。
+              if (rows.size > SLDataScreens.RANKING_ROWS)
+                  rows.take(SLDataScreens.RANKING_ROWS - 1) + rows.last()
+              else rows
+            }
+    val names = SLDatabase.loadPlayerNamesBlocking(shown.map { it.value.ownerUuid })
+    return SLDataScreens.ranking(
+        period,
+        ranking.total,
+        shown.map { (index, row) ->
+          SLDataScreens.RankingEntry(
+              index + 1,
+              UUID.fromString(row.ownerUuid),
+              names[row.ownerUuid] ?: row.ownerUuid.take(8),
+              row.currentCount,
+          )
+        },
+        viewer,
     )
   }
 
   private fun dialogTextPalette(player: Player): DialogTextPalette = DialogTextPalette.DEFAULT
-
-  private fun openDialogOtherFormats(player: Player) {
-    val actions =
-        listOf(
-            dialogButton("ランキング", "制作者別いいね数 Top5", dialogRankingKey),
-            dialogButton("グラフへ戻る", "通常のグラフへ戻る", dialogOtherFormatsBackKey),
-        )
-    player.showDialog(
-        Dialog.create { builder ->
-          builder
-              .empty()
-              .base(
-                  DialogBase.builder(Component.text("他の形式で見る", NamedTextColor.LIGHT_PURPLE))
-                      .canCloseWithEscape(true)
-                      .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                      .body(
-                          listOf(
-                              DialogBody.plainMessage(
-                                  Component.text(
-                                          "ランキングや別の表示方式を選べます。",
-                                          dialogTextPalette(player).secondary,
-                                      )
-                                      .font(DIALOG_FONT),
-                                  DIALOG_BODY_WIDTH,
-                              )
-                          )
-                      )
-                      .build()
-              )
-              .type(
-                  DialogType.multiAction(actions)
-                      .columns(2)
-                      .exitAction(dialogButton("閉じる", "閉じます", dialogCloseKey))
-                      .build()
-              )
-        }
-    )
-  }
-
-  internal fun openDialogRanking(
-      player: Player,
-      period: RankingPeriod = activeDialogRankingPeriods[player.uniqueId] ?: RankingPeriod.WEEK,
-  ) {
-    activeDialogRankingPeriods[player.uniqueId] = period
-    val ranking = SLDataStatsService.loadOwnerLikeRanking(period)
-    val rows = ranking.leaders
-    val playerNames = SLDatabase.loadPlayerNamesBlocking(rows.map { it.ownerUuid })
-    val maxCount = rows.maxOfOrNull { it.currentCount } ?: 0
-    val palette = dialogTextPalette(player)
-    val bodyWidth = 250
-    val body = mutableListOf<DialogBody>()
-    body +=
-        DialogBody.plainMessage(
-            Component.text(
-                    "${dialogRankingPeriodLabel(ranking.period, ranking.startDate)}に押された全いいね ／ 合計 ${formatDialogCount(ranking.total, DialogLabelStyle.FULLWIDTH)}",
-                    dialogTextPalette(player).secondary,
-                )
-                .font(DIALOG_FONT),
-            bodyWidth,
-        )
-    body +=
-        DialogBody.plainMessage(
-            Component.text("制作者ごとの受信いいね数", palette.secondary).font(DIALOG_FONT),
-            bodyWidth,
-        )
-    if (rows.isEmpty()) {
-      body +=
-          DialogBody.plainMessage(
-              Component.text(
-                      "${ranking.period.label}のいいねデータはまだありません。",
-                      dialogTextPalette(player).secondary,
-                  )
-                  .font(DIALOG_FONT),
-              bodyWidth,
-          )
-    } else {
-      rows.forEachIndexed { index, summary ->
-        body +=
-            dialogRankingRowBody(
-                index,
-                summary,
-                playerNames,
-                maxCount,
-                bodyWidth,
-            )
-      }
-    }
-
-    val actions =
-        listOf(
-            dialogButton("週間", "今週の制作者別いいね数", dialogRankingWeekKey),
-            dialogButton("月間", "今月の制作者別いいね数", dialogRankingMonthKey),
-            dialogButton("年間", "今年の制作者別いいね数", dialogRankingYearKey),
-            dialogButton("全期間", "全いいね（いいね時刻を問わない）", dialogRankingAllKey),
-            dialogButton("再読込", "ランキングを再表示", dialogRankingKey),
-            dialogButton(
-                stats2Text("Section.stats2.actions.graph_label", "通常グラフ"),
-                stats2Text("Section.stats2.actions.graph_tooltip", "週次グラフへ戻る"),
-                dialogPreviewGraphKey,
-            ),
-            dialogButton(
-                stats2Text("Section.stats2.actions.details_label", "詳細統計"),
-                stats2Text(
-                    "Section.stats2.actions.details_tooltip",
-                    "交流・応援・一番乗りの詳細を表示",
-                ),
-                dialogStatsKey,
-            ),
-            dialogButton(
-                stats2Text("Section.stats2.actions.other_formats_label", "他の形式で見る"),
-                stats2Text(
-                    "Section.stats2.actions.other_formats_tooltip",
-                    "ランキングを選択",
-                ),
-                dialogOtherFormatsKey,
-            ),
-        )
-    val dialog = Dialog.create { builder ->
-      builder
-          .empty()
-          .base(
-              DialogBase.builder(
-                      Component.text(
-                          "いいね数 Top5 — ${ranking.period.label}",
-                          NamedTextColor.LIGHT_PURPLE,
-                      )
-                  )
-                  .canCloseWithEscape(true)
-                  .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                  .body(body)
-                  .build()
-          )
-          .type(
-              DialogType.multiAction(actions)
-                  .columns(2)
-                  .exitAction(dialogButton("閉じる", "閉じます", dialogCloseKey))
-                  .build()
-          )
-    }
-    player.showDialog(dialog)
-    player.sendMessage(
-        Tools.socialLikesLOGO + " &fdialog ranking: ヘッド付きTop5をPaper Dialog APIで送信しました。".color()
-    )
-  }
 
   internal fun currentCategory(player: Player) =
       activeDialogStatsCategories[player.uniqueId] ?: DialogStatsCategory.OVERVIEW
@@ -389,6 +263,7 @@ internal object SLDataDialogs {
                     )
                   } +
                       listOf(
+                          dialogButton("‹ もどる", "「あなた」の画面へ戻る", dialogStatsHomeKey),
                           dialogButton(
                               periodLabel,
                               "集計期間を切り替えます（今週/今月/全期間）",
@@ -570,18 +445,6 @@ internal object SLDataDialogs {
     return saveDialogStatsDump(statsContent)
   }
 
-  private fun dialogRankingPeriodLabel(
-      period: RankingPeriod,
-      startDate: java.time.LocalDate?,
-  ): String =
-      when (period) {
-        RankingPeriod.ALL -> "全期間（いいね時刻を問わない）"
-        else ->
-            "${period.label}（${startDate?.year}/${startDate?.monthValue}/${startDate?.dayOfMonth}〜）"
-      }
-
-  private fun dialogBodyWidth(graph: DialogGraph): Int = max(DIALOG_BODY_WIDTH, graph.width)
-
   private fun dialogButton(label: String, tooltip: String, key: Key): ActionButton =
       ActionButton.builder(Component.text(label))
           .tooltip(Component.text(tooltip))
@@ -589,38 +452,14 @@ internal object SLDataDialogs {
           .action(DialogAction.customClick(key, null))
           .build()
 
-  private fun dialogPlayerHeadBody(
-      player: Player,
-      series: LikeSeries,
-      bodyWidth: Int,
-      iconWidth: Int,
-      iconHeight: Int,
-  ): DialogBody {
-    val head = ItemStack(Material.PLAYER_HEAD)
-    val meta = head.itemMeta as? SkullMeta
-    if (meta != null) {
-      meta.owningPlayer = player
-      head.itemMeta = meta
-    }
-    val latest = series.latest?.count ?: 0
-    val description =
-        Component.text(
-                "${player.name} ／ ${iconWidth}x${iconHeight} ／ 合計 ${formatDialogCount(series.total, DialogLabelStyle.FULLWIDTH)} ／ 最新 ${formatDialogCount(latest, DialogLabelStyle.FULLWIDTH)}",
-                NamedTextColor.GRAY,
-            )
-            .font(DIALOG_FONT)
-    return DialogBody.item(head)
-        .description(DialogBody.plainMessage(description, bodyWidth))
-        .showTooltip(true)
-        .showDecorations(false)
-        .width(iconWidth.coerceIn(1, 256))
-        .height(iconHeight)
-        .build()
-  }
-
   internal fun onDialogClick(event: PlayerCustomClickEvent) {
     val player = (event.commonConnection as? PlayerGameConnection)?.player ?: return
-    val current = activeDialogRequests[player.uniqueId] ?: DialogRequest(Period.WEEK)
+    val shownTarget =
+        activeDialogStatsTargets[player.uniqueId] ?: DialogStatsTarget(player.uniqueId, player.name)
+    SLDataView.byKey(event.identifier)?.let { view ->
+      open(player, view, shownTarget)
+      return
+    }
     DialogStatsCategory.byKey(event.identifier)?.let { category ->
       val target = activeDialogStatsTargets[player.uniqueId]
       if (target == null) openDialogStats(player, category = category)
@@ -628,18 +467,8 @@ internal object SLDataDialogs {
       return
     }
     when (event.identifier) {
-      dialogWeekKey -> openDialog(player, Period.WEEK)
-      dialogMonthKey -> openDialog(player, Period.MONTH)
-      dialogYearKey -> openDialog(player, Period.YEAR)
-      dialogOtherFormatsKey -> openDialogOtherFormats(player)
-      dialogOtherFormatsBackKey -> openDialog(player, current.period)
-      dialogPreviewGraphKey -> openDialog(player, current)
-      dialogRankingWeekKey -> openDialogRanking(player, RankingPeriod.WEEK)
-      dialogRankingMonthKey -> openDialogRanking(player, RankingPeriod.MONTH)
-      dialogRankingYearKey -> openDialogRanking(player, RankingPeriod.YEAR)
-      dialogRankingAllKey -> openDialogRanking(player, RankingPeriod.ALL)
-      dialogRankingKey -> openDialogRanking(player)
-      dialogStatsKey -> openDialogStats(player)
+      slDataDetailsKey -> openDialogStats(player, shownTarget.uuid, shownTarget.name)
+      dialogStatsHomeKey -> open(player, SLDataView(SLDataTab.YOU, RankingPeriod.ALL), shownTarget)
       dialogStatsSettingsKey -> openDialogStatsSettings(player)
       dialogStatsSettingsBackKey -> {
         val target = activeDialogStatsTargets[player.uniqueId]
@@ -674,8 +503,6 @@ internal object SLDataDialogs {
         openDialogStatsSettings(player)
       }
       dialogCloseKey -> {
-        activeDialogRequests.remove(player.uniqueId)
-        activeDialogRankingPeriods.remove(player.uniqueId)
         activeDialogStatsTargets.remove(player.uniqueId)
         activeDialogStatsCategories.remove(player.uniqueId)
         dialogStatsIncludeLifeWorld.remove(player.uniqueId)
@@ -685,8 +512,7 @@ internal object SLDataDialogs {
   }
 
   internal fun onQuit(event: PlayerQuitEvent) {
-    activeDialogRequests.remove(event.player.uniqueId)
-    activeDialogRankingPeriods.remove(event.player.uniqueId)
+    latestRequests.remove(event.player.uniqueId)
     activeDialogStatsTargets.remove(event.player.uniqueId)
     activeDialogStatsCategories.remove(event.player.uniqueId)
     dialogStatsIncludeLifeWorld.remove(event.player.uniqueId)

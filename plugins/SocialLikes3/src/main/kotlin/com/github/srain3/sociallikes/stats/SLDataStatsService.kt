@@ -576,9 +576,8 @@ object SLDataStatsService {
       ownerTotalBuildCounts[ownerUuidStr] = (ownerTotalBuildCounts[ownerUuidStr] ?: 0) + 1
       creatorLikeCounts[ownerUuidStr] = (creatorLikeCounts[ownerUuidStr] ?: 0) + periodLikes
 
-      if (periodLikes > 0) {
-        globalBuildLikeCounts.add(periodLikes)
-      }
+      // 自分の平均・中央値と比べる値なので、同じく0件の作品も数える。
+      globalBuildLikeCounts.add(periodLikes)
 
       val isPostCutoff = build.time >= reliableInitialLikeBuildCreatedSince
       if (isPostCutoff) {

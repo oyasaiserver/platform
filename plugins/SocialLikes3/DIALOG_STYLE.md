@@ -1,5 +1,8 @@
 # `/sldata` ダイアログ 表記規約
 
+対象は「くわしい統計」の画面です。`/sldata` の4画面は `SLDataScreens.kt`・`PixelRow.kt` で描き、部品の作り方は
+[Dialog描画の判断記録](../../docs/Projects/social-likes3/sociallikes-dialog-text-graph.md) の「1px単位の余白」にあります。
+
 Paper Dialog API でグラフを描くときの、文字・フォント・配色の決まり。 **実装前に必ず読むこと。** ここに書かれた規約を破ると列が崩れる。
 
 **どのデータにどの「形」（比較表・棒グラフ・ヒートマップ・ランキング・単純テキスト）を選ぶかは
