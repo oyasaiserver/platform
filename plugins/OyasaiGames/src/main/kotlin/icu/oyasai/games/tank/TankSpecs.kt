@@ -802,6 +802,444 @@ internal object TankSpecs {
                       Armor(front = 6.25, frontSlope = 0.0, side = 6.25, rear = 6.25, top = 6.25),
                   damage = 24.0, // ゲーム上の値
               ),
+              // 計画だけで終わった強化型。装甲は資料の範囲の上限。
+              TankSpec(
+                  key = "9tp",
+                  label = "軽戦車（波）",
+                  model = "9TP（7TP 強化型、単砲塔）",
+                  length = 4.56,
+                  width = 2.43,
+                  height = 2.3,
+                  gunLength = 1.67,
+                  tonnes = 10.6,
+                  horsepower = 99.0,
+                  maxSpeedKmh = 29.0,
+                  hullTurnDegPerSec = 28.0, // 推定
+                  turretTraverseDegPerSec = 20.0, // 推定
+                  gunName = "37mm ボフォース wz.37",
+                  caliberMm = 37.0,
+                  muzzleVelocity = 810.0,
+                  pen100m = 58.0, // 推定
+                  pen1000m = 35.0, // 推定
+                  reloadSeconds = 6.0,
+                  ammo = 80,
+                  gunElevation = 25.0,
+                  gunDepression = 10.0,
+                  mgName = "wz.30",
+                  mgRoundsPerMinute = 600.0,
+                  // 正面の傾斜・背面・上面は推定。
+                  armor =
+                      Armor(front = 40.0, frontSlope = 22.0, side = 25.0, rear = 25.0, top = 13.0),
+                  trackWidth = 0.32,
+                  turretWidth = 1.25, // 推定
+                  turretLength = 1.6, // 推定
+                  // 側面・背面は推定。
+                  turretArmor =
+                      Armor(front = 40.0, frontSlope = 0.0, side = 25.0, rear = 25.0, top = 10.0),
+                  damage = 21.0, // ゲーム上の値
+              ),
+              // 貫通は 30 度板の 36 / 24 を換算。
+              TankSpec(
+                  key = "pz38t",
+                  label = "軽戦車（独・チェコ製）",
+                  model = "38(t)戦車 E/F型",
+                  length = 4.61,
+                  width = 2.14,
+                  height = 2.25,
+                  gunLength = 1.77,
+                  tonnes = 9.85,
+                  horsepower = 123.0,
+                  maxSpeedKmh = 42.0,
+                  hullTurnDegPerSec = 30.0, // 推定
+                  turretTraverseDegPerSec = 20.0, // 推定
+                  gunName = "3.7cm KwK 38(t)",
+                  caliberMm = 37.0,
+                  muzzleVelocity = 741.0,
+                  pen100m = 42.0,
+                  pen1000m = 28.0,
+                  reloadSeconds = 4.0,
+                  ammo = 90,
+                  gunElevation = 25.0,
+                  gunDepression = 10.0,
+                  mgName = "MG 37(t)",
+                  mgRoundsPerMinute = 650.0,
+                  armor =
+                      Armor(front = 50.0, frontSlope = 15.0, side = 30.0, rear = 15.0, top = 12.0),
+                  trackWidth = 0.293,
+                  turretWidth = 1.2, // 推定
+                  turretLength = 1.8, // 推定
+                  turretArmor =
+                      Armor(front = 50.0, frontSlope = 10.0, side = 30.0, rear = 22.0, top = 12.0),
+                  damage = 21.0, // ゲーム上の値
+              ),
+              // 貫通は 30 度板の 34 / 23 を換算。
+              TankSpec(
+                  key = "pz3e",
+                  label = "中型（独・E型）",
+                  model = "III号戦車 E型",
+                  length = 5.38,
+                  width = 2.91,
+                  height = 2.44,
+                  gunLength = 1.72,
+                  tonnes = 19.5,
+                  horsepower = 296.0,
+                  maxSpeedKmh = 40.0,
+                  hullTurnDegPerSec = 20.0, // 推定
+                  turretTraverseDegPerSec = 15.0, // 推定
+                  gunName = "3.7cm KwK 36",
+                  caliberMm = 37.0,
+                  muzzleVelocity = 745.0,
+                  pen100m = 39.0,
+                  pen1000m = 27.0,
+                  reloadSeconds = 4.0, // 推定
+                  ammo = 131,
+                  gunElevation = 20.0,
+                  gunDepression = 10.0,
+                  mgName = "MG 34",
+                  mgRoundsPerMinute = 850.0,
+                  armor =
+                      Armor(front = 30.0, frontSlope = 9.0, side = 30.0, rear = 21.0, top = 17.0),
+                  trackWidth = 0.38,
+                  turretWidth = 1.9, // 推定
+                  turretLength = 2.0, // 推定
+                  turretArmor =
+                      Armor(front = 30.0, frontSlope = 15.0, side = 30.0, rear = 30.0, top = 16.0),
+                  damage = 21.0, // ゲーム上の値
+              ),
+              // 同軸の 7.5cm 砲は再現しない。貫通は 30 度板の 1000 m 230・2000 m 200 を換算し、100 m へ延長。
+              TankSpec(
+                  key = "maus",
+                  label = "超重戦車（独）",
+                  model = "VIII号戦車マウス（V2）",
+                  length = 9.05,
+                  width = 3.67,
+                  height = 3.66,
+                  gunLength = 7.02,
+                  tonnes = 188.0,
+                  horsepower = 1200.0,
+                  maxSpeedKmh = 20.0,
+                  hullTurnDegPerSec = 8.0, // 推定
+                  turretTraverseDegPerSec = 10.0, // 推定
+                  gunName = "12.8cm KwK 44",
+                  caliberMm = 128.0,
+                  muzzleVelocity = 950.0,
+                  pen100m = 297.0, // 推定
+                  pen1000m = 266.0,
+                  reloadSeconds = 15.0, // 推定
+                  ammo = 68,
+                  gunElevation = 23.0,
+                  gunDepression = 7.0,
+                  mgName = "MG 34",
+                  mgRoundsPerMinute = 850.0,
+                  armor =
+                      Armor(
+                          front = 200.0,
+                          frontSlope = 55.0,
+                          side = 185.0,
+                          rear = 160.0,
+                          top = 55.0,
+                      ),
+                  trackWidth = 1.1,
+                  turretWidth = 3.1, // 推定
+                  turretLength = 4.5, // 推定
+                  turretArmor =
+                      Armor(
+                          front = 240.0,
+                          frontSlope = 0.0,
+                          side = 210.0,
+                          rear = 210.0,
+                          top = 66.0,
+                      ),
+                  damage = 75.0, // ゲーム上の値
+              ),
+              // 主武装は機関銃。撃ち方の仕組みに合わせて 1 発ずつにし、装填を短くする。
+              TankSpec(
+                  key = "matilda1",
+                  label = "歩兵戦車（英・I型）",
+                  model = "マチルダI（A11）",
+                  length = 4.85,
+                  width = 2.28,
+                  height = 1.86,
+                  gunLength = 0.79,
+                  tonnes = 11.2,
+                  horsepower = 70.0,
+                  maxSpeedKmh = 12.9,
+                  hullTurnDegPerSec = 20.0, // 推定
+                  turretTraverseDegPerSec = 20.0, // 推定
+                  gunName = "0.5 インチ ヴィッカース重機関銃",
+                  caliberMm = 12.7,
+                  muzzleVelocity = 774.0,
+                  pen100m = 18.0,
+                  pen1000m = 9.0, // 推定
+                  reloadSeconds = 0.25, // ゲーム上の値
+                  ammo = 4000,
+                  gunElevation = 25.0,
+                  gunDepression = 15.0,
+                  mgName = "ヴィッカース .303",
+                  mgRoundsPerMinute = 500.0,
+                  armor =
+                      Armor(front = 60.0, frontSlope = 0.0, side = 60.0, rear = 50.0, top = 12.0),
+                  trackWidth = 0.292,
+                  turretWidth = 1.1, // 推定
+                  turretLength = 1.2, // 推定
+                  // 正面・側面・背面・上面は推定。
+                  turretArmor =
+                      Armor(front = 60.0, frontSlope = 0.0, side = 60.0, rear = 60.0, top = 10.0),
+                  damage = 3.0, // ゲーム上の値
+              ),
+              // 貫通は 30 度の値 53 / 40（100・1000 ヤード）を換算。
+              TankSpec(
+                  key = "a10",
+                  label = "巡航戦車（英・II型）",
+                  model = "巡航戦車 Mk.II（A10）",
+                  length = 5.59,
+                  width = 2.54,
+                  height = 2.64,
+                  gunLength = 2.08,
+                  tonnes = 14.3,
+                  horsepower = 150.0,
+                  maxSpeedKmh = 25.7,
+                  hullTurnDegPerSec = 22.0, // 推定
+                  turretTraverseDegPerSec = 20.0, // 推定
+                  gunName = "2 ポンド砲",
+                  caliberMm = 40.0,
+                  muzzleVelocity = 792.0,
+                  pen100m = 61.0,
+                  pen1000m = 46.0,
+                  reloadSeconds = 3.0,
+                  ammo = 100,
+                  gunElevation = 20.0, // 推定
+                  gunDepression = 15.0, // 推定
+                  mgName = "ベサ",
+                  mgRoundsPerMinute = 750.0,
+                  // 正面の傾斜は推定。
+                  armor =
+                      Armor(front = 30.0, frontSlope = 0.0, side = 22.0, rear = 12.0, top = 7.0),
+                  trackWidth = 0.28, // 推定
+                  turretWidth = 1.8, // 推定
+                  turretLength = 1.75, // 推定
+                  turretArmor =
+                      Armor(front = 30.0, frontSlope = 20.0, side = 26.0, rear = 30.0, top = 7.0),
+                  damage = 22.0, // ゲーム上の値
+              ),
+              // 貫通は砲弾が同じ 75mm M3 の値。
+              TankSpec(
+                  key = "cromwell",
+                  label = "巡航戦車（英・クロムウェル）",
+                  model = "クロムウェル Mk.IV",
+                  length = 6.35,
+                  width = 2.91,
+                  height = 2.49,
+                  gunLength = 2.74,
+                  tonnes = 28.0,
+                  horsepower = 600.0,
+                  maxSpeedKmh = 64.0,
+                  hullTurnDegPerSec = 25.0, // 推定
+                  turretTraverseDegPerSec = 24.0, // 推定
+                  gunName = "75mm QF Mk.V",
+                  caliberMm = 75.0,
+                  muzzleVelocity = 619.0,
+                  pen100m = 88.0,
+                  pen1000m = 73.0,
+                  reloadSeconds = 3.0, // 推定
+                  ammo = 64,
+                  gunElevation = 20.0,
+                  gunDepression = 12.5,
+                  mgName = "ベサ",
+                  mgRoundsPerMinute = 750.0,
+                  armor =
+                      Armor(front = 64.0, frontSlope = 0.0, side = 32.0, rear = 25.0, top = 14.0),
+                  trackWidth = 0.356,
+                  turretWidth = 1.9, // 推定
+                  turretLength = 2.0, // 推定
+                  turretArmor =
+                      Armor(front = 76.0, frontSlope = 0.0, side = 63.7, rear = 63.7, top = 20.0),
+                  damage = 34.0, // ゲーム上の値
+              ),
+              // 砲塔旋回・俯仰・装填・弾数は同じ砲を積む Mk.IV の値。
+              TankSpec(
+                  key = "churchill",
+                  label = "歩兵戦車（英・III型）",
+                  model = "チャーチル Mk.III",
+                  length = 7.44,
+                  width = 3.25,
+                  height = 2.49,
+                  gunLength = 2.82,
+                  tonnes = 39.6,
+                  horsepower = 350.0,
+                  maxSpeedKmh = 26.0,
+                  hullTurnDegPerSec = 14.0, // 推定
+                  turretTraverseDegPerSec = 14.0,
+                  gunName = "6 ポンド砲 Mk.V",
+                  caliberMm = 57.0,
+                  muzzleVelocity = 831.0,
+                  pen100m = 115.0,
+                  pen1000m = 90.0,
+                  reloadSeconds = 5.0,
+                  ammo = 84,
+                  gunElevation = 20.0,
+                  gunDepression = 11.0,
+                  mgName = "ベサ",
+                  mgRoundsPerMinute = 750.0,
+                  armor =
+                      Armor(front = 102.0, frontSlope = 0.0, side = 76.0, rear = 51.0, top = 16.0),
+                  trackWidth = 0.56, // 推定
+                  turretWidth = 2.2, // 推定
+                  turretLength = 2.35, // 推定
+                  turretArmor =
+                      Armor(front = 89.0, frontSlope = 0.0, side = 76.0, rear = 76.0, top = 20.0),
+                  damage = 30.0, // ゲーム上の値
+              ),
+              // 6 ポンド砲を 75mm 砲に替えた車両（Mk.VI と同等）。
+              TankSpec(
+                  key = "churchill4",
+                  label = "歩兵戦車（英・IV型）",
+                  model = "チャーチル Mk.IV（75mm 砲）",
+                  length = 7.44,
+                  width = 3.25,
+                  height = 2.49,
+                  gunLength = 2.74,
+                  tonnes = 39.6,
+                  horsepower = 350.0,
+                  maxSpeedKmh = 26.0,
+                  hullTurnDegPerSec = 14.0, // 推定
+                  turretTraverseDegPerSec = 14.0,
+                  gunName = "75mm QF Mk.V",
+                  caliberMm = 75.0,
+                  muzzleVelocity = 619.0,
+                  pen100m = 88.0,
+                  pen1000m = 73.0,
+                  reloadSeconds = 3.0, // 推定
+                  ammo = 84, // 推定
+                  gunElevation = 20.0,
+                  gunDepression = 11.0,
+                  mgName = "ベサ",
+                  mgRoundsPerMinute = 750.0,
+                  armor =
+                      Armor(front = 102.0, frontSlope = 0.0, side = 76.0, rear = 51.0, top = 16.0),
+                  trackWidth = 0.56, // 推定
+                  turretWidth = 1.9, // 推定
+                  turretLength = 2.0, // 推定
+                  turretArmor =
+                      Armor(front = 89.0, frontSlope = 0.0, side = 76.0, rear = 76.0, top = 20.0),
+                  damage = 34.0, // ゲーム上の値
+              ),
+              // 砲塔の上は開いているので、上面はほとんど防げない 1mm にする。
+              TankSpec(
+                  key = "m10",
+                  label = "駆逐戦車（米）",
+                  model = "M10 ウルヴァリン",
+                  length = 5.97,
+                  width = 3.05,
+                  height = 2.57,
+                  gunLength = 3.81,
+                  tonnes = 29.6,
+                  horsepower = 375.0,
+                  maxSpeedKmh = 48.0,
+                  hullTurnDegPerSec = 20.0, // 推定
+                  turretTraverseDegPerSec = 4.5,
+                  gunName = "3 インチ M7",
+                  caliberMm = 76.2,
+                  muzzleVelocity = 792.0,
+                  pen100m = 125.0,
+                  pen1000m = 106.0,
+                  reloadSeconds = 4.0, // 推定
+                  ammo = 54,
+                  gunElevation = 30.0,
+                  gunDepression = 10.0,
+                  mgName = "M2HB",
+                  mgRoundsPerMinute = 500.0,
+                  armor =
+                      Armor(front = 38.0, frontSlope = 55.0, side = 19.0, rear = 19.0, top = 10.0),
+                  trackWidth = 0.42,
+                  turretWidth = 2.2, // 推定
+                  turretLength = 2.7, // 推定
+                  // 上面は推定。
+                  turretArmor =
+                      Armor(front = 57.0, frontSlope = 45.0, side = 25.0, rear = 25.0, top = 1.0),
+                  damage = 38.0, // ゲーム上の値
+              ),
+              // 貫通は БР-471（とがった徹甲弾）の垂直の値。
+              TankSpec(
+                  key = "is2",
+                  label = "重戦車（ソ・IS-2）",
+                  model = "IS-2（1944年型）",
+                  length = 6.77,
+                  width = 3.07,
+                  height = 2.63,
+                  gunLength = 5.86,
+                  tonnes = 46.0,
+                  horsepower = 513.0,
+                  maxSpeedKmh = 37.0,
+                  hullTurnDegPerSec = 16.0, // 推定
+                  turretTraverseDegPerSec = 14.0,
+                  gunName = "122mm D-25T",
+                  caliberMm = 122.0,
+                  muzzleVelocity = 800.0,
+                  pen100m = 164.0,
+                  pen1000m = 130.0,
+                  reloadSeconds = 20.0,
+                  ammo = 28,
+                  gunElevation = 20.0,
+                  gunDepression = 3.0,
+                  mgName = "DT",
+                  mgRoundsPerMinute = 600.0,
+                  armor =
+                      Armor(front = 120.0, frontSlope = 60.0, side = 90.0, rear = 60.0, top = 30.0),
+                  trackWidth = 0.65, // 推定
+                  turretWidth = 2.0, // 推定
+                  turretLength = 2.6, // 推定
+                  turretArmor =
+                      Armor(
+                          front = 100.0,
+                          frontSlope = 0.0,
+                          side = 100.0,
+                          rear = 100.0,
+                          top = 30.0,
+                      ),
+                  damage = 68.0, // ゲーム上の値
+              ),
+              // 正面は上下 56 度・左右 43 度に傾くので、合わせて 66 度にする。
+              TankSpec(
+                  key = "is3",
+                  label = "重戦車（ソ・IS-3）",
+                  model = "IS-3",
+                  length = 6.9,
+                  width = 3.07,
+                  height = 2.45,
+                  gunLength = 5.86,
+                  tonnes = 45.8,
+                  horsepower = 513.0,
+                  maxSpeedKmh = 37.0,
+                  hullTurnDegPerSec = 16.0, // 推定
+                  turretTraverseDegPerSec = 14.0, // 推定
+                  gunName = "122mm D-25T",
+                  caliberMm = 122.0,
+                  muzzleVelocity = 800.0,
+                  pen100m = 164.0,
+                  pen1000m = 130.0,
+                  reloadSeconds = 20.0,
+                  ammo = 28,
+                  gunElevation = 20.0,
+                  gunDepression = 3.0,
+                  mgName = "DTM",
+                  mgRoundsPerMinute = 600.0,
+                  armor =
+                      Armor(front = 110.0, frontSlope = 66.0, side = 90.0, rear = 60.0, top = 20.0),
+                  trackWidth = 0.65,
+                  turretWidth = 2.8, // 推定
+                  turretLength = 3.0, // 推定
+                  // 側面・背面は推定。
+                  turretArmor =
+                      Armor(
+                          front = 250.0,
+                          frontSlope = 0.0,
+                          side = 165.0,
+                          rear = 110.0,
+                          top = 20.0,
+                      ),
+                  damage = 68.0, // ゲーム上の値
+              ),
           )
           // 見た目だけ別のモデル（Tiger E）。諸元は heavy と同じ。
           .let { list ->

@@ -195,4 +195,84 @@ class TankRulesTest {
     assertFalse(pierces("pz2", spec("kv1").armor, 100.0))
     assertFalse(pierces("pz3", spec("kv1").armor, 100.0))
   }
+
+  @Test
+  fun `added vehicles follow their historical strength`() {
+    fun spec(key: String) = TankRules.spec(key)!!
+    fun front(armor: Armor) =
+        armor.front / TankRules.impactCos(0.0, 0.0, -1.0, TankRules.normal(armor, ArmorFace.FRONT))
+    fun pierces(gun: String, armor: Armor, distance: Double) =
+        TankRules.penetration(spec(gun), distance) >= front(armor)
+
+    // 戦前・大戦初期の 37mm は、歩兵戦車・重戦車の正面を至近でも抜けない。
+    for (gun in listOf("9tp", "pz38t", "pz3e", "matilda1")) {
+      for (key in listOf("churchill", "churchill4", "is2", "is3", "maus", "heavy", "kv1")) {
+        assertFalse(pierces(gun, spec(key).armor, 100.0), "$gun vs $key")
+        assertFalse(pierces(gun, spec(key).turretArmor, 100.0), "$gun vs $key turret")
+      }
+    }
+    // 38(t)・III号E型の 37mm はマチルダI の 60 mm を抜けず、2 ポンド砲は III号E型の正面を抜ける。
+    assertFalse(pierces("pz38t", spec("matilda1").armor, 100.0))
+    assertFalse(pierces("pz3e", spec("matilda1").armor, 100.0))
+    assertTrue(pierces("a10", spec("pz3e").armor, 1000.0))
+    // 重機関銃は II号F型の側面だけを近くで抜き、III号E型の側面は抜けない。
+    assertTrue(TankRules.penetration(spec("matilda1"), 100.0) > spec("pz2").armor.side)
+    assertFalse(TankRules.penetration(spec("matilda1"), 100.0) > spec("pz3e").armor.side)
+    // ティーガーI の正面は、75mm では抜けず、6 ポンド・3 インチは近くで、122mm は 1000 m でも抜ける。
+    for (gun in listOf("cromwell", "churchill4")) {
+      assertFalse(pierces(gun, spec("heavy").armor, 100.0), gun)
+    }
+    for (gun in listOf("churchill", "m10")) assertTrue(
+        pierces(gun, spec("heavy").armor, 100.0),
+        gun,
+    )
+    assertTrue(pierces("is2", spec("heavy").armor, 1000.0))
+    // 122mm は傾いたティーガーII の車体正面を抜けない。
+    assertFalse(pierces("is2", spec("tiger2").armor, 100.0))
+    // ティーガーII の砲は、IS-2・IS-3・マウスの車体正面を抜けないが、IS-2 の砲塔は抜ける。
+    for (key in listOf("is2", "is3", "maus")) assertFalse(
+        pierces("tiger2", spec(key).armor, 100.0),
+        key,
+    )
+    assertTrue(pierces("tiger2", spec("is2").turretArmor, 1000.0))
+    // マウスの砲は、マウス以外のどの戦中の車種の正面も近くで抜ける。
+    for (key in listOf("is2", "is3", "tiger2", "churchill", "medium", "kv1")) {
+      assertTrue(pierces("maus", spec(key).armor, 100.0), key)
+    }
+  }
+
+  @Test
+  fun `very heavy vehicles still move fire and get hit`() {
+    for (key in listOf("is2", "is3", "maus")) {
+      val spec = TankRules.spec(key)!!
+      // 加速は 0 にならず、1 分以内に最高速へ届き、止まることもできる。
+      var speed = 0.0
+      var ticks = 0
+      while (speed < TankRules.maxSpeed(spec) && ticks < 1200) {
+        speed = TankRules.nextSpeed(spec, speed, forward = true, backward = false)
+        ticks++
+      }
+      assertEquals(TankRules.maxSpeed(spec), speed, key)
+      repeat(1200) { speed = TankRules.nextSpeed(spec, speed, forward = false, backward = false) }
+      assertEquals(0.0, speed, key)
+
+      // 遠くでも貫通は正の値。正面から水平に当てても跳弾にならず、箱はどれも体積がある。
+      assertTrue(TankRules.penetration(spec, 2000.0) > 0.0, key)
+      for (armor in listOf(spec.armor, spec.turretArmor)) {
+        val cos = TankRules.impactCos(0.0, 0.0, -1.0, TankRules.normal(armor, ArmorFace.FRONT))
+        assertTrue(cos > TankRules.RICOCHET_COS, key)
+      }
+      val deck = TankModels.create(spec).pivot.y.toDouble()
+      assertTrue(deck in 0.5..spec.height, key)
+      for (box in TankRules.hitBoxes(spec, deck)) {
+        assertTrue(box.width > 0.0 && box.height > 0.0 && box.length > 0.0, "$key ${box.label}")
+      }
+      // 爆発の強さは口径 152mm の kv2 を超えない。
+      assertTrue(
+          TankRules.splashPower(spec.caliberMm) <
+              TankRules.splashPower(TankRules.spec("kv2")!!.caliberMm),
+          key,
+      )
+    }
+  }
 }
