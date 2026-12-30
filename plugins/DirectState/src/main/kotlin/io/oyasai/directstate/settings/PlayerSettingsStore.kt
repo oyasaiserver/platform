@@ -81,6 +81,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
             "whisk_show_selection_box" to "INTEGER NOT NULL DEFAULT 1",
             "whisk_keep_existing" to "INTEGER NOT NULL DEFAULT 0",
             "whisk_magic_radius" to "INTEGER",
+            "whisk_extrude_radius" to "INTEGER",
             "whisk_big_step" to "INTEGER",
             "whisk_explicit_bind" to "INTEGER NOT NULL DEFAULT 0",
             "player_name" to "TEXT",
@@ -101,7 +102,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     connection
         .prepareStatement(
             "SELECT uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, " +
-                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, connect_adjacent_on_place, edit_sound, pick_block_state, pick_relative_direction, phase_enabled, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, replace_place_on_shift, item_state_preview, air_place_enabled, air_place_distance, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_quick_tools, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_big_step, whisk_explicit_bind, player_name " +
+                "itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, connect_adjacent_on_place, edit_sound, pick_block_state, pick_relative_direction, phase_enabled, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, replace_place_on_shift, item_state_preview, air_place_enabled, air_place_distance, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_quick_tools, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_extrude_radius, whisk_big_step, whisk_explicit_bind, player_name " +
                 "FROM player_settings"
         )
         .use { statement ->
@@ -188,6 +189,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                       whiskKeepExisting = rows.getInt("whisk_keep_existing") != 0,
                       whiskMagicRadius =
                           rows.getObject("whisk_magic_radius")?.let { (it as Number).toInt() },
+                      whiskExtrudeRadius =
+                          rows.getObject("whisk_extrude_radius")?.let { (it as Number).toInt() },
                       whiskBigStep =
                           rows.getObject("whisk_big_step")?.let { (it as Number).toInt() },
                       whiskExplicitBind = rows.getInt("whisk_explicit_bind") != 0,
@@ -316,6 +319,11 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         before.whiskMagicRadius ?: "default",
         after.whiskMagicRadius ?: "default",
     )
+    logValue(
+        "Whisk extrude radius",
+        before.whiskExtrudeRadius ?: "default",
+        after.whiskExtrudeRadius ?: "default",
+    )
     logValue("Whisk big step", before.whiskBigStep ?: "default", after.whiskBigStep ?: "default")
     logToggle("Whisk explicit bind", before.whiskExplicitBind, after.whiskExplicitBind)
   }
@@ -337,8 +345,8 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
         .prepareStatement(
             """
             INSERT INTO player_settings
-                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, connect_adjacent_on_place, edit_sound, pick_block_state, pick_relative_direction, phase_enabled, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, replace_place_on_shift, item_state_preview, air_place_enabled, air_place_distance, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_quick_tools, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_big_step, whisk_explicit_bind, player_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (uuid, hand_enabled, update_enabled, replacement_enabled, type_replacement_mode, itemless_modes_disabled, inverse_cushion_on_shift, adjustment_divisor, hand_debounce_ms, force_placement, keep_state, embed_cushion_in_non_full_block, place_through_self, connect_adjacent_on_place, edit_sound, pick_block_state, pick_relative_direction, phase_enabled, phase_scale, phase_margin, phase_ghost, replace_placement_guard, replace_preview, replace_place_on_shift, item_state_preview, air_place_enabled, air_place_distance, fast_place_enabled, fast_break_enabled, fast_place_cooldown_ticks, fast_place_ramp_up_ticks, fast_break_cooldown_ticks, fast_break_ramp_up_ticks, whisk_tool_type, whisk_quick_tools, whisk_preview_mode, whisk_outline_material, whisk_ignore_air, whisk_copy_entities, whisk_copy_biomes, whisk_show_selection_box, whisk_keep_existing, whisk_magic_radius, whisk_extrude_radius, whisk_big_step, whisk_explicit_bind, player_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 hand_enabled = excluded.hand_enabled,
                 update_enabled = excluded.update_enabled,
@@ -382,6 +390,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
                 whisk_show_selection_box = excluded.whisk_show_selection_box,
                 whisk_keep_existing = excluded.whisk_keep_existing,
                 whisk_magic_radius = excluded.whisk_magic_radius,
+                whisk_extrude_radius = excluded.whisk_extrude_radius,
                 whisk_big_step = excluded.whisk_big_step,
                 whisk_explicit_bind = excluded.whisk_explicit_bind,
                 player_name = excluded.player_name
@@ -432,9 +441,10 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
           statement.setInt(41, if (settings.whiskShowSelectionBox) 1 else 0)
           statement.setInt(42, if (settings.whiskKeepExisting) 1 else 0)
           statement.setObject(43, settings.whiskMagicRadius)
-          statement.setObject(44, settings.whiskBigStep)
-          statement.setInt(45, if (settings.whiskExplicitBind) 1 else 0)
-          statement.setString(46, settings.playerName)
+          statement.setObject(44, settings.whiskExtrudeRadius)
+          statement.setObject(45, settings.whiskBigStep)
+          statement.setInt(46, if (settings.whiskExplicitBind) 1 else 0)
+          statement.setString(47, settings.playerName)
           statement.executeUpdate()
         }
   }
@@ -445,6 +455,7 @@ internal class PlayerSettingsStore(private val dataFolder: File, private val log
     val FAST_BUILD_COOLDOWN_OPTIONS = listOf(1, 2, 3, 4, 5)
     val RAMP_UP_OPTIONS = listOf(0, 3, 5, 10, 20)
     val WHISK_MAGIC_RADIUS_OPTIONS = listOf(3, 5, 10, 20, 50)
+    val WHISK_EXTRUDE_RADIUS_OPTIONS = listOf(4, 8, 16, 32, 64)
     val WHISK_BIG_STEP_OPTIONS = listOf(1, 5, 10, 16, 0)
   }
 }

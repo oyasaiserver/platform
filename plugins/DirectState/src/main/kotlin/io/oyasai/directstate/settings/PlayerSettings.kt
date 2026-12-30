@@ -49,6 +49,7 @@ internal data class PlayerSettings(
     var whiskShowSelectionBox: Boolean = true,
     var whiskKeepExisting: Boolean = false,
     var whiskMagicRadius: Int? = null,
+    var whiskExtrudeRadius: Int? = null,
     var whiskBigStep: Int? = null,
     var whiskExplicitBind: Boolean = false,
     var playerName: String? = null,

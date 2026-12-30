@@ -565,10 +565,8 @@ internal class WhiskWorldEditBridge(
       origin: BlockVector,
       face: BlockFace,
       isExpand: Boolean,
-      matchMaterialOnly: Boolean,
       keepExisting: Boolean,
-      maxBlocks: Int,
-      maxRadius: Int,
+      radius: Int,
       onCompleteSync: (Int) -> Unit,
   ) {
     val actor = BukkitAdapter.adapt(player)
@@ -601,11 +599,9 @@ internal class WhiskWorldEditBridge(
                   face = face,
                   minY = minY,
                   maxY = maxY,
-                  maxBlocks = maxBlocks,
-                  maxRadius = maxRadius,
+                  radius = radius,
                   matchesInitial = { x, y, z ->
-                    val state = editSession.getBlock(BlockVector3.at(x, y, z))
-                    if (matchMaterialOnly) state.blockType == initialType else state == initialState
+                    editSession.getBlock(BlockVector3.at(x, y, z)).blockType == initialType
                   },
                   isFrontExposed = { fx, fy, fz ->
                     if (fy !in minY..maxY) {

@@ -97,7 +97,7 @@ platform/
 | `oyasai-cdktf` | CDKTF の CLI ラッパー。`OYASAI_IMAGE_IDS`・`NIX_CACHE_PUBLIC_KEY`・`CDKTF_APP` を埋め込む | `packages/oyasai-cdktf/package.nix:1-35`、`packages/oyasai-cdktf/package.json:7` |
 | `oyasai-cdktf-bindings` | cdktf の provider 生成バインディングと、`cdktf` コマンド（cdktf-cli）の提供元。`gen/` は自動生成（中身は未読） | `packages/oyasai-cdktf-bindings/package.nix:1-61`、`packages/oyasai-cdktf-bindings/package.json:10-12` |
 | `oyasai-infra` | Terraform Cloud の workspace を一覧・作成・削除する `just` ラッパー | `packages/oyasai-infra/package.nix`、`packages/oyasai-infra/terraform_io.just` |
-| `oyasai-cron` | TypeScript（Node）製の定期処理。`oyasai-web` と同じ構成（`package-lock2nix`、Docker イメージあり）。Discord・X 連携の設定を環境変数で受け取る（master のみ起動） | `packages/oyasai-cron/package.nix:1-21`、`packages/oyasai-cdktf/src/stacks/platform-services.ts:401-413` |
+| `oyasai-cron` | TypeScript（Node）製の定期処理。`oyasai-web` と同じ構成（`package-lock2nix`、Docker イメージあり）。Discord・X 連携の設定を環境変数で受け取る（検索先の API が終了したため、コンテナは起動しない） | `packages/oyasai-cron/package.nix:1-21` |
 | `oyasai-web` | Node 製の Web。Docker イメージあり。`caddy` の reverse-proxy の転送先 | `packages/oyasai-web/package.nix:1-21`、`platform-services.ts:285-323` |
 | `oyasai-standalone-images` | 既製イメージ（alloy、caddy、mariadb、mc-backup、mysql-backup）を nvfetcher で固定し、Nix の Docker イメージにする | `packages/oyasai-standalone-images/package.nix:1-65`、`nvfetcher.toml` |
 | `oyasai-push-nix-images` | レジストリにまだ無いイメージだけビルドして `skopeo` で push（詳細は [ci-cd.md](ci-cd.md)） | `packages/oyasai-push-nix-images/oyasai-push-nix-images.sh:1-24` |
@@ -165,7 +165,7 @@ platform/
 5. `platform-services.ts:77-94` が `OYASAI_IMAGE_IDS` の各キーから `docker.Image` を作る。`imageId(name)` で引けないと `Missing image in OYASAI_IMAGE_IDS` で失敗する。
 6. コンテナ（`platform-services.ts`）:
    - 全環境: `alloy`（ログ送信）、`mariadb`、`oyasai-minecraft-main`・`-lobby`・`-axiom`・`-survival`、`oyasai-velocity`、`oyasai-web`、`caddy`（`oyasai-web` へ reverse-proxy）。
-   - `master` のみ（`:325-414`）: `minecraft-main-backup`・`minecraft-axiom-backup`・`minecraft-survival-backup`（mc-backup。restic で R2 へ）、`mariadb-backup`（mysql-backup）、`oyasai-cron`。
+   - `master` のみ（`:325-414`）: `minecraft-main-backup`・`minecraft-axiom-backup`・`minecraft-survival-backup`（mc-backup。restic で R2 へ）、`mariadb-backup`（mysql-backup）。
    - Docker ネットワークは `network`。サーバーのデータはホストのディレクトリを `/data` に割り当てる（`:96-106`）。
 7. backend と Docker の接続先:
    - `common-infra`・`common-internal`・`platform-<env>-infra` は環境によらず Terraform Cloud（`CloudBackend`）。

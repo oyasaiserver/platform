@@ -117,10 +117,8 @@ internal interface WhiskWorldEditBackend {
       origin: BlockVector,
       face: BlockFace,
       isExpand: Boolean,
-      matchMaterialOnly: Boolean,
       keepExisting: Boolean,
-      maxBlocks: Int,
-      maxRadius: Int,
+      radius: Int,
       onCompleteSync: (Int) -> Unit,
   )
 

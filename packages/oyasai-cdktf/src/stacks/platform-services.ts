@@ -409,19 +409,6 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
           // keep-sorted end
         }),
       });
-
-      // Best-effort cron service
-      new Container(this, this.t("oyasai-cron-container"), {
-        image: imageId("oyasai-cron"),
-        name: "oyasai-cron",
-        restart: "unless-stopped",
-        env: envs({
-          // keep-sorted start
-          DISCORD_WEBHOOK_URL: secret("DISCORD_X_CRON_WEBHOOK_URL"),
-          TWITTERAPIIO_API_KEY: secret("TWITTERAPIIO_API_KEY"),
-          // keep-sorted end
-        }),
-      });
     }
   }
 }

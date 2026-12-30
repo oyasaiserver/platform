@@ -47,6 +47,7 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.PlayerInventory
 import org.bukkit.inventory.meta.BlockStateMeta
 import org.bukkit.inventory.meta.SkullMeta
 import org.bukkit.persistence.PersistentDataType
@@ -128,7 +129,7 @@ internal class PickBlockCopy(
       if (!canCopyBlockEntityData(player, state)) return
       val copiedItem = copyBlockEntityToItem(block, rawItem.clone()) ?: return
       event.isCancelled = true
-      giveOrSelect(player, copiedItem, event.targetSlot)
+      giveOrSelect(player, copiedItem)
       return
     }
 
@@ -161,7 +162,7 @@ internal class PickBlockCopy(
     }
 
     event.isCancelled = true
-    giveOrSelect(player, item, event.targetSlot)
+    giveOrSelect(player, item)
   }
 
   /** 状態付きブロックピックのアイテムは、バニラ設置による2ブロック展開・自動接続・ 合体・隣接書き換え・状態リセットを避けるため、常に単体ブロックとして直接設置する。 */
@@ -291,40 +292,45 @@ internal class PickBlockCopy(
     return copied
   }
 
-  private fun giveOrSelect(player: Player, item: ItemStack, targetSlot: Int) {
+  private fun giveOrSelect(player: Player, item: ItemStack) {
     val inventory = player.inventory
-    val existingSlot = (0..35).firstOrNull { inventory.getItem(it)?.isSimilar(item) == true } ?: -1
-    if (existingSlot != -1) {
-      if (existingSlot in 0..8) {
-        inventory.heldItemSlot = existingSlot
+    val sourceSlot = (0..35).firstOrNull { inventory.getItem(it)?.isSimilar(item) == true } ?: -1
+    val targetSlot = if (sourceSlot in 0..8) sourceSlot else suitableHotbarSlot(inventory)
+    if (sourceSlot != -1) {
+      if (sourceSlot in 0..8) {
+        inventory.heldItemSlot = targetSlot
       } else {
         val displaced = inventory.getItem(targetSlot)
-        inventory.setItem(targetSlot, inventory.getItem(existingSlot))
-        inventory.setItem(existingSlot, displaced)
+        inventory.setItem(targetSlot, inventory.getItem(sourceSlot))
+        inventory.setItem(sourceSlot, displaced)
         inventory.heldItemSlot = targetSlot
       }
       return
     }
     if (player.gameMode == GameMode.CREATIVE) {
+      inventory.heldItemSlot = targetSlot
       val current = inventory.getItem(targetSlot)
-      if (current == null || current.type.isAir) {
-        inventory.setItem(targetSlot, item)
-        inventory.heldItemSlot = targetSlot
-        return
+      if (current != null && !current.type.isAir) {
+        val freeSlot = (0..35).firstOrNull { inventory.getItem(it)?.type?.isAir != false }
+        if (freeSlot != null) {
+          inventory.setItem(freeSlot, current)
+        }
       }
-      val emptyHotbar = (0..8).firstOrNull { inventory.getItem(it)?.type?.isAir != false }
-      if (emptyHotbar != null) {
-        inventory.setItem(emptyHotbar, item)
-        inventory.heldItemSlot = emptyHotbar
-        return
-      }
-      val emptyMain = (9..35).firstOrNull { inventory.getItem(it)?.type?.isAir != false }
-      if (emptyMain != null) {
-        inventory.setItem(emptyMain, current)
-        inventory.setItem(targetSlot, item)
-        inventory.heldItemSlot = targetSlot
-      }
+      inventory.setItem(targetSlot, item)
     }
+  }
+
+  private fun suitableHotbarSlot(inventory: PlayerInventory): Int {
+    val selected = inventory.heldItemSlot
+    for (offset in 0..8) {
+      val slot = (selected + offset) % 9
+      if (inventory.getItem(slot)?.type?.isAir != false) return slot
+    }
+    for (offset in 0..8) {
+      val slot = (selected + offset) % 9
+      if (inventory.getItem(slot)?.enchantments.isNullOrEmpty()) return slot
+    }
+    return selected
   }
 
   private fun applyPlacedData(event: BlockPlaceEvent, copied: BlockData) {

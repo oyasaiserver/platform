@@ -40,7 +40,7 @@ internal class WhiskCommandHandler(
       "clone" -> switchTool(player, session, WhiskToolType.CLONE)
       "stack" -> switchTool(player, session, WhiskToolType.STACK)
       "smear" -> switchTool(player, session, WhiskToolType.SMEAR)
-      "extrude" -> switchTool(player, session, WhiskToolType.EXTRUDE)
+      "extrude" -> handleExtrude(player, session, args)
       "scale" -> switchTool(player, session, WhiskToolType.SCALE)
       "paste" -> runPaste(player, session)
       "magic" -> handleMagic(player, session, args)
@@ -77,6 +77,13 @@ internal class WhiskCommandHandler(
             intPresets(
                 listOf(3, 5, 10, 20, 50, 100),
                 config.magicMaxRadius,
+                prefix,
+                includeSize = false,
+            )
+        "extrude" ->
+            intPresets(
+                listOf(4, 8, 16, 32, 64),
+                config.extrudeMaxRadius,
                 prefix,
                 includeSize = false,
             )
@@ -136,6 +143,25 @@ internal class WhiskCommandHandler(
       return
     }
     session.startClipboardPaste(player)
+  }
+
+  private fun handleExtrude(player: Player, session: WhiskSession, args: List<String>) {
+    if (args.size < 2) {
+      switchTool(player, session, WhiskToolType.EXTRUDE)
+      return
+    }
+    val maxRadius = config.extrudeMaxRadius
+    val radius = args[1].toIntOrNull()
+    if (radius == null || radius < 1 || radius > maxRadius) {
+      WhiskFeedback.sendChatUsage(player, "/dsw extrude [1..$maxRadius]")
+      return
+    }
+    playerSettings.update(player.uniqueId) {
+      it.whiskExtrudeRadius = radius
+      it.playerName = player.name
+    }
+    WhiskFeedback.sendChatInfo(player, "押し出し半径: $radius")
+    session.sendActionBar(player)
   }
 
   private fun handleMagic(player: Player, session: WhiskSession, args: List<String>) {
@@ -240,6 +266,7 @@ internal class WhiskCommandHandler(
     val settings = playerSettings.get(player.uniqueId)
     val session = manager.session(player)
     val radius = session.resolveMagicRadius(settings)
+    val extrudeRadius = session.resolveExtrudeRadius(settings)
     val step = session.resolveBigStep(settings).let { if (it <= 0) "選択サイズ分" else "$it" }
 
     player.sendMessage(Component.text("━━ DS Whisk ━━", NamedTextColor.GOLD))
@@ -282,6 +309,9 @@ internal class WhiskCommandHandler(
         Component.text("Magic半径: ", NamedTextColor.GRAY)
             .append(Component.text("$radius", NamedTextColor.WHITE))
             .append(Component.text(" │ ", NamedTextColor.DARK_GRAY))
+            .append(Component.text("押し出し半径: ", NamedTextColor.GRAY))
+            .append(Component.text("$extrudeRadius", NamedTextColor.WHITE))
+            .append(Component.text(" │ ", NamedTextColor.DARK_GRAY))
             .append(Component.text("Shift時移動量: ", NamedTextColor.GRAY))
             .append(Component.text(step, NamedTextColor.WHITE)),
     )
@@ -305,6 +335,10 @@ internal class WhiskCommandHandler(
     player.sendMessage(
         Component.text("/dsw magic <半径>", NamedTextColor.YELLOW)
             .append(Component.text("  Magic Select 半径", NamedTextColor.GRAY))
+    )
+    player.sendMessage(
+        Component.text("/dsw extrude [半径]", NamedTextColor.YELLOW)
+            .append(Component.text("  押し出し切替・半径設定", NamedTextColor.GRAY))
     )
     player.sendMessage(
         Component.text("/dsw step <数値|size>", NamedTextColor.YELLOW)

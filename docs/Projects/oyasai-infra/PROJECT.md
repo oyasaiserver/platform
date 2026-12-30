@@ -77,7 +77,7 @@ source:
 | DNS の名前 | ルートドメイン | `<env>.` 付きのサブドメイン | `platform-infra.ts` |
 | メモリ・CPU | 大きめ | 小さめ | `platform-services.ts` |
 | Discord 連携のトークン | main に渡す | 渡さない | `platform-services.ts` |
-| バックアップ・DB ダンプ・`oyasai-cron` | あり | なし | `platform-services.ts` の `if (this.isMaster)` |
+| バックアップ・DB ダンプ | あり | なし | `platform-services.ts` の `if (this.isMaster)` |
 
 **コンテナ**（`platform-services.ts`。イメージ名は `OYASAI_IMAGE_IDS` のキー）
 
@@ -90,7 +90,6 @@ source:
 | `oyasai-web` / `caddy` | `oyasai-web` / `caddy` | §5 |
 | `minecraft-main-backup` / `minecraft-axiom-backup` / `minecraft-survival-backup`（master のみ） | `mc-backup` | |
 | `mariadb-backup`（master のみ） | `mysql-backup` | `command: ["dump"]` |
-| `oyasai-cron`（master のみ） | `oyasai-cron` | §4 |
 
 ホストへ公開するポートは各コンテナの `ports({...})` にある。
 
@@ -135,7 +134,7 @@ source:
 
 | 処理 | 場所 | 内容 |
 |---|---|---|
-| X のハッシュタグ投稿の通知（`oyasai-cron`） | `packages/oyasai-cron/src/index.ts`、master のみ | 1 時間ごとに外部の検索 API で対象ハッシュタグの投稿を取り、各投稿の URL を Discord の Webhook に流す。「Best-effort」とコメントにある |
+| X のハッシュタグ投稿の通知（`oyasai-cron`） | `packages/oyasai-cron/src/index.ts`。**コンテナは起動しない**（検索に使う twitterapi.io が終了したため） | 1 時間ごとに外部の検索 API で対象ハッシュタグの投稿を取り、各投稿の URL を Discord の Webhook に流す。「Best-effort」とコメントにある |
 | Minecraft のバックアップ | `platform-services.ts`（master のみ） | restic で定期的に環境の R2 バケットへ。対象・頻度・保持・除外は同ファイル |
 | DB のダンプ | `platform-services.ts`（master のみ） | MariaDB を定期的に R2 へ。間隔・保持は同ファイル |
 | Nix キャッシュの期限 | `common-internal.ts` | 180 日でオブジェクトを消す。期限はアップロード時刻基準で、`nix copy` は既存を飛ばすため、定期的に `nix copy --force` で年齢を戻すようコメントにある |

@@ -35,6 +35,7 @@ internal class SettingsMenu(
     private val onGiveWhiskWand: (Player) -> Unit = {},
     private val onWhiskSettingsChanged: (Player) -> Unit = {},
     private val whiskDefaultMagicRadius: Int = 3,
+    private val whiskDefaultExtrudeRadius: Int = 16,
     private val whiskDefaultBigStep: Int = 5,
 ) : Listener {
   /** このプラグインが開いた設定画面だけを、クリックイベントで識別する印。 */
@@ -67,6 +68,7 @@ internal class SettingsMenu(
     AIR_PLACE_DISTANCE,
     WHISK,
     WHISK_MAGIC_RADIUS,
+    WHISK_EXTRUDE_RADIUS,
     WHISK_BIG_STEP,
     RESET_CONFIRM,
   }
@@ -195,6 +197,7 @@ internal class SettingsMenu(
                   Page.AIR_PLACE_DISTANCE -> "AirPlace Distance"
                   Page.WHISK -> "Whisk 設定"
                   Page.WHISK_MAGIC_RADIUS -> "Whisk Magic半径"
+                  Page.WHISK_EXTRUDE_RADIUS -> "Whisk 押し出し半径"
                   Page.WHISK_BIG_STEP -> "Whisk Shift+ホイール移動量"
                   Page.RESET_CONFIRM -> "Reset Settings?"
                 }
@@ -626,6 +629,8 @@ internal class SettingsMenu(
             20,
             link(Material.AMETHYST_SHARD, "Magic Select 半径: $magicRadius", "Magic Select の探索半径"),
         )
+        val extrudeRadius = configured.whiskExtrudeRadius ?: whiskDefaultExtrudeRadius
+        menu.setItem(21, link(Material.STICKY_PISTON, "押し出し半径: $extrudeRadius", "押し出し・削り取りの探索半径"))
         val bindLabel = if (configured.whiskExplicitBind) "手動" else "自動"
         menu.setItem(22, link(Material.LEAD, "選択範囲バインド: $bindLabel", "クリックで 手動 ↔ 自動"))
         val bigStep = configured.whiskBigStep ?: whiskDefaultBigStep
@@ -635,6 +640,17 @@ internal class SettingsMenu(
       Page.WHISK_MAGIC_RADIUS -> {
         val current = configured.whiskMagicRadius ?: whiskDefaultMagicRadius
         PlayerSettingsStore.WHISK_MAGIC_RADIUS_OPTIONS.forEachIndexed { index, radius ->
+          menu.setItem(
+              9 + index * 2,
+              link(Material.PAPER, "$radius ブロック").apply {
+                editMeta { it.setEnchantmentGlintOverride(current == radius) }
+              },
+          )
+        }
+      }
+      Page.WHISK_EXTRUDE_RADIUS -> {
+        val current = configured.whiskExtrudeRadius ?: whiskDefaultExtrudeRadius
+        PlayerSettingsStore.WHISK_EXTRUDE_RADIUS_OPTIONS.forEachIndexed { index, radius ->
           menu.setItem(
               9 + index * 2,
               link(Material.PAPER, "$radius ブロック").apply {
@@ -707,6 +723,7 @@ internal class SettingsMenu(
             Page.PHASE_SCALE,
             Page.PHASE_MARGIN -> Page.PHASE
             Page.WHISK_MAGIC_RADIUS,
+            Page.WHISK_EXTRUDE_RADIUS,
             Page.WHISK_BIG_STEP -> Page.WHISK
             else -> Page.SETTINGS
           },
@@ -939,6 +956,10 @@ internal class SettingsMenu(
               openPage(player, Page.WHISK_MAGIC_RADIUS)
               return
             }
+            21 -> {
+              openPage(player, Page.WHISK_EXTRUDE_RADIUS)
+              return
+            }
             22 -> {
               save(player) { it.whiskExplicitBind = !it.whiskExplicitBind }
               onWhiskSettingsChanged(player)
@@ -953,6 +974,12 @@ internal class SettingsMenu(
         if (slot !in setOf(9, 11, 13, 15, 17)) return
         val radius = PlayerSettingsStore.WHISK_MAGIC_RADIUS_OPTIONS[(slot - 9) / 2]
         save(player) { it.whiskMagicRadius = radius }
+        onWhiskSettingsChanged(player)
+      }
+      Page.WHISK_EXTRUDE_RADIUS -> {
+        if (slot !in setOf(9, 11, 13, 15, 17)) return
+        val radius = PlayerSettingsStore.WHISK_EXTRUDE_RADIUS_OPTIONS[(slot - 9) / 2]
+        save(player) { it.whiskExtrudeRadius = radius }
         onWhiskSettingsChanged(player)
       }
       Page.WHISK_BIG_STEP -> {

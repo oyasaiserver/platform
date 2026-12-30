@@ -15,8 +15,7 @@ internal object Extrude {
       face: BlockFace,
       minY: Int,
       maxY: Int,
-      maxBlocks: Int,
-      maxRadius: Int,
+      radius: Int,
       matchesInitial: (x: Int, y: Int, z: Int) -> Boolean,
       isFrontExposed: (frontX: Int, frontY: Int, frontZ: Int) -> Boolean,
   ): List<BlockVector> {
@@ -53,7 +52,7 @@ internal object Extrude {
               )
         }
 
-    val radiusSq = maxRadius.toLong() * maxRadius.toLong()
+    val radiusSq = radius.toLong() * radius.toLong()
     val visited = HashSet<Long>()
     val queue = ArrayDeque<BlockVector>()
     val collected = ArrayList<BlockVector>()
@@ -61,7 +60,7 @@ internal object Extrude {
     visited.add(BlockSnapshot.pack(startX, startY, startZ))
     queue.add(BlockVector(startX, startY, startZ))
 
-    while (queue.isNotEmpty() && collected.size < maxBlocks) {
+    while (queue.isNotEmpty()) {
       val current = queue.poll()
       val currentX = current.blockX
       val currentY = current.blockY
