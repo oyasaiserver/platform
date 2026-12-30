@@ -1,0 +1,24 @@
+title: 二重太陽 — 炎の滝がかかる空
+description: [ふくらんだ赤い太陽と　小さな青い太陽, ガスの滝が　頭の上を渡っていく]
+icon: BLAZE_POWDER
+order: 29
+minutes: 2.8
+cosmos: binary_sun
+music: binary_sun
+sky:
+  - {at: 0, hour: 0.6, latitude: 35}
+  - {at: 2.8, hour: 2.6, latitude: 35}
+captions:
+  - {at: 0.02, text: もうひとつの　夕暮れ}
+  - {at: 0.15, text: 大きな赤い太陽が　昇ってくる}
+  - {at: 0.34, text: 年老いてふくらんだ　赤色巨星}
+  - {at: 0.54, text: 相手の星に引かれて　しずくの形に}
+  - {at: 0.76, text: とがった先から　ガスがこぼれる}
+  - {at: 0.97, text: 炎の滝が　頭の上を渡る}
+  - {at: 1.2, text: 受けとめるのは　小さく重い白色矮星}
+  - {at: 1.42, text: 渦を巻いて落ちていく　降着円盤}
+  - {at: 1.64, text: 滝のぶつかる所は　ひときわ明るい}
+  - {at: 1.86, text: ふたつの太陽は　たがいのまわりを回る}
+  - {at: 2.09, text: 新星　たまったガスに　火がつく}
+  - {at: 2.32, text: 夜空へ広がる　光の輪}
+  - {at: 2.58, text: ふたつの太陽の夜}

@@ -51,7 +51,12 @@ class ShowTest {
       val show = show(c.id)
       if (c.sunset == null) {
         // 街明かりのコースは、明るい星だけが見える空から始まる
-        assertTrue(Projector.visibleStars(show.Scene(.05)) >= 10, c.id)
+        val opening = show.Scene(.05)
+        if (c.cosmos == Cosmos.HISTORY) {
+          // 晴れ上がる前は恒星の代わりに光の霧が全天を覆う。
+          assertEquals(0, Projector.visibleStars(opening))
+          assertTrue(litParts(opening) > 500)
+        } else assertTrue(Projector.visibleStars(opening) >= 10, c.id)
         assertTrue(c.captions.isEmpty() || c.captions.first().at <= .08, c.id)
       } else {
         val scene = show.Scene(.37)

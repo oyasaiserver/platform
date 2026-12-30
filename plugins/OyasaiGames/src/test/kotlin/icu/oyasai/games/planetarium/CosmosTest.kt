@@ -1,0 +1,196 @@
+package icu.oyasai.games.planetarium
+
+import java.nio.ByteBuffer
+import java.time.ZonedDateTime
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.bukkit.Location
+import org.joml.Vector3d
+
+internal fun litParts(scene: Show.Scene) =
+    scene.show.course.swarms.single().parts.count {
+      val pose = it.pose(scene)
+      pose != null && pose.argb ushr 24 >= Projector.MIN_ALPHA
+    }
+
+private fun performance(kind: Cosmos) =
+    Show(
+        TestCourses.library.all.single { it.cosmos == kind },
+        ZonedDateTime.parse("2026-12-27T21:00+09:00"),
+    )
+
+private fun Show.at(second: Double) = Scene(second / 60)
+
+/** 曲の1音。時刻は秒。 */
+private class Note(val at: Double, val volume: Int, val pan: Int)
+
+private fun notes(kind: Cosmos): List<Note> {
+  val data = ByteBuffer.wrap(checkNotNull(TestCourses.library.score(kind.key)))
+  data.position(20 + data.getInt(8))
+  return buildList {
+    while (data.hasRemaining()) {
+      val at = data.getInt()
+      data.position(data.position() + 3)
+      add(Note(at / 1000.0, data.get().toInt(), data.get().toInt()))
+    }
+  }
+}
+
+class CosmosTest {
+  @Test
+  fun `ブラックホールの影の中に星は見えない`() {
+    val show = performance(Cosmos.HOLE)
+    val hole = Sky.horizontal(180.0, 52.0)
+    for (s in 12..100 step 4) {
+      val scene = show.at(s.toDouble())
+      assertEquals(0.0, scene.milkyWay)
+      for (star in Catalog.stars) {
+        val p = Projector.position(scene, star) ?: continue
+        val away = acos(p.normalize().dot(hole).toDouble().coerceIn(-1.0, 1.0))
+        assertTrue(away > Gargantua.shadow(s.toDouble()), "$s 秒")
+      }
+    }
+  }
+
+  @Test
+  fun `影は落ちるほど広がり最後に空を覆う`() {
+    var before = 0.0
+    for (s in 14..162 step 2) {
+      val now = Gargantua.shadow(s.toDouble())
+      assertTrue(now >= before, "$s 秒")
+      before = now
+    }
+    assertTrue(Gargantua.shadow(162.5) > PI - .01)
+  }
+
+  @Test
+  fun `同時に出る板は上限に収まり長い暗闇を挟まない`() {
+    assertEquals(18, TestCourses.library.all.size)
+    // 1演目ずつ通しで動かすので、同時に進める
+    val problems = ConcurrentLinkedQueue<String>()
+    Cosmos.entries.parallelStream().forEach { kind ->
+      val show = performance(kind)
+      val plan = show.course.swarms.single()
+      assertTrue(plan.blended)
+      val client = FakeClient()
+      val center = Location(client.world, .0, .0, .0)
+      val projector = Projector(client.plugin, center, TestCourses.library.all)
+      val swarm = Swarm(client.plugin, center, plan)
+      val audience = listOf(client.Viewer("a").player)
+      projector.stage(show, 0)
+      while (!projector.ready) projector.spawnSome(show.Scene(.0), 1000)
+      var peak = 0
+      var worst = 0
+      for (tick in 1..show.course.ticks) {
+        val memo = HashMap<Int, Show.Scene>()
+        val frame = { ahead: Int ->
+          memo.getOrPut(ahead) { show.Scene(show.course.timeAt(tick + ahead)) }
+        }
+        projector.advance(tick, scene = frame)
+        swarm.tick(frame, audience)
+        val shown = projector.visible + swarm.size
+        if (shown > peak) {
+          peak = shown
+          worst = tick / 20
+        }
+      }
+      if (peak !in 3000..4800) problems += "$kind peak=$peak ($worst 秒)"
+      var dark = 0
+      for (s in 1 until (show.course.minutes * 60).toInt()) {
+        val scene = show.at(s.toDouble())
+        val empty = litParts(scene) + Projector.visibleStars(scene) == 0
+        dark = if (empty) dark + 1 else 0
+        if (dark > 5) problems += "$kind $s 秒 暗闇"
+      }
+    }
+    assertEquals(emptyList(), problems.toList())
+  }
+
+  @Test
+  fun `曲は左右に広がり決めた時刻から無音になる`() {
+    val silent =
+        mapOf(
+            Cosmos.HOLE to 162.5,
+            Cosmos.HISTORY to 171.0,
+            Cosmos.PILLARS to 160.0,
+            Cosmos.WEB to 165.0,
+            Cosmos.SUPERNOVA to 165.0,
+            Cosmos.BINARY to 165.0,
+        )
+    for (kind in Cosmos.entries) {
+      val notes = notes(kind)
+      assertTrue(notes.minOf { it.pan } <= -40 && notes.maxOf { it.pan } >= 40)
+      assertTrue(notes.maxOf { it.at } < silent.getValue(kind), "$kind")
+      assertTrue(notes.all { it.volume <= 100 })
+    }
+  }
+
+  @Test
+  fun `最後の閃光は曲の音と同じ時刻に光る`() {
+    val show = performance(Cosmos.HISTORY)
+    val notes = notes(Cosmos.HISTORY)
+    for (s in History.flashes) {
+      assertTrue(notes.any { abs(it.at - s) < .05 && it.volume >= 20 }, "$s 秒")
+      assertTrue(litParts(show.at(s)) in 1..80)
+    }
+    assertEquals(0, litParts(show.at(173.0)))
+    assertEquals(0, Projector.visibleStars(show.at(173.0)))
+  }
+
+  @Test
+  fun `ふたつの銀河はすれ違ってから引き返してひとつになる`() {
+    val merger = Merger(200, 40)
+    val gaps = (-40..140).map { merger.gap(it / 10.0) }
+    val closest = gaps.take(60).withIndex().minBy { it.value }.index
+    assertTrue(abs(closest - 40) <= 5)
+    assertTrue(gaps.drop(closest).max() > 1.25 * gaps[closest])
+    assertTrue(gaps.last() < .1)
+    // 潮汐の尾: もとの円盤よりずっと遠くまで届く星がある
+    assertTrue((0 until 200).count { merger.star(it, 5.0).length() > 2.5 } >= 5)
+  }
+
+  @Test
+  fun `柱へ近づくほど大きく見えやがて頭の高さを越える`() {
+    var before = Double.MAX_VALUE
+    for (s in 16..70 step 2) {
+      val far = Pillars.eye(s.toDouble()).distance(Vector3d(0.0, 2.0, 0.0))
+      assertTrue(far < before, "$s 秒")
+      before = far
+    }
+    assertTrue(Pillars.eye(20.0).length() > 5000)
+    // 手前を回りこむあいだ、柱へ近づきすぎない
+    for (s in 70..160) {
+      val eye = Pillars.eye(s.toDouble())
+      assertTrue(eye.y in -1.0..5.5 && eye.z < -2.5, "$s 秒 $eye")
+    }
+  }
+
+  @Test
+  fun `星が崩れる一瞬は無音で爆発と同時に鳴る`() {
+    val notes = notes(Cosmos.SUPERNOVA)
+    assertTrue(notes.none { it.at in Supernova.COLLAPSE..<Supernova.FLASH })
+    assertTrue(notes.count { abs(it.at - Supernova.FLASH) < .3 && it.volume >= 40 } >= 4)
+  }
+
+  @Test
+  fun `光の束が正面を横切るたびに曲が一打鳴る`() {
+    val notes = notes(Cosmos.SUPERNOVA)
+    val beats = generateSequence(Supernova.PULSE) { it + Supernova.PERIOD }.takeWhile { it < 150 }
+    for (s in beats) {
+      assertEquals(1.0, Supernova.beat(s), 1e-6)
+      assertTrue(Supernova.beat(s + Supernova.PERIOD / 2) < .01)
+      assertTrue(notes.count { abs(it.at - s) < .06 && it.volume >= 20 } >= 3, "$s 秒")
+    }
+  }
+
+  @Test
+  fun `ジェットの噴き上がりは曲の山場と重なる`() {
+    val notes = notes(Cosmos.BINARY)
+    assertTrue(notes.count { abs(it.at - Binary.NOVA) < .3 && it.volume >= 40 } >= 4)
+  }
+}

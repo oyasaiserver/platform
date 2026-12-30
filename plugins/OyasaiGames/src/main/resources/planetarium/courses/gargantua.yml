@@ -1,0 +1,23 @@
+title: ガルガンチュア — 事象の地平線へ
+description: [光も逃げられない黒い影と　それを包む炎の輪, 最後は　その内側へ落ちていく]
+icon: ENDER_EYE
+order: 24
+minutes: 2.8
+cosmos: gargantua
+music: gargantua
+sky:
+  - {at: 0, hour: 17.4, latitude: 35}
+  - {at: 2.8, hour: 20.2, latitude: 35}
+captions:
+  - {at: 0.03, text: 南の空へ}
+  - {at: 0.17, text: 星のない　穴がひとつ}
+  - {at: 0.31, text: 真後ろの星の光が　輪になって届く}
+  - {at: 0.55, text: 重さは　太陽の1億倍}
+  - {at: 0.78, text: 降着円盤　落ちていくガスが光る}
+  - {at: 1.02, text: 影の上に見えるのは　円盤の裏側}
+  - {at: 1.27, text: 青白い側は近づき　赤い側は遠ざかる}
+  - {at: 1.55, text: 影を縁取る光子リング　光が何周もした跡}
+  - {at: 1.8, text: 円盤の面を　横切る}
+  - {at: 2.02, text: 足元から　闇が昇る}
+  - {at: 2.22, text: 真上に　宇宙の窓}
+  - {at: 2.48, text: 事象の地平線}

@@ -113,7 +113,13 @@ class CourseLibrary(
             "trails_and_time",
             "lost_and_light",
             "aurora",
-            // 2段目は、言葉の少ないショーと、自由に眺めるもの
+            // 2段目は、宇宙の旅と言葉の少ないショーと、自由に眺めるもの
+            "gargantua",
+            "universe_history",
+            "pillars_of_creation",
+            "cosmic_web",
+            "supernova_pulsar",
+            "binary_sun",
             "meteor_storm",
             "tonight",
             "winter",

@@ -1,0 +1,26 @@
+title: ベテルギウス最期の日 — 超新星とパルサー星雲
+description: [冬の赤い星が　終わりを迎える, 光の灰の中で　規則正しく回る宇宙の灯台]
+icon: END_ROD
+order: 28
+minutes: 2.8
+cosmos: supernova_pulsar
+music: supernova_pulsar
+sky:
+  - {at: 0, hour: 4.8, latitude: 35}
+  - {at: 2.8, hour: 6.5, latitude: 35}
+star-names: [ベテルギウス, リゲル]
+figures:
+  - {constellations: [オリオン座], from: 0.04, to: 0.4}
+captions:
+  - {at: 0.02, text: 冬の空　オリオン座}
+  - {at: 0.15, text: 赤い星　ベテルギウス}
+  - {at: 0.3, text: 年老いてふくらみ　明るさがゆらぐ}
+  - {at: 0.42, text: 星の芯が　支えきれなくなる}
+  - {at: 0.74, text: 超新星　星の最期の光}
+  - {at: 0.96, text: 広がる星の灰　水素と硫黄の糸}
+  - {at: 1.2, text: 青い光は　磁場を走る電子}
+  - {at: 1.52, text: 残ったのは　直径20キロほどの星}
+  - {at: 1.8, text: パルサー　回る宇宙の灯台}
+  - {at: 2.04, text: 本物には　1秒に30回まわるものもある}
+  - {at: 2.32, text: 星の灰は　次の星の材料になる}
+  - {at: 2.58, text: ほんとうの爆発は　10万年以内のいつか}

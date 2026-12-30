@@ -1,0 +1,28 @@
+title: 10^100年の空 — 宇宙のはじまりと終わり
+description: [ビッグバンから　最後の光が消えるまで, 天の川とアンドロメダが　ひとつになる]
+icon: FIREWORK_STAR
+order: 25
+minutes: 2.9
+cosmos: universe_history
+music: universe_history
+sky:
+  - {at: 0, hour: 17.6, latitude: 35}
+  - {at: 2.9, hour: 21.4, latitude: 35}
+figures:
+  - {constellations: [はくちょう座, こと座, わし座], from: 0.77, to: 0.9}
+captions:
+  - {at: 0.05, text: はじまりの光}
+  - {at: 0.17, text: 38万年　光が　まっすぐ進みはじめる}
+  - {at: 0.31, text: 1億年　最初の星}
+  - {at: 0.46, text: 星は爆発し　次の星の材料になる}
+  - {at: 0.74, text: 138億年　いまの夜空}
+  - {at: 0.95, text: これから　アンドロメダ銀河と　天の川銀河}
+  - {at: 1.13, text: 40億年後　ふたつの渦が　すれ違う}
+  - {at: 1.32, text: 潮汐の尾　重力にほどかれた星の流れ}
+  - {at: 1.5, text: もう一度　引き合う}
+  - {at: 1.67, text: 60億年後　ミルコメダ　ひとつの銀河}
+  - {at: 1.84, text: 遠くの銀河は　もう見えない}
+  - {at: 2.0, text: 10兆年後　赤く小さな星だけが残る}
+  - {at: 2.2, text: 100兆年後　星の灯が　尽きていく}
+  - {at: 2.42, text: 10^67年　ブラックホールも　光って消える}
+  - {at: 2.62, text: 10^100年}
