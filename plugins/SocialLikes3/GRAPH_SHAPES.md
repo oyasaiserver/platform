@@ -1,5 +1,8 @@
 # `/sldata dialog` グラフ形状のソースオブトゥルース
 
+対象は「くわしい統計」の画面です。`/sldata` の4画面は `SLDataScreens.kt`・`PixelRow.kt` で描き、部品の作り方は
+[Dialog描画の判断記録](../../docs/Projects/social-likes3/sociallikes-dialog-text-graph.md) の「1px単位の余白」にあります。
+
 新しい指標を追加するとき、**どの「形」を選ぶか**の判断基準と、各形の実装パターンをここに集約する。 **実装前に必ず読むこと。**
 
 文字・フォント・配色の細則は [DIALOG_STYLE.md](DIALOG_STYLE.md) を参照（ここでは重複させない）。 設計原則の一次ソースは

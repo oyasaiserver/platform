@@ -88,14 +88,14 @@ object SLData : CommandExecutor, TabCompleter, Listener {
       "speed",
       "overview" -> {
         // デフォルト: 自身の総合統計ダイアログ（タブ切り替え対応）を即座に開く
-        openDialogStats(sender)
+        SLDataDialogs.open(sender, SLDataView(SLDataTab.YOU, RankingPeriod.ALL))
         SLDataLogger.log(
             sender,
             label,
             args.toList(),
             System.currentTimeMillis() - t0,
             true,
-            "Dialog stats opened",
+            "You screen opened",
         )
       }
       "ranking",
@@ -103,7 +103,7 @@ object SLData : CommandExecutor, TabCompleter, Listener {
       "top",
       "top5",
       "leaders" -> {
-        SLDataDialogs.openDialogRanking(sender)
+        SLDataDialogs.open(sender, SLDataView(SLDataTab.RANKING, RankingPeriod.WEEK))
         SLDataLogger.log(
             sender,
             label,
@@ -127,7 +127,7 @@ object SLData : CommandExecutor, TabCompleter, Listener {
       "week",
       "month",
       "year" -> {
-        SLDataDialogs.openDialog(sender, parseDialogRequest(args.toList()))
+        SLDataDialogs.open(sender, SLDataView(SLDataTab.TREND, parseTrendPeriod(args.toList())))
         SLDataLogger.log(
             sender,
             label,
@@ -197,8 +197,9 @@ object SLData : CommandExecutor, TabCompleter, Listener {
 
   private fun sendModeList(player: Player) {
     player.sendMessage(Tools.socialLikesLOGO + " &f/sldata コマンド一覧".color())
-    player.sendMessage("&7/sldata &f- あなたの総合統計ダイアログを開く".color())
-    player.sendMessage("&7/sldata ranking &f- 今週の制作者別いいね数Top5を表示".color())
+    player.sendMessage("&7/sldata &f- あなたのいいねの画面を開く".color())
+    player.sendMessage("&7/sldata ranking &f- 制作者のいいねランキングを表示".color())
+    player.sendMessage("&7/sldata week・month・year &f- 全体のいいねの推移を表示".color())
     player.sendMessage("&7/sldata server &f- 全員に公開する宣伝効果・掲載回数のサーバー集計を表示".color())
     if (player.isOp) {
       player.sendMessage("&e/sldataop &7- 管理者用コマンド（他プレイヤー統計等）".color())
@@ -217,14 +218,14 @@ object SLData : CommandExecutor, TabCompleter, Listener {
       return
     }
     if (args.firstOrNull()?.lowercase() in setOf("ranking", "rank", "top", "top5", "leaders")) {
-      SLDataDialogs.openDialogRanking(player)
+      SLDataDialogs.open(player, SLDataView(SLDataTab.RANKING, RankingPeriod.WEEK))
       return
     }
     if (args.firstOrNull()?.lowercase() in dialogStatsAliases) {
       handleDialogStats(player, args)
       return
     }
-    SLDataDialogs.openDialog(player, parseDialogRequest(args))
+    SLDataDialogs.open(player, SLDataView(SLDataTab.TREND, parseTrendPeriod(args)))
   }
 
   private fun handleDialogStats(player: Player, args: List<String>) {

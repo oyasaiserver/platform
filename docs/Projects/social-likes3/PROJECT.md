@@ -30,6 +30,7 @@ last_validated: "2026-10-13"
 | 永続化 | `datas/Data.kt`（キャッシュ・YAML・主保存選択）、`datas/SLDatabase.kt`（Exposed/JDBC）、`datas/DirtyBuildManager.kt`、`datas/BuildTimestamps.kt`、`OfflineLikePointStore.kt` |
 | 画面・ガイド | `command/`・`gui/`、`GuidebookService.kt`・`GuidebookListener.kt`、`stats/SLDataStatsService.kt`、`discord/SLDiscord.kt` |
 | 統計コマンド | `command/SLData.kt`（コマンド・補完・イベント受付）、`command/SLDataOp.kt`（管理用）、`command/DialogRequest.kt`（期間引数）、`command/SLDataDialogs.kt`（画面遷移・プレイヤー別の状態・非同期処理） |
+| 統計の4画面 | `command/SLDataScreens.kt`（推移・ランキング・あなた・リズムの中身。集計済みの値だけを受け取る）、`command/PixelRow.kt`（1px単位の行組みと文字幅） |
 | 詳細統計 | `command/` の `DialogCategory.kt`・`DialogStatsContent.kt`・`DialogStatsSections.kt`（カテゴリと表示部品）、`DialogComparison.kt`（概要）、`DialogPersonalStats.kt`・`DialogSocialStats.kt`・`DialogServerStats.kt`（各タブ）、`DialogStatsCache.kt`（集計キャッシュ）、`DialogStatsDump.kt`（テキスト出力） |
 | 統計の描画 | `command/` の `DialogSettings.kt`（YAML・文言読込）、`DialogFormat.kt`（数値・期間）、`DialogWidths.kt`（文字幅）、`DialogGraph.kt`・`DialogRows.kt`・`DialogHeatmap.kt`（グラフ・順位と横棒・活動分布） |
 | テスト | `src/test/kotlin/com/github/srain3/sociallikes/`。下の保証範囲を参照 |
@@ -122,6 +123,8 @@ SQLiteは `SocialLikesShadow.db`、WAL、busy_timeout=5000、foreign_keys=ON、s
 
 通常のグラフ・ランキングはJST、月曜始まり、時刻付きいいねのみで期間を区切る。全期間ランキングは時刻なしも本人のいいねも含む（除外と書かれた一部コメントとは異なる）。詳細統計のライフ除外はワールド別いいねレシオだけに適用し、詳細統計全体を除外するものではない。`stats/SLDataStatsService.kt` の `isLifeWorld` は名前を小文字化し、`world`・`life`・`lifeworld`・`life_world` の固定リストで判定する。既定では除外し、ワールド名変更でこの表の集計対象が変わる。詳細集計は対象・life除外・期間ごとに30秒キャッシュし、「再読込」ボタンもキャッシュを迂回しない。SQLiteフォント試作の週次はUTCで、削除済み建築のいいねも除外しない。
 
+`/sldata` の4画面は、太字にしたU+200C（1px）と半角空白（4px）を `minecraft:uniform` で並べて位置を決める。本文は1行300px・20行で固定し、全行を右端まで空白で埋める。画面の切り替えは `sociallikes3:sldata/<画面>/<期間>` のカスタムクリックで行い、サーバー側の一覧と照合する。集計は非同期で、続けて押したときは最後の要求だけを表示する。途中の期間は終わった期間と比べず「集計中」と書く。1作品あたりの平均・中央値は、本人・全体とも0件の作品を含める。
+
 詳細表示の注意: 期間で絞るものと通算・固定週数のものが混在する。「全いいねに時刻がある建築だけ」と表示されても、初速・一番乗りのループは2026-07-02以降かつ時刻ありを使い、全件の時刻充足を条件にしない。個人の宣伝効果は送受イベントを結合するため本人いいねが重複し得る一方、公開宣伝効果は時刻数が揃った建築だけで本人いいねを除外する。ガイドの宣伝履歴はこの建築宣伝集計に含まれない。「最初のファン」「最初の盟友」は最古時刻ではなく一番乗り回数・送信件数で並べた先頭を使う。画面の自然言語を無条件に集計定義の正本としない。
 
 外部向け `api/LikeEvent` はlikeUserとbuildOwnerのUUIDだけを持つ同期Bukkitイベント。主保存成功後メインで発火し、Cancellableではない。建築IDは含まない。内部のsl_event_logはcreated、liked、deleted、moved、checked_changed、title_changed、comment_changed、sign_material_changed、publicizedの別保存。イベントログ失敗にdirty再保存はない。
@@ -142,6 +145,7 @@ OyasaiEconomyApi、LuckPerms、WorldEdit、Javacord、PlayerDB、floodgateの反
 | `GuidebookRulesTest` | 有効IDによる進捗、初回/再完成、告知、上限・重複、設定既定・部分上書き、追加枠価格、価格の整数上限、タイトル、文字幅と改行による説明切詰め |
 | `GuidebookTeleportRulesTest` | 未発見案内の待機境界、既いいね例外、0・負の待機時間 |
 | `GuidebookBookRulesTest`・`GuidebookStyleTest` | ページ分割、コメントの先頭と省略、印、Next、削除確認期限、しおり補正、配色フォールバック・置換 |
+| `SLDataScreensTest` | 4画面の全行が300px・20行に収まること（空データ・大きい値・長い名前・圏外）、目盛り、よく押す時間帯の判定、文字の送り幅、画面キーの往復 |
 | `SLDataOutputTest` | 固定データでのダンプ文字列・色名、グラフとヒートマップの行幅、比較表のラベル余白、数値・経過時間、描画設定の既定値と不正値、期間・カテゴリ解釈、補完 |
 | `SLtpYawTest`・`TabCompletionTest` | 16方位のyaw変換、補完の前方一致・空引数だけのヒント |
 | `VacantTeleportSearchTest` | `/vtp` の負座標ボーダー境界・探索半径上限・重複/密集除外・着地地点バイオーム再確認・中心起点フォールバック・33回目成功時の挙動・失敗種別 |

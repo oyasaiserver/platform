@@ -456,13 +456,6 @@ private fun formatDialogMarkerRow(row: Int?): String =
       else -> row.toString()
     }
 
-internal fun dialogSubtitle(
-    series: LikeSeries,
-    size: DialogGraphSize,
-    config: DialogRenderConfig,
-): String =
-    "${series.period.label} ／ ${size.label} ／ 合計 ${formatDialogCount(series.total, config.labelStyle)} ／ ピーク ${formatDialogCount(series.peak, config.labelStyle)}"
-
 private fun formatDialogPx(value: Double): String =
     if (value % 1.0 == 0.0) value.toInt().toString() else "%.1f".format(value)
 

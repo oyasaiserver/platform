@@ -1,6 +1,7 @@
 package com.github.srain3.sociallikes.command
 
 import com.github.srain3.sociallikes.stats.SLDataStatsService
+import com.github.srain3.sociallikes.stats.SLDataStatsService.RankingPeriod
 import io.papermc.paper.registry.data.dialog.body.PlainMessageDialogBody
 import java.io.File
 import java.lang.reflect.Proxy
@@ -84,8 +85,6 @@ class SLDataOutputTest {
 
   @Test
   fun formatting() = withDefaults {
-    assertEquals("−1,234", formatDelta(-1234))
-    assertEquals("±0", formatDelta(0))
     assertEquals("33.3%", formatDialogPercent(1, 3))
     assertEquals("0.0%", formatDialogPercent(1, 0))
     assertEquals(
@@ -180,11 +179,8 @@ class SLDataOutputTest {
 
   @Test
   fun arguments() {
-    assertEquals("WEEK", parseDialogRequest(listOf("bad")).period.toString())
-    assertEquals(
-        "MONTH",
-        parseDialogRequest(listOf("Y", "Monthly", "bad")).period.toString(),
-    )
+    assertEquals(RankingPeriod.WEEK, parseTrendPeriod(listOf("bad")))
+    assertEquals(RankingPeriod.MONTH, parseTrendPeriod(listOf("Y", "Monthly", "bad")))
     assertEquals(DialogStatsCategory.OVERVIEW, DialogStatsCategory.parse("TOP"))
     assertNull(DialogStatsCategory.parse("bad"))
   }

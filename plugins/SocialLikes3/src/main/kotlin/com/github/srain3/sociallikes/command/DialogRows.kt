@@ -2,17 +2,12 @@
 
 package com.github.srain3.sociallikes.command
 
-import com.github.srain3.sociallikes.datas.SLDatabase
 import io.papermc.paper.registry.data.dialog.body.DialogBody
 import java.util.UUID
 import kotlin.math.ceil
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.Style
-import org.bukkit.Bukkit
-import org.bukkit.Material
-import org.bukkit.inventory.ItemStack
-import org.bukkit.inventory.meta.SkullMeta
 
 private const val DIALOG_RANKING_NAME_COLUMNS = 10
 private const val DIALOG_BUILD_TITLE_COLUMNS = 10
@@ -128,47 +123,6 @@ internal fun dialogBuildTitleDisplayName(title: String): DialogRankingDisplayNam
 // 2026-08-17: 省略記号`…`を付けず、そのまま切り詰めるだけに変更(ユーザー判断)。
 // プレイヤー名の切り詰め(dialogRankingDisplayName)と同じ挙動に揃える。
 internal fun compactDialogText(text: String, maxLength: Int): String = text.take(maxLength)
-
-internal fun dialogRankingRowBody(
-    index: Int,
-    summary: SLDatabase.OwnerLikeSummary,
-    playerNames: Map<String, String>,
-    maxCount: Int,
-    bodyWidth: Int,
-): DialogBody {
-  val ownerUuid = parseUuid(summary.ownerUuid)
-  val owner = ownerUuid?.let { Bukkit.getOfflinePlayer(it) }
-  val ownerName = playerNames[summary.ownerUuid] ?: summary.ownerUuid.take(8)
-  val displayName = dialogRankingDisplayName(ownerName)
-  val rankColor = if (index == 0) NamedTextColor.GOLD else NamedTextColor.GREEN
-  val head = ItemStack(Material.PLAYER_HEAD)
-  val meta = head.itemMeta as? SkullMeta
-  if (meta != null) {
-    if (owner != null) meta.owningPlayer = owner
-    meta.displayName(
-        Component.text(
-            "${toDialogFullWidth("${index + 1}位")} ${displayName.original}",
-            rankColor,
-        )
-    )
-    meta.lore(
-        listOf(
-            Component.text("今週のいいね：${formatCount(summary.currentCount)}", NamedTextColor.YELLOW),
-            Component.text("製作者UUID：${summary.ownerUuid}", NamedTextColor.GRAY),
-        )
-    )
-    head.itemMeta = meta
-  }
-
-  val description = dialogRankingRowComponent(index, displayName, summary.currentCount, maxCount)
-  return DialogBody.item(head)
-      .description(DialogBody.plainMessage(description, bodyWidth))
-      .showTooltip(true)
-      .showDecorations(false)
-      .width(16)
-      .height(16)
-      .build()
-}
 
 private fun dialogStatsBarRowComponent(
     row: DialogStatsBarRow,
