@@ -803,13 +803,14 @@ internal object TankSpecs {
                   damage = 24.0, // ゲーム上の値
               ),
               // 計画だけで終わった強化型。装甲は資料の範囲の上限。
+              // 幅・高さと砲塔の大きさは、見えている所に当たるよう、見た目のモデルに合わせた。
               TankSpec(
                   key = "9tp",
                   label = "軽戦車（波）",
                   model = "9TP（7TP 強化型、単砲塔）",
                   length = 4.56,
-                  width = 2.43,
-                  height = 2.3,
+                  width = 1.89, // ゲーム上の値（資料は 2.43）
+                  height = 1.84, // ゲーム上の値（資料は 2.30）
                   gunLength = 1.67,
                   tonnes = 10.6,
                   horsepower = 99.0,
@@ -831,8 +832,8 @@ internal object TankSpecs {
                   armor =
                       Armor(front = 40.0, frontSlope = 22.0, side = 25.0, rear = 25.0, top = 13.0),
                   trackWidth = 0.32,
-                  turretWidth = 1.25, // 推定
-                  turretLength = 1.6, // 推定
+                  turretWidth = 1.22, // モデルの実寸
+                  turretLength = 1.7, // モデルの実寸
                   // 側面・背面は推定。
                   turretArmor =
                       Armor(front = 40.0, frontSlope = 0.0, side = 25.0, rear = 25.0, top = 10.0),
@@ -1239,6 +1240,43 @@ internal object TankSpecs {
                           top = 20.0,
                       ),
                   damage = 68.0, // ゲーム上の値
+              ),
+              // 計画だけで終わった量産型。装甲は試作 2 号車の値。
+              // 貫通は 300 m 118・500 m 112 を 100 m へ延長。1000 m は別の資料の値で、板の種類と角度の記載はない。
+              TankSpec(
+                  key = "chito",
+                  label = "中戦車（日・チト）",
+                  model = "四式中戦車 チト（量産計画型）",
+                  length = 6.34,
+                  width = 2.87,
+                  height = 2.77,
+                  gunLength = 4.23,
+                  tonnes = 30.0,
+                  horsepower = 412.0,
+                  maxSpeedKmh = 45.0,
+                  hullTurnDegPerSec = 20.0, // 推定
+                  turretTraverseDegPerSec = 15.0, // 推定
+                  gunName = "五式七糎半戦車砲 II型",
+                  caliberMm = 75.0,
+                  muzzleVelocity = 821.0,
+                  pen100m = 124.0, // 推定
+                  pen1000m = 100.0,
+                  reloadSeconds = 5.0, // 推定
+                  ammo = 65,
+                  gunElevation = 20.0,
+                  gunDepression = 6.5,
+                  mgName = "九七式車載重機関銃",
+                  mgRoundsPerMinute = 500.0,
+                  // 正面の傾斜は推定。
+                  armor =
+                      Armor(front = 75.0, frontSlope = 35.0, side = 35.0, rear = 35.0, top = 20.0),
+                  trackWidth = 0.45,
+                  turretWidth = 1.9, // 推定
+                  turretLength = 2.6, // 推定
+                  // 正面の傾斜は推定。
+                  turretArmor =
+                      Armor(front = 75.0, frontSlope = 0.0, side = 50.0, rear = 50.0, top = 20.0),
+                  damage = 38.0, // ゲーム上の値
               ),
           )
           // 見た目だけ別のモデル（Tiger E）。諸元は heavy と同じ。

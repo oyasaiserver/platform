@@ -275,4 +275,43 @@ class TankRulesTest {
       )
     }
   }
+
+  @Test
+  fun `the chi-to outguns the chi-ha and trades with contemporary medium tanks`() {
+    fun spec(key: String) = TankRules.spec(key)!!
+    fun front(armor: Armor) =
+        armor.front / TankRules.impactCos(0.0, 0.0, -1.0, TankRules.normal(armor, ArmorFace.FRONT))
+    fun pierces(gun: String, armor: Armor, distance: Double) =
+        TankRules.penetration(spec(gun), distance) >= front(armor)
+
+    // チトの正面はチハの 47mm で抜けず、チハの正面はチトの砲で遠くからも抜ける。
+    assertFalse(pierces("chiha", spec("chito").armor, 100.0))
+    assertTrue(pierces("chito", spec("chiha").armor, 1000.0))
+    // M4A2 の車体正面は 1000 m で抜けるが、パンターとティーガーII の車体正面は近くでも抜けない。
+    assertTrue(pierces("chito", spec("m4a2").armor, 1000.0))
+    assertFalse(pierces("chito", spec("medium").armor, 100.0))
+    assertFalse(pierces("chito", spec("tiger2").armor, 100.0))
+    // 88mm はチトの車体正面を 1000 m で抜ける。
+    assertTrue(pierces("heavy", spec("chito").armor, 1000.0))
+  }
+
+  @Test
+  fun `the 9tp boxes match the visible model and stay inside the hull`() {
+    val spec = TankRules.spec("9tp")!!
+    // 見た目のモデルを車体長 4.56 m に合わせたときの、車体の上面の高さと外形（m）。
+    val deck = 1.234
+    val boxes = TankRules.hitBoxes(spec, deck)
+    val turret = boxes.single { it.turret }
+    assertEquals(1.886, spec.width, 0.02)
+    assertEquals(1.839, deck + turret.y + turret.height / 2, 0.02)
+    assertEquals(1.222, turret.width, 0.02)
+    // 履帯は車体の幅の内側にあり、間に車体の箱が残る。
+    for (box in boxes.filter { !it.turret }) {
+      assertTrue(kotlin.math.abs(box.x) + box.width / 2 <= spec.width / 2 + 1e-9, box.label)
+    }
+    assertTrue(boxes.single { it.label == "車体" }.width > turret.width)
+    // 砲塔はどちらへ向けても、車体の前後からはみ出さない。
+    assertTrue(turret.length / 2 <= spec.length / 2 - 0.41)
+    assertTrue(turret.width <= spec.width && turret.length <= spec.width)
+  }
 }
