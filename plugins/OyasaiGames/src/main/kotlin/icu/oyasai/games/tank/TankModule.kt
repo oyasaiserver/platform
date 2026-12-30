@@ -314,10 +314,48 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     }
   }
 
+  /** 試乗の音と粒子は従来通り。試合は発砲・飛翔中・着弾も含め現在の参加者だけに送る。 */
+  private fun Tank.sound(
+      at: Location,
+      sound: Sound,
+      volume: Float,
+      pitch: Float,
+      category: SoundCategory = SoundCategory.MASTER,
+  ) {
+    if (team == null) return world.playSound(at, sound, category, volume, pitch)
+    // Player.playSound は遠くの参加者にもパケットを送るため、通常の減衰距離で絞る。
+    val range = 16.0 * maxOf(1f, volume)
+    battle?.audience?.forEach {
+      val dx = it.x - at.x
+      val dy = it.y - at.y
+      val dz = it.z - at.z
+      if (it.world == world && dx * dx + dy * dy + dz * dz <= range * range)
+          it.playSound(at, sound, category, volume, pitch)
+    }
+  }
+
+  private fun Tank.particle(
+      particle: Particle,
+      at: Location,
+      count: Int,
+      dx: Double = 0.0,
+      dy: Double = 0.0,
+      dz: Double = 0.0,
+      speed: Double = 0.0,
+      data: Any? = null,
+      force: Boolean = false,
+  ) {
+    if (team == null) world.spawnParticle(particle, at, count, dx, dy, dz, speed, data, force)
+    else
+        battle?.audience?.forEach {
+          it.spawnParticle(particle, at, count, dx, dy, dz, speed, data, force)
+        }
+  }
+
   private fun explode(tank: Tank) {
     val at = Location(tank.world, tank.x, tank.y + 1.0, tank.z)
-    tank.world.spawnParticle(Particle.EXPLOSION_EMITTER, at, 1)
-    tank.world.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 0.8f)
+    tank.particle(Particle.EXPLOSION_EMITTER, at, 1)
+    tank.sound(at, Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 0.8f)
     destroy(tank)
   }
 
@@ -390,9 +428,9 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val dir = aim(tank, origin)
     shells += Shell(origin, dir.multiply(tank.spec.muzzleVelocity / 20.0), tank, tank.world)
     val at = origin.toLocation(tank.world)
-    tank.world.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 3.0f, 1.3f)
-    tank.world.spawnParticle(Particle.FLAME, at, 12, 0.15, 0.15, 0.15, 0.05)
-    tank.world.spawnParticle(Particle.LARGE_SMOKE, at, 8, 0.2, 0.2, 0.2, 0.02)
+    tank.sound(at, Sound.ENTITY_GENERIC_EXPLODE, 3.0f, 1.3f)
+    tank.particle(Particle.FLAME, at, 12, 0.15, 0.15, 0.15, 0.05)
+    tank.particle(Particle.LARGE_SMOKE, at, 8, 0.2, 0.2, 0.2, 0.02)
   }
 
   private fun tick() {
@@ -432,7 +470,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val rpm = tank.rpm.toFloat()
     val at = Location(tank.world, tank.x, tank.y + 1.0, tank.z)
     fun play(sound: Sound, volume: Float, pitch: Float) =
-        tank.world.playSound(at, sound, SoundCategory.PLAYERS, volume, pitch)
+        tank.sound(at, sound, volume, pitch, SoundCategory.PLAYERS)
     val roadNoise = minOf(speed * 0.66, 2.0).toFloat()
     play(Sound.ENTITY_WARDEN_AMBIENT, roadNoise * 0.25f, 0.5f + roadNoise * 0.18f)
     play(Sound.ENTITY_COW_STEP, rpm * 1.3f + 0.2f, 0.5f + rpm * 1.5f)
@@ -515,7 +553,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       val step = maxOf(1.5, distance / 20.0)
       var d = 1.0
       while (d < distance) {
-        tank.world.spawnParticle(
+        tank.particle(
             Particle.CRIT,
             start.clone().add(dir.clone().multiply(d)).toLocation(tank.world),
             1,
@@ -527,7 +565,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         d += step
       }
       if (hit != null || armored != null)
-          tank.world.spawnParticle(
+          tank.particle(
               Particle.SMALL_FLAME,
               end.toLocation(tank.world),
               2,
@@ -536,7 +574,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
               0.05,
               0.01,
           )
-      tank.world.playSound(start.toLocation(tank.world), Sound.BLOCK_NOTE_BLOCK_SNARE, 1.5f, 0.6f)
+      tank.sound(start.toLocation(tank.world), Sound.BLOCK_NOTE_BLOCK_SNARE, 1.5f, 0.6f)
     }
   }
 
@@ -567,7 +605,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     if (living != null) best = living.hitPosition.distance(shell.pos)
     val target = nearestTank(world, shell.pos, dir, best, shell.shooter)
     if (target != null) best = target.second.distance
-    trail(world, shell.pos, dir, best)
+    trail(shell.shooter, shell.pos, dir, best)
     val mob = if (target == null) living?.hitEntity as? LivingEntity else null
     if (target != null || block != null || mob != null) {
       val at = shell.pos.clone().add(dir.clone().multiply(best))
@@ -583,7 +621,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
               shell.shooter.driver,
           )
       impact(
-          world,
+          shell.shooter,
           at,
           shell.shooter.spec.caliberMm,
           if (target == null) block?.hitBlock else null,
@@ -599,24 +637,24 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   }
 
   /** 曳光弾のような橙色の光点を 1 m ごと、白い煙を 2 m ごとに、その tick に飛んだ線分に沿って出す。遠くからも見えるよう強制表示。 */
-  private fun trail(world: World, from: Vector, dir: Vector, length: Double) {
+  private fun trail(tank: Tank, from: Vector, dir: Vector, length: Double) {
     var d = 0.0
     while (d < length) {
-      val at = from.clone().add(dir.clone().multiply(d)).toLocation(world)
-      world.spawnParticle(Particle.DUST, at, 1, 0.0, 0.0, 0.0, 0.0, tracer, true)
+      val at = from.clone().add(dir.clone().multiply(d)).toLocation(tank.world)
+      tank.particle(Particle.DUST, at, 1, 0.0, 0.0, 0.0, 0.0, tracer, true)
       if (d.toInt() % 2 == 0)
-          world.spawnParticle(Particle.SMOKE, at, 1, 0.02, 0.02, 0.02, 0.0, null, true)
+          tank.particle(Particle.SMOKE, at, 1, 0.02, 0.02, 0.02, 0.0, null, true)
       d += 1.0
     }
   }
 
   /** 着弾の爆発。口径に比例した大きさで、地形なら破片、貫通なら火花を足す。 */
-  private fun impact(world: World, at: Vector, caliberMm: Double, block: Block?, pierced: Boolean) {
-    val loc = at.toLocation(world)
+  private fun impact(tank: Tank, at: Vector, caliberMm: Double, block: Block?, pierced: Boolean) {
+    val loc = at.toLocation(tank.world)
     val size = caliberMm / 75.0
     fun count(n: Int) = maxOf(1, (n * size).toInt())
     val spread = 0.5 * size
-    world.spawnParticle(
+    tank.particle(
         Particle.EXPLOSION,
         loc,
         count(3),
@@ -627,8 +665,8 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         null,
         true,
     )
-    world.spawnParticle(Particle.FLAME, loc, count(25), 0.3, 0.3, 0.3, 0.12, null, true)
-    world.spawnParticle(
+    tank.particle(Particle.FLAME, loc, count(25), 0.3, 0.3, 0.3, 0.12, null, true)
+    tank.particle(
         Particle.LARGE_SMOKE,
         loc,
         count(20),
@@ -640,7 +678,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         true,
     )
     if (block != null)
-        world.spawnParticle(
+        tank.particle(
             Particle.BLOCK,
             loc,
             count(40),
@@ -651,13 +689,13 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
             block.blockData,
             true,
         )
-    if (pierced) world.spawnParticle(Particle.LAVA, loc, count(8), 0.2, 0.2, 0.2, 0.0, null, true)
-    world.playSound(
+    if (pierced) tank.particle(Particle.LAVA, loc, count(8), 0.2, 0.2, 0.2, 0.0, null, true)
+    tank.sound(
         loc,
         Sound.ENTITY_GENERIC_EXPLODE,
-        SoundCategory.PLAYERS,
         4.0f,
         (1.1 - 0.2 * size).toFloat(),
+        SoundCategory.PLAYERS,
     )
   }
 
@@ -679,10 +717,13 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val plate = TankRules.thickness(armor, hit.face)
     val effective = plate / maxOf(cos, 1.0e-3)
     val penetration = TankRules.penetration(shell.shooter.spec, distance)
+    val ricochet = cos < TankRules.RICOCHET_COS
+    val pierced = !ricochet && penetration >= effective
+    if (target.team != null && (ricochet || pierced)) battle?.hit(target, shell.shooter, ricochet)
     val result =
         when {
-          cos < TankRules.RICOCHET_COS -> "§7跳弾"
-          penetration >= effective -> {
+          ricochet -> "§7跳弾"
+          pierced -> {
             target.hp -= shell.shooter.spec.damage
             "§c貫通 -${shell.shooter.spec.damage.toInt()}"
           }
@@ -697,8 +738,8 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     target.driver?.sendMessage(message)
     if (target.hp <= 0.0) {
       explode(target)
-      if (target.team != null) battle?.destroyed(target, shell.shooter)
+      if (target.team != null) battle?.destroyed(target, shell.shooter, hit.face)
     }
-    return cos >= TankRules.RICOCHET_COS && penetration >= effective
+    return pierced
   }
 }

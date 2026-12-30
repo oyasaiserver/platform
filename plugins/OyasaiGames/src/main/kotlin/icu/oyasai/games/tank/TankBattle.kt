@@ -6,6 +6,8 @@ import java.util.logging.Level
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import org.bukkit.Location
+import org.bukkit.Particle
+import org.bukkit.Sound
 import org.bukkit.World
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -32,6 +34,12 @@ internal class TankBattle(
     val config: TankBattleConfig,
 ) {
   private val drivers = linkedMapOf<UUID, Player>()
+  val audience: Collection<Player>
+    get() = drivers.values
+
+  private class Wreck(val at: Location, var ticks: Int = 60)
+
+  private val wrecks = mutableListOf<Wreck>()
   private val joining = mutableSetOf<UUID>()
   private val players = TankBattlePlayers(plugin, drivers::containsKey, ::leave)
   private var match = TankBattleMatch(config)
@@ -133,7 +141,7 @@ internal class TankBattle(
     try {
       players.capture(player)
       captured = true
-      check(player.isOnline && match.join(id, place, vehicle))
+      check(player.isOnline && match.join(id, place, vehicle, player.name))
       drivers[id] = player
       arena = world
       place.replaces?.let { previous ->
@@ -255,16 +263,36 @@ internal class TankBattle(
         .register(id, module.spawnForBattle(player, at, member.vehicle.spec, member.team))
   }
 
+  fun hit(target: Tank, shooter: Tank, ricochet: Boolean) {
+    val id = target.participant ?: return
+    val attacker = shooter.participant ?: return
+    if (ricochet) match.stats.ricochet(id) else match.stats.damage(id, attacker)
+  }
+
   /** 降車・落下は撃破点を渡さず、通常の出直し時間を課す。 */
-  fun destroyed(tank: Tank, killer: Tank?) {
+  fun destroyed(tank: Tank, killer: Tank?, face: ArmorFace? = null) {
     val id = tank.participant ?: return
     if (fleet?.lost(tank) != true) return
-    rules.destroy(id, killer?.participant)
-    if (killer != null) {
-      val attacker = killer.driver?.name ?: "[敵] ${killer.spec.battleName}"
-      val victim = tank.driver?.name ?: "[敵] ${tank.spec.battleName}"
-      killer.driver?.sendMessage("${victim} を撃破しました。")
-      tank.driver?.sendMessage("${attacker} に撃破されました。")
+    val attacker = killer?.participant
+    rules.destroy(id, attacker)
+    val stats = match.stats
+    val assists = stats.destroyed(id, attacker, face)
+    if (attacker != null) {
+      val wait = rules.members.getValue(id).waitSeconds
+      val target = "[敵] ${tank.spec.battleName}"
+      drivers[attacker]?.let {
+        it.playSound(it.location, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.8f)
+        it.sendMessage("§6撃破！ §r$target — ${wait}秒離脱")
+      }
+      announce(
+          killFeed(
+              stats.name(attacker, killer.spec.battleName),
+              stats.name(id, tank.spec.battleName),
+              face,
+          )
+      )
+      for (ally in assists) drivers[ally]?.sendMessage("§aアシスト！ §r$target")
+      wrecks += Wreck(Location(tank.world, tank.x, tank.y + 0.8, tank.z))
     }
     if (!rules.running) return
     val player = drivers[id] ?: return
@@ -281,6 +309,21 @@ internal class TankBattle(
     }
   }
 
+  private fun smoke() {
+    val iterator = wrecks.iterator()
+    while (iterator.hasNext()) {
+      val wreck = iterator.next()
+      if (wreck.ticks % 10 == 0) {
+        val at = wreck.at
+        for (player in audience) {
+          player.spawnParticle(Particle.LARGE_SMOKE, at, 3, 0.35, 0.2, 0.35, 0.035)
+          player.spawnParticle(Particle.ELECTRIC_SPARK, at, 4, 0.4, 0.2, 0.4, 0.06)
+        }
+      }
+      if (--wreck.ticks == 0) iterator.remove()
+    }
+  }
+
   fun tick() {
     val world = arena ?: return
     if (match.countdownSeconds > 0) {
@@ -293,6 +336,7 @@ internal class TankBattle(
     if (rules.running) {
       val vehicles = checkNotNull(fleet)
       val ready = drivers.filterKeys { rules.members.getValue(it).waitTicks == 1 }.values
+      smoke()
       val previous = rules.capture
       match.tick(vehicles::position)
       if (rules.running) {
@@ -311,8 +355,14 @@ internal class TankBattle(
   }
 
   private fun notifyChange(world: World, previous: CaptureState, current: CaptureState) {
-    if (previous != current)
-        plugin.server.pluginManager.callEvent(TankCaptureChangeEvent(world, previous, current))
+    if (previous == current) return
+    for ((id, player) in drivers) {
+      val team = rules.members.getValue(id).team
+      val (message, pitch) = captureNotice(previous, current, team) ?: continue
+      player.playSound(player.location, Sound.BLOCK_BELL_USE, 0.6f, pitch)
+      player.sendMessage("§e◆ §r$message")
+    }
+    plugin.server.pluginManager.callEvent(TankCaptureChangeEvent(world, previous, current))
   }
 
   private fun leave(player: Player) {
@@ -345,6 +395,7 @@ internal class TankBattle(
     val winner = rules.winner
     val result = if (!rules.finished) "中止" else winner?.let { "${it.label}チームの勝利" } ?: "引き分け"
     announce("戦車バトル $result  ${scores()}")
+    if (rules.finished) match.stats.awards().forEach(::announce)
     if (rules.running || rules.finished) {
       plugin.logger.info(
           "戦車バトル（${world.name}） $result  赤 ${rules.score(BattleTeam.RED)} 青 ${rules.score(BattleTeam.BLUE)} " +
@@ -354,6 +405,7 @@ internal class TankBattle(
     val previous = rules.capture
     val exiting = drivers.toMap()
     val ids = rules.members.keys.toList()
+    wrecks.clear()
     drivers.clear()
     arena = null
     match = TankBattleMatch(config)

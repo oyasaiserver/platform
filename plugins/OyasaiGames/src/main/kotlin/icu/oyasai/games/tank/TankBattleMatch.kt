@@ -18,6 +18,7 @@ internal class TankBattleMatch(
 
   val rules =
       TankBattleRules(config.scoring, config.heavyLimits, config.minTeamSize, config.maxTeamSize)
+  val stats = TankBattleStats()
   private val homes = linkedMapOf<UUID, Int>()
   private val styles = mutableMapOf<UUID, BotStyle>()
   val bots: Set<UUID>
@@ -64,7 +65,12 @@ internal class TankBattleMatch(
     return null
   }
 
-  fun join(id: UUID, place: BattlePlace, vehicle: BattleVehicle): Boolean {
+  fun join(
+      id: UUID,
+      place: BattlePlace,
+      vehicle: BattleVehicle,
+      name: String = "参加者",
+  ): Boolean {
     if (place != place(place.team, vehicle)) return false
     val old = place.replaces
     if (old == null) {
@@ -73,7 +79,9 @@ internal class TankBattleMatch(
       if (!rules.replace(old, id, vehicle, false)) return false
       homes.remove(old)
       styles.remove(old)
+      stats.leave(old)
     }
+    stats.register(id, place.team, name)
     homes[id] = place.home
     return true
   }
@@ -100,6 +108,7 @@ internal class TankBattleMatch(
       if (!rules.replace(old, id, vehicle, true)) return false
       homes.remove(old)
     }
+    stats.register(id, team, null)
     homes[id] = home
     styles[id] = BotStyle.entries.minBy { style -> ids.count { styles[it] == style } }
     return true
@@ -128,6 +137,7 @@ internal class TankBattleMatch(
 
   fun leave(id: UUID) {
     val member = rules.members[id] ?: return
+    stats.leave(id)
     if (
         rules.running &&
             config.fillBots &&
@@ -171,6 +181,8 @@ internal class TankBattleMatch(
         rules.members.keys.filterTo(mutableSetOf()) { id ->
           position(id)?.let { config.inBase(it.x, it.z) } == true
         }
+    if (!rules.running) return
     rules.tick(inside)
+    stats.advance(rules.capture.owner, inside, rules.members)
   }
 }
