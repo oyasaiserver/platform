@@ -2,12 +2,14 @@ package com.baakun.dynamicprofile.command
 
 import java.util.UUID
 
-/** 順位と、その集計に使った時間。表示で統計を読み直さないために一緒に持つ。メインスレッド専用。 */
-internal class PlaytimeResult(val order: List<UUID>, private val ticks: Map<UUID, Int>) {
+/** 順位と、その集計に使った値。表示で統計を読み直さないために一緒に持つ。メインスレッド専用。 */
+internal class RankingResult(val order: List<UUID>, private val values: Map<UUID, Int>) {
   private val names = HashMap<UUID, String?>()
 
   /** [live] はオンラインの人の現在値。一覧にいる人かオンラインの人にだけ使う。 */
-  fun text(id: UUID, live: Int?): String = formatPlaytime(live ?: ticks.getValue(id))
+  fun text(id: UUID, live: Int?): String = formatPlaytime(live ?: value(id))
+
+  fun value(id: UUID): Int = values.getValue(id)
 
   fun name(id: UUID): String? = names[id]
 
@@ -42,15 +44,15 @@ internal class PlaytimeRanking(
     private val now: () -> Long = System::nanoTime,
 ) {
   private class Request(val ids: List<UUID>) {
-    val listeners = mutableListOf<(PlaytimeResult) -> Unit>()
+    val listeners = mutableListOf<(RankingResult) -> Unit>()
   }
 
   private val queue = ArrayDeque<Request>()
   private var cachedIds: List<UUID>? = null
-  private var cached = PlaytimeResult(emptyList(), emptyMap())
+  private var cached = RankingResult(emptyList(), emptyMap())
   private var completed = 0L
 
-  fun request(ids: List<UUID>, show: (PlaytimeResult) -> Unit) {
+  fun request(ids: List<UUID>, show: (RankingResult) -> Unit) {
     if (cachedIds == ids && now() - completed < 30_000_000_000L) {
       show(cached)
       return
@@ -72,7 +74,7 @@ internal class PlaytimeRanking(
       // 集計中にログインした人も、保存前の最新値を使う。
       online(values)
       background({ request.ids.sortedByDescending { values.getValue(it) } }) { order ->
-        cached = PlaytimeResult(order, values)
+        cached = RankingResult(order, values)
         cachedIds = request.ids
         completed = now()
         advance()

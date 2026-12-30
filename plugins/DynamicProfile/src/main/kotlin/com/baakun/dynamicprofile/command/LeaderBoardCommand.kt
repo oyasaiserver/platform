@@ -1,10 +1,10 @@
 package com.baakun.dynamicprofile.command
 
 import com.baakun.dynamicprofile.DynamicProfile.Companion.UUIDMap
+import com.baakun.dynamicprofile.DynamicProfile.Companion.allStats
 import com.baakun.dynamicprofile.DynamicProfile.Companion.allUser
 import com.baakun.dynamicprofile.command.LBType.*
 import com.baakun.dynamicprofile.model.Calculator
-import com.baakun.dynamicprofile.model.Calculator.getExp
 import com.baakun.dynamicprofile.util.Tools.getIndexes
 import com.baakun.dynamicprofile.util.Tools.getStats
 import com.baakun.dynamicprofile.util.Tools.getWeeklyLB
@@ -66,6 +66,7 @@ object LeaderBoardCommand : CommandExecutor {
 
   private val overall by lazy { ranking() }
   private val weekly by lazy { ranking() }
+  private val counts = CountRanking()
 
   override fun onCommand(
       p0: CommandSender,
@@ -110,7 +111,8 @@ object LeaderBoardCommand : CommandExecutor {
       if (page < 0) page = 0
     }
     p0.sendMessage("${hi.size} 人分のデータを照合中")
-    fun display(sorted: List<UUID>, playtime: PlaytimeResult? = null) {
+    fun display(result: RankingResult) {
+      val sorted = result.order
       if (p0 is Player && !p0.isOnline) return
       try {
         p0.sendMessage("--------------------")
@@ -127,23 +129,18 @@ object LeaderBoardCommand : CommandExecutor {
               }  page ${page+1}"
         )
         for (i in getIndexes(page, 11, sorted.size)) {
-          val data = if (type == PLAYTIME) null else getSenderStatsRef(sorted.get(i))
-          val name =
-              if (playtime != null) playtime.name(sorted.get(i)) ?: "Unknown"
-              else Bukkit.getOfflinePlayer(sorted.get(i)).name ?: "Unknown"
+          val id = sorted.get(i)
           p0.sendMessage(
               "${i+1}位 - ${
                       when(type) {
-                          RECEIVE_LIKE->"${data!!.receiveLike}回"
-                          LIKE->"${data!!.like}回"
-                          CHAT->"${data!!.chat}回"
-                          MOVE->"${data!!.move}メートル"
-                          LEVEL->"Lv.${Calculator.getLevel(Bukkit.getOfflinePlayer(sorted.get(i)))}"
-                          PLAYTIME->playtime!!.text(
-                              sorted.get(i),
-                              Bukkit.getPlayer(sorted.get(i))?.getStatistic(Statistic.PLAY_ONE_MINUTE),
+                          RECEIVE_LIKE, LIKE, CHAT->"${result.value(id)}回"
+                          MOVE->"${result.value(id)}メートル"
+                          LEVEL->"Lv.${Calculator.calculateLv(result.value(id))}"
+                          PLAYTIME->result.text(
+                              id,
+                              Bukkit.getPlayer(id)?.getStatistic(Statistic.PLAY_ONE_MINUTE),
                           )
-                      }}, $name"
+                      }}, ${result.name(id) ?: "Unknown"}"
           )
         }
         if (p0 is Player) {
@@ -168,37 +165,46 @@ object LeaderBoardCommand : CommandExecutor {
         p0.sendMessage("指定の数字が大きすぎます")
       }
     }
-    val sorted =
-        when (type) {
-          PLAYTIME -> {
-            val ranking = if (p1.name == "dpleaderboard") overall else weekly
-            ranking.request(hi) { result ->
-              // 週間の本人は、表示した時点で集計対象に加わる(次回から順位が付く)。
-              if (ranking === weekly && p0 is Player && p0.isOnline) getWeeklyLB(p0.uniqueId)
-              val rows =
-                  getIndexes(page, 11, result.order.size).mapNotNull { result.order.getOrNull(it) }
-              result.withNames(
-                  rows,
-                  online = { Bukkit.getPlayer(it)?.name },
-                  load = { Bukkit.getOfflinePlayer(it).name },
-                  nextTick = { job ->
-                    if (plugin.isEnabled) {
-                      plugin.server.scheduler.runTaskLater(plugin, Runnable(job), 1L)
-                    }
-                  },
-              ) {
-                display(result.order, result)
-              }
+    /** 名前の読み込みは playerdata を開くので、表示する人だけを tick に分けて済ませる。 */
+    fun show(result: RankingResult) {
+      val rows = getIndexes(page, 11, result.order.size).mapNotNull { result.order.getOrNull(it) }
+      result.withNames(
+          rows,
+          online = { Bukkit.getPlayer(it)?.name },
+          load = { Bukkit.getOfflinePlayer(it).name },
+          nextTick = { job ->
+            if (plugin.isEnabled) {
+              plugin.server.scheduler.runTaskLater(plugin, Runnable(job), 1L)
             }
-            return true
-          }
-          LEVEL -> hi.sortedByDescending { Bukkit.getOfflinePlayer(it).getExp() }
-          LIKE -> hi.sortedByDescending { getSenderStatsRef(it).like }
-          RECEIVE_LIKE -> hi.sortedByDescending { getSenderStatsRef(it).receiveLike }
-          CHAT -> hi.sortedByDescending { getSenderStatsRef(it).chat }
-          MOVE -> hi.sortedByDescending { getSenderStatsRef(it).move }
+          },
+      ) {
+        display(result)
+      }
+    }
+    val isOverall = p1.name == "dpleaderboard"
+    if (type == PLAYTIME) {
+      val ranking = if (isOverall) overall else weekly
+      ranking.request(hi) { result ->
+        // 週間の本人は、表示した時点で集計対象に加わる(次回から順位が付く)。
+        if (!isOverall && p0 is Player && p0.isOnline) getWeeklyLB(p0.uniqueId)
+        show(result)
+      }
+      return true
+    }
+    show(
+        counts.get(type to isOverall, hi) { id ->
+          // 並べ替えのためだけに空の記録を作らない。レベルは週間でも累積の経験値で並べる。
+          val stats = allStats[id]
+          val week = if (isOverall) null else UUIDMap[id]
+          when (type) {
+            LIKE -> if (isOverall) stats?.like else week?.like
+            RECEIVE_LIKE -> if (isOverall) stats?.receiveLike else week?.receiveLike
+            CHAT -> if (isOverall) stats?.chat else week?.chat
+            MOVE -> if (isOverall) stats?.move else week?.move
+            else -> stats?.exp
+          } ?: 0
         }
-    display(sorted)
+    )
     return true
   }
 }

@@ -1,7 +1,7 @@
 package com.baakun.dynamicprofile
 
 import com.baakun.dynamicprofile.command.PlaytimeRanking
-import com.baakun.dynamicprofile.command.PlaytimeResult
+import com.baakun.dynamicprofile.command.RankingResult
 import com.baakun.dynamicprofile.command.formatPlaytime
 import com.baakun.dynamicprofile.command.readPlaytime
 import java.nio.file.Files
@@ -147,7 +147,7 @@ class PlaytimeDisplayTest {
     val named = UUID.randomUUID()
     val unknown = UUID.randomUUID()
     val ids = listOf(online, named, unknown)
-    val result = PlaytimeResult(ids, emptyMap())
+    val result = RankingResult(ids, emptyMap())
     val loaded = mutableListOf<UUID>()
     var shown = 0
     fun prepare() =
