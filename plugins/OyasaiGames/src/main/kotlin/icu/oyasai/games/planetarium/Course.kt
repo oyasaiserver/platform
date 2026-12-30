@@ -53,6 +53,7 @@ class Course(
     val musicLoop: Boolean,
     /** プレイヤーの星と、みんなが描いた星座を出す。 */
     val players: Boolean,
+    val cosmos: Cosmos?,
 ) {
   /** [year] は西暦で、星の動きを決める。[axisYear] は地球の軸の向きを決める年。 */
   class Key(
@@ -251,6 +252,9 @@ class Course(
               root.musicOrNull("music"),
               root.flag("music-loop", false),
               root.flag("players", false),
+              root.textOrNull("cosmos")?.let { key ->
+                requireNotNull(Cosmos.entries.find { it.key == key }) { "cosmos「$key」はありません" }
+              },
           )
       all?.finish()
       trails?.finish()

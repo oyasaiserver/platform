@@ -30,10 +30,20 @@ class Swarm(
   /**
    * 出す板と、使い始める時刻（コース内の分）。それまでは出さない。[groups] の1組は、1つの星や銀河を作る板で、ずれて見えないよう同じ tick に送る。
    *
+   * 先頭から [swift] 組は、速く回る光。[SWIFT] tick おきに送り、弧を描いて見せる。
+   *
    * [blended] なら、奥行きを比べずに重ねる。長い板どうしは互いを突き抜けるので、比べると交わる所で切れて継ぎ目が見える。手前の物も透けるので、空の高い所だけで使う。
    */
-  class Plan(val from: Double, val groups: List<List<Part>>, val blended: Boolean = false) {
+  class Plan(
+      val from: Double,
+      val groups: List<List<Part>>,
+      val blended: Boolean = false,
+      swift: Int = 0,
+  ) {
     val parts = groups.flatten()
+
+    /** [parts] の先頭から何枚が速い光か。 */
+    val swift = groups.take(swift).sumOf { it.size }
   }
 
   /** 位置・向き・大きさと色（ARGB）。 */
@@ -80,8 +90,12 @@ class Swarm(
       plates += Plate(parts[k], entity)
       entities += entity
     }
-    val next = scene(STEP)
-    for ((k, plate) in plates.withIndex()) if (phases[k] == tick % STEP) refresh(plate, next, STEP)
+    val (next, soon) = scene(STEP) to scene(SWIFT)
+    for ((k, plate) in plates.withIndex()) {
+      if (k < plan.swift) {
+        if (tick % SWIFT == 0) refresh(plate, soon, SWIFT)
+      } else if (phases[k] == tick % STEP) refresh(plate, next, STEP)
+    }
     crowd.sync(audience, entities)
   }
 
@@ -144,6 +158,7 @@ class Swarm(
       // 出そろうまでの分だけ早く置き始める
       fun early(at: Double) = max(0.0, at - EARLY * course.speed / 1200)
       return listOfNotNull(
+          course.cosmos?.plan(),
           course.cluster?.let { Plan(0.0, it.parts()) },
           course.aurora.firstOrNull()?.let {
             Plan(early(it.at), Aurora.parts().map(::listOf), blended = true)
@@ -162,6 +177,9 @@ class Swarm(
 
     /** 1枚の姿を送り直す間隔（tick）。 */
     const val STEP = 10
+
+    /** 速く回る光を送り直す間隔（tick）。 */
+    const val SWIFT = 2
     private const val SPAWN_PER_TICK = 50
 
     /** 消すとき、全部の板に送り終わるまで（tick）。 */

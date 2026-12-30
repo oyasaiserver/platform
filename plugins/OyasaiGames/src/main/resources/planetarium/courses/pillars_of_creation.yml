@@ -1,0 +1,39 @@
+title: 創造の柱 — 星が生まれる場所
+description: [夏の天の川の奥　7000光年の先へ, 5光年の高さでそびえる　ガスの柱を回りこむ]
+icon: AMETHYST_CLUSTER
+order: 26
+minutes: 2.7
+cosmos: pillars_of_creation
+music: pillars_of_creation
+sky:
+  - {at: 0, hour: 17.9, latitude: 35}
+  - {at: 0.4, hour: 18.35, latitude: 35}
+  - {at: 2.7, hour: 19.6, latitude: 35}
+star-names: [アルタイル, アンタレス]
+figures:
+  - {constellations: [わし座, いて座], from: 0.04, to: 0.25}
+marks:
+  - {place: [274.7, -13.8], text: わし星雲 M16, from: 0.14, to: 0.34}
+travel:
+  - {at: 0.26, place: [274.7, -13.8], light-years: 0}
+  - {at: 0.36, place: [274.7, -13.8], light-years: 40}
+  - {at: 0.45, place: [274.7, -13.8], light-years: 600}
+  - {at: 0.56, place: [274.7, -13.8], light-years: 4000}
+  - {at: 0.7, place: [274.7, -13.8], light-years: 6900}
+  - {at: 1.2, place: [274.7, -13.8], light-years: 6990}
+  - {at: 2.2, place: [274.7, -13.8], light-years: 0}
+captions:
+  - {at: 0.02, text: 南の空　夏の天の川}
+  - {at: 0.14, text: 天の川の中の　小さな光のしみ}
+  - {at: 0.29, text: 7000光年の　その先へ}
+  - {at: 0.44, text: "地球から{distance}光年"}
+  - {at: 0.6, text: わし星雲}
+  - {at: 0.82, text: 光る霧のなかに　暗い柱が3本}
+  - {at: 1.05, text: 高さ　およそ5光年}
+  - {at: 1.28, text: 冷たいガスと塵　星の材料}
+  - {at: 1.5, text: 柱の手前を　回りこむ}
+  - {at: 1.7, text: 縁が光るのは　紫外線に焼かれているから}
+  - {at: 1.93, text: 先端で　生まれたばかりの星が息を吹く}
+  - {at: 2.15, text: 柱を削り　照らす　若い星の群れ}
+  - {at: 2.36, text: 太陽も　こんな雲の中で生まれた}
+  - {at: 2.56, text: 7000年前の光が　いま届く空}

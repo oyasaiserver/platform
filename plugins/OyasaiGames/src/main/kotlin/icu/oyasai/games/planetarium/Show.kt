@@ -45,12 +45,15 @@ class Show(val course: Course, now: ZonedDateTime) {
 
     /** 太陽系からこの距離（光年）までの星を出す。 */
     val horizon = horizon(t)
-    val starNames = starNames(t)
+    val starNames = starNames(t) * (course.cosmos?.names(t * 60) ?: 1.0)
     /** 見ている場所（太陽から、光年）。 */
     val position = glide(course.travel, t)
     val view = view(position.get(Vector3f()), t)
+    val catalogLight = course.cosmos?.stars(t * 60) ?: 1.0
     val milkyWay =
-        milkyWay(t) * clamp(1 - ln(max(1.0, view.distance / LEAVING)) / ln(GONE / LEAVING))
+        milkyWay(t) *
+            (course.cosmos?.sky(t * 60) ?: 1.0) *
+            clamp(1 - ln(max(1.0, view.distance / LEAVING)) / ln(GONE / LEAVING))
     val galaxies =
         if (course.galaxies.isEmpty()) 0.0
         else interpolate(course.galaxies, t, { it.at }) { it.value }

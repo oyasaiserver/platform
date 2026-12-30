@@ -69,6 +69,9 @@ class Screening(
   val lastUpdated
     get() = projector?.lastUpdated ?: 0
 
+  var peakVisible = 0
+    private set
+
   var worstMillis = 0.0
     private set
 
@@ -103,6 +106,7 @@ class Screening(
     playing = show
     starter = player.uniqueId
     emptyFor = 0
+    peakVisible = 0
     worstMillis = 0.0
     change(show)
     announce("${player.name} さんが「${chosen.title}」を始めました")
@@ -394,6 +398,7 @@ class Screening(
       pointing?.tick(memo, audience)
       gathering?.tick(memo, audience)
     }
+    if (showing) peakVisible = max(peakVisible, visibleEntities)
     worstMillis = max(worstMillis, (System.nanoTime() - from) / 1e6)
     if (showing && stage.elapsed >= checkNotNull(show).course.ticks) stop("上映が終わりました")
   }

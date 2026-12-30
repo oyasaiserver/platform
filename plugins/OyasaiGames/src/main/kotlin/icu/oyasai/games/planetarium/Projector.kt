@@ -99,7 +99,7 @@ class Projector(
   private var lastRotation: Quaternionf? = null
   private var show: Show? = null
 
-  /** 文字を奥行きを比べずに描くか。オーロラはどんな物の手前にも重なるので、文字も同じ描き方にして上に出す。 */
+  /** 文字を奥行きを比べずに描くか。半透明の群れはどんな物の手前にも重なるので、文字も同じ描き方にして上に出す。 */
   private var through = false
 
   /** 空を入れ替えた・暗くし始めた・出し直したので、次の [advance] ですぐ送る。 */
@@ -131,7 +131,7 @@ class Projector(
     twilight()
     for ((i, name) in listOf("北", "東", "南", "西").withIndex()) {
       val at = Sky.horizontal(i * 90.0, 6.0).mul(19f)
-      label(at, name, 5f, false, 0xA03C32) { 1.0 }
+      label(at, name, 5f, false, 0xA03C32) { it.catalogLight }
     }
   }
 
@@ -152,7 +152,7 @@ class Projector(
       i.argb = 0
       if (i.shown) i.entity?.let { hide(it, i) }
     }
-    through = show?.course?.aurora?.isNotEmpty() == true
+    through = show?.course?.swarms?.any { it.blended } == true
     for (i in items) if (i.label != null) i.entity?.isSeeThrough = through
     for ((figure, group) in lines.groupBy { it.line!!.figure }) {
       val periods = show?.let(figure.periods).orEmpty()
@@ -193,7 +193,10 @@ class Projector(
             { starAlpha(s, it) },
             moving = { scene, base ->
               // 近くを通る星は、地球からのシリウスより大きく見せる
-              if (scene.view.plain) base
+              if (scene.show.course.cosmos == Cosmos.HOLE) {
+                val world = direction(scene, s.body)
+                shape(scene.rotation.transformInverse(world), s.magnitude, 1.0)
+              } else if (scene.view.plain) base
               else shape(scene.view.direction(s.body), scene.view.magnitude(s), 2.4)
             },
         )
@@ -514,7 +517,11 @@ class Projector(
   private fun interval(scene: (Int) -> Show.Scene): Int {
     val (from, to) = scene(0) to scene(STEP)
     val (now, next) = from.view to to.view
-    val scattering = now.distance > 0 || next.distance > 0 || now.years != next.years
+    val scattering =
+        from.show.course.cosmos != null ||
+            now.distance > 0 ||
+            next.distance > 0 ||
+            now.years != next.years
     // 補間は直線なので、空を速く回すと弧から外れる
     val spinning = abs(from.rotation.dot(to.rotation)) < cos(Math.toRadians(SPIN / 2))
     val step = if (scattering) STEP / 4 else if (spinning) STEP / 2 else STEP
@@ -756,13 +763,22 @@ class Projector(
   companion object {
     private fun starAlpha(s: Star, scene: Show.Scene) =
         Show.clamp((scene.limitingMagnitude - scene.view.magnitude(s)) / 1.2) *
+            scene.catalogLight *
+            veil(s, scene) *
             scene.reached(s.body.lightYears) *
             // 地球のすぐそばでは太陽を出さない
             if (s === Catalog.sun) Show.clamp(scene.view.distance - .3) else 1.0
 
+    private fun veil(s: Star, scene: Show.Scene): Double {
+      val cosmos = scene.show.course.cosmos ?: return 1.0
+      return cosmos.veil(s, direction(scene, s.body), scene.t * 60)
+    }
+
     /** 星 [body] の、ゲーム内での向き。 */
     fun direction(scene: Show.Scene, body: Body): Vector3f =
-        scene.rotation.transform(Vector3f(scene.view.direction(body)))
+        scene.rotation.transform(Vector3f(scene.view.direction(body))).let {
+          if (scene.show.course.cosmos == Cosmos.HOLE) Gargantua.lens(it, scene.t * 60) else it
+        }
 
     /** 天井での星 [s] の位置。見えていなければ null。 */
     fun position(scene: Show.Scene, s: Star): Vector3f? =
