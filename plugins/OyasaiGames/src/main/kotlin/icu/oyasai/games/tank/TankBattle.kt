@@ -21,6 +21,14 @@ private val BattleTeam.label: String
 private val CaptureState.label: String
   get() = owner?.label ?: if (this == CaptureState.EMPTY) "空き" else "競合"
 
+/** 近くの視界はそのままに、遠い参加者だけ撃破地点の煙を濃くする。 */
+internal fun wreckSmokeCount(distanceSquared: Double): Int =
+    when {
+      distanceSquared <= 32.0 * 32.0 -> 3
+      distanceSquared < 100.0 * 100.0 -> 7
+      else -> 24
+    }
+
 /** 出撃地点はコマンドでは1始まり。希望がなければ自分の初期位置から空きを探す。 */
 internal fun chooseSpawn(size: Int, home: Int, requested: Int?, occupied: Set<Int>): Int? {
   if (requested != null) return (requested - 1).takeIf { it in 0 until size && it !in occupied }
@@ -316,7 +324,10 @@ internal class TankBattle(
       if (wreck.ticks % 10 == 0) {
         val at = wreck.at
         for (player in audience) {
-          player.spawnParticle(Particle.LARGE_SMOKE, at, 3, 0.35, 0.2, 0.35, 0.035)
+          if (player.world != at.world) continue
+          val count = wreckSmokeCount(player.location.distanceSquared(at))
+          // LARGE_SMOKE は force がないとクライアントが32ブロックより遠くで描画しない。
+          player.spawnParticle(Particle.LARGE_SMOKE, at, count, 0.35, 0.2, 0.35, 0.035, null, true)
           player.spawnParticle(Particle.ELECTRIC_SPARK, at, 4, 0.4, 0.2, 0.4, 0.06)
         }
       }

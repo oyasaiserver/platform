@@ -41,6 +41,19 @@ class TankModuleTest {
   }
 
   @Test
+  fun `wreck smoke keeps the nearby count and stays bounded at long range`() {
+    fun count(distance: Double) = wreckSmokeCount(distance * distance)
+    assertEquals(3, count(0.0))
+    assertEquals(3, count(32.0))
+    assertEquals(7, count(32.1))
+    assertEquals(7, count(50.0))
+    assertEquals(7, count(99.9))
+    assertEquals(24, count(100.0))
+    assertEquals(24, count(150.0))
+    assertEquals(24, count(163.0))
+  }
+
+  @Test
   fun `redeployment respects a chosen point or finds a free one starting at home`() {
     assertEquals(1, chooseSpawn(3, 0, 2, emptySet()))
     assertEquals(null, chooseSpawn(3, 0, 2, setOf(1)))
