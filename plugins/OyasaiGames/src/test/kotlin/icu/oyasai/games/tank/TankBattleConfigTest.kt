@@ -12,7 +12,8 @@ class TankBattleConfigTest {
 
   @Test
   fun `bundled settings match the battle defaults and leave ordinary tanks alone`() {
-    val config = TankBattleConfig.read(bundled())
+    val yaml = bundled()
+    val config = TankBattleConfig.read(yaml)
     assertEquals("", config.worldName)
     assertEquals(3, config.minTeamSize)
     assertEquals(5, config.maxTeamSize)
@@ -22,7 +23,10 @@ class TankBattleConfigTest {
     assertEquals(-150.0..150.0, config.xRange)
     assertEquals(-100.0..100.0, config.zRange)
     assertEquals(0, config.scoring.kill)
-    assertEquals(BattleScoring(), config.scoring)
+    // 試行中の目標点だけは設定1行で従来の値にも戻せるようにする。
+    val target = yaml.getInt("tank.battle.target")
+    assertTrue(target == 200 || target == 500)
+    assertEquals(BattleScoring(target = target), config.scoring)
     assertEquals(listOf(1, 1, 1, 2, 2), config.heavyLimits)
     assertEquals(listOf("light", "sherman", "heavy"), config.vehicles.keys.toList())
     assertEquals(listOf(5, 7, 12), config.vehicles.values.map { it.respawnSeconds })
@@ -41,6 +45,15 @@ class TankBattleConfigTest {
       assertEquals(stock.front, changed.front)
       assertEquals(stock.frontSlope, changed.frontSlope)
       assertEquals(stock.top, changed.top)
+    }
+  }
+
+  @Test
+  fun `switching targets changes only the victory threshold`() {
+    val yaml = bundled()
+    for (target in listOf(200, 500)) {
+      yaml.set("tank.battle.target", target)
+      assertEquals(BattleScoring(target = target), TankBattleConfig.read(yaml).scoring)
     }
   }
 
