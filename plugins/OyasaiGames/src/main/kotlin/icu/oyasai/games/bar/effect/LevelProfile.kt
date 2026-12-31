@@ -15,13 +15,8 @@ data class Aura(
     val heightSpread: Double,
 )
 
-/** 周期的な画面の揺れ */
-data class Shake(
-    val intervalRuns: Long,
-    val durationTicks: Int,
-    val amplifier: Int,
-    val withSlowness: Boolean = false,
-)
+/** 周期的な画面の揺れ。揺れを小さく保つため、短く付けて間を空ける */
+data class Shake(val intervalRuns: Long, val durationTicks: Int)
 
 /** ふらふら歩き */
 data class Stagger(val intervalRuns: Long, val stepRuns: Long, val speed: Double)
@@ -31,6 +26,8 @@ data class LevelProfile(
     val aura: Aura,
     val shake: Shake?,
     val stagger: Stagger,
+    /** 足を重くする鈍足の強さ（null なら掛けない） */
+    val slowness: Int? = null,
     /** 口から汚れとキラキラを吐き出す周期（null なら吐かない） */
     val burstIntervalRuns: Long?,
 ) {
@@ -47,27 +44,22 @@ data class LevelProfile(
             DrunkLevel.ECSTASY to
                 LevelProfile(
                     aura = Aura(dust(255, 220, 80, 1.5f), 2, 0.6, 1.0, 0.6),
-                    shake = Shake(intervalRuns = 60L, durationTicks = 40, amplifier = 0),
+                    shake = Shake(intervalRuns = 100L, durationTicks = 30),
                     stagger = Stagger(35L, 7L, 0.1),
                     burstIntervalRuns = null,
                 ),
             DrunkLevel.DRUNK to
                 LevelProfile(
                     aura = Aura(dust(230, 20, 20, 1.3f), 2, 0.5, 1.0, 0.5),
-                    shake = Shake(intervalRuns = 20L, durationTicks = 100, amplifier = 0),
+                    shake = Shake(intervalRuns = 100L, durationTicks = 60),
                     stagger = Stagger(25L, 9L, 0.13),
                     burstIntervalRuns = 100L,
                 ),
             DrunkLevel.VERY_DRUNK to
                 LevelProfile(
                     aura = Aura(dust(30, 100, 245, 1.4f), 3, 0.5, 1.0, 0.5),
-                    shake =
-                        Shake(
-                            intervalRuns = 20L,
-                            durationTicks = 140,
-                            amplifier = 1,
-                            withSlowness = true,
-                        ),
+                    shake = Shake(intervalRuns = 80L, durationTicks = 80),
+                    slowness = 1,
                     stagger = Stagger(15L, 11L, 0.24),
                     burstIntervalRuns = 50L,
                 ),

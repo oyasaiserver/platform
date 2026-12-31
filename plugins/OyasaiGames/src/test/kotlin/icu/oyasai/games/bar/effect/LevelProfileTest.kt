@@ -54,7 +54,7 @@ class LevelProfileTest {
 
   @Test
   fun burstIntervalIsLongerThanBurstDuration() {
-    // 吐き出しが続く回数（15回）より周期が短いと、吐き出しが途切れなくなる
-    activeLevels.mapNotNull { profile(it).burstIntervalRuns }.forEach { assertTrue(it > 15) }
+    // 吐き出しが続く回数（25回）より周期が短いと、吐き出しが途切れなくなる
+    activeLevels.mapNotNull { profile(it).burstIntervalRuns }.forEach { assertTrue(it > 25) }
   }
 }

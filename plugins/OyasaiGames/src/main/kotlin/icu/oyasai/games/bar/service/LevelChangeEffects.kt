@@ -55,8 +55,8 @@ class LevelChangeEffects(
       }
       DrunkLevel.DRUNK -> {
         player.removeShakeEffects()
-        // 過熱の時: 青の半分くらい画面を揺らす（NAUSEA Lv.1）
-        player.addHiddenEffect(PotionEffectType.NAUSEA, 100)
+        // 過熱の時: 軽く画面を揺らす
+        player.addHiddenEffect(PotionEffectType.NAUSEA, 60)
         player.sendMini("<red>🔥 吐き気と過負荷がおさまり、魔力熱だけが残っている。<gray>(過熱状態へ落ち着く)</gray>")
       }
       DrunkLevel.VERY_DRUNK -> {
@@ -77,20 +77,20 @@ class LevelChangeEffects(
       DrunkLevel.ECSTASY -> {
         player.sendMini("<gold>✨🌟 なんだか視界がキラキラ光って最高にハイだぜぇぇ！！ <gray>(キラキラ覚醒)</gray>")
         // キラキラ突入時: ちょっとだけ画面揺れ
-        player.addHiddenEffect(PotionEffectType.NAUSEA, 40)
+        player.addHiddenEffect(PotionEffectType.NAUSEA, 30)
         player.playSound(player.location, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 1.5f)
         player.playSound(player.location, Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.8f)
       }
       DrunkLevel.DRUNK -> {
         player.sendMini("<red>🔥 体内がカッカと熱くなってきた！魔力が過熱している… <gray>(過熱)</gray>")
-        // 過熱突入時: 青の半分くらい画面を揺らす（NAUSEA Lv.1）
-        player.addHiddenEffect(PotionEffectType.NAUSEA, 100)
+        // 過熱突入時: 軽く画面を揺らす
+        player.addHiddenEffect(PotionEffectType.NAUSEA, 60)
         player.playSound(player.location, Sound.ENTITY_PLAYER_BURP, 0.8f, 1.0f)
       }
       DrunkLevel.VERY_DRUNK -> {
         player.sendMini("<blue>🤢 うっ…魔力過負荷で回路が限界だ…気持ち悪い… <gray>(魔力過負荷・限界)</gray>")
-        // 激しい揺れ（NAUSEA Lv.2 ＆ SLOWNESS）
-        player.addHiddenEffect(PotionEffectType.NAUSEA, 200, 1)
+        // 少し長めの揺れ ＆ 鈍足
+        player.addHiddenEffect(PotionEffectType.NAUSEA, 80)
         player.addHiddenEffect(PotionEffectType.SLOWNESS, 200, 1)
         player.playSound(player.location, Sound.ENTITY_DONKEY_HURT, 0.8f, 0.7f)
       }

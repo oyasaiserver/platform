@@ -53,9 +53,9 @@ class BlackoutVisuals(
       val pitch = if (remainingSec <= 2.0) 2.0f else 1.6f
       player.playSound(loc, Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, pitch)
     }
-    // 画面の激しい揺れにより危機感を演出
-    if (run % 20 == 0L) {
-      player.addHiddenEffect(PotionEffectType.NAUSEA, 60, 1)
+    // 画面の揺れにより危機感を演出
+    if (run % 40 == 0L) {
+      player.addHiddenEffect(PotionEffectType.NAUSEA, 40)
     }
   }
 

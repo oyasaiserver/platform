@@ -101,7 +101,8 @@ class DrinkItems(plugin: Plugin) {
     return strength +
         listOf(
             Component.empty(),
-            line(alcohol.description, NamedTextColor.DARK_GRAY),
+            line(alcohol.description, NamedTextColor.WHITE),
+            line("💡 ${alcohol.tip}", NamedTextColor.AQUA),
             line("しゃがみ＋右クリックで投げる（浴びると魔力 ${splashPercent(alcohol)}%）", NamedTextColor.LIGHT_PURPLE),
         )
   }
