@@ -1,10 +1,6 @@
 package icu.oyasai.games.weapons
 
-import io.papermc.paper.datacomponent.item.ResolvableProfile
 import java.io.File
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.util.UUID
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
@@ -30,96 +26,37 @@ import org.bukkit.inventory.meta.Damageable
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.java.JavaPlugin
 
-internal data class DeviceInfo(
-    val type: String,
-    val limit: Int = 0,
-    val speed: Double = 0.0,
-    val before: String = "",
-    val after: String = "",
-    val flags: List<Boolean> = emptyList(),
-) {
-  companion object {
-    fun parse(type: String, value: String): DeviceInfo {
-      return when (type) {
-        "landmine" -> {
-          val p = value.split(',', '-')
-          require(p.size == 2 && p[1] == "MINECART")
-          DeviceInfo(type, before = p[0])
-        }
-        "remote" -> {
-          val p = value.split('-', limit = 3)
-          require(p.size == 3 && p[0].toInt() > 0 && p[1].length == 2)
-          DeviceInfo(type, limit = p[0].toInt(), before = p[1].lowercase(), after = p[2])
-        }
-        "itembomb" -> {
-          val p = value.split(',')
-          require(p.size == 4 && p[0].toInt() > 0 && p[1].toDouble() >= 0)
-          DeviceInfo(type, p[0].toInt(), p[1].toDouble(), p[2], p[3])
-        }
-        "trap" -> {
-          val p = value.split('-')
-          require(p.size == 5)
-          DeviceInfo(type, flags = p.map { it.toBooleanStrict() })
-        }
-        else -> error("Unknown explosive device type")
-      }
-    }
-
-    fun canDeploy(active: Int, pending: Int, limit: Int): Boolean =
-        active >= 0 && pending >= 0 && limit > 0 && active.toLong() + pending < limit
-
-    fun price(value: String): Pair<String, Int>? {
-      val p = value.split('-')
-      if (p.size != 2 || p[0].isEmpty()) return null
-      val amount = p[1].toIntOrNull()?.takeIf { it > 0 } ?: return null
-      return p[0] to amount
-    }
-
-    fun signId(line: String): Int? =
-        Regex("^\\[CS](\\d{1,3})$").matchEntire(line)?.groupValues?.get(1)?.toIntOrNull()?.takeIf {
-          it in 1..999
-        }
-
-    fun blocksFromFront(
-        facingX: Double,
-        facingZ: Double,
-        attackX: Double,
-        attackZ: Double,
-    ): Boolean = facingX * attackX + facingZ * attackZ >= 0
-  }
-}
-
 /** Device ownership is stored on entities/items; placed heads use a runtime-only journal. */
 internal class WeaponDevices(
     private val plugin: JavaPlugin,
-    private val catalog: WeaponCatalog,
-    private val effects: WeaponEffects,
-    private val schedule: (Long, () -> Unit) -> Unit,
+    internal val catalog: WeaponCatalog,
+    internal val effects: WeaponEffects,
+    internal val schedule: (Long, () -> Unit) -> Unit,
 ) : Listener {
-  private val ownerKey = NamespacedKey(plugin, "device_owner")
-  private val deviceKey = NamespacedKey(plugin, "device_weapon")
-  private val remoteKey = NamespacedKey(plugin, "remote_nonce")
-  private val bombKey = NamespacedKey(plugin, "item_bomb")
+  internal val ownerKey = NamespacedKey(plugin, "device_owner")
+  internal val deviceKey = NamespacedKey(plugin, "device_weapon")
+  internal val remoteKey = NamespacedKey(plugin, "remote_nonce")
+  internal val bombKey = NamespacedKey(plugin, "item_bomb")
   private val sessionKey = NamespacedKey(plugin, "device_session")
   private val sessions = mutableMapOf<UUID, String>()
-  private val file = File(plugin.dataFolder, "weapons-devices.yml")
-  private val journal = YamlConfiguration().apply { if (file.exists()) load(file) }
+  internal val file = File(plugin.dataFolder, "weapons-devices.yml")
+  internal val journal = YamlConfiguration().apply { if (file.exists()) load(file) }
 
-  private data class Remote(
+  internal data class Remote(
       val weapon: String,
       val owner: UUID,
       val location: Location,
       val nonce: String = UUID.randomUUID().toString(),
   )
 
-  private val remotes = mutableListOf<Remote>()
+  internal val remotes = mutableListOf<Remote>()
   private val pendingRemote = mutableMapOf<Pair<UUID, String>, Int>()
 
-  private data class Bomb(val weapon: String, val owner: UUID, var location: Location)
+  internal data class Bomb(val weapon: String, val owner: UUID, var location: Location)
 
-  private val bombs = mutableMapOf<UUID, Bomb>()
-  private val dormant = mutableListOf<Map<String, Any>>()
-  private var open = true
+  internal val bombs = mutableMapOf<UUID, Bomb>()
+  internal val dormant = mutableListOf<Map<String, Any>>()
+  internal var open = true
 
   init {
     journal.getConfigurationSection("devices")?.getKeys(false)?.forEach { key ->
@@ -166,16 +103,11 @@ internal class WeaponDevices(
         }
   }
 
-  private fun disabled(world: org.bukkit.World): Boolean =
+  internal fun disabled(world: org.bukkit.World): Boolean =
       world.name in catalog.general.getStringList("Disabled_Worlds")
 
-  private fun info(w: WeaponDefinition) =
+  internal fun info(w: WeaponDefinition) =
       DeviceInfo.parse(w.s("Explosive_Devices.Device_Type"), w.s("Explosive_Devices.Device_Info"))
-
-  private fun owned(item: ItemStack): UUID? =
-      item.itemMeta?.persistentDataContainer?.get(ownerKey, PersistentDataType.STRING)?.let {
-        runCatching { UUID.fromString(it) }.getOrNull()
-      }
 
   private fun mark(entity: Entity, w: WeaponDefinition, owner: Player) {
     entity.persistentDataContainer.set(
@@ -186,41 +118,7 @@ internal class WeaponDevices(
     entity.persistentDataContainer.set(deviceKey, PersistentDataType.STRING, w.id)
   }
 
-  private fun save() {
-    journal.set("devices", null)
-    remotes.forEachIndexed { index, r ->
-      val p = "devices.$index"
-      journal.set("$p.weapon", r.weapon)
-      journal.set("$p.owner", r.owner.toString())
-      journal.set("$p.nonce", r.nonce)
-      journal.set("$p.world", r.location.world.uid.toString())
-      journal.set("$p.x", r.location.x)
-      journal.set("$p.y", r.location.y)
-      journal.set("$p.z", r.location.z)
-    }
-    dormant.forEachIndexed { index, data ->
-      journal.createSection("devices.${remotes.size + index}", data)
-    }
-    file.parentFile.mkdirs()
-    val temporary = Files.createTempFile(file.parentFile.toPath(), "devices-", ".tmp")
-    try {
-      Files.writeString(temporary, journal.saveToString())
-      try {
-        Files.move(
-            temporary,
-            file.toPath(),
-            StandardCopyOption.ATOMIC_MOVE,
-            StandardCopyOption.REPLACE_EXISTING,
-        )
-      } catch (_: AtomicMoveNotSupportedException) {
-        Files.move(temporary, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
-      }
-    } finally {
-      Files.deleteIfExists(temporary)
-    }
-  }
-
-  private fun trigger(
+  internal fun trigger(
       w: WeaponDefinition,
       ownerId: UUID,
       location: Location,
@@ -399,26 +297,6 @@ internal class WeaponDevices(
     }
   }
 
-  private fun loadedBomb(id: UUID, state: Bomb): Item? {
-    val existing = Bukkit.getEntity(id) as? Item
-    if (existing != null) {
-      state.location = existing.location.clone()
-      return existing
-    }
-    state.location.chunk.load()
-    return (Bukkit.getEntity(id) as? Item)?.takeIf {
-      it.persistentDataContainer.get(deviceKey, PersistentDataType.STRING) == state.weapon
-    }
-  }
-
-  private fun isRemote(r: Remote): Boolean {
-    val skull = r.location.block.state as? org.bukkit.block.Skull ?: return false
-    return skull.persistentDataContainer.get(deviceKey, PersistentDataType.STRING) == r.weapon &&
-        skull.persistentDataContainer.get(ownerKey, PersistentDataType.STRING) ==
-            r.owner.toString() &&
-        skull.persistentDataContainer.get(remoteKey, PersistentDataType.STRING) == r.nonce
-  }
-
   private fun deployed(w: WeaponDefinition, player: Player, item: ItemStack) {
     effects.sounds(w.s("Explosive_Devices.Sounds_Deploy"), player.location)
     if (w.b("Extras.One_Time_Use")) {
@@ -515,49 +393,6 @@ internal class WeaponDevices(
     }
   }
 
-  private fun triggeredHead(w: WeaponDefinition, r: Remote) {
-    val skull = r.location.block.state as? org.bukkit.block.Skull
-    if (skull != null) {
-      val offline = Bukkit.getOfflinePlayer(info(w).after)
-      skull.setProfile(
-          ResolvableProfile.resolvableProfile(Bukkit.createProfile(offline.uniqueId, offline.name))
-      )
-      skull.persistentDataContainer.set(deviceKey, PersistentDataType.STRING, w.id)
-      skull.update()
-    }
-    schedule(w.i("Explosions.Explosion_Delay").toLong()) {
-      if (isRemote(r)) r.location.block.type = Material.AIR
-    }
-  }
-
-  private fun poll() {
-    if (!open) return
-    // ponytail: scans loaded minecarts; index by chunk if deployed mine counts become large.
-    Bukkit.getWorlds().forEach { world ->
-      world.getEntitiesByClass(Minecart::class.java).forEach { cart ->
-        val w =
-            cart.persistentDataContainer.get(deviceKey, PersistentDataType.STRING)?.let {
-              catalog.definitions[it.lowercase()]
-            } ?: return@forEach
-        val owner =
-            cart.persistentDataContainer.get(ownerKey, PersistentDataType.STRING)?.let {
-              UUID.fromString(it)
-            } ?: return@forEach
-        val victim =
-            cart.getNearbyEntities(0.6, 0.8, 0.6).filterIsInstance<LivingEntity>().firstOrNull {
-              it.uniqueId != owner
-            }
-        if (victim != null && trigger(w, owner, cart.location, victim)) removeMine(cart)
-      }
-    }
-    schedule(2) { poll() }
-  }
-
-  private fun removeMine(cart: Vehicle) {
-    cart.passengers.forEach { it.remove() }
-    cart.remove()
-  }
-
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun mineDamage(event: VehicleDamageEvent) {
     if (disabled(event.vehicle.world) || !event.vehicle.persistentDataContainer.has(deviceKey))
@@ -578,23 +413,6 @@ internal class WeaponDevices(
         } ?: return
     if (trigger(w, owner, event.vehicle.location, event.attacker as? LivingEntity))
         removeMine(event.vehicle)
-  }
-
-  private fun trap(
-      item: ItemStack,
-      location: Location,
-      flag: Int,
-      victim: LivingEntity? = null,
-  ): Boolean {
-    val w = catalog.identify(item) ?: return false
-    if (!w.b("Explosive_Devices.Enable") || w.s("Explosive_Devices.Device_Type") != "trap")
-        return false
-    val owner = owned(item) ?: return false
-    val info = info(w)
-    if (!info.flags[flag] || victim?.uniqueId == owner || !trigger(w, owner, location, victim))
-        return false
-    if (!info.flags[3] && flag != 2) item.amount -= 1
-    return true
   }
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -636,38 +454,6 @@ internal class WeaponDevices(
         pressurePlate(event.block, event.entity as? LivingEntity)
   }
 
-  private fun canTriggerFrameTrap(frame: ItemFrame, item: ItemStack): Boolean {
-    if (frame.isFixed) return false
-    val trapOwner = owned(item)?.toString() ?: return false
-    val frameOwner =
-        frame.persistentDataContainer.keys
-            .firstOrNull { it.key == "gakubuchi_owner" }
-            ?.let { frame.persistentDataContainer.get(it, PersistentDataType.STRING) }
-    return frameOwner == null || frameOwner == trapOwner
-  }
-
-  private fun pressurePlate(block: org.bukkit.block.Block, victim: LivingEntity?) {
-    block.world
-        .getNearbyEntities(block.location, 4.0, 4.0, 4.0)
-        .filterIsInstance<ItemFrame>()
-        .forEach { frame ->
-          val item = frame.item
-          if (
-              frame.location.distanceSquared(block.location) <= 16 &&
-                  canTriggerFrameTrap(frame, item) &&
-                  trap(item, block.location, 2, victim) &&
-                  !info(catalog.identify(item)!!).flags[3]
-          ) {
-            if (item.amount > 1) {
-              item.amount -= 1
-              frame.setItem(item)
-            } else {
-              frame.setItem(ItemStack(Material.AIR))
-            }
-          }
-        }
-  }
-
   @EventHandler(ignoreCancelled = true)
   fun despawn(event: ItemDespawnEvent) {
     val w = catalog.identify(event.entity.itemStack) ?: return
@@ -704,26 +490,6 @@ internal class WeaponDevices(
   fun quit(event: PlayerQuitEvent) {
     sessions.remove(event.player.uniqueId)
     removeBombs(event.player.uniqueId)
-  }
-
-  private fun removeBombs(owner: UUID? = null) {
-    bombs
-        .filterValues { owner == null || it.owner == owner }
-        .toMap()
-        .forEach { (id, state) ->
-          loadedBomb(id, state)?.remove()
-          bombs.remove(id)
-        }
-    Bukkit.getWorlds().forEach {
-      it.getEntitiesByClass(Item::class.java)
-          .filter { entity ->
-            entity.persistentDataContainer.has(bombKey) &&
-                (owner == null ||
-                    entity.persistentDataContainer.get(ownerKey, PersistentDataType.STRING) ==
-                        owner.toString())
-          }
-          .forEach { entity -> entity.remove() }
-    }
   }
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -770,17 +536,6 @@ internal class WeaponDevices(
         return
     if (disabled(event.block.world) || !event.player.hasPermission("oyasaigames.weapons.admin"))
         event.isCancelled = true
-  }
-
-  private fun buy(player: Player, w: WeaponDefinition) {
-    if (disabled(player.world) || player.gameMode == GameMode.CREATIVE) return
-    val (id, amount) = DeviceInfo.price(w.s("SignShops.Price")) ?: return
-    val material = WeaponMaterials.resolve(id) ?: return
-    val price = ItemStack(material, amount)
-    if (!player.inventory.containsAtLeast(price, amount) || player.inventory.firstEmpty() < 0)
-        return
-    player.inventory.removeItem(price)
-    player.inventory.addItem(catalog.create(w))
   }
 
   fun close() {
