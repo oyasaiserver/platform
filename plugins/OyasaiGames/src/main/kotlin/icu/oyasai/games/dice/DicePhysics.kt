@@ -66,8 +66,8 @@ internal fun DiceInstance.startPhysicsLoop() {
 /** 1 tick 分転がす。出目が確定して、これ以上動かす必要がなければ true を返す。 */
 private fun DiceInstance.advance(tickCount: Int): Boolean {
   val display = itemDisplay
-  val world = currentLocation.world
-  if (display == null || !display.isValid || world == null) {
+  val world = if (display?.isValid == true) currentLocation.world else null
+  if (display == null || world == null) {
     settle()
     return true
   }

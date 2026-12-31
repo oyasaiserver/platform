@@ -52,24 +52,39 @@ class DiceTestRegistryAccess : RegistryAccess {
     }
   }
 
-  private fun block(key: Key): Any =
-      proxy(BlockType.Typed::class.java) { name, _ ->
-        when (name) {
-          "isAir" -> key.value() in listOf("air", "cave_air", "void_air")
-          else -> error("Unexpected block type method: $name")
-        }
-      }
+  /**
+   * Constant names tell blocks from items, so `Material.isBlock` and `isItem` answer truthfully.
+   */
+  private val blockNames by lazy {
+    BlockType::class.java.fields.map { it.name.lowercase() }.toSet()
+  }
+  private val itemNames by lazy { ItemType::class.java.fields.map { it.name.lowercase() }.toSet() }
 
-  private fun item(key: Key): Any =
-      proxy(ItemType.Typed::class.java) { name, args ->
-        when (name) {
-          "createItemStack" ->
-              FakeItemStack(Material.valueOf(key.value().uppercase()), args?.get(0) as? Int ?: 1)
-          "getMaxDurability" -> 100.toShort()
-          "getMaxStackSize" -> 64
-          else -> error("Unexpected item type method: $name")
-        }
-      }
+  private fun block(key: Key): Any? =
+      if (key.value() !in blockNames) null
+      else
+          proxy(BlockType.Typed::class.java) { name, _ ->
+            when (name) {
+              "isAir" -> key.value() in listOf("air", "cave_air", "void_air")
+              else -> error("Unexpected block type method: $name")
+            }
+          }
+
+  private fun item(key: Key): Any? =
+      if (key.value() !in itemNames) null
+      else
+          proxy(ItemType.Typed::class.java) { name, args ->
+            when (name) {
+              "createItemStack" ->
+                  FakeItemStack(
+                      Material.valueOf(key.value().uppercase()),
+                      args?.get(0) as? Int ?: 1,
+                  )
+              "getMaxDurability" -> 100.toShort()
+              "getMaxStackSize" -> 64
+              else -> error("Unexpected item type method: $name")
+            }
+          }
 
   private val soundKeys by lazy {
     Sound::class.java.fields.map { it.name.lowercase().replace('_', '.') }.toSet()
