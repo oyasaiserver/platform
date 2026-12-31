@@ -5,6 +5,7 @@ import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.entity.ItemFrame
 import org.bukkit.entity.LivingEntity
+import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 
@@ -60,4 +61,22 @@ internal fun WeaponDevices.pressurePlate(block: org.bukkit.block.Block, victim: 
           }
         }
       }
+}
+
+internal fun WeaponDevices.armTrap(
+    event: PlayerInteractEvent,
+    item: ItemStack,
+    w: WeaponDefinition,
+) {
+  val player = event.player
+  val meta = item.itemMeta
+  meta.persistentDataContainer.set(
+      ownerKey,
+      PersistentDataType.STRING,
+      player.uniqueId.toString(),
+  )
+  item.itemMeta = meta
+  player.inventory.setItemInMainHand(item)
+  event.isCancelled = true
+  effects.sounds(w.s("Explosive_Devices.Sounds_Deploy"), player.location)
 }

@@ -70,16 +70,7 @@ internal class WeaponEffects(
             event.damage * w.config.getDouble("Explosions.Damage_Multiplier", 100.0) / 100.0 *
                 WeaponEffectValues.multiplier(w.s("Abilities.Super_Effective"), victim.type.name)
     val origin = event.damager.location.clone()
-    blastEffects[event] = {
-      potions(w.s("Explosions.Explosion_Potion_Effect"), victim)
-      if (w.i("Explosions.Ignite_Victims") > 0) victim.fireTicks = w.i("Explosions.Ignite_Victims")
-      if (w.config.contains("Explosions.Knockback"))
-          knockback(victim, origin, w.d("Explosions.Knockback"))
-      messages(w, "Explosions", blast.shooter, victim)
-      summon(w, blast.shooter, victim, victim.location)
-      blast.shooter?.let { kills[victim.uniqueId] = w to it }
-      schedule(1) { kills.remove(victim.uniqueId) }
-    }
+    blastEffects[event] = { applyBlast(blast, victim, origin) }
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
