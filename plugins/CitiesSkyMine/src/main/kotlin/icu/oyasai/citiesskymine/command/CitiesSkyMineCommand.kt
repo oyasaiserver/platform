@@ -18,6 +18,7 @@ import icu.oyasai.citiesskymine.schematic.SchematicCommand
 import icu.oyasai.citiesskymine.selection.SelectionCommand
 import icu.oyasai.citiesskymine.slabstairs.SlabStairsCommand
 import icu.oyasai.citiesskymine.stack.StackCommand
+import icu.oyasai.citiesskymine.tree.TreeCommand
 import icu.oyasai.citiesskymine.unconnect.UnconnectCommand
 import icu.oyasai.citiesskymine.util.MessageUtil
 import icu.oyasai.citiesskymine.window.WindowCommand
@@ -42,6 +43,7 @@ class CitiesSkyMineCommand(
     private val settingsCommand: ConfigGuiCommand,
     private val serverConfigCommand: ServerConfigCommand,
     private val cloudCommand: CloudCommand,
+    private val treeCommand: TreeCommand,
     private val bezierCommand: BezierCommand,
     private val debugStickCommand: DebugStickCommand,
     private val brushPresetCommand: BrushPresetCommand,
@@ -167,6 +169,10 @@ class CitiesSkyMineCommand(
         if (!requireAccess(sender, CommandKey.CLOUD)) return true
         cloudCommand.onCommand(sender, command, label, args.drop(1).toTypedArray())
       }
+      "tree" -> {
+        if (!requireAccess(sender, CommandKey.TREE)) return true
+        treeCommand.onCommand(sender, command, label, args.drop(1).toTypedArray())
+      }
       "bezier" -> {
         if (!requireAccess(sender, CommandKey.BEZIER)) return true
         bezierCommand.onCommand(sender, command, "$label bezier", args.drop(1).toTypedArray())
@@ -230,6 +236,7 @@ class CitiesSkyMineCommand(
       "settings" -> settingsCommand.onTabComplete(sender, command, alias, childArgs)
       "config" -> serverConfigCommand.onTabComplete(sender, command, "$alias config", childArgs)
       "cloud" -> cloudCommand.onTabComplete(sender, command, alias, childArgs)
+      "tree" -> treeCommand.onTabComplete(sender, command, alias, childArgs)
       "bezier" -> bezierCommand.onTabComplete(sender, command, alias, childArgs)
       "debugstick" -> debugStickCommand.onTabComplete(sender, command, alias, childArgs)
       "preset" -> brushPresetCommand.onTabComplete(sender, command, "$alias preset", childArgs)
@@ -275,6 +282,7 @@ class CitiesSkyMineCommand(
     MessageUtil.helpEntry(sender, "/csm settings", "個人設定GUIを開く")
     MessageUtil.helpEntry(sender, "/csm config access <...>", "config.yml の権限設定を編集")
     MessageUtil.helpEntry(sender, "/csm cloud [size] [height] [density] [seed]", "cobweb の雲を生成")
+    MessageUtil.helpEntry(sender, "/csm tree 種類 [seed]", "見ているブロックの上に木を生成")
     MessageUtil.helpEntry(
         sender,
         "/csm bezier <add|plane|preview|build|clear>",
@@ -290,7 +298,7 @@ class CitiesSkyMineCommand(
     MessageUtil.helpEntry(sender, "/csm reload", "設定をリロード")
     MessageUtil.send(
         sender,
-        "<gray>Shortcuts: /.help, /.rc, /.ri, /.hb, /.pl, /.win, /.ss, /.unconnect, /.col, /.ns, /.crowd, /.sel, /.settings, /.config, /.cloud, /.bez, /.ds, /.brp, /.sc</gray>",
+        "<gray>Shortcuts: /.help, /.rc, /.ri, /.hb, /.pl, /.win, /.ss, /.unconnect, /.col, /.ns, /.crowd, /.sel, /.settings, /.config, /.cloud, /.tree, /.bez, /.ds, /.brp, /.sc</gray>",
     )
     MessageUtil.send(sender, "<gray>Command help: /csm help <command> or /.help <command></gray>")
   }
@@ -300,6 +308,7 @@ class CitiesSkyMineCommand(
       null -> showHelp(sender)
       "unconnect" -> unconnectCommand.sendHelp(sender, "/csm unconnect")
       "cloud" -> cloudCommand.sendHelp(sender, "/csm cloud")
+      "tree" -> treeCommand.sendHelp(sender, "/csm tree")
       "bezier" -> bezierCommand.sendHelp(sender, "/csm bezier")
       "window" ->
           MessageUtil.helpEntry(
@@ -384,6 +393,7 @@ class CitiesSkyMineCommand(
             "settings",
             "config",
             "cloud",
+            "tree",
             "bezier",
             "debugstick",
             "preset",

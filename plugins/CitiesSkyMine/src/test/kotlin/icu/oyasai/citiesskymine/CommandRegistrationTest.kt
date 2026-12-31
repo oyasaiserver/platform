@@ -29,6 +29,7 @@ class CommandRegistrationTest {
             ".settings",
             ".config",
             ".cloud",
+            ".tree",
             ".bez",
             ".ds",
             ".brp",
