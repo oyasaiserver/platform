@@ -127,6 +127,7 @@ class CourseLibrary(
             "fast",
             // 3段目の続きは、星空に模式図を重ねるもの
             "comet_tails",
+            "ring_occultation",
         )
 
     /** 操作パネルの3段分。 */

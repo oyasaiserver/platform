@@ -20,7 +20,8 @@ enum class Cosmos(val key: String) {
   WEB("cosmic_web"),
   SUPERNOVA("supernova_pulsar"),
   BINARY("binary_sun"),
-  COMET("comet_tails");
+  COMET("comet_tails"),
+  RINGS("ring_occultation");
 
   fun plan() =
       Swarm.Plan(
@@ -33,6 +34,7 @@ enum class Cosmos(val key: String) {
             SUPERNOVA -> Supernova.parts()
             BINARY -> Binary.parts()
             COMET -> CometTails.parts()
+            RINGS -> RingOccultation.parts()
           },
           blended = true,
           swift = if (this == SUPERNOVA) Supernova.SWIFT else 0,
@@ -51,11 +53,16 @@ enum class Cosmos(val key: String) {
                 .5 * ramp(s, 150.0, 160.0)
         BINARY -> (.35 + .65 * ramp(s, 34.0, 60.0)) * (1 - ramp(s, 161.0, 167.0))
         COMET -> 1 - .55 * ramp(s, 24.0, 60.0) + .55 * ramp(s, 108.0, 138.0)
+        RINGS -> 1.0
       }
 
-  /** 星の名前の濃さ。爆発のあとは、星雲の中に文字が沈まないように消しておく。 */
+  /** 星の名前の濃さ。爆発のあとの星雲や、星を隠す環に文字が重ならないように消しておく。 */
   fun names(s: Double) =
-      if (this == SUPERNOVA) 1 - ramp(s, Supernova.FLASH - 2, Supernova.FLASH) else 1.0
+      when (this) {
+        SUPERNOVA -> 1 - ramp(s, Supernova.FLASH - 2, Supernova.FLASH)
+        RINGS -> 1 - ramp(s, 42.0, 48.0) + ramp(s, 150.0, 154.0)
+        else -> 1.0
+      }
 
   /** 天の川の明るさ。不透明な大判の板なので、形が崩れる前に消す。 */
   fun sky(s: Double) =
@@ -66,7 +73,8 @@ enum class Cosmos(val key: String) {
         WEB -> 1 - ramp(s, 9.0, 15.0) + ramp(s, 154.0, 161.0)
         SUPERNOVA -> 1 - ramp(s, 9.0, 18.0) + ramp(s, 154.0, 167.0)
         BINARY,
-        COMET -> .0
+        COMET,
+        RINGS -> .0
       }
 
   /** 向き [p] にある星表の星 [star] が、手前の光にどれだけ紛れずに残るか。 */
@@ -76,6 +84,7 @@ enum class Cosmos(val key: String) {
         // 爆発した星は、もう戻らない
         SUPERNOVA -> if (star === Supernova.star) 1 - ramp(s, 6.0, 9.0) else 1.0
         BINARY -> Binary.veil(p, s)
+        RINGS -> RingOccultation.veil(p, s)
         else -> 1.0
       }
 }
@@ -129,6 +138,12 @@ internal class Sheet(height: Double) {
           .add(q.x.toFloat(), 0f, 0f)
           .add(ahead)
           .normalize(radius.toFloat())
+
+  /** 向き [p] に当たる平面の点。空の反対側なら null。 */
+  fun locate(p: Vector3f): Vector2d? {
+    val depth = p.dot(ahead).toDouble()
+    return if (depth <= 0) null else Vector2d(p.x / depth, p.dot(up) / depth)
+  }
 }
 
 /** 両端の細い光。太いひし形に見えないよう、幅は長さの [slim] 分の1までにする。 */

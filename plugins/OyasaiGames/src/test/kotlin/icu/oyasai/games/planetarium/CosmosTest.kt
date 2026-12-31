@@ -72,7 +72,7 @@ class CosmosTest {
 
   @Test
   fun `同時に出る板は上限に収まり長い暗闇を挟まない`() {
-    assertEquals(19, TestCourses.library.all.size)
+    assertEquals(20, TestCourses.library.all.size)
     // 1演目ずつ通しで動かすので、同時に進める
     val problems = ConcurrentLinkedQueue<String>()
     Cosmos.entries.parallelStream().forEach { kind ->
@@ -115,7 +115,7 @@ class CosmosTest {
 
   @Test
   fun `曲は演目と同じ名前か、決めた既存の曲を使う`() {
-    val shared = mapOf(Cosmos.COMET to "aurora")
+    val shared = mapOf(Cosmos.COMET to "aurora", Cosmos.RINGS to "trails_and_time")
     for (kind in Cosmos.entries) assertEquals(shared[kind] ?: kind.key, scoreName(kind))
   }
 
@@ -130,6 +130,7 @@ class CosmosTest {
             Cosmos.SUPERNOVA to 165.0,
             Cosmos.BINARY to 165.0,
             Cosmos.COMET to 144.0,
+            Cosmos.RINGS to 162.0,
         )
     for (kind in Cosmos.entries) {
       val notes = notes(kind)

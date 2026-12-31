@@ -93,10 +93,47 @@ class SwarmTest {
     }
   }
 
+  @Test
+  fun `彗星の尾と氷の環は、動いている間も狙った位置から離れない`() {
+    for ((id, t) in listOf("comet_tails" to .9..1.3, "ring_occultation" to 1.0..1.3)) {
+      val (worst, seen) = worst(id, t)
+      println("$id のずれ ${"%.2f".format(worst)} ブロック 同時に$seen")
+      assertTrue(worst < .15, "$id $worst")
+      assertTrue(seen in 2500..3200, "$id $seen")
+    }
+  }
+
+  @Test
+  fun `彗星の尾と氷の環は、途中で止めても暗くなって片付く`() {
+    for (id in listOf("comet_tails", "ring_occultation")) {
+      client.shown.clear()
+      val show = show(id)
+      val swarm = swarm(Swarm.of(show.course).single())
+      val stop = show.course.tickAt(1.2)
+      swarm.run(show, stop - 120..stop)
+      assertTrue(client.shown.count { it.visible(stop) } > 2500, id)
+      val still = show.course.timeAt(stop)
+      for (left in Stage.FADE_OUT - 1 downTo 0) {
+        val now = stop + Stage.FADE_OUT - left
+        // 空の時刻を止めたまま、明るさだけを落とす
+        swarm.leave(
+            left,
+            { ahead -> show.Scene(still, max(0, left - ahead) / Stage.FADE_OUT.toDouble()) },
+            listOf(viewer.player),
+        )
+        client.shown.forEach { it.receive(now) }
+      }
+      val end = stop + Stage.FADE_OUT + Projector.LAG
+      assertEquals(0, client.shown.count { it.visible(end) }, id)
+      swarm.clear()
+      assertEquals(0, client.alive, id)
+    }
+  }
+
   /** 天井の反対側へ回り込む星が、客席の中を突っ切ると、目の前に大きな板が現れる。 */
   @Test
   fun `板はいつも天井の近くを動き、客席を横切らない`() {
-    for (id in listOf("star_cluster", "aurora", "comet_tails")) {
+    for (id in listOf("star_cluster", "aurora", "comet_tails", "ring_occultation")) {
       client.shown.clear()
       val show = show(id)
       val swarm = swarm(Swarm.of(show.course).first())
