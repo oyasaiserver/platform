@@ -12,6 +12,7 @@ import kotlin.test.*
 import net.kyori.adventure.text.Component
 import org.bukkit.Chunk
 import org.bukkit.Material
+import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.sign.Side
@@ -24,12 +25,15 @@ import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockDispenseEvent
 import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.block.SignChangeEvent
 import org.bukkit.event.entity.*
 import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.vehicle.VehicleDamageEvent
 import org.bukkit.event.world.EntitiesLoadEvent
+import org.bukkit.event.world.EntitiesUnloadEvent
+import org.bukkit.event.world.WorldLoadEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.InventoryView
 import org.bukkit.inventory.ItemStack
@@ -286,6 +290,15 @@ class WeaponDevicesFlowTest {
             other.toString(),
             YamlConfiguration.loadConfiguration(dataFile(folder)).getString("devices.1.world"),
         )
+        val world =
+            icu.oyasai.games.Fake(World::class.java).apply {
+              answers["getUID"] = { other }
+              answers["getName"] = { "other" }
+            }
+        devices.worldLoaded(WorldLoadEvent(world.cast()))
+        assertEquals(2, read<List<Any>>(devices, "remotes").size)
+        assertEquals(0, read<List<Any>>(devices, "dormant").size)
+        read<MutableList<Any>>(devices, "remotes").removeLast()
         use(alice, Action.LEFT_CLICK_AIR, fixture.item(remote))
         server.tick(3)
         assertEquals(1, explosions)
@@ -502,6 +515,13 @@ class WeaponDevicesFlowTest {
         assertEquals(1, explosions)
         assertEquals(1, (free.state["item"] as ItemStack).amount)
         assertEquals(2, (mismatched.state["item"] as ItemStack).amount)
+        free.state["item"] = armed(w, 2)
+        val zombie = server.entity(server.at(0.0, 64.0, 0.0), Zombie::class.java)
+        devices.mobPlate(EntityInteractEvent(zombie.cast(), plate.cast()))
+        assertEquals(2, explosions)
+        plate.type = Material.STONE
+        devices.mobPlate(EntityInteractEvent(zombie.cast(), plate.cast()))
+        assertEquals(2, explosions)
       }
 
   @Suppress("DEPRECATION")
@@ -553,12 +573,49 @@ class WeaponDevicesFlowTest {
         val broken = BlockBreakEvent(block.cast(), alice.player)
         devices.breakBlock(broken)
         assertTrue(broken.isCancelled)
+        fun write(text: String) =
+            SignChangeEvent(
+                    block.cast(),
+                    alice.player,
+                    mutableListOf<Component>(Component.text(text)),
+                    Side.FRONT,
+                )
+                .also(devices::sign)
+                .isCancelled
+        alice.entity.answers["hasPermission"] = { false }
+        assertTrue(write("[CS]17"))
+        assertFalse(write("[CS]18"), "no such weapon")
+        assertFalse(write("hello"))
+        alice.entity.answers["hasPermission"] = { it[0] == "oyasaigames.weapons.admin" }
+        assertFalse(write("[CS]17"))
+      }
+
+  @Test
+  fun `a bomb is remembered where its chunk unloaded`() =
+      run(bomb) {
+        use(alice, Action.RIGHT_CLICK_AIR, fixture.item(bomb))
+        val thrown = server.alive<Item>().single()
+        thrown.location = server.at(50.0, 70.0, 50.0)
+        val chunk =
+            icu.oyasai.games.Fake(Chunk::class.java).apply { state["world"] = server.world.proxy }
+        devices.entitiesUnloaded(EntitiesUnloadEvent(chunk.cast(), listOf(thrown.cast())))
+        val state = read<Map<UUID, Any>>(devices, "bombs").values.single()
+        assertEquals(server.at(50.0, 70.0, 50.0), read(state, "location"))
       }
 
   @Test
   fun `disabled worlds neither deploy nor trigger devices`() =
       run(bomb, remote) {
+        place(alice, remote, 2)
+        server.tick()
         fixture.catalog.general.set("Disabled_Worlds", listOf("world"))
+        val stranger = BlockBreakEvent(server.block(2, 64, 0).cast(), bob.player)
+        devices.breakBlock(stranger)
+        assertTrue(stranger.isCancelled)
+        use(alice, Action.LEFT_CLICK_AIR, fixture.item(remote))
+        server.tick(3)
+        assertEquals(0, explosions)
+        assertEquals(Material.PLAYER_HEAD, server.block(2, 64, 0).type)
         assertFalse(use(alice, Action.RIGHT_CLICK_AIR, fixture.item(bomb)).refused)
         assertTrue(place(alice, remote, 1).isCancelled)
         assertTrue(server.alive<Item>().isEmpty())

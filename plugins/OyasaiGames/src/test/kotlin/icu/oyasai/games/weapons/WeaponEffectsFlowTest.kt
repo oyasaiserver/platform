@@ -298,6 +298,9 @@ class WeaponEffectsFlowTest {
     assertEquals("§7Alice blew up Bob", legacyText.serialize(death.deathMessage()!!))
     server.tick(1)
     assertEquals(.5, (victim.entity.state["velocity"] as Vector).length(), 1e-6)
+    // A survivor's credit lapses a tick after the hit.
+    blast(tnt, victim.player).also(effects::damage).also(effects::appliedBlast)
+    server.tick(1)
     val later = death(victim).also(effects::death)
     assertEquals("died", legacyText.serialize(later.deathMessage()!!))
   }
