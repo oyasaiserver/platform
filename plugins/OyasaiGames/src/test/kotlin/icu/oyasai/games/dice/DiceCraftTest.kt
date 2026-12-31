@@ -15,13 +15,18 @@ import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryType
+import org.bukkit.event.inventory.PrepareAnvilEvent
+import org.bukkit.event.inventory.PrepareGrindstoneEvent
 import org.bukkit.event.inventory.PrepareItemCraftEvent
+import org.bukkit.inventory.AnvilInventory
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.CraftingRecipe
+import org.bukkit.inventory.GrindstoneInventory
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryView
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.ItemMeta
+import org.bukkit.inventory.view.AnvilView
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
@@ -129,7 +134,76 @@ class DiceCraftTest {
     }
   }
 
-  private fun diceMeta(modeOnly: Boolean = false): ItemMeta {
+  @Test
+  fun `anvil and grindstone give no result for dice in either slot`() {
+    for (mode in DiceMode.BASE_MODES) {
+      for (meta in
+          listOf(
+              diceMeta(named = true),
+              diceMeta(named = false),
+              diceMeta(modeOnly = true, named = false),
+          )) {
+        val dice = stack(mode.material, meta)
+        for ((first, second) in
+            listOf(dice to null, null to dice, dice to stack(Material.DIAMOND_BLOCK))) {
+          val anvil = anvilEvent(first, second)
+          listener.onPrepareAnvil(anvil)
+          assertNull(anvil.result, mode.id)
+          val grindstone = grindstoneEvent(first, second)
+          listener.onPrepareGrindstone(grindstone)
+          assertNull(grindstone.result, mode.id)
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `anvil and grindstone keep the result for ordinary items`() {
+    for (material in listOf(Material.DIAMOND_BLOCK, Material.EMERALD_BLOCK)) {
+      val anvil = anvilEvent(stack(material), null)
+      val anvilResult = anvil.result
+      listener.onPrepareAnvil(anvil)
+      assertSame(anvilResult, anvil.result)
+      val grindstone = grindstoneEvent(null, stack(material))
+      val grindstoneResult = grindstone.result
+      listener.onPrepareGrindstone(grindstone)
+      assertSame(grindstoneResult, grindstone.result)
+    }
+  }
+
+  private fun anvilEvent(first: ItemStack?, second: ItemStack?): PrepareAnvilEvent {
+    val inventory =
+        proxy(AnvilInventory::class.java) { name, _ ->
+          when (name) {
+            "getFirstItem" -> first
+            "getSecondItem" -> second
+            else -> error("Unexpected anvil method: $name")
+          }
+        }
+    val view =
+        proxy(AnvilView::class.java) { name, _ ->
+          if (name == "getTopInventory") inventory else error("Unexpected view method: $name")
+        }
+    return PrepareAnvilEvent(view, stack(Material.DIAMOND))
+  }
+
+  private fun grindstoneEvent(upper: ItemStack?, lower: ItemStack?): PrepareGrindstoneEvent {
+    val inventory =
+        proxy(GrindstoneInventory::class.java) { name, _ ->
+          when (name) {
+            "getUpperItem" -> upper
+            "getLowerItem" -> lower
+            else -> error("Unexpected grindstone method: $name")
+          }
+        }
+    val view =
+        proxy(InventoryView::class.java) { name, _ ->
+          if (name == "getTopInventory") inventory else error("Unexpected view method: $name")
+        }
+    return PrepareGrindstoneEvent(view, stack(Material.DIAMOND))
+  }
+
+  private fun diceMeta(modeOnly: Boolean = false, named: Boolean = true): ItemMeta {
     val data =
         proxy(PersistentDataContainer::class.java) { name, args ->
           when (name) {
@@ -145,6 +219,8 @@ class DiceCraftTest {
     return proxy(ItemMeta::class.java) { name, _ ->
       when (name) {
         "getPersistentDataContainer" -> data
+        "hasDisplayName",
+        "hasCustomName" -> named
         else -> error("Unexpected item meta method: $name")
       }
     }
