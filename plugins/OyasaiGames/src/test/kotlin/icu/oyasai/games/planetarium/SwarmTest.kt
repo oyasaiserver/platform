@@ -96,7 +96,7 @@ class SwarmTest {
   /** 天井の反対側へ回り込む星が、客席の中を突っ切ると、目の前に大きな板が現れる。 */
   @Test
   fun `板はいつも天井の近くを動き、客席を横切らない`() {
-    for (id in listOf("star_cluster", "aurora")) {
+    for (id in listOf("star_cluster", "aurora", "comet_tails")) {
       client.shown.clear()
       val show = show(id)
       val swarm = swarm(Swarm.of(show.course).first())

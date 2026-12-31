@@ -125,6 +125,8 @@ class CourseLibrary(
             "winter",
             "oyasai_sky",
             "fast",
+            // 3段目の続きは、星空に模式図を重ねるもの
+            "comet_tails",
         )
 
     /** 操作パネルの3段分。 */

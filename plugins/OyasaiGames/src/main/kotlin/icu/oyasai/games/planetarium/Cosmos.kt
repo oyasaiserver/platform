@@ -1,12 +1,15 @@
 package icu.oyasai.games.planetarium
 
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 import org.joml.Quaternionf
+import org.joml.Vector2d
 import org.joml.Vector3f
 
 /** 専用の群れで天球を作り替える演目。時刻はすべて上映開始からの秒（speed を掛ける前）。 */
@@ -16,7 +19,8 @@ enum class Cosmos(val key: String) {
   PILLARS("pillars_of_creation"),
   WEB("cosmic_web"),
   SUPERNOVA("supernova_pulsar"),
-  BINARY("binary_sun");
+  BINARY("binary_sun"),
+  COMET("comet_tails");
 
   fun plan() =
       Swarm.Plan(
@@ -28,6 +32,7 @@ enum class Cosmos(val key: String) {
             WEB -> CosmicWeb.parts()
             SUPERNOVA -> Supernova.parts()
             BINARY -> Binary.parts()
+            COMET -> CometTails.parts()
           },
           blended = true,
           swift = if (this == SUPERNOVA) Supernova.SWIFT else 0,
@@ -45,6 +50,7 @@ enum class Cosmos(val key: String) {
                 .5 * ramp(s, 44.0, 56.0) +
                 .5 * ramp(s, 150.0, 160.0)
         BINARY -> (.35 + .65 * ramp(s, 34.0, 60.0)) * (1 - ramp(s, 161.0, 167.0))
+        COMET -> 1 - .55 * ramp(s, 24.0, 60.0) + .55 * ramp(s, 108.0, 138.0)
       }
 
   /** 星の名前の濃さ。爆発のあとは、星雲の中に文字が沈まないように消しておく。 */
@@ -59,7 +65,8 @@ enum class Cosmos(val key: String) {
         PILLARS -> 1 - ramp(s, 15.0, 23.0) + ramp(s, 152.0, 159.0)
         WEB -> 1 - ramp(s, 9.0, 15.0) + ramp(s, 154.0, 161.0)
         SUPERNOVA -> 1 - ramp(s, 9.0, 18.0) + ramp(s, 154.0, 167.0)
-        BINARY -> .0
+        BINARY,
+        COMET -> .0
       }
 
   /** 向き [p] にある星表の星 [star] が、手前の光にどれだけ紛れずに残るか。 */
@@ -107,6 +114,21 @@ internal class Palette(private vararg val stops: Pair<Double, Int>) {
     val (a, b) = stops[i - 1] to stops[i]
     return mixColor(a.second, b.second, (v - a.first) / (b.first - a.first))
   }
+}
+
+/** 南の高さ [height]（度）で空に接する平面。x は東、y は上へ向かい、中心から見た向きに置き直す。 */
+internal class Sheet(height: Double) {
+  private val h = Math.toRadians(height)
+  private val ahead = Sky.horizontal(180.0, height)
+  private val up = Vector3f(0f, cos(h).toFloat(), -sin(h).toFloat())
+
+  /** 平面の点 [q] の、中心から [radius] の位置。 */
+  fun at(q: Vector2d, radius: Double = 1.0): Vector3f =
+      Vector3f(up)
+          .mul(q.y.toFloat())
+          .add(q.x.toFloat(), 0f, 0f)
+          .add(ahead)
+          .normalize(radius.toFloat())
 }
 
 /** 両端の細い光。太いひし形に見えないよう、幅は長さの [slim] 分の1までにする。 */

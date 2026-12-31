@@ -240,9 +240,11 @@ class CourseTest {
       assertTrue(slots.all { it in 9 until Panel.size(n) - 9 }, "$n")
     }
     assertEquals(45, Panel.size(CourseLibrary.MAX))
-    // 同梱の18本は 7・7・4 の3段。いちばん下の段はボタンだけに使う
+    // 同梱の19本は 7・7・5 の3段。いちばん下の段はボタンだけに使う
     val rows = Panel.slots(TestCourses.library.all.size).groupBy { it / 9 }
-    assertEquals(listOf(7, 7, 4), rows.values.map { it.size })
+    assertEquals(listOf(7, 7, 5), rows.values.map { it.size })
     assertEquals(setOf(1, 2, 3), rows.keys)
+    assertEquals(45, Panel.size(TestCourses.library.all.size))
+    assertEquals(2, CourseLibrary.MAX - TestCourses.library.all.size)
   }
 }

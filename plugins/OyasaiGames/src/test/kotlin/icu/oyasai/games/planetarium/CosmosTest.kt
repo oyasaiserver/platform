@@ -29,8 +29,10 @@ private fun Show.at(second: Double) = Scene(second / 60)
 /** 曲の1音。時刻は秒。 */
 private class Note(val at: Double, val volume: Int, val pan: Int)
 
+private fun scoreName(kind: Cosmos) = (performance(kind).course.music as Music.Score).name
+
 private fun notes(kind: Cosmos): List<Note> {
-  val data = ByteBuffer.wrap(checkNotNull(TestCourses.library.score(kind.key)))
+  val data = ByteBuffer.wrap(checkNotNull(TestCourses.library.score(scoreName(kind))))
   data.position(20 + data.getInt(8))
   return buildList {
     while (data.hasRemaining()) {
@@ -70,7 +72,7 @@ class CosmosTest {
 
   @Test
   fun `同時に出る板は上限に収まり長い暗闇を挟まない`() {
-    assertEquals(18, TestCourses.library.all.size)
+    assertEquals(19, TestCourses.library.all.size)
     // 1演目ずつ通しで動かすので、同時に進める
     val problems = ConcurrentLinkedQueue<String>()
     Cosmos.entries.parallelStream().forEach { kind ->
@@ -112,6 +114,12 @@ class CosmosTest {
   }
 
   @Test
+  fun `曲は演目と同じ名前か、決めた既存の曲を使う`() {
+    val shared = mapOf(Cosmos.COMET to "aurora")
+    for (kind in Cosmos.entries) assertEquals(shared[kind] ?: kind.key, scoreName(kind))
+  }
+
+  @Test
   fun `曲は左右に広がり決めた時刻から無音になる`() {
     val silent =
         mapOf(
@@ -121,6 +129,7 @@ class CosmosTest {
             Cosmos.WEB to 165.0,
             Cosmos.SUPERNOVA to 165.0,
             Cosmos.BINARY to 165.0,
+            Cosmos.COMET to 144.0,
         )
     for (kind in Cosmos.entries) {
       val notes = notes(kind)
