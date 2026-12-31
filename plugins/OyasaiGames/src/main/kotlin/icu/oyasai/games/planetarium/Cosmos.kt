@@ -138,12 +138,6 @@ internal class Sheet(height: Double) {
           .add(q.x.toFloat(), 0f, 0f)
           .add(ahead)
           .normalize(radius.toFloat())
-
-  /** 向き [p] に当たる平面の点。空の反対側なら null。 */
-  fun locate(p: Vector3f): Vector2d? {
-    val depth = p.dot(ahead).toDouble()
-    return if (depth <= 0) null else Vector2d(p.x / depth, p.dot(up) / depth)
-  }
 }
 
 /** 両端の細い光。太いひし形に見えないよう、幅は長さの [slim] 分の1までにする。 */

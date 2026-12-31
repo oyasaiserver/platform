@@ -214,5 +214,8 @@ class Swarm(
         if (light == 1.0) argb else argb(argb and 0xFFFFFF, (argb ushr 24) / 255.0 * light)
 
     private const val THINNEST = .11
+
+    /** これより薄い光は、[argb] が色の暗い板に変える。奥の光を遮るので、光を重ねて形を作るときは出さない。 */
+    const val FAINTEST = .114
   }
 }
