@@ -4,6 +4,7 @@ import com.github.sahyuya.oyasaiMenu.OyasaiMenu
 import java.util.Base64
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Color
+import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BookMeta
 import org.bukkit.inventory.meta.Damageable
@@ -59,6 +60,7 @@ class SellWhitelistManager(private val plugin: OyasaiMenu) {
    * - hasDisplayName() == true (カスタム名あり)
    * - WRITTEN_BOOK (記入済みの本: BookMetaのtitle/authorで識別)
    * - カスタムモデルデータあり
+   * - OyasaiGames のサイコロ
    */
   fun hasCustomContent(item: ItemStack): Boolean {
     if (item.type.isAir) return false
@@ -69,15 +71,21 @@ class SellWhitelistManager(private val plugin: OyasaiMenu) {
       if (meta.hasTitle() || meta.pageCount > 0) return true
     }
     if (meta.customModelDataSnapshot() != null) return true
-    return false
+    return meta.isDice()
   }
+
+  /** OyasaiGames のサイコロかどうかを、アイテムに付いている印で判定する。 */
+  private fun ItemMeta.isDice(): Boolean = DICE_KEYS.any { persistentDataContainer.has(it) }
 
   // ============================
   // 価格照会
   // ============================
 
-  /** アイテムがホワイトリストに一致する場合の売却価格を返す。 耐久値は無視して比較する。 */
-  fun getPrice(item: ItemStack): Long? = store.price(normalizeForComparison(item))
+  /** アイテムがホワイトリストに一致する場合の売却価格を返す。 耐久値は無視して比較する。サイコロは常に売却対象外。 */
+  fun getPrice(item: ItemStack): Long? {
+    if (item.itemMeta?.isDice() == true) return null
+    return store.price(normalizeForComparison(item))
+  }
 
   // ============================
   // 編集 API
@@ -245,5 +253,14 @@ class SellWhitelistManager(private val plugin: OyasaiMenu) {
     var counter = 2
     while (existing.contains("${baseId}_$counter")) counter++
     return "${baseId}_$counter"
+  }
+
+  private companion object {
+    /** OyasaiGames の DiceItem が付ける印。 */
+    val DICE_KEYS =
+        listOf(
+            NamespacedKey("oyasaigames", "dice_item"),
+            NamespacedKey("oyasaigames", "dice_mode"),
+        )
   }
 }

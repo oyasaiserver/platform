@@ -3,12 +3,16 @@ package com.github.sahyuya.oyasaiMenu.engine
 import com.github.sahyuya.oyasaiMenu.OyasaiMenu
 import com.github.sahyuya.oyasaiMenu.loader.ShopLoader
 import com.github.sahyuya.oyasaiMenu.manager.SellWhitelistManager
+import com.github.sahyuya.oyasaiMenu.manager.SellWhitelistStore
 import java.lang.reflect.Proxy
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.function.Supplier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.block.Beehive
 import org.bukkit.block.BlockState
 import org.bukkit.block.BrushableBlock
@@ -23,6 +27,8 @@ import org.bukkit.inventory.meta.BundleMeta
 import org.bukkit.inventory.meta.CrossbowMeta
 import org.bukkit.inventory.meta.ItemMeta
 import org.bukkit.loot.LootTable
+import org.bukkit.persistence.PersistentDataContainer
+import org.junit.jupiter.api.io.TempDir
 import sun.misc.Unsafe
 
 /** 本物の ItemStack はサーバーなしで作れないため、Bukkit の型だけを模擬して売値の判定を通す。 */
@@ -36,7 +42,9 @@ class SellContentsTest {
     originals.forEach { (material, value) -> blockType.set(material, value) }
   }
 
-  private val engine = SellEngine(plugin())
+  @TempDir lateinit var dir: Path
+  private val plugin = plugin()
+  private val engine = SellEngine(plugin)
 
   @Test
   fun emptyContainersKeepTheirPrice() {
@@ -85,6 +93,61 @@ class SellContentsTest {
     assertEquals(SellEngine.SaleSummary(PRICE * 4, 4, 1, listOf(0, 2)), sale)
   }
 
+  @Test
+  fun diceAreExcludedByTheirMarker() {
+    registerWhitelistMatchingEverything()
+    for (material in listOf(Material.DIAMOND_BLOCK, Material.EMERALD_BLOCK, Material.LODESTONE)) {
+      for (marker in listOf("dice_item", "dice_mode")) {
+        for (named in listOf(false, true)) {
+          assertNull(price(material, dice(marker, named)), "$material, $marker, named=$named")
+        }
+      }
+      assertEquals(PRICE, price(material, meta<ItemMeta>()))
+    }
+  }
+
+  @Test
+  fun bulkSaleLeavesDiceAndSellsOrdinaryBlocks() {
+    registerWhitelistMatchingEverything()
+    val sale =
+        engine.summarizeSale(
+            mapOf(
+                0 to FakeStack(Material.DIAMOND_BLOCK, dice("dice_item", named = false)),
+                1 to FakeStack(Material.DIAMOND_BLOCK, dice("dice_item", named = true)),
+                2 to FakeStack(Material.DIAMOND_BLOCK, meta<ItemMeta>(), 3),
+            )
+        )
+    assertEquals(SellEngine.SaleSummary(PRICE * 3, 3, 2, listOf(2)), sale)
+  }
+
+  @Test
+  fun otherNamedItemsKeepTheirWhitelistPrice() {
+    registerWhitelistMatchingEverything()
+    val named = meta<ItemMeta>("hasDisplayName" to true, "lore" to null)
+    assertEquals(WHITELIST_PRICE, price(Material.DIAMOND_BLOCK, named))
+  }
+
+  private fun dice(marker: String, named: Boolean) =
+      meta<ItemMeta>(
+          "hasDisplayName" to named,
+          "lore" to null,
+          "getPersistentDataContainer" to data(NamespacedKey("oyasaigames", marker)),
+      )
+
+  private fun registerWhitelistMatchingEverything() {
+    val file = dir.resolve("sell-whitelist.yml")
+    Files.writeString(
+        file,
+        "entries:\n- id: any\n  sell_price: $WHITELIST_PRICE\n  item_data: YQ==\n",
+    )
+    val store = SellWhitelistStore<ItemStack>(file, ::error, { DIAMOND }, { _, _ -> true })
+    store.load()
+    SellWhitelistManager::class.java.getDeclaredField("store").run {
+      isAccessible = true
+      set(plugin.sellWhitelistManager, store)
+    }
+  }
+
   private fun price(type: Material, meta: ItemMeta) = engine.getSellPrice(FakeStack(type, meta))
 
   private fun block(state: BlockState?) =
@@ -94,6 +157,7 @@ class SellContentsTest {
       proxy(
           "hasDisplayName" to false,
           "hasCustomModelDataComponent" to false,
+          "getPersistentDataContainer" to data(),
           *values,
       )
 
@@ -130,12 +194,32 @@ class SellContentsTest {
 
     override fun getAmount() = count
 
+    override fun setAmount(amount: Int) = Unit
+
+    override fun setItemMeta(itemMeta: ItemMeta?) = true
+
+    override fun clone(): ItemStack = FakeStack(material, meta, count)
+
     override fun isEmpty() = false
   }
 
   private companion object {
     const val PRICE = 7L
+    const val WHITELIST_PRICE = 30L
     val DIAMOND: ItemStack = FakeStack(Material.DIAMOND, null)
+
+    fun data(vararg keys: NamespacedKey): PersistentDataContainer =
+        PersistentDataContainer::class
+            .java
+            .cast(
+                Proxy.newProxyInstance(
+                    PersistentDataContainer::class.java.classLoader,
+                    arrayOf(PersistentDataContainer::class.java),
+                ) { _, method, args ->
+                  check(method.name == "has") { "Unexpected method: ${method.name}" }
+                  args[0] in keys
+                }
+            )
 
     inline fun <reified T> proxy(vararg values: Pair<String, Any?>): T {
       val answers = values.toMap()

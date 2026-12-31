@@ -16,6 +16,8 @@ import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
+import org.bukkit.event.inventory.PrepareAnvilEvent
+import org.bukkit.event.inventory.PrepareGrindstoneEvent
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerInteractAtEntityEvent
@@ -52,6 +54,22 @@ class DiceListener(
     val crafter = event.block.state as? Crafter ?: return
     if (crafter.inventory.contents.any(diceItem::isDice)) {
       event.isCancelled = true
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  fun onPrepareAnvil(event: PrepareAnvilEvent) {
+    val inventory = event.inventory
+    if (diceItem.isDice(inventory.firstItem) || diceItem.isDice(inventory.secondItem)) {
+      event.result = null
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  fun onPrepareGrindstone(event: PrepareGrindstoneEvent) {
+    val inventory = event.inventory
+    if (diceItem.isDice(inventory.upperItem) || diceItem.isDice(inventory.lowerItem)) {
+      event.result = null
     }
   }
 
