@@ -2,12 +2,8 @@ package icu.oyasai.games.dice
 
 import java.util.UUID
 import kotlin.random.Random
-import net.kyori.adventure.text.Component
-import org.bukkit.FluidCollisionMode
 import org.bukkit.Location
-import org.bukkit.Material
 import org.bukkit.NamespacedKey
-import org.bukkit.Sound
 import org.bukkit.entity.Display
 import org.bukkit.entity.Interaction
 import org.bukkit.entity.Item
@@ -16,11 +12,9 @@ import org.bukkit.entity.TextDisplay
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
-import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
 import org.bukkit.util.Transformation
 import org.bukkit.util.Vector
-import org.joml.AxisAngle4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -90,34 +84,34 @@ class DiceInstance(
   var resultEye: Int = 0
     private set
 
-  private val ownerKey = NamespacedKey(plugin, "dice_owner")
+  internal val ownerKey = NamespacedKey(plugin, "dice_owner")
   private val diceItemIdKey = NamespacedKey(plugin, "dice_item_id")
-  private var itemDisplay: ItemDisplay? = null
+  internal var itemDisplay: ItemDisplay? = null
   var textDisplayJava: TextDisplay? = null
-    private set
+    internal set
 
   var textDisplayBedrock: TextDisplay? = null
-    private set
+    internal set
 
-  private var interactionEntity: Interaction? = null
+  internal var interactionEntity: Interaction? = null
   var bedrockItem: Item? = null
     private set
 
-  private var physicsTask: BukkitTask? = null
+  internal var physicsTask: BukkitTask? = null
   private var settleStayTask: BukkitTask? = null
 
-  private val currentLocation = startLoc.clone()
+  internal val currentLocation = startLoc.clone()
 
   /** 現在（静止後は最終）の位置。合計ホログラムなど、サイコロの停止位置を基準にする処理で使う。 */
   val settledLocation: Location
     get() = currentLocation.clone()
 
-  private val velocity = initialVelocity.clone()
-  private var restTickCount = 0
+  internal val velocity = initialVelocity.clone()
+  internal var restTickCount = 0
 
-  private var rotYaw = Random.nextFloat() * 360f
-  private var rotPitch = Random.nextFloat() * 360f
-  private var rotRoll = Random.nextFloat() * 360f
+  internal var rotYaw = Random.nextFloat() * 360f
+  internal var rotPitch = Random.nextFloat() * 360f
+  internal var rotRoll = Random.nextFloat() * 360f
 
   fun spawnAndRoll() {
     val world = startLoc.world ?: return
@@ -179,198 +173,7 @@ class DiceInstance(
     startPhysicsLoop()
   }
 
-  private fun startPhysicsLoop() {
-    physicsTask =
-        object : BukkitRunnable() {
-              var tickCount = 0
-
-              override fun run() {
-                tickCount++
-                val display = itemDisplay
-                if (display == null || !display.isValid) {
-                  settle()
-                  cancel()
-                  return
-                }
-
-                val world = currentLocation.world
-                if (world == null) {
-                  settle()
-                  cancel()
-                  return
-                }
-
-                // フェールセーフ: 奈落または溶岩
-                if (currentLocation.y < -64 || currentLocation.block.type == Material.LAVA) {
-                  settleEmergency()
-                  cancel()
-                  return
-                }
-
-                // タイムアウト保護（一定時間以上転がり続けた場合強制停止・確定）
-                if (tickCount > PHYSICS_TIMEOUT_TICKS) {
-                  // 高く投げて空中にいる場合に備え、真下の地面へ降ろしてから確定する
-                  if (!dropToGround(world)) {
-                    settleEmergency()
-                  } else {
-                    settle()
-                  }
-                  cancel()
-                  return
-                }
-
-                // 重力と空気抵抗
-                velocity.y -= GRAVITY_ACCELERATION
-                velocity.x *= AIR_RESISTANCE_XZ
-                velocity.z *= AIR_RESISTANCE_XZ
-
-                val speed = velocity.length()
-                if (speed > 0.001) {
-                  val dir = velocity.clone().normalize()
-                  val ray =
-                      world.rayTraceBlocks(
-                          currentLocation,
-                          dir,
-                          speed,
-                          FluidCollisionMode.NEVER,
-                          true,
-                      )
-
-                  if (ray != null) {
-                    // 衝突手前まで移動
-                    currentLocation.set(ray.hitPosition.x, ray.hitPosition.y, ray.hitPosition.z)
-
-                    val normal = ray.hitBlockFace?.direction ?: Vector(0.0, 1.0, 0.0)
-                    // 反射ベクトル: v' = v - 2 * (v . n) * n
-                    val dot = velocity.dot(normal)
-                    val reflection = velocity.clone().subtract(normal.clone().multiply(2.0 * dot))
-
-                    if (normal.y > 0.4) {
-                      // 床面衝突: バウンド＆摩擦（微小反発は0に収束させて速やかに静止）
-                      val bounceY = Math.abs(reflection.y) * FLOOR_BOUNCE_RESTITUTION
-                      reflection.y =
-                          if (Math.abs(bounceY) < BOUNCE_DAMPING_THRESHOLD) 0.0 else bounceY
-                      reflection.x *= FLOOR_FRICTION_XZ
-                      reflection.z *= FLOOR_FRICTION_XZ
-                    } else {
-                      // 壁面衝突
-                      reflection.multiply(WALL_BOUNCE_RESTITUTION)
-                    }
-
-                    // 衝突音
-                    playBounceSound(speed)
-
-                    velocity.x = reflection.x
-                    velocity.y = reflection.y
-                    velocity.z = reflection.z
-                  } else {
-                    currentLocation.add(velocity)
-                  }
-                }
-
-                // 接地・足元衝突判定（PLAYER_HEAD, SLAB, ANVIL 等の非フルブロックも正確に判定）
-                val blockAtLoc = currentLocation.block
-                val blockBelow =
-                    currentLocation.clone().subtract(0.0, GROUND_CHECK_OFFSET_Y, 0.0).block
-
-                // 通り抜け不可ブロック判定 (isPassable == false: ヘッド、スラブ、金床、チェスト等を含む)
-                val isGroundBlock =
-                    (!blockBelow.type.isAir && !blockBelow.isPassable) ||
-                        (!blockAtLoc.type.isAir && !blockAtLoc.isPassable)
-
-                // 真下方向への短いレイキャスト衝突判定（ヘッドやスラブ等の表面を確実に検知）
-                val hasCollisionBelow =
-                    isGroundBlock ||
-                        (world.rayTraceBlocks(
-                            currentLocation,
-                            Vector(0.0, -1.0, 0.0),
-                            GROUND_CHECK_RAY_DISTANCE,
-                            FluidCollisionMode.NEVER,
-                            true,
-                        ) != null)
-
-                val isOnGround = hasCollisionBelow
-
-                if (isOnGround && velocity.lengthSquared() < REST_VELOCITY_SQ_THRESHOLD) {
-                  velocity.zero()
-                  restTickCount++
-                  if (restTickCount >= REQUIRED_REST_TICKS) {
-                    settle()
-                    cancel()
-                    return
-                  }
-                } else {
-                  restTickCount = 0
-                }
-
-                // 回転更新
-                if (speed > MIN_ROTATION_SPEED) {
-                  rotYaw += (velocity.x * 60).toFloat()
-                  rotPitch += (velocity.z * 60).toFloat()
-                  rotRoll += (speed * 40).toFloat()
-                }
-
-                // Entity位置更新
-                display.teleport(currentLocation)
-                bedrockItem?.let { bItem ->
-                  if (bItem.isValid) {
-                    bItem.teleport(currentLocation)
-                    bItem.velocity = Vector(0.0, 0.0, 0.0)
-                  }
-                }
-                val rotQuat =
-                    Quaternionf()
-                        .rotateY(Math.toRadians(rotYaw.toDouble()).toFloat())
-                        .rotateX(Math.toRadians(rotPitch.toDouble()).toFloat())
-                        .rotateZ(Math.toRadians(rotRoll.toDouble()).toFloat())
-
-                display.transformation =
-                    Transformation(
-                        Vector3f(0f, DICE_Y_OFFSET, 0f),
-                        rotQuat,
-                        Vector3f(DICE_SCALE, DICE_SCALE, DICE_SCALE),
-                        Quaternionf(),
-                    )
-              }
-            }
-            .runTaskTimer(plugin, 1L, 1L)
-  }
-
-  private fun playBounceSound(speed: Double) {
-    val world = currentLocation.world ?: return
-    val volume = (speed * 1.5).toFloat().coerceIn(0.2f, 0.85f)
-    val pitch = 1.1f + Random.nextFloat() * 0.3f
-
-    // 骨ブロック（コトッ）とアメジスト（カチャッ）のリアルなダイス着地音
-    world.playSound(currentLocation, Sound.BLOCK_BONE_BLOCK_HIT, volume, pitch)
-    world.playSound(currentLocation, Sound.BLOCK_AMETHYST_BLOCK_HIT, volume * 0.5f, pitch + 0.2f)
-  }
-
-  /** 現在位置の真下にある地面へ移動する。地面が見つからなければ false を返す。 */
-  private fun dropToGround(world: org.bukkit.World): Boolean {
-    val ray =
-        world.rayTraceBlocks(
-            currentLocation,
-            Vector(0.0, -1.0, 0.0),
-            TIMEOUT_DROP_RAY_DISTANCE,
-            FluidCollisionMode.NEVER,
-            true,
-        ) ?: return false
-    currentLocation.set(ray.hitPosition.x, ray.hitPosition.y, ray.hitPosition.z)
-    return true
-  }
-
-  private fun settleEmergency() {
-    val player = plugin.server.getPlayer(ownerUuid)
-    if (player != null && player.isOnline) {
-      currentLocation.set(player.location.x, player.location.y, player.location.z)
-    } else {
-      currentLocation.y = startLoc.y
-    }
-    settle()
-  }
-
-  private fun settle() {
+  internal fun settle() {
     if (isSettled) return
     isSettled = true
 
@@ -437,92 +240,6 @@ class DiceInstance(
     spawnInteraction()
 
     onSettledCallback(this)
-  }
-
-  private fun spawnInteraction() {
-    val world = currentLocation.world ?: return
-    // サイコロの周囲1ブロック四方のゆったりしたクリック判定
-    val interLoc = currentLocation.clone().subtract(0.0, 0.2, 0.0)
-    val inter =
-        world.spawn(interLoc, Interaction::class.java) { entity ->
-          entity.interactionWidth = 1.4f
-          entity.interactionHeight = 1.3f
-          entity.isResponsive = true
-          entity.isPersistent = false
-          entity.persistentDataContainer.set(
-              ownerKey,
-              PersistentDataType.STRING,
-              ownerUuid.toString(),
-          )
-        }
-    this.interactionEntity = inter
-  }
-
-  private fun spawnHologram() {
-    val world = currentLocation.world ?: return
-    val holoLoc = currentLocation.clone().add(0.0, HOLO_Y_OFFSET, 0.0)
-
-    val textJava = DiceDisplayFormatter.formatSingleDiceJava(mode, resultEye)
-    val textBedrock = DiceDisplayFormatter.formatSingleDiceBedrock(mode, resultEye)
-
-    val displayJava =
-        world.spawn(holoLoc, TextDisplay::class.java) { entity ->
-          configureTextDisplay(entity, textJava)
-        }
-    val displayBedrock =
-        world.spawn(holoLoc, TextDisplay::class.java) { entity ->
-          configureTextDisplay(entity, textBedrock)
-        }
-
-    this.textDisplayJava = displayJava
-    this.textDisplayBedrock = displayBedrock
-
-    BedrockSupport.separateHologramVisibility(plugin, displayJava, displayBedrock)
-
-    // 1tick後に元の位置へふわっと上昇させる
-    plugin.server.scheduler.runTaskLater(
-        plugin,
-        Runnable {
-          applyHologramFloatingAnimation(displayJava)
-          applyHologramFloatingAnimation(displayBedrock)
-        },
-        1L,
-    )
-  }
-
-  private fun configureTextDisplay(entity: TextDisplay, text: Component) {
-    entity.text(text)
-    entity.billboard = Display.Billboard.CENTER
-    entity.isSeeThrough = false
-    entity.isShadowed = true
-    entity.backgroundColor = org.bukkit.Color.fromARGB(160, 0, 0, 0)
-    entity.isPersistent = false
-    entity.persistentDataContainer.set(
-        ownerKey,
-        PersistentDataType.STRING,
-        ownerUuid.toString(),
-    )
-    entity.transformation =
-        Transformation(
-            Vector3f(0f, -0.1f, 0f),
-            AxisAngle4f(0f, 0f, 1f, 0f),
-            Vector3f(0.85f, 0.85f, 0.85f),
-            AxisAngle4f(0f, 0f, 1f, 0f),
-        )
-    entity.interpolationDuration = 10
-    entity.interpolationDelay = 0
-  }
-
-  private fun applyHologramFloatingAnimation(display: TextDisplay?) {
-    if (display != null && display.isValid) {
-      display.transformation =
-          Transformation(
-              Vector3f(0f, 0f, 0f),
-              AxisAngle4f(0f, 0f, 1f, 0f),
-              Vector3f(1.0f, 1.0f, 1.0f),
-              AxisAngle4f(0f, 0f, 1f, 0f),
-          )
-    }
   }
 
   fun matchesEntity(entityId: Int): Boolean {
