@@ -4,11 +4,9 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.Bukkit
-import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
-import org.bukkit.inventory.ItemStack
 
 class DiceMenuHolder : InventoryHolder {
   private var inv: Inventory? = null
@@ -57,6 +55,34 @@ object DiceMenuGui {
   const val SLOT_RECEIVE_CHAT = 39
   const val SLOT_STATUS = 43
 
+  /** 1段目の多面体ダイスと、2段目のコイントス */
+  private val MODE_SLOTS =
+      listOf(
+          SLOT_D4 to DiceMode.D4,
+          SLOT_1D6 to DiceMode.ONE_D6,
+          SLOT_D8 to DiceMode.D8,
+          SLOT_D10 to DiceMode.D10,
+          SLOT_D12 to DiceMode.D12,
+          SLOT_D20 to DiceMode.D20,
+          SLOT_D100 to DiceMode.D100,
+          SLOT_D2 to DiceMode.D2,
+      )
+
+  /** 投げる個数の1個から10個まで、順番どおり */
+  private val COUNT_SLOTS =
+      listOf(
+          SLOT_COUNT_1,
+          SLOT_COUNT_2,
+          SLOT_COUNT_3,
+          SLOT_COUNT_4,
+          SLOT_COUNT_5,
+          SLOT_COUNT_6,
+          SLOT_COUNT_7,
+          SLOT_COUNT_8,
+          SLOT_COUNT_9,
+          SLOT_COUNT_10,
+      )
+
   fun open(
       player: Player,
       currentMode: DiceMode,
@@ -70,69 +96,17 @@ object DiceMenuGui {
     holder.setInventory(inv)
 
     // 背景ガラス
-    val filler = ItemStack(Material.GRAY_STAINED_GLASS_PANE)
-    val fillerMeta = filler.itemMeta
-    if (fillerMeta != null) {
-      fillerMeta.displayName(Component.empty())
-      filler.setItemMeta(fillerMeta)
-    }
+    val filler = createFiller()
     for (i in 0 until INVENTORY_SIZE) {
       inv.setItem(i, filler)
     }
 
-    // 1段目: 7種の多面体ダイス (D4, D6, D8, D10, D12, D20, D100)
-    inv.setItem(
-        SLOT_D4,
-        createOptionItem(DiceMode.D4, currentMode.maxEyes == 4, DiceMode.D4.material),
-    )
-    inv.setItem(
-        SLOT_1D6,
-        createOptionItem(
-            DiceMode.ONE_D6,
-            currentMode.maxEyes == 6,
-            DiceMode.ONE_D6.material,
-        ),
-    )
-    inv.setItem(
-        SLOT_D8,
-        createOptionItem(DiceMode.D8, currentMode.maxEyes == 8, DiceMode.D8.material),
-    )
-    inv.setItem(
-        SLOT_D10,
-        createOptionItem(DiceMode.D10, currentMode.maxEyes == 10, DiceMode.D10.material),
-    )
-    inv.setItem(
-        SLOT_D12,
-        createOptionItem(DiceMode.D12, currentMode.maxEyes == 12, DiceMode.D12.material),
-    )
-    inv.setItem(
-        SLOT_D20,
-        createOptionItem(DiceMode.D20, currentMode.maxEyes == 20, DiceMode.D20.material),
-    )
-    inv.setItem(
-        SLOT_D100,
-        createOptionItem(DiceMode.D100, currentMode.maxEyes == 100, DiceMode.D100.material),
-    )
-
-    // 2段目: コイントス (中央配置)
-    inv.setItem(
-        SLOT_D2,
-        createOptionItem(DiceMode.D2, currentMode.maxEyes == 2, DiceMode.D2.material),
-    )
-
-    // 3段目: 投げる個数選択 (1〜5個)
-    inv.setItem(SLOT_COUNT_1, createCountItem(1, currentMode.diceCount == 1))
-    inv.setItem(SLOT_COUNT_2, createCountItem(2, currentMode.diceCount == 2))
-    inv.setItem(SLOT_COUNT_3, createCountItem(3, currentMode.diceCount == 3))
-    inv.setItem(SLOT_COUNT_4, createCountItem(4, currentMode.diceCount == 4))
-    inv.setItem(SLOT_COUNT_5, createCountItem(5, currentMode.diceCount == 5))
-
-    // 4段目: 投げる個数選択 (6〜10個)
-    inv.setItem(SLOT_COUNT_6, createCountItem(6, currentMode.diceCount == 6))
-    inv.setItem(SLOT_COUNT_7, createCountItem(7, currentMode.diceCount == 7))
-    inv.setItem(SLOT_COUNT_8, createCountItem(8, currentMode.diceCount == 8))
-    inv.setItem(SLOT_COUNT_9, createCountItem(9, currentMode.diceCount == 9))
-    inv.setItem(SLOT_COUNT_10, createCountItem(10, currentMode.diceCount == 10))
+    for ((slot, mode) in MODE_SLOTS) {
+      inv.setItem(slot, createOptionItem(mode, currentMode.maxEyes == mode.maxEyes))
+    }
+    COUNT_SLOTS.forEachIndexed { index, slot ->
+      inv.setItem(slot, createCountItem(index + 1, currentMode.diceCount == index + 1))
+    }
 
     // 5段目 (一番下の段): キャンセル, 投擲時公開設定, 他人結果受信設定, 現在の設定情報
     val isReceiveChat = diceManager.isChatReceiveEnabled(player)

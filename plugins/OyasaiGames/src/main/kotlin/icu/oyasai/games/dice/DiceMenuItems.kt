@@ -9,6 +9,62 @@ import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 
+/** 斜体にならない説明文や名前。 */
+private fun line(text: String, color: NamedTextColor, vararg styles: TextDecoration): Component =
+    Component.text(text, color, *styles).decoration(TextDecoration.ITALIC, false)
+
+/** 名前・説明つきのボタン。[highlighted] なら選択中・有効として光らせる。 */
+private fun button(
+    material: Material,
+    name: Component,
+    lore: List<Component>,
+    highlighted: Boolean = false,
+    amount: Int = 1,
+): ItemStack {
+  val item = ItemStack(material, amount)
+  val meta = item.itemMeta ?: return item
+  meta.customName(name)
+  meta.displayName(name)
+  meta.lore(lore)
+  if (highlighted) {
+    meta.setEnchantmentGlintOverride(true)
+    meta.addEnchant(Enchantment.UNBREAKING, 1, true)
+    meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
+  }
+  meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
+  item.itemMeta = meta
+  return item
+}
+
+/** モードと個数の選択肢。 */
+private fun choice(
+    material: Material,
+    amount: Int,
+    label: String,
+    description: String,
+    isSelected: Boolean,
+): ItemStack =
+    button(
+        material,
+        line("🎲 $label", NamedTextColor.GOLD, TextDecoration.BOLD),
+        listOf(
+            line(description, NamedTextColor.YELLOW),
+            Component.empty(),
+            if (isSelected) line("【選択中】", NamedTextColor.GREEN, TextDecoration.BOLD)
+            else line("▶ クリックして選択", NamedTextColor.AQUA, TextDecoration.BOLD),
+        ),
+        isSelected,
+        amount,
+    )
+
+internal fun createFiller(): ItemStack {
+  val filler = ItemStack(Material.GRAY_STAINED_GLASS_PANE)
+  val meta = filler.itemMeta ?: return filler
+  meta.displayName(Component.empty())
+  filler.setItemMeta(meta)
+  return filler
+}
+
 internal fun createCancelButton(): ItemStack {
   val item = ItemStack(Material.BARRIER)
   val meta = item.itemMeta ?: return item
@@ -27,133 +83,40 @@ internal fun createCancelButton(): ItemStack {
   return item
 }
 
-internal fun createOptionItem(
-    mode: DiceMode,
-    isSelected: Boolean,
-    iconMat: Material,
-): ItemStack {
-  val item = ItemStack(iconMat)
-  val meta = item.itemMeta ?: return item
+internal fun createOptionItem(mode: DiceMode, isSelected: Boolean): ItemStack =
+    choice(mode.material, 1, mode.displayName, mode.description, isSelected)
 
-  val statusText = if (isSelected) "【選択中】" else "▶ クリックして選択"
-  val statusColor = if (isSelected) NamedTextColor.GREEN else NamedTextColor.AQUA
-
-  val name =
-      Component.text("🎲 ${mode.displayName}", NamedTextColor.GOLD, TextDecoration.BOLD)
-          .decoration(TextDecoration.ITALIC, false)
-
-  meta.customName(name)
-  meta.displayName(name)
-
-  val lore =
-      listOf(
-          Component.text(mode.description, NamedTextColor.YELLOW)
-              .decoration(TextDecoration.ITALIC, false),
-          Component.empty(),
-          Component.text(statusText, statusColor, TextDecoration.BOLD)
-              .decoration(TextDecoration.ITALIC, false),
-      )
-
-  meta.lore(lore)
-
-  if (isSelected) {
-    meta.setEnchantmentGlintOverride(true)
-    meta.addEnchant(Enchantment.UNBREAKING, 1, true)
-    meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-  }
-  meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-
-  item.itemMeta = meta
-  return item
-}
-
-internal fun createCountItem(count: Int, isSelected: Boolean): ItemStack {
-  val item = ItemStack(Material.RABBIT_FOOT, count)
-  val meta = item.itemMeta ?: return item
-
-  val countName = "${count}個投げる (${count}D)"
-  val statusText = if (isSelected) "【選択中】" else "▶ クリックして選択"
-  val statusColor = if (isSelected) NamedTextColor.GREEN else NamedTextColor.AQUA
-
-  val name =
-      Component.text("🎲 $countName", NamedTextColor.GOLD, TextDecoration.BOLD)
-          .decoration(TextDecoration.ITALIC, false)
-
-  meta.customName(name)
-  meta.displayName(name)
-
-  val descText =
-      if (count == 1) {
-        "ダイスを1個投げて出目を判定します。"
-      } else {
-        "ダイスを${count}個同時に投げて合計値を算出します。"
-      }
-
-  val lore =
-      listOf(
-          Component.text(descText, NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false),
-          Component.empty(),
-          Component.text(statusText, statusColor, TextDecoration.BOLD)
-              .decoration(TextDecoration.ITALIC, false),
-      )
-
-  meta.lore(lore)
-
-  if (isSelected) {
-    meta.setEnchantmentGlintOverride(true)
-    meta.addEnchant(Enchantment.UNBREAKING, 1, true)
-    meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-  }
-  meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-
-  item.itemMeta = meta
-  return item
-}
-
-internal fun createBroadcastItem(isBroadcast: Boolean): ItemStack {
-  val material = if (isBroadcast) Material.ENDER_EYE else Material.ENDER_PEARL
-  val item = ItemStack(material)
-  val meta = item.itemMeta ?: return item
-
-  if (isBroadcast) {
-    val name =
-        Component.text("📢 公開設定: 【全体公開】", NamedTextColor.GREEN, TextDecoration.BOLD)
-            .decoration(TextDecoration.ITALIC, false)
-    meta.customName(name)
-    meta.displayName(name)
-    meta.lore(
-        listOf(
-            Component.text("サイコロを振った結果を周囲のプレイヤーに通知します。", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false),
-            Component.empty(),
-            Component.text("▶ クリックして「自分のみ（非公開）」に切り替え", NamedTextColor.AQUA)
-                .decoration(TextDecoration.ITALIC, false),
-        )
+internal fun createCountItem(count: Int, isSelected: Boolean): ItemStack =
+    choice(
+        Material.RABBIT_FOOT,
+        count,
+        "${count}個投げる (${count}D)",
+        if (count == 1) "ダイスを1個投げて出目を判定します。" else "ダイスを${count}個同時に投げて合計値を算出します。",
+        isSelected,
     )
-    meta.setEnchantmentGlintOverride(true)
-    meta.addEnchant(Enchantment.UNBREAKING, 1, true)
-    meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-  } else {
-    val name =
-        Component.text("🔒 公開設定: 【自分のみ（非公開）】", NamedTextColor.AQUA, TextDecoration.BOLD)
-            .decoration(TextDecoration.ITALIC, false)
-    meta.customName(name)
-    meta.displayName(name)
-    meta.lore(
-        listOf(
-            Component.text("結果通知はあなたのチャットにのみ届きます（周囲に通知しません）。", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false),
-            Component.empty(),
-            Component.text("▶ クリックして「全体公開」に切り替え", NamedTextColor.GREEN)
-                .decoration(TextDecoration.ITALIC, false),
-        )
-    )
-  }
-  meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
 
-  item.itemMeta = meta
-  return item
-}
+internal fun createBroadcastItem(isBroadcast: Boolean): ItemStack =
+    if (isBroadcast)
+        button(
+            Material.ENDER_EYE,
+            line("📢 公開設定: 【全体公開】", NamedTextColor.GREEN, TextDecoration.BOLD),
+            listOf(
+                line("サイコロを振った結果を周囲のプレイヤーに通知します。", NamedTextColor.GRAY),
+                Component.empty(),
+                line("▶ クリックして「自分のみ（非公開）」に切り替え", NamedTextColor.AQUA),
+            ),
+            highlighted = true,
+        )
+    else
+        button(
+            Material.ENDER_PEARL,
+            line("🔒 公開設定: 【自分のみ（非公開）】", NamedTextColor.AQUA, TextDecoration.BOLD),
+            listOf(
+                line("結果通知はあなたのチャットにのみ届きます（周囲に通知しません）。", NamedTextColor.GRAY),
+                Component.empty(),
+                line("▶ クリックして「全体公開」に切り替え", NamedTextColor.GREEN),
+            ),
+        )
 
 internal fun createStatusItem(
     player: Player,
@@ -161,16 +124,6 @@ internal fun createStatusItem(
     isBroadcast: Boolean,
     isReceiveChat: Boolean,
 ): ItemStack {
-  val item = ItemStack(Material.BOOK)
-  val meta = item.itemMeta ?: return item
-
-  val name =
-      Component.text("📖 現在の設定内容", NamedTextColor.GOLD, TextDecoration.BOLD)
-          .decoration(TextDecoration.ITALIC, false)
-
-  meta.customName(name)
-  meta.displayName(name)
-
   val broadcastText =
       if (isBroadcast) {
         Component.text("全体公開 (ON)", NamedTextColor.GREEN, TextDecoration.BOLD)
@@ -192,111 +145,79 @@ internal fun createStatusItem(
         "1 〜 ${mode.maxEyes}"
       }
 
-  val lore =
-      listOf(
-          Component.text("・プレイヤー名　：", NamedTextColor.GRAY)
-              .append(Component.text(player.name, NamedTextColor.WHITE, TextDecoration.BOLD))
-              .decoration(TextDecoration.ITALIC, false),
-          Component.text("・選択中ダイス　：", NamedTextColor.GRAY)
-              .append(Component.text(mode.displayName, NamedTextColor.YELLOW, TextDecoration.BOLD))
-              .decoration(TextDecoration.ITALIC, false),
-          Component.text("・投げる個数　　：", NamedTextColor.GRAY)
-              .append(
-                  Component.text(
-                      "${mode.diceCount} 個 (${mode.diceCount}D)",
-                      NamedTextColor.AQUA,
-                      TextDecoration.BOLD,
-                  )
-              )
-              .decoration(TextDecoration.ITALIC, false),
-          Component.text("・出目範囲　　　：", NamedTextColor.GRAY)
-              .append(Component.text(eyesRange, NamedTextColor.AQUA, TextDecoration.BOLD))
-              .decoration(TextDecoration.ITALIC, false),
-          Component.text("・投擲時公開設定：", NamedTextColor.GRAY)
-              .append(broadcastText)
-              .decoration(TextDecoration.ITALIC, false),
-          Component.text("・他人の結果受信：", NamedTextColor.GRAY)
-              .append(receiveChatText)
-              .decoration(TextDecoration.ITALIC, false),
-          Component.text("・クールタイム　：", NamedTextColor.GRAY)
-              .append(Component.text("2 秒", NamedTextColor.WHITE, TextDecoration.BOLD))
-              .decoration(TextDecoration.ITALIC, false),
-          Component.text("・自動回収　　　：", NamedTextColor.GRAY)
-              .append(Component.text("15 秒 (または右クリック手動回収)", NamedTextColor.WHITE))
-              .decoration(TextDecoration.ITALIC, false),
-          Component.empty(),
-          Component.text("右クリック長押しでチャージして投擲できます！", NamedTextColor.YELLOW)
-              .decoration(TextDecoration.ITALIC, false),
-      )
+  fun entry(label: String, value: Component): Component =
+      line(label, NamedTextColor.GRAY).append(value)
 
-  meta.lore(lore)
-  meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-  item.itemMeta = meta
-  return item
+  return button(
+      Material.BOOK,
+      line("📖 現在の設定内容", NamedTextColor.GOLD, TextDecoration.BOLD),
+      listOf(
+          entry(
+              "・プレイヤー名　：",
+              Component.text(player.name, NamedTextColor.WHITE, TextDecoration.BOLD),
+          ),
+          entry(
+              "・選択中ダイス　：",
+              Component.text(mode.displayName, NamedTextColor.YELLOW, TextDecoration.BOLD),
+          ),
+          entry(
+              "・投げる個数　　：",
+              Component.text(
+                  "${mode.diceCount} 個 (${mode.diceCount}D)",
+                  NamedTextColor.AQUA,
+                  TextDecoration.BOLD,
+              ),
+          ),
+          entry(
+              "・出目範囲　　　：",
+              Component.text(eyesRange, NamedTextColor.AQUA, TextDecoration.BOLD),
+          ),
+          entry("・投擲時公開設定：", broadcastText),
+          entry("・他人の結果受信：", receiveChatText),
+          entry(
+              "・クールタイム　：",
+              Component.text("2 秒", NamedTextColor.WHITE, TextDecoration.BOLD),
+          ),
+          entry(
+              "・自動回収　　　：",
+              Component.text("15 秒 (または右クリック手動回収)", NamedTextColor.WHITE),
+          ),
+          Component.empty(),
+          line("右クリック長押しでチャージして投擲できます！", NamedTextColor.YELLOW),
+      ),
+  )
 }
 
 internal fun createReceiveChatItem(isReceive: Boolean): ItemStack {
-  val item = ItemStack(Material.BELL)
-  val meta = item.itemMeta ?: return item
-
-  if (isReceive) {
-    val name =
-        Component.text("🔔 他人の結果受信: 【ON】", NamedTextColor.GREEN, TextDecoration.BOLD)
-            .decoration(TextDecoration.ITALIC, false)
-    meta.customName(name)
-    meta.displayName(name)
-    meta.lore(
-        listOf(
-            Component.text("周囲のプレイヤーがサイコロを振った結果を", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false),
-            Component.text("チャットで受信します。", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false),
-            Component.empty(),
-            Component.text("現在の設定: ", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false)
-                .append(
-                    Component.text("受信する (ON)", NamedTextColor.GREEN, TextDecoration.BOLD)
-                        .decoration(TextDecoration.ITALIC, false)
-                ),
-            Component.text("▶ クリックして「受信OFF (非表示)」に切り替え", NamedTextColor.YELLOW)
-                .decoration(TextDecoration.ITALIC, false),
-            Component.empty(),
-            Component.text("※自分が振ったサイコロの結果は常に表示されます", NamedTextColor.DARK_GRAY)
-                .decoration(TextDecoration.ITALIC, false),
-        )
-    )
-    meta.setEnchantmentGlintOverride(true)
-    meta.addEnchant(Enchantment.UNBREAKING, 1, true)
-    meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-  } else {
-    val name =
-        Component.text("🔕 他人の結果受信: 【OFF】", NamedTextColor.RED, TextDecoration.BOLD)
-            .decoration(TextDecoration.ITALIC, false)
-    meta.customName(name)
-    meta.displayName(name)
-    meta.lore(
-        listOf(
-            Component.text("周囲のプレイヤーがサイコロを振った結果を", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false),
-            Component.text("チャットに流さないようにミュートします。", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false),
-            Component.empty(),
-            Component.text("現在の設定: ", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false)
-                .append(
-                    Component.text("非表示 (OFF)", NamedTextColor.RED, TextDecoration.BOLD)
-                        .decoration(TextDecoration.ITALIC, false)
-                ),
-            Component.text("▶ クリックして「受信ON (表示)」に切り替え", NamedTextColor.YELLOW)
-                .decoration(TextDecoration.ITALIC, false),
-            Component.empty(),
-            Component.text("※自分が振ったサイコロの結果は常に表示されます", NamedTextColor.DARK_GRAY)
-                .decoration(TextDecoration.ITALIC, false),
-        )
-    )
-  }
-
-  meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-  item.itemMeta = meta
-  return item
+  fun lore(effect: String, state: Component, next: String) =
+      listOf(
+          line("周囲のプレイヤーがサイコロを振った結果を", NamedTextColor.GRAY),
+          line(effect, NamedTextColor.GRAY),
+          Component.empty(),
+          line("現在の設定: ", NamedTextColor.GRAY).append(state),
+          line("▶ クリックして「$next」に切り替え", NamedTextColor.YELLOW),
+          Component.empty(),
+          line("※自分が振ったサイコロの結果は常に表示されます", NamedTextColor.DARK_GRAY),
+      )
+  return if (isReceive)
+      button(
+          Material.BELL,
+          line("🔔 他人の結果受信: 【ON】", NamedTextColor.GREEN, TextDecoration.BOLD),
+          lore(
+              "チャットで受信します。",
+              line("受信する (ON)", NamedTextColor.GREEN, TextDecoration.BOLD),
+              "受信OFF (非表示)",
+          ),
+          highlighted = true,
+      )
+  else
+      button(
+          Material.BELL,
+          line("🔕 他人の結果受信: 【OFF】", NamedTextColor.RED, TextDecoration.BOLD),
+          lore(
+              "チャットに流さないようにミュートします。",
+              line("非表示 (OFF)", NamedTextColor.RED, TextDecoration.BOLD),
+              "受信ON (表示)",
+          ),
+      )
 }

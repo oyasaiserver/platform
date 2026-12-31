@@ -13,10 +13,8 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
 import org.bukkit.scheduler.BukkitTask
-import org.bukkit.util.Transformation
 import org.bukkit.util.Vector
 import org.joml.Quaternionf
-import org.joml.Vector3f
 
 class DiceInstance(
     val plugin: Plugin,
@@ -36,46 +34,6 @@ class DiceInstance(
 
     /** 頭上ホログラムのY軸オフセット（サイコロ上面からの高さ） */
     const val HOLO_Y_OFFSET = 0.85
-
-    // --- 物理シミュレーション定数 ---
-    /** 毎tick加算される重力加速度 (ブロック/tick^2) */
-    const val GRAVITY_ACCELERATION = 0.04
-
-    /** 水平方向(X/Z)の毎tick空気抵抗減衰率 */
-    const val AIR_RESISTANCE_XZ = 0.985
-
-    /** 床面衝突時の垂直(Y)反発係数 */
-    const val FLOOR_BOUNCE_RESTITUTION = 0.42
-
-    /** 床面衝突時の水平(X/Z)摩擦減衰率 */
-    const val FLOOR_FRICTION_XZ = 0.75
-
-    /** 壁面衝突時の反発・速度減衰率 */
-    const val WALL_BOUNCE_RESTITUTION = 0.55
-
-    /** 床面での微小バウンドを0に収束させて速やかに静止させる速度閾値 */
-    const val BOUNCE_DAMPING_THRESHOLD = 0.035
-
-    /** 足元ブロック判定で下方を探索するYオフセット */
-    const val GROUND_CHECK_OFFSET_Y = 0.15
-
-    /** 足元衝突検知レイキャストの最大探索距離 */
-    const val GROUND_CHECK_RAY_DISTANCE = 0.25
-
-    /** 静止判定（停止カウンター加算）に入る速度の二乗閾値 */
-    const val REST_VELOCITY_SQ_THRESHOLD = 0.005
-
-    /** 静止確定（出目確定）に必要な連続接地静止tick数 */
-    const val REQUIRED_REST_TICKS = 4
-
-    /** 万が一斜面等で転がり続けた場合の強制停止タイムアウト（100tick = 5秒） */
-    const val PHYSICS_TIMEOUT_TICKS = 100
-
-    /** タイムアウト時に空中のサイコロを真下の地面へ降ろすための探索距離 */
-    const val TIMEOUT_DROP_RAY_DISTANCE = 384.0
-
-    /** 回転アニメーションを適用する最低移動速度 */
-    const val MIN_ROTATION_SPEED = 0.02
   }
 
   var isSettled: Boolean = false
@@ -120,22 +78,12 @@ class DiceInstance(
         world.spawn(startLoc, ItemDisplay::class.java) { entity ->
           entity.setItemStack(ItemStack(mode.material))
           entity.itemDisplayTransform = ItemDisplay.ItemDisplayTransform.FIXED
-          entity.transformation =
-              Transformation(
-                  Vector3f(0f, DICE_Y_OFFSET, 0f),
-                  Quaternionf(),
-                  Vector3f(DICE_SCALE, DICE_SCALE, DICE_SCALE),
-                  Quaternionf(),
-              )
+          entity.transformation = cubeTransformation(Quaternionf())
           entity.interpolationDuration = 1
           entity.interpolationDelay = 0
           entity.brightness = Display.Brightness(15, 15)
           entity.isPersistent = false
-          entity.persistentDataContainer.set(
-              ownerKey,
-              PersistentDataType.STRING,
-              ownerUuid.toString(),
-          )
+          tagOwner(entity)
         }
     this.itemDisplay = display
 
@@ -159,11 +107,7 @@ class DiceInstance(
           entity.isPersistent = false
           entity.setWillAge(false)
           entity.setGravity(false)
-          entity.persistentDataContainer.set(
-              ownerKey,
-              PersistentDataType.STRING,
-              ownerUuid.toString(),
-          )
+          tagOwner(entity)
         }
     this.bedrockItem = bItem
 
@@ -196,22 +140,11 @@ class DiceInstance(
           }
 
       // 水平に安定して置かれた状態にする
-      display.transformation =
-          Transformation(
-              Vector3f(0f, DICE_Y_OFFSET, 0f),
-              rotQuat,
-              Vector3f(DICE_SCALE, DICE_SCALE, DICE_SCALE),
-              Quaternionf(),
-          )
+      display.transformation = cubeTransformation(rotQuat)
     }
 
     // 統合版アイテムの最終位置固定と慣性速度の完全消去
-    bedrockItem?.let { bItem ->
-      if (bItem.isValid) {
-        bItem.teleport(currentLocation)
-        bItem.velocity = Vector(0.0, 0.0, 0.0)
-      }
-    }
+    holdBedrockItem()
 
     // 停止後の位置ロックタスク（プレイヤーの接触やバニラ物理によるスライドを完全防止）
     settleStayTask =
