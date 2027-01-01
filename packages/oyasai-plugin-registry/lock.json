@@ -53,8 +53,8 @@
   },
   "geyser": {
     "velocity": {
-      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1358/downloads/velocity",
-      "hash": "sha256-RQuHKPRVwdh7niNfEgoQNpMHd35RHarKW5DMd3LSMJ4="
+      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1360/downloads/velocity",
+      "hash": "sha256-2LDYoZQpHE9nirnATZS+tvkLT2xx6T5ur0E71oHmbcg="
     }
   },
   "luckperms": {
@@ -96,8 +96,8 @@
   "viaversion": {
     "paper": {
       "26.3": {
-        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/qHLCvk7T/ViaVersion-5.13.3-SNAPSHOT.jar",
-        "hash": "sha256-Vi/Itd+UE+/NkfabjiaqZdpChv8hypfQGGakIUegfe0="
+        "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/ywEkwYPc/ViaVersion-5.13.3-SNAPSHOT.jar",
+        "hash": "sha256-6CXZ6my1SZ8sZciywicPTmDOQyZ0DfGG8h8FkAy5qNk="
       }
     }
   },
