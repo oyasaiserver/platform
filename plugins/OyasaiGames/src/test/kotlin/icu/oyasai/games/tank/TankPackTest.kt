@@ -9,6 +9,21 @@ import org.joml.Vector3f
 
 class TankPackTest {
   @Test
+  fun `only a saved opt in on a fresh connection sends a pack on battle join`() {
+    assertFalse(requestPackOnJoin(false, null))
+    assertTrue(requestPackOnJoin(true, null))
+    val session = TankPackSession()
+    assertFalse(requestPackOnJoin(true, session))
+    session.receive(session.request, Status.SUCCESSFULLY_LOADED)
+    assertFalse(requestPackOnJoin(true, session))
+    session.receive(session.request, Status.DISCARDED)
+    assertFalse(requestPackOnJoin(true, session))
+    val declined = TankPackSession()
+    declined.receive(declined.request, Status.DECLINED)
+    assertFalse(requestPackOnJoin(true, declined))
+  }
+
+  @Test
   fun `only a successful response for this request selects packed displays`() {
     val request = TankPackSession()
     request.receive(UUID.randomUUID(), Status.SUCCESSFULLY_LOADED)

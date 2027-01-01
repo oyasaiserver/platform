@@ -74,7 +74,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   )
 
   private var battle: TankBattle? = null
-  private val pack = TankPack(plugin)
+  internal val pack = TankPack(plugin)
   internal val staging = TankStaging(::visuals)
   private val tanks = mutableListOf<Tank>()
   private val shells = linkedSetOf<Shell>()

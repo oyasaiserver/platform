@@ -93,6 +93,10 @@ private constructor(val url: URI, val hash: String, private val models: JsonObje
       get(name)?.takeUnless { it.isJsonNull }?.asJsonArray
 }
 
+/** 接続中は拒否・失敗を含めて自動再送しない。明示的な on でのみ再試行できる。 */
+internal fun requestPackOnJoin(saved: Boolean, session: TankPackSession?): Boolean =
+    saved && session == null
+
 internal class TankPack(private val plugin: Plugin) : Listener {
   private val choice = NamespacedKey(plugin, "tank_pack")
   private val sessions = mutableMapOf<UUID, TankPackSession>()
@@ -138,6 +142,37 @@ internal class TankPack(private val plugin: Plugin) : Listener {
     for ((display, isPack) in displays) if (isPack == packed) player.showEntity(plugin, display)
   }
 
+  private fun selected(player: Player) =
+      player.persistentDataContainer.get(choice, PersistentDataType.BOOLEAN) == true
+
+  private fun bedrock(player: Player) =
+      (prefix.isNotEmpty() && player.name.startsWith(prefix)) ||
+          player.uniqueId.mostSignificantBits == 0L
+
+  /** サーバー接続時には呼ばず、試合への参加と移動に成功してから保存済みの希望を反映する。 */
+  fun onBattleJoin(player: Player) {
+    if (index == null || bedrock(player)) return
+    if (requestPackOnJoin(selected(player), sessions[player.uniqueId])) request(player, index)
+  }
+
+  private fun request(player: Player, pack: TankPackIndex) {
+    val state = TankPackSession()
+    sessions[player.uniqueId] = state
+    try {
+      val info = ResourcePackInfo.resourcePackInfo(state.request, pack.url, pack.hash)
+      player.sendResourcePacks(
+          ResourcePackRequest.resourcePackRequest()
+              .packs(info)
+              .required(false)
+              .replace(false)
+              .build()
+      )
+    } catch (failure: Exception) {
+      sessions.remove(player.uniqueId)
+      player.sendMessage("戦車パックを送れませんでした。通常表示を使います。")
+    }
+  }
+
   fun command(player: Player, option: String?) {
     val previous = sessions[player.uniqueId]
     when (option?.lowercase()) {
@@ -149,10 +184,7 @@ internal class TankPack(private val plugin: Plugin) : Listener {
         player.sendMessage("戦車を通常表示にしました。")
       }
       "on" -> {
-        if (
-            (prefix.isNotEmpty() && player.name.startsWith(prefix)) ||
-                player.uniqueId.mostSignificantBits == 0L
-        ) {
+        if (bedrock(player)) {
           player.sendMessage("統合版では戦車を通常表示します。")
           return
         }
@@ -165,27 +197,15 @@ internal class TankPack(private val plugin: Plugin) : Listener {
           return
         }
         previous?.let { player.removeResourcePack(it.request) }
-        val state = TankPackSession()
-        sessions[player.uniqueId] = state
         player.persistentDataContainer.set(choice, PersistentDataType.BOOLEAN, true)
-        try {
-          val info = ResourcePackInfo.resourcePackInfo(state.request, index.url, index.hash)
-          player.sendResourcePacks(
-              ResourcePackRequest.resourcePackRequest()
-                  .packs(info)
-                  .required(false)
-                  .replace(false)
-                  .build()
-          )
-        } catch (failure: Exception) {
-          sessions.remove(player.uniqueId)
-          player.sendMessage("戦車パックを送れませんでした。通常表示を使います。")
-        }
+        request(player, index)
       }
       else -> {
-        val saved = if (player.persistentDataContainer.has(choice)) "on" else "off"
+        val saved = if (selected(player)) "on" else "off"
         val current = if (previous?.loaded == true) "パック" else "通常"
-        player.sendMessage("戦車の表示は$current（前回の選択 $saved）。/tank pack on|off で切替。再接続後は on で再適用します。")
+        player.sendMessage(
+            "戦車の表示は$current（前回の選択 $saved）。/tank pack on|off で切替。前回 on なら再接続後の /tank join で受け取れます。"
+        )
       }
     }
   }

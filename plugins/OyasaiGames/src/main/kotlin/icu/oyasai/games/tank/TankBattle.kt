@@ -167,6 +167,7 @@ internal class TankBattle(
     } finally {
       joining.remove(id)
     }
+    module.pack.onBattleJoin(player)
     announce(status())
     player.sendMessage("${place.team.label}チーム・${vehicle.spec.model} で参加しました。退出は /tank leave です。")
     val member = rules.members.getValue(id)
