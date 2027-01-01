@@ -11,9 +11,11 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
+private const val VIEW_RANGE = 4.0f
+
 internal fun prepare(display: Display) {
   display.isPersistent = false
-  display.viewRange = 4.0f
+  display.viewRange = VIEW_RANGE
   display.teleportDuration = 2
   display.interpolationDuration = 2
   display.interpolationDelay = 0
@@ -88,12 +90,20 @@ internal class TankVisuals(
     get() =
         seat.isValid && normal.isValid && compact?.isValid != false && displays.all { it.isValid }
 
-  fun build(limit: Int) {
+  private var hidden = false
+
+  /** 追跡を切ると再表示時に全部が再送される。出直し中は描画距離だけをゼロにする。 */
+  fun build(limit: Int, concealed: Boolean = false) {
+    if (concealed && !hidden) {
+      hidden = true
+      seat.teleportDuration = 0
+    }
     repeat(minOf(remaining, limit)) {
       val part = parts[displays.size]
       val matrix = initial.transform(part)
       fun setup(display: Display) {
         prepare(display)
+        if (hidden) display.viewRange = 0f
         display.setTransformationMatrix(matrix)
         if (compact != null) pack.register(display, displays.size < packedCount)
       }
@@ -141,6 +151,14 @@ internal class TankVisuals(
         sent[index] = next
       }
     }
+  }
+
+  /** 座席を出撃地点へ移し、全パーツの向きを合わせてから表示を戻す。 */
+  fun reveal() {
+    if (!hidden) return
+    check(mounted)
+    displays.forEach { it.viewRange = VIEW_RANGE }
+    hidden = false
   }
 
   fun remove() {

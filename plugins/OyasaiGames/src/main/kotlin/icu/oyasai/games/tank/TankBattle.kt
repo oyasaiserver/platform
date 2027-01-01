@@ -367,6 +367,15 @@ internal class TankBattle(
       val ready = drivers.filterKeys { rules.members.getValue(it).waitTicks == 1 }.values
       smoke()
       val previous = rules.capture
+      if (!previewFailed) {
+        try {
+          module.staging.advanceRespawns(world, config, rules.members)
+        } catch (failure: Exception) {
+          module.staging.clear()
+          previewFailed = true
+          plugin.logger.log(Level.WARNING, "出直しの表示を先に準備できませんでした。出撃時に生成します。", failure)
+        }
+      }
       match.tick(vehicles::position)
       if (rules.running) {
         ready.forEach(::choices)

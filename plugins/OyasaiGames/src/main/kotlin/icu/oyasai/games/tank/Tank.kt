@@ -100,6 +100,7 @@ internal class Tank(
 
   init {
     render()
+    visuals.reveal()
   }
 
   fun observation() =
@@ -128,6 +129,8 @@ internal class Tank(
 
   /** 移動と旋回と砲塔の追従。入力は [driver] の現在の WASD、砲塔は視線へ実車の旋回速度で向かう。 */
   fun tick(wheelRpm: Double, arena: TankBattleConfig? = null) {
+    // 待機場所からの初回移動だけは補間しない。
+    if (seat.teleportDuration == 0) seat.teleportDuration = 2
     if (reload > 0) reload--
     // 無人のときだけ自動操縦の入力を使い、登録のない標的は動かさない。
     val input = driver?.let(::playerControls) ?: pilot?.decide()

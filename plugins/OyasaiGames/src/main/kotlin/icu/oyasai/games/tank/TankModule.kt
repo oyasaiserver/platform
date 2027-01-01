@@ -205,7 +205,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   ): Tank {
     check(Bukkit.isPrimaryThread() && task != null)
     val skill = difficulty.read { (plugin.config.get(it) as? Number)?.toDouble() }
-    val tank = Tank(requireNotNull(at.world), at, null, spec, staging.take(at, spec), team, id)
+    val tank = Tank(requireNotNull(at.world), at, null, spec, staging.take(id, at, spec), team, id)
     tank.pilot = TankPilot(tank, tanks, skill, style, mission)
     tanks += tank
     return tank
@@ -257,7 +257,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
                 throw failure
               }
             }
-        else staging.take(at, spec)
+        else staging.take(checkNotNull(player).uniqueId, at, spec)
     val tank = Tank(checkNotNull(at.world), at, player, spec, view, team)
     try {
       if (!tank.mount()) {
