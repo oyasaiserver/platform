@@ -10,6 +10,7 @@ import math
 import re
 import zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 FACES = ("east", "west", "up", "down", "south", "north")
 SCALE = 8.0
@@ -65,29 +66,54 @@ def boxes(columns, center):
         yield pos, [s/n for s, n in zip(sizes, steps)], rot
 
 
-def texture(jar, block):
-    """Non-cubes, block states and items keep their original display and transform."""
-    if not re.fullmatch(r"minecraft:[a-z0-9_]+", block):
+class Column(NamedTuple):
+    side: str
+    end: str
+    axis: str
+    flip_top: bool
+
+
+def texture(jar, block, spin=False):
+    """Resolve only known full cubes. Other states and items keep their original display."""
+    match = re.fullmatch(r"minecraft:([a-z0-9_]+)(?:\[axis=([xyz])\])?", block)
+    if not match:
         return None
-    name = block.split(":")[1]
+    name, axis = match.groups()
     try:
-        return cube_texture(jar, name)
+        if axis and spin:
+            # TankVisuals renders spinning blocks as items.
+            # The item uses its own unrotated model, independent of the block state.
+            item = json.loads(jar.read(f"assets/minecraft/items/{name}.json"))["model"]
+            if item.get("type") != "minecraft:model":
+                return None
+            return cube_texture(jar, item["model"], "y")
+        state = json.loads(jar.read(f"assets/minecraft/blockstates/{name}.json"))
+        variant = state.get("variants", {}).get(f"axis={axis}" if axis else "")
+        if not isinstance(variant, dict):
+            return None
+        rotation = {"x": {"x": 90, "y": 90}, "z": {"x": 90}}.get(axis, {})
+        if variant != {"model": variant["model"], **rotation}:
+            return None
+        return cube_texture(jar, variant["model"], axis)
     except KeyError:
         # An unavailable blockstate, model or texture key must not drop the entire fleet.
         return None
 
 
-def cube_texture(jar, name):
-    state = json.loads(jar.read(f"assets/minecraft/blockstates/{name}.json"))
-    variant = state.get("variants", {}).get("")
-    if not isinstance(variant, dict) or set(variant) != {"model"}:
-        return None
-    path = variant["model"].removeprefix("minecraft:")
+def cube_texture(jar, path, axis):
+    path = path.removeprefix("minecraft:")
     model = json.loads(jar.read(f"assets/minecraft/models/{path}.json"))
-    if model.get("parent", "").removeprefix("minecraft:") != "block/cube_all":
+    parent = model.get("parent", "").removeprefix("minecraft:")
+    if "elements" in model:
         return None
-    value = model["textures"]["all"]
-    return None if value.startswith("#") else value
+    if not axis and parent == "block/cube_all":
+        value = model["textures"]["all"]
+        return None if value.startswith("#") else value
+    if axis and parent in ("block/cube_column", "block/cube_column_horizontal"):
+        side, end = model["textures"]["side"], model["textures"]["end"]
+        if not side.startswith("#") and not end.startswith("#"):
+            return Column(side, end, axis, parent == "block/cube_column_horizontal")
+    return None
 
 
 def bake(part, tex):
@@ -106,7 +132,21 @@ def bake(part, tex):
         # The original spinning block already uses the item display renderer's Y half-turn.
         for i in (0, 2):
             columns[i] = [-v for v in columns[i]]
-    faces = {side: {"texture": tex, "uv": [0, 0, 16, 16]} for side in FACES}
+    if isinstance(tex, Column):
+        # Rotate the cube about its center before the source transform. This turns
+        # both end faces AND the side grain, including for non-uniformly scaled parts.
+        x, y, z = columns
+        if tex.axis == "x":  # blockstate x=90, y=90
+            columns = [z, x, y]
+        elif tex.axis == "z":  # blockstate x=90
+            columns = [x, [-v for v in z], y]
+    side_tex = tex.side if isinstance(tex, Column) else tex
+    faces = {side: {"texture": side_tex, "uv": [0, 0, 16, 16]} for side in FACES}
+    if isinstance(tex, Column):
+        for side in ("up", "down"):
+            faces[side]["texture"] = tex.end
+        if tex.flip_top:
+            faces["up"]["rotation"] = 180
     elements = []
     for pos, size, rot in boxes(columns, center):
         origin = [round(8 + c*16/SCALE, 6) for c in pos]
@@ -136,13 +176,14 @@ def write_pack(models, client, credits, output, manifest):
             groups, extra = {}, []
             for i, p in enumerate(json.loads(raw)["parts"]):
                 block = p.get("block", "")
-                if block not in cache:
-                    cache[block] = texture(jar, block)
-                if not cache[block]:
+                material_key = (block, bool(p.get("spin")))
+                if material_key not in cache:
+                    cache[material_key] = texture(jar, *material_key)
+                if not cache[material_key]:
                     extra.append(i)
                     continue
                 try:
-                    group, elements = bake(p, cache[block])
+                    group, elements = bake(p, cache[material_key])
                 except (ValueError, ZeroDivisionError):
                     extra.append(i)
                     continue
@@ -152,9 +193,11 @@ def write_pack(models, client, credits, output, manifest):
                 name = f"{key}/{len(layers)}"
                 textures = {}
                 for element in elements:
-                    material = element["faces"]["up"]["texture"]
-                    var = textures.setdefault(material, "t"+str(len(textures)))
-                    element["faces"] = {side: {"texture": "#"+var, "uv": [0, 0, 16, 16]} for side in FACES}
+                    # Shear strips share the input faces, so create new face dictionaries.
+                    element["faces"] = {
+                        side: {**face, "texture": "#" + textures.setdefault(face["texture"], "t"+str(len(textures)))}
+                        for side, face in element["faces"].items()
+                    }
                 write(f"assets/oyasai_tank/items/{name}.json",
                       {"model": {"type": "minecraft:model", "model": "oyasai_tank:item/"+name}})
                 write(f"assets/oyasai_tank/models/item/{name}.json",
