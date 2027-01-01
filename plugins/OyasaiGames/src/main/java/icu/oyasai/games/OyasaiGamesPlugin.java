@@ -8,6 +8,7 @@ import icu.oyasai.games.headhunt.HeadHuntModule;
 import icu.oyasai.games.weapons.WeaponsModule;
 import icu.oyasai.games.planetarium.PlanetariumModule;
 import icu.oyasai.games.pvp.PvpModule;
+import icu.oyasai.games.tank.TankBattlePlayers;
 import icu.oyasai.games.tank.TankModule;
 import icu.oyasai.games.timer.TimerModule;
 import icu.oyasai.games.kimodameshi.KimodameshiModule;
@@ -143,12 +144,18 @@ public class OyasaiGamesPlugin extends JavaPlugin {
 
         // 試作中のため既定は無効（games.tank.enabled）。再読み込みでは切り替わらない。
         if (getConfig().getBoolean("games.tank.enabled", false)) {
-            tankModule = new TankModule(this);
             try {
+                tankModule = new TankModule(this);
                 tankModule.enable();
             } catch (Exception | LinkageError exception) {
-                shutdownModule("tank", tankModule::disable);
+                if (tankModule != null) shutdownModule("tank", tankModule::disable);
                 getLogger().log(java.util.logging.Level.SEVERE, "tankの初期化に失敗しました。", exception);
+            }
+        } else {
+            try {
+                TankBattlePlayers.enableRecoveryIfNeeded(this);
+            } catch (Exception | LinkageError exception) {
+                getLogger().log(java.util.logging.Level.SEVERE, "戦車バトルの持ち物復旧を開始できませんでした。", exception);
             }
         }
 

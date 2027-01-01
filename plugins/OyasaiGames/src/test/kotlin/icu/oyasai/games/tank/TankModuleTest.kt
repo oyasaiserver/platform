@@ -30,7 +30,44 @@ class TankModuleTest {
     assertEquals(listOf("chiha", "chito"), tankCompletions(arrayOf("spawn", "chi")))
     assertEquals(listOf("is2", "is3"), tankCompletions(arrayOf("spawn", "is")))
     assertEquals(emptyList(), tankCompletions(arrayOf("spawn", "x")))
-    assertEquals(listOf("spawn"), tankCompletions(arrayOf("s")))
+    assertEquals(
+        listOf("spawn", "select", "status", "start", "stop"),
+        tankCompletions(arrayOf("s")),
+    )
     assertEquals(emptyList(), tankCompletions(arrayOf("spawn", "m3", "")))
+  }
+
+  @Test
+  fun `battle completions use the allowed roster and team spawn positions`() {
+    val roster = setOf("light", "heavy")
+    assertEquals(listOf("red", "blue"), tankCompletions(arrayOf("join", "")))
+    assertEquals(listOf("heavy"), tankCompletions(arrayOf("join", "red", "h"), roster))
+    assertEquals(roster.toList(), tankCompletions(arrayOf("select", ""), roster))
+    assertEquals(listOf("1", "2", "3"), tankCompletions(arrayOf("select", "light", ""), roster, 3))
+    assertEquals(emptyList(), tankCompletions(arrayOf("leave", ""), roster))
+  }
+
+  @Test
+  fun `wreck smoke keeps the nearby count and stays bounded at long range`() {
+    fun count(distance: Double) = wreckSmokeCount(distance * distance)
+    assertEquals(3, count(0.0))
+    assertEquals(3, count(32.0))
+    assertEquals(7, count(32.1))
+    assertEquals(7, count(50.0))
+    assertEquals(7, count(99.9))
+    assertEquals(24, count(100.0))
+    assertEquals(24, count(150.0))
+    assertEquals(24, count(163.0))
+  }
+
+  @Test
+  fun `redeployment respects a chosen point or finds a free one starting at home`() {
+    assertEquals(1, chooseSpawn(3, 0, 2, emptySet()))
+    assertEquals(null, chooseSpawn(3, 0, 2, setOf(1)))
+    assertEquals(null, chooseSpawn(3, 0, 0, emptySet()))
+    assertEquals(null, chooseSpawn(3, 0, 4, emptySet()))
+    assertEquals(0, chooseSpawn(3, 2, null, setOf(2)))
+    assertEquals(2, chooseSpawn(3, 2, null, emptySet()))
+    assertEquals(null, chooseSpawn(3, 0, null, setOf(0, 1, 2)))
   }
 }
