@@ -56,6 +56,7 @@ class TankBattlePlayersTest {
         PlayerCommandPreprocessEvent(player, text, emptySet()).also(players::command).isCancelled
 
     assertFalse(blocked("/tank select heavy"))
+    assertFalse(blocked("/tank pack off"))
     assertFalse(blocked("/OyasaiGames:tank  LEAVE"))
     assertTrue(blocked("/other:tank leave"))
     assertTrue(blocked("/tank spawn heavy"))

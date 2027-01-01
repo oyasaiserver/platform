@@ -49,34 +49,53 @@ internal class TankPose(
     val next = Matrix4f(groups.getValue(part.group))
     part.axle?.let { next.translate(it).rotateX(spin).translate(-it.x, -it.y, -it.z) }
     next.mul(part.local)
-    if (part.axle != null) next.translate(0.5f, 0.5f, 0.5f)
+    if (part.spin) next.translate(0.5f, 0.5f, 0.5f)
     return next
   }
 }
 
 /** 予告中は外観だけを組む。全パーツを取り付けてから Tank に引き渡す。 */
-internal class TankVisuals(val model: TankModel, spawn: Location) {
+internal class TankVisuals(
+    val model: TankModel,
+    spawn: Location,
+    private val pack: TankPack,
+    packed: List<ModelPart>?,
+) {
   private val world = requireNotNull(spawn.world)
   private val at = Location(world, spawn.x, spawn.y + model.seatY, spawn.z)
   val seat = world.spawn(at, ItemDisplay::class.java, ::prepare)
   private val initial = TankPose(model, spawn.yaw.toDouble(), spawn.yaw.toDouble(), 0.0, 0f)
+  // 通常版の乗客一覧もパック利用者へ流れないよう、方式ごとに土台を分ける。
+  private val parts = if (packed == null) model.parts else packed + model.parts
+  private val packedCount = packed?.size ?: 0
+
+  private fun carrier(light: Boolean) =
+      world.spawn(at, ItemDisplay::class.java) {
+        prepare(it)
+        pack.register(it, light)
+      }
+
+  private val normal = if (packed == null) seat else carrier(false)
+  private val compact = if (packed == null) null else carrier(true)
   private val displays = mutableListOf<Display>()
   private val sent = mutableListOf<Matrix4f>()
   private var mounted = false
 
   val remaining: Int
-    get() = model.parts.size - displays.size
+    get() = parts.size - displays.size
 
   val valid: Boolean
-    get() = seat.isValid && displays.all { it.isValid }
+    get() =
+        seat.isValid && normal.isValid && compact?.isValid != false && displays.all { it.isValid }
 
   fun build(limit: Int) {
     repeat(minOf(remaining, limit)) {
-      val part = model.parts[displays.size]
+      val part = parts[displays.size]
       val matrix = initial.transform(part)
       fun setup(display: Display) {
         prepare(display)
         display.setTransformationMatrix(matrix)
+        if (compact != null) pack.register(display, displays.size < packedCount)
       }
       val display =
           if (part.block != null && part.axle == null)
@@ -98,7 +117,14 @@ internal class TankVisuals(val model: TankModel, spawn: Location) {
   fun mount() {
     if (mounted) return
     check(remaining == 0)
-    displays.forEach { check(seat.addPassenger(it)) }
+    if (compact != null) {
+      check(seat.addPassenger(normal))
+      check(seat.addPassenger(compact))
+    }
+    displays.forEachIndexed { index, display ->
+      val carrier = if (index < packedCount) checkNotNull(compact) else normal
+      check(carrier.addPassenger(display))
+    }
     mounted = true
   }
 
@@ -107,7 +133,7 @@ internal class TankVisuals(val model: TankModel, spawn: Location) {
 
   fun render(pose: TankPose) {
     displays.forEachIndexed { index, display ->
-      val next = pose.transform(model.parts[index])
+      val next = pose.transform(parts[index])
       // interpolationDelay は同じ値を送っても補間をやり直す。静止時の揺れを防ぐ。
       if (next != sent[index]) {
         display.setTransformationMatrix(next)
@@ -119,6 +145,15 @@ internal class TankVisuals(val model: TankModel, spawn: Location) {
 
   fun remove() {
     seat.remove()
-    displays.forEach { it.remove() }
+    if (compact != null) {
+      pack.unregister(normal)
+      pack.unregister(compact)
+      normal.remove()
+      compact.remove()
+    }
+    displays.forEach {
+      if (compact != null) pack.unregister(it)
+      it.remove()
+    }
   }
 }
