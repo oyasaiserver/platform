@@ -8,18 +8,13 @@ import kotlin.math.floor
 import kotlin.math.sin
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
-import org.bukkit.Bukkit
 import org.bukkit.Location
-import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.BlockFace
-import org.bukkit.entity.BlockDisplay
 import org.bukkit.entity.Display
-import org.bukkit.entity.ItemDisplay
 import org.bukkit.entity.Player
 import org.bukkit.entity.TextDisplay
 import org.bukkit.event.player.PlayerTeleportEvent
-import org.bukkit.inventory.ItemStack
 import org.bukkit.util.BoundingBox
 import org.bukkit.util.Vector
 import org.joml.Matrix4f
@@ -41,15 +36,15 @@ internal class Tank(
     spawn: Location,
     val driver: Player?,
     val spec: TankSpec,
-    private val model: TankModel,
+    private val visuals: TankVisuals,
     val team: BattleTeam? = null,
     val participant: UUID? = driver?.uniqueId,
 ) {
   companion object {
-    private const val INTERPOLATION = 2
     private const val TAU = 6.2831855f
   }
 
+  private val model = visuals.model
   private val pivot = model.pivot
   private val seatY = model.seatY
 
@@ -81,26 +76,7 @@ internal class Tank(
   private var spin = 0f
   var mgCarry = 0.0
 
-  private val seat: ItemDisplay =
-      world.spawn(Location(world, x, y + seatY, z), ItemDisplay::class.java) { prepare(it) }
-  private val displays: List<Pair<ModelPart, Display>> =
-      model.parts.map { part ->
-        val at = Location(world, x, y + seatY, z)
-        val display =
-            if (part.block != null && part.axle == null)
-                world.spawn(at, BlockDisplay::class.java) {
-                  it.block = Bukkit.createBlockData(part.block)
-                  prepare(it)
-                }
-            else
-                world.spawn(at, ItemDisplay::class.java) {
-                  // 回る部品はブロックのアイテムで出す。ItemDisplay は箱の中心が原点なので、回しても補間で軸から外れない。
-                  it.setItemStack(part.item ?: blockItem(part.block!!))
-                  prepare(it)
-                }
-        seat.addPassenger(display)
-        part to display
-      }
+  private val seat = visuals.seat
 
   /** 同じ車種が両陣営にいるため、車体の上に色と文字の両方でチームを示す。 */
   private val teamLabel = team?.let { side ->
@@ -122,23 +98,9 @@ internal class Tank(
         .also { seat.addPassenger(it) }
   }
 
-  /** 各表示へ最後に送った変換。変わった tick だけ送る（下の render のコメント）。 */
-  private val sent = arrayOfNulls<Matrix4f>(model.parts.size)
-
   init {
     render()
   }
-
-  private fun prepare(display: Display) {
-    display.isPersistent = false
-    display.viewRange = 4.0f
-    display.teleportDuration = INTERPOLATION
-    display.interpolationDuration = INTERPOLATION
-    display.interpolationDelay = 0
-  }
-
-  private fun blockItem(block: String): ItemStack =
-      ItemStack(Material.matchMaterial(block.substringBefore('[')) ?: error("unknown block $block"))
 
   fun observation() =
       BotVehicle(seat.entityId, BotPoint(x, y, z), hullYaw, spec, pivot.y.toDouble())
@@ -252,40 +214,10 @@ internal class Tank(
   private var sentZ = Double.NaN
 
   private fun render() {
-    val hullRot = rotation(hullYaw, 0.0)
-    val turretRot = rotation(turretYaw, 0.0)
-    val pivotWorld = Vector3f(model.pivot).rotate(hullRot)
-    val gunRootWorld = Vector3f(model.gunRoot).rotate(turretRot).add(pivotWorld)
-    // 表示は土台（座席の高さ）に乗っているので、車体の原点は土台から seatY 下。
-    val down = (-seatY).toFloat()
-    val groups =
-        mapOf(
-            Group.HULL to Matrix4f().translation(0f, down, 0f).rotate(hullRot),
-            Group.TURRET to
-                Matrix4f()
-                    .translation(pivotWorld.x, pivotWorld.y + down, pivotWorld.z)
-                    .rotate(turretRot),
-            Group.BARREL to
-                Matrix4f()
-                    .translation(gunRootWorld.x, gunRootWorld.y + down, gunRootWorld.z)
-                    .rotate(rotation(turretYaw, gunPitch)),
-        )
     if (x != sentX || y != sentY || z != sentZ) {
       teleportSeatRetainingPassengers(Location(world, x, y + seatY, z))
     }
-    displays.forEachIndexed { index, (part, display) ->
-      val next = Matrix4f(groups.getValue(part.group))
-      part.axle?.let { next.translate(it).rotateX(spin).translate(-it.x, -it.y, -it.z) }
-      next.mul(part.local)
-      if (part.axle != null) next.translate(0.5f, 0.5f, 0.5f)
-      // interpolationDelay は値が同じでも毎回クライアントへ送られ、補間をやり直させる。
-      // 毎 tick 送ると止まっている間も直前の向きとの間で揺れ続けるので、変わった tick だけ送る。
-      if (next != sent[index]) {
-        display.setTransformationMatrix(next)
-        display.interpolationDelay = 0
-        sent[index] = next
-      }
-    }
+    visuals.render(TankPose(model, hullYaw, turretYaw, gunPitch, spin))
     sentX = x
     sentY = y
     sentZ = z
@@ -366,8 +298,7 @@ internal class Tank(
 
   fun remove() {
     pilot = null
-    seat.remove()
     teamLabel?.remove()
-    displays.forEach { it.second.remove() }
+    visuals.remove()
   }
 }

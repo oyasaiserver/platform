@@ -54,6 +54,7 @@ internal class TankBattle(
   private val rules
     get() = match.rules
 
+  private var previewFailed = false
   private var arena: World? = null
   private var fleet: TankBattleFleet? = null
 
@@ -102,6 +103,7 @@ internal class TankBattle(
       val world = arena ?: return sender.sendMessage("先に1人以上参加してください。")
       if (!match.requestStart(player?.uniqueId, admin)) return sender.sendMessage(status())
       if (admin) config.spawnWarnings(world).forEach { sender.sendMessage("§e注意 §r$it") }
+      previewFailed = false
       val notice = "戦車バトルは15秒後に開始します。参加・退出・車種変更ができます。"
       announce(notice)
       if (player == null || !playing(player)) sender.sendMessage(notice)
@@ -339,7 +341,23 @@ internal class TankBattle(
     val world = arena ?: return
     if (match.countdownSeconds > 0) {
       val before = match.countdownSeconds
-      if (match.countdown()) return start(world)
+      if (match.countdown()) {
+        try {
+          start(world)
+        } finally {
+          module.staging.clear()
+        }
+        return
+      }
+      if (!previewFailed) {
+        try {
+          module.staging.advance(world, match.preview())
+        } catch (failure: Exception) {
+          module.staging.clear()
+          previewFailed = true
+          plugin.logger.log(Level.WARNING, "戦車の表示を先に準備できませんでした。出撃時に生成します。", failure)
+        }
+      }
       val left = match.countdownSeconds
       if (before != left && (left == 10 || left <= 5)) announce("試合開始まで ${left}秒")
       return
@@ -416,6 +434,7 @@ internal class TankBattle(
     val previous = rules.capture
     val exiting = drivers.toMap()
     val ids = rules.members.keys.toList()
+    module.staging.clear()
     wrecks.clear()
     drivers.clear()
     arena = null

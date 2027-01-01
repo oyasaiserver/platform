@@ -73,6 +73,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   )
 
   private var battle: TankBattle? = null
+  internal val staging = TankStaging { spec, at -> TankVisuals(model(spec), at) }
   private val tanks = mutableListOf<Tank>()
   private val shells = linkedSetOf<Shell>()
   private var task: BukkitTask? = null
@@ -196,7 +197,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   ): Tank {
     check(Bukkit.isPrimaryThread() && task != null)
     val skill = difficulty.read { (plugin.config.get(it) as? Number)?.toDouble() }
-    val tank = Tank(requireNotNull(at.world), at, null, spec, model(spec), team, id)
+    val tank = Tank(requireNotNull(at.world), at, null, spec, staging.take(at, spec), team, id)
     tank.pilot = TankPilot(tank, tanks, skill, style, mission)
     tanks += tank
     return tank
@@ -237,7 +238,19 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       controlSlot: Int?,
       team: BattleTeam?,
   ): Tank? {
-    val tank = Tank(checkNotNull(at.world), at, player, spec, model(spec), team)
+    val view =
+        if (team == null)
+            TankVisuals(model(spec), at).apply {
+              try {
+                build(remaining)
+                mount()
+              } catch (failure: Exception) {
+                remove()
+                throw failure
+              }
+            }
+        else staging.take(at, spec)
+    val tank = Tank(checkNotNull(at.world), at, player, spec, view, team)
     try {
       if (!tank.mount()) {
         tank.remove()

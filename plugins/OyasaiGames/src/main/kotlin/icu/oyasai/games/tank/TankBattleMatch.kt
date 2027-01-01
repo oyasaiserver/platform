@@ -86,21 +86,40 @@ internal class TankBattleMatch(
     return true
   }
 
-  private fun addBot(team: BattleTeam, home: Int, old: UUID? = null): Boolean {
-    val ids = teamIds(team).filter { it != old }
-    val others = ids.map { rules.members.getValue(it).vehicle }
+  /** 出撃可否・参加枠・乱数には触れず、予告中の最新の希望と補充車種を求める。 */
+  fun preview(): Map<BattleSpawn, TankSpec> = buildMap {
+    for (side in fillOrder) {
+      val points = config.spawnPoints.getValue(side)
+      val vehicles =
+          teamIds(side).associate { home(it) to rules.members.getValue(it).vehicle }.toMutableMap()
+      var hasHeavyBot = false
+      if (config.fillBots) {
+        for (index in 0 until rules.teamSize) {
+          if (vehicles.size == rules.teamSize) break
+          if (index in vehicles) continue
+          val vehicle = botVehicle(vehicles.values, hasHeavyBot) ?: break
+          vehicles[index] = vehicle
+          if (vehicle.heavy) hasHeavyBot = true
+        }
+      }
+      for ((index, vehicle) in vehicles) put(points[index], vehicle.spec)
+    }
+  }
+
+  private fun botVehicle(others: Collection<BattleVehicle>, hasHeavyBot: Boolean): BattleVehicle? {
     val ordinary = config.vehicles.values.filterNot { it.heavy }
     val heavy = config.vehicles.values.firstOrNull { it.heavy }
     val allowHeavy = others.count { it.heavy } < config.heavyLimits[rules.teamSize - 1]
+    return if (heavy != null && allowHeavy && !hasHeavyBot) heavy
+    else ordinary.minByOrNull { v -> others.count { it.spec.key == v.spec.key } }
+  }
+
+  private fun addBot(team: BattleTeam, home: Int, old: UUID? = null): Boolean {
+    val ids = teamIds(team).filter { it != old }
+    val others = ids.map { rules.members.getValue(it).vehicle }
     val vehicle =
-        if (
-            heavy != null &&
-                allowHeavy &&
-                ids.none { it in bots && rules.members.getValue(it).vehicle.heavy }
-        )
-            heavy
-        else
-            ordinary.minByOrNull { v -> others.count { it.spec.key == v.spec.key } } ?: return false
+        botVehicle(others, ids.any { it in bots && rules.members.getValue(it).vehicle.heavy })
+            ?: return false
     val id = UUID.randomUUID()
     if (old == null) {
       if (!rules.join(id, team, vehicle)) return false
