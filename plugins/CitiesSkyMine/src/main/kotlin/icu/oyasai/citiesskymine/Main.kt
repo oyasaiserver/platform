@@ -35,6 +35,7 @@ import icu.oyasai.citiesskymine.selection.WorldEditSuiCommand
 import icu.oyasai.citiesskymine.slabstairs.SlabStairsCommand
 import icu.oyasai.citiesskymine.stack.StackCommand
 import icu.oyasai.citiesskymine.storage.PlayerDataStore
+import icu.oyasai.citiesskymine.tree.TreeCommand
 import icu.oyasai.citiesskymine.unconnect.UnconnectCommand
 import icu.oyasai.citiesskymine.window.WindowCommand
 import java.util.HashMap
@@ -110,6 +111,7 @@ class Main : JavaPlugin() {
     val settingsHandler = ConfigGuiCommand(this)
     val serverConfigHandler = ServerConfigCommand(this)
     cloudHandler = CloudCommand(this)
+    val treeHandler = TreeCommand(this)
     val bezierHandler = BezierCommand(this)
     val debugStickHandler =
         DebugStickCommand(this, debugStickMemoryStore ?: DebugStickMemoryStore(this))
@@ -133,6 +135,7 @@ class Main : JavaPlugin() {
             settingsHandler,
             serverConfigHandler,
             cloudHandler,
+            treeHandler,
             bezierHandler,
             debugStickHandler,
             brushPresetHandler,
@@ -150,6 +153,7 @@ class Main : JavaPlugin() {
     bind(settingsHandler, ".settings")
     bind(serverConfigHandler, ".config")
     bind(cloudHandler, ".cloud")
+    bind(treeHandler, ".tree")
     bind(bezierHandler, ".bez")
     server.pluginManager.registerEvents(selectionHandler, this)
     selectionHandler.startTracking()

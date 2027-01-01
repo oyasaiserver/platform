@@ -46,6 +46,7 @@ plugin.yml の名前は CitiesSkyMine、main は `icu.oyasai.citiesskymine.Main`
 | 部品・複製 | `window/`・`slabstairs/`・`columns/`・`stack/`。配置計画または選択からのコピー |
 | 接続解除 | `unconnect/`。`/csm unconnect`・`/.unconnect` で直方体選択内の接続状態を解除 |
 | 群衆 | `crowd/`。純粋な配置計算、ブロック／マネキン、頭texturesの登録・走査 |
+| 木 | `tree/`。`PythonRandom`（乱数）→`TreeSkeleton`（幹・枝の経路）→`TreeGenerator`（ブロック状態と葉）→`TreeCommand`（確認と配置） |
 | 雲・曲線 | `cloud/`（ノイズ）、`bezier/`（de Casteljau と線・球・板のラスタライズ） |
 | 設定・選択・プリセット | `config/`・`selection/`・`preset/`。個人GUI、サーバー設定、選択保存、許可したブラシコマンドの再実行 |
 | デバッグ棒・HUD | `debugstick/`（状態取得・直接変更）、`hud/`（WorldEdit状態・入力文字列の表示） |
@@ -53,7 +54,7 @@ plugin.yml の名前は CitiesSkyMine、main は `icu.oyasai.citiesskymine.Main`
 
 ### 起動・コマンドの流れ
 
-`onEnable` は既定設定保存→FAWE の検出→個人データ・権限・HUD・旧デバッグ棒データ読込→ハンドラ作成→`bind` による25コマンド登録→イベント・定期処理の開始。`bind` は見つからないコマンドを例外にせずスキップする。`/csm` とショートカットは同じハンドラを共有する。HUD/SUI は専用コマンドで、統合ルートにはない。
+`onEnable` は既定設定保存→FAWE の検出→個人データ・権限・HUD・旧デバッグ棒データ読込→ハンドラ作成→`bind` による27コマンド登録→イベント・定期処理の開始。`bind` は見つからないコマンドを例外にせずスキップする。`/csm` とショートカットは同じハンドラを共有する。HUD/SUI は専用コマンドで、統合ルートにはない。
 
 統合ルートは多くの機能で追加の権限チェックを行い、各ハンドラでも確認する。`load`・`load64` は先頭を落とさず委譲、crowd の heads は crowd の追加判定を飛ばし、設定編集は固定 admin 判定へ委譲する。payload のヘルプ・undo案内・clear は直接ショートカットでは通常の権限判定なし（clear はプレイヤー限定）だが、統合 payload 経由は追加判定を受ける。
 
@@ -77,6 +78,15 @@ plugin.yml の名前は CitiesSkyMine、main は `icu.oyasai.citiesskymine.Main`
 `/csm unconnect`（短縮 `/.unconnect`）は `selectedCuboid` で取得した直方体選択を走査する。`unconnect/UnconnectBlocks.kt` の純関数は入力の `BlockData` を複製し、フェンス・板ガラス・鉄格子の全許可方向、チョルスプラントの上下を含む全方向を false にする。壁は東西南北の height を `NONE`、up を true にする。水没など他の状態は保持し、フェンスゲート・つる・キノコブロック・スカルクの脈や変更不要の状態は対象外。
 
 走査前に選択範囲の総ブロック数を制限し、変更が必要なブロックだけを `CsmEditSession.run` の `EditSession.setBlock` で書き戻す。成功した書き込み数を通知し、0件は情報表示。取り消しは FAWE の `//undo`。物理更新を起こさないため外した状態は保たれるが、隣のブロックを後から置く・壊すとバニラが再計算して接続が戻ることがある。
+
+### 木の生成
+
+`/csm tree`（短縮 `/.tree`）は、見ているブロックの上を根元として木を1本置く。種類は `TreeSpecies` の6つで、高さは20〜30。`TreeGenerator` は Bukkit に依存せず、同じ種類とシードから常に同じ結果を返す。
+
+- 樹形は Python の試作から移植した。同じシードで同じ木になるよう、`PythonRandom` は Python の `random.Random`（Mersenne Twister）と同じ数列を返す。乱数を引く順番、`LinkedHashMap` の追加順、偶数丸めも結果に影響する。変えると既存のシードの形が変わる。
+- 計算は非同期、Bukkit と FAWE の操作はメインスレッド。上限、高さ、読み込み済みのチャンク、障害物、建築保護（1 tick に128か所）を確かめ、書き込む tick で障害物をもう一度確かめる。空気・草など置き換えられるブロック以外に1か所でも当たれば何も置かない。液体も障害物とする。
+- 壁・柵の接続と支えのない植物は、物理更新を起こさずに置く前提。`random_tick_speed` が0でないワールドでは、苗木の成長に伴う更新で植物が連鎖して崩れるため、生成後に警告する。0でも、隣のブロックを置く・壊すと崩れることがある。
+- 紅葉は `*_poplar_leaves` を使う。このブロックがない版のサーバーでは、1つも置かずに失敗する。
 
 ### Kotlin のリロケート
 
@@ -107,6 +117,7 @@ solid は石レンガ、hollow は6方向の表面を残し、内側床を省き
 |---|---|
 | payload、窓、坂、柱、stack、ベジェ、ファサード | コマンド処理内で同期計算・EditSession呼び出し |
 | 道路・交差点・白線スムージング | 道路path計算は同期、生成用snapshotを取って非同期編集、通知は同期へ戻す。同じ人の多重実行を防ぐ集合はない |
+| 木 | 非同期計算→同期で確認（保護は数 tick に分割）・編集・通知。同じ人の実行中は拒否 |
 | 雲 | 非同期計算→同期でオンライン確認・編集・通知。同じ人の実行中タスクを記録 |
 | 一般スキマティック | 非同期読込→同期でオンライン確認→非同期貼付→同期で選択・通知。開始時のworld・起点・向きを保持し、貼付開始後は退出による中断なし |
 | 頭 add | 非同期 `PlayerProfile.complete(true)`→同期登録・通知 |
@@ -124,7 +135,8 @@ WorldEdit/FAWE のセッション、選択、EditSession、ClipboardFormats、Cl
 
 ### テストが保証する範囲・既知の制限
 
-- `CommandRegistrationTest`: plugin.yml の25登録名が期待集合と一致し、Mainの登録ソースと一致すること。実際の起動・権限・委譲先の挙動は検証しない。
+- `CommandRegistrationTest`: plugin.yml の27登録名が期待集合と一致し、Mainの登録ソースと一致すること。実際の起動・権限・委譲先の挙動は検証しない。
+- `TreeGeneratorTest`: 6種×153シードの全ブロックが Python の試作の出力（`src/test/resources/tree/golden.txt` のハッシュ）と一致すること。`TreeCommandTest` は種類とシードの入力検証。確認・配置・undo は検証しない。
 - `UnconnectBlocksTest`: サーバー不要の BlockData テスト用実装で、対象の全方向解除、壁の柱化、入力不変、水没保持、対象外・再実行時の無変更を検証する。実サーバーでの状態変換・物理更新・undo は検証しない。
 - `NaturalCrowdTest`: 指定された5条件で目標数以下、範囲内、セル重複なし、別グループの間隔、同seedの再現性。Bukkit配置・スキン・マネキン・削除は検証しない。
 - `WorldEditSelectionPreviewTest`: 近傍だけの線の格子index、体積上限の境界と大きな寸法でのoverflow回避。実パーティクル・権限・非同期の安全性は検証しない。

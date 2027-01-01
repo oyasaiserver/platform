@@ -10,6 +10,7 @@ limits:
   max-blocks-crowd: 200000
   max-blocks-cloud: 200000
   max-volume-cloud: 4000000
+  max-blocks-tree: 5000
   max-blocks-bezier: 20000
   max-blocks-schematic: 500000
   max-volume-schematic: 500000
@@ -135,6 +136,10 @@ access:
     config:
       - admin
     cloud:
+      - builder
+      - takumi
+      - admin
+    tree:
       - builder
       - takumi
       - admin
