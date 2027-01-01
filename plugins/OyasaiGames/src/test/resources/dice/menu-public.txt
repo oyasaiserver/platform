@@ -1,0 +1,121 @@
+title <bold><dark_aqua>🎲 ダイス設定・モード変更
+0 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+1 CHISELED_SANDSTONE x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 4面ダイス (1D4)
+  | <!italic><yellow>1から4までの目が出る四面体ダイス
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+2 LODESTONE x1 [HIDE_ENCHANTS, HIDE_ATTRIBUTES] enchants=[1] glint=true name=<!italic><bold><gold>🎲 通常のサイコロ (1D6)
+  | <!italic><yellow>1から6の目が出る基本的なサイコロ
+  |
+  | <!italic><bold><green>【選択中】
+3 DIAMOND_BLOCK x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 8面ダイス (1D8)
+  | <!italic><yellow>1から8までの目が出る八面体ダイス
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+4 CHISELED_COPPER x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 10面ダイス (1D10)
+  | <!italic><yellow>1から10までの目が出る十面体ダイス
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+5 EMERALD_BLOCK x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 12面ダイス (1D12)
+  | <!italic><yellow>1から12までの目が出る十二面体ダイス
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+6 AMETHYST_BLOCK x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 20面ダイス (1D20)
+  | <!italic><yellow>1から20までの目が出るTRPGの王道ダイス
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+7 CRYING_OBSIDIAN x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 100面ダイス (1D100)
+  | <!italic><yellow>1から100までの目が出るパーセンテージダイス
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+8 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+9 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+10 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+11 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+12 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+13 BAMBOO_TRAPDOOR x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 コイントス (1D2)
+  | <!italic><yellow>表・裏 (1〜2) を判定するコイントス
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+14 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+15 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+16 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+17 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+18 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+19 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+20 RABBIT_FOOT x1 [HIDE_ENCHANTS, HIDE_ATTRIBUTES] enchants=[1] glint=true name=<!italic><bold><gold>🎲 1個投げる (1D)
+  | <!italic><yellow>ダイスを1個投げて出目を判定します。
+  |
+  | <!italic><bold><green>【選択中】
+21 RABBIT_FOOT x2 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 2個投げる (2D)
+  | <!italic><yellow>ダイスを2個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+22 RABBIT_FOOT x3 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 3個投げる (3D)
+  | <!italic><yellow>ダイスを3個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+23 RABBIT_FOOT x4 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 4個投げる (4D)
+  | <!italic><yellow>ダイスを4個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+24 RABBIT_FOOT x5 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 5個投げる (5D)
+  | <!italic><yellow>ダイスを5個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+25 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+26 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+27 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+28 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+29 RABBIT_FOOT x6 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 6個投げる (6D)
+  | <!italic><yellow>ダイスを6個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+30 RABBIT_FOOT x7 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 7個投げる (7D)
+  | <!italic><yellow>ダイスを7個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+31 RABBIT_FOOT x8 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 8個投げる (8D)
+  | <!italic><yellow>ダイスを8個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+32 RABBIT_FOOT x9 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 9個投げる (9D)
+  | <!italic><yellow>ダイスを9個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+33 RABBIT_FOOT x10 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>🎲 10個投げる (10D)
+  | <!italic><yellow>ダイスを10個同時に投げて合計値を算出します。
+  |
+  | <!italic><bold><aqua>▶ クリックして選択
+34 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+35 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+36 BARRIER x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><red>× キャンセル
+  | <!italic><gray>ダイス設定を終了して画面を閉じます。
+37 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+38 ENDER_EYE x1 [HIDE_ENCHANTS, HIDE_ATTRIBUTES] enchants=[1] glint=true name=<!italic><bold><green>📢 公開設定: 【全体公開】
+  | <!italic><gray>サイコロを振った結果を周囲のプレイヤーに通知します。
+  |
+  | <!italic><aqua>▶ クリックして「自分のみ（非公開）」に切り替え
+39 BELL x1 [HIDE_ENCHANTS, HIDE_ATTRIBUTES] enchants=[1] glint=true name=<!italic><bold><green>🔔 他人の結果受信: 【ON】
+  | <!italic><gray>周囲のプレイヤーがサイコロを振った結果を
+  | <!italic><gray>チャットで受信します。
+  |
+  | <!italic><gray>現在の設定: <!italic><bold><green>受信する (ON)
+  | <!italic><yellow>▶ クリックして「受信OFF (非表示)」に切り替え
+  |
+  | <!italic><dark_gray>※自分が振ったサイコロの結果は常に表示されます
+40 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+41 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+42 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
+43 BOOK x1 [HIDE_ATTRIBUTES] enchants=[] glint=null name=<!italic><bold><gold>📖 現在の設定内容
+  | <!italic><gray>・プレイヤー名　：<bold><white>Alice
+  | <!italic><gray>・選択中ダイス　：<bold><yellow>通常のサイコロ (1D6)
+  | <!italic><gray>・投げる個数　　：<bold><aqua>1 個 (1D)
+  | <!italic><gray>・出目範囲　　　：<bold><aqua>1 〜 6
+  | <!italic><gray>・投擲時公開設定：<bold><green>全体公開 (ON)
+  | <!italic><gray>・他人の結果受信：<bold><green>受信する (ON)
+  | <!italic><gray>・クールタイム　：<bold><white>2 秒
+  | <!italic><gray>・自動回収　　　：<white>15 秒 (または右クリック手動回収)
+  |
+  | <!italic><yellow>右クリック長押しでチャージして投擲できます！
+44 GRAY_STAINED_GLASS_PANE x1 [] enchants=[] glint=null name=
