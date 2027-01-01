@@ -176,7 +176,8 @@ internal class TankBattlePlayers(
     val command = event.message.lowercase().split(' ').filter { it.isNotEmpty() }
     if (
         command.firstOrNull() !in setOf("/tank", "/oyasaigames:tank") ||
-            command.getOrNull(1) !in setOf("join", "select", "leave", "status", "start", "stop")
+            command.getOrNull(1) !in
+                setOf("join", "select", "leave", "status", "start", "stop", "pack")
     ) {
       event.isCancelled = true
       event.player.sendMessage("戦車バトル中は /tank の試合用コマンドだけ使えます。退出は /tank leave です。")

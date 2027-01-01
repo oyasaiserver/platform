@@ -37,6 +37,7 @@ internal class TankBattleFleet(
 
   /** 参加枠の交代・終了時には飛行中の砲弾も取り除く。 */
   fun release(id: UUID) {
+    module.staging.release(id)
     module.clearBattleShells(id)
     destinations.remove(id)
     active.remove(id)?.let(module::destroy)

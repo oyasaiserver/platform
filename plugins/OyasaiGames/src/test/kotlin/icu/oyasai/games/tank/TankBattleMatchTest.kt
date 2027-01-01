@@ -38,6 +38,36 @@ class TankBattleMatchTest {
   private fun TankBattleMatch.advance(ticks: Int) = repeat(ticks) { tick { null } }
 
   @Test
+  fun `preview follows changes and bot replacements without committing the lineup`() {
+    with(setup()) {
+      val id = player(RED)
+      assertTrue(requestStart(id, false))
+      val early = preview()
+      assertEquals(6, early.size)
+      assertEquals(1, rules.members.size)
+      assertTrue(bots.isEmpty())
+      assertTrue(rules.select(id, vehicles.getValue("heavy")))
+      val other = player(BLUE, "sherman")
+      val changed = preview()
+      assertNotEquals(early, changed)
+      leave(other)
+      val final = preview()
+      assertNotEquals(changed, final)
+      assertEquals(15, countdownSeconds)
+      assertFalse(rules.running)
+      launch()
+      val config = TankBattleConfig.read(yaml)
+      val deployed =
+          rules.members
+              .map { (key, member) ->
+                config.spawnPoints.getValue(member.team)[home(key)] to member.vehicle.spec
+              }
+              .toMap()
+      assertEquals(deployed, final)
+    }
+  }
+
+  @Test
   fun `only participants and admins can schedule one start with the final roster`() {
     with(setup()) {
       assertFalse(requestStart(null, true))

@@ -46,8 +46,9 @@ internal fun tankCompletions(
   val action = args.firstOrNull()?.lowercase() ?: return emptyList()
   val candidates =
       when {
-        args.size == 1 -> listOf("spawn", "dummy", "clear", "rpm") + matchActions
+        args.size == 1 -> listOf("spawn", "dummy", "clear", "rpm", "pack") + matchActions
         args.size == 2 && action in listOf("spawn", "dummy") -> TankRules.SPECS.map { it.key }
+        args.size == 2 && action == "pack" -> listOf("on", "off")
         args.size == 2 && action == "join" -> listOf("red", "blue")
         (args.size == 2 && action == "select") || (args.size == 3 && action == "join") -> vehicles
         args.size == 3 && action == "select" -> (1..spawnCount).map { it.toString() }
@@ -73,6 +74,8 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   )
 
   private var battle: TankBattle? = null
+  internal val pack = TankPack(plugin)
+  internal val staging = TankStaging(::visuals)
   private val tanks = mutableListOf<Tank>()
   private val shells = linkedSetOf<Shell>()
   private var task: BukkitTask? = null
@@ -88,6 +91,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     command.setExecutor(this)
     command.tabCompleter = this
     plugin.server.pluginManager.registerEvents(this, plugin)
+    plugin.server.pluginManager.registerEvents(pack, plugin)
     val settings =
         try {
           TankBattleConfig.read(plugin.config)
@@ -109,6 +113,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     battle = null
     tanks.toList().forEach(::destroy)
     shells.clear()
+    pack.close()
   }
 
   override fun onCommand(
@@ -123,6 +128,10 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     }
     val action = args.firstOrNull()?.lowercase()
     val match = battle
+    if (action == "pack" && sender is Player) {
+      pack.command(sender, args.getOrNull(1))
+      return true
+    }
     if (action in matchActions) {
       if (action == "join" && sender is Player && driving(sender) != null)
           sender.sendMessage("戦車から降りてから参加してください。")
@@ -159,7 +168,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     when {
       action != "spawn" && action != "dummy" ->
           player.sendMessage(
-              "/tank join [red|blue] [車種] | /tank select <車種> [地点番号] | /tank leave | /tank status | /tank start | /tank stop\n" +
+              "/tank join [red|blue] [車種] | /tank select <車種> [地点番号] | /tank leave | /tank status | /tank start | /tank stop | /tank pack on|off\n" +
                   "/tank spawn [種類]（乗る） | /tank dummy [種類]（標的） | /tank clear | /tank rpm [数]\n$kinds"
           )
       spec == null -> player.sendMessage("その種類はありません。\n$kinds")
@@ -196,7 +205,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   ): Tank {
     check(Bukkit.isPrimaryThread() && task != null)
     val skill = difficulty.read { (plugin.config.get(it) as? Number)?.toDouble() }
-    val tank = Tank(requireNotNull(at.world), at, null, spec, model(spec), team, id)
+    val tank = Tank(requireNotNull(at.world), at, null, spec, staging.take(id, at, spec), team, id)
     tank.pilot = TankPilot(tank, tanks, skill, style, mission)
     tanks += tank
     return tank
@@ -237,7 +246,19 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       controlSlot: Int?,
       team: BattleTeam?,
   ): Tank? {
-    val tank = Tank(checkNotNull(at.world), at, player, spec, model(spec), team)
+    val view =
+        if (team == null)
+            visuals(spec, at).apply {
+              try {
+                build(remaining)
+                mount()
+              } catch (failure: Exception) {
+                remove()
+                throw failure
+              }
+            }
+        else staging.take(checkNotNull(player).uniqueId, at, spec)
+    val tank = Tank(checkNotNull(at.world), at, player, spec, view, team)
     try {
       if (!tank.mount()) {
         tank.remove()
@@ -267,15 +288,22 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   }
 
   /** サーバーの tank-models/<車種>.json があればその見た目、なければ組み込みの簡易モデル。読めなければ簡易モデルにして記録する。 */
-  private fun model(spec: TankSpec): TankModel {
+  private fun visuals(spec: TankSpec, at: Location): TankVisuals {
     val file = plugin.dataFolder.resolve("tank-models/${spec.key}.json")
-    if (!file.isFile) return TankModels.create(spec)
-    return try {
-      TankModels.load(file)
-    } catch (exception: Exception) {
-      plugin.logger.warning("戦車のモデル ${file.name} を読めませんでした (${exception.message})。簡易モデルを使います。")
-      TankModels.create(spec)
+    if (file.isFile) {
+      val loaded =
+          runCatching {
+                val bytes = file.readBytes()
+                val model = TankModels.load(bytes)
+                model to pack.parts(spec.key, bytes, model)
+              }
+              .onFailure {
+                plugin.logger.warning("戦車のモデル ${file.name} を読めませんでした (${it.message})。簡易モデルを使います。")
+              }
+              .getOrNull()
+      if (loaded != null) return TankVisuals(loaded.first, at, pack, loaded.second)
     }
+    return TankVisuals(TankModels.create(spec), at, pack, null)
   }
 
   private fun freeHotbarSlot(player: Player): Int? {

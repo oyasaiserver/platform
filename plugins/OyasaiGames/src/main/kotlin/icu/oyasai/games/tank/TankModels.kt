@@ -38,9 +38,8 @@ internal class ModelPart(
     val block: String?,
     val item: ItemStack?,
     val spin: Boolean = false,
-) {
-  val axle: Vector3f? = if (spin) local.transformPosition(Vector3f(0.5f, 0.5f, 0.5f)) else null
-}
+    val axle: Vector3f? = if (spin) local.transformPosition(Vector3f(0.5f, 0.5f, 0.5f)) else null,
+)
 
 /** 箱（中心・大きさ・中心まわりの回転）を、原点が角の 1 ブロックへの変換にする。 */
 private fun Part.toModelPart(): ModelPart =
@@ -193,8 +192,10 @@ internal object TankModels {
    * tools/bdengine_tank.py が BDEngine の書き出しから作ったモデルファイル（JSON）を読む。行列は行優先の 16 個。
    * モデルの著作物はリポジトリに入れず、サーバーの plugins/OyasaiGames/tank-models/<車種>.json に置く。
    */
-  fun load(file: File): TankModel {
-    val root = file.reader(Charsets.UTF_8).use { JsonParser.parseReader(it).asJsonObject }
+  fun load(file: File): TankModel = load(file.readBytes())
+
+  fun load(source: ByteArray): TankModel {
+    val root = JsonParser.parseString(source.toString(Charsets.UTF_8)).asJsonObject
     fun vec(name: String): Vector3f {
       val a = root.getAsJsonArray(name)
       return Vector3f(a[0].asFloat, a[1].asFloat, a[2].asFloat)
