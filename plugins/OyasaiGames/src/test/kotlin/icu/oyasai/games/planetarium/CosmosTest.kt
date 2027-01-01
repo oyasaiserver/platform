@@ -29,8 +29,10 @@ private fun Show.at(second: Double) = Scene(second / 60)
 /** 曲の1音。時刻は秒。 */
 private class Note(val at: Double, val volume: Int, val pan: Int)
 
+private fun scoreName(kind: Cosmos) = (performance(kind).course.music as Music.Score).name
+
 private fun notes(kind: Cosmos): List<Note> {
-  val data = ByteBuffer.wrap(checkNotNull(TestCourses.library.score(kind.key)))
+  val data = ByteBuffer.wrap(checkNotNull(TestCourses.library.score(scoreName(kind))))
   data.position(20 + data.getInt(8))
   return buildList {
     while (data.hasRemaining()) {
@@ -70,7 +72,7 @@ class CosmosTest {
 
   @Test
   fun `同時に出る板は上限に収まり長い暗闇を挟まない`() {
-    assertEquals(18, TestCourses.library.all.size)
+    assertEquals(20, TestCourses.library.all.size)
     // 1演目ずつ通しで動かすので、同時に進める
     val problems = ConcurrentLinkedQueue<String>()
     Cosmos.entries.parallelStream().forEach { kind ->
@@ -111,6 +113,42 @@ class CosmosTest {
     assertEquals(emptyList(), problems.toList())
   }
 
+  /** 形の計算が壊れた板は、どこにも映らないまま枚数だけを使う。 */
+  @Test
+  fun `彗星と環の板は、どれも決まった位置と大きさを持つ`() {
+    for (kind in listOf(Cosmos.COMET, Cosmos.RINGS)) {
+      val show = performance(kind)
+      for (s in 0..(show.course.minutes * 60).toInt() step 3) {
+        for (pose in litPoses(show, s.toDouble())) {
+          assertTrue(pose.at.translation.isFinite && pose.at.scale.isFinite, "$kind $s 秒")
+        }
+      }
+    }
+  }
+
+  private fun litPoses(show: Show, s: Double) =
+      show.course.swarms.single().parts.mapNotNull { it.pose(show.at(s)) }
+
+  /** 薄すぎる光は、色の暗い板に置き換わって奥の光を遮る。灰色の角が残るので、薄くなる前に消す。 */
+  @Test
+  fun `彗星と環は、奥を遮る薄い板を出さない`() {
+    for (kind in listOf(Cosmos.COMET, Cosmos.RINGS)) {
+      val show = performance(kind)
+      val parts = show.course.swarms.single().parts
+      for (tick in 0..show.course.ticks step 15) {
+        val scene = show.Scene(show.course.timeAt(tick))
+        val thin = parts.count { p -> p.pose(scene)?.let { it.argb ushr 24 <= 28 } == true }
+        assertEquals(0, thin, "$kind $tick")
+      }
+    }
+  }
+
+  @Test
+  fun `曲は演目と同じ名前か、決めた既存の曲を使う`() {
+    val shared = mapOf(Cosmos.COMET to "aurora", Cosmos.RINGS to "trails_and_time")
+    for (kind in Cosmos.entries) assertEquals(shared[kind] ?: kind.key, scoreName(kind))
+  }
+
   @Test
   fun `曲は左右に広がり決めた時刻から無音になる`() {
     val silent =
@@ -121,6 +159,8 @@ class CosmosTest {
             Cosmos.WEB to 165.0,
             Cosmos.SUPERNOVA to 165.0,
             Cosmos.BINARY to 165.0,
+            Cosmos.COMET to 144.0,
+            Cosmos.RINGS to 162.0,
         )
     for (kind in Cosmos.entries) {
       val notes = notes(kind)

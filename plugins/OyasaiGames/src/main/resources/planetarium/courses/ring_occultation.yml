@@ -1,0 +1,24 @@
+title: 氷の環に消える星
+description: [架空の惑星の環が　シリウスの前を通る, 次に星が見える瞬間を　当ててみよう]
+icon: PACKED_ICE
+order: 94
+minutes: 2.7
+milky-way: false
+cosmos: ring_occultation
+music: trails_and_time
+sky:
+  - {at: 0, hour: 5.65, latitude: 35}
+  - {at: 0.1, hour: 5.75, latitude: 35}
+  - {at: 2.6, hour: 8.25, latitude: 35}
+  - {at: 2.7, hour: 8.35, latitude: 35}
+star-names: [シリウス]
+captions:
+  - {at: 0.04, text: 南の白い星　シリウスを覚えて}
+  - {at: 0.25, text: 南の空に　環をまとう　架空の惑星}
+  - {at: 0.5, text: ふたつの環のあいだに　細いすき間}
+  - {at: 0.87, text: 環の外側へ　星がかすんでいく}
+  - {at: 1.13, text: すき間で　白い星が輝いた}
+  - {at: 1.45, text: 環をくぐって　惑星の裏へ}
+  - {at: 1.75, text: 反対側では　いつ光が戻る？}
+  - {at: 2.27, text: もう一度　すき間が光った}
+  - {at: 2.52, text: ずっと向こうで　シリウスは光っていた}

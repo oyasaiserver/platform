@@ -1,0 +1,23 @@
+title: 彗星のふたつの尾
+description: [ひとつの彗星から　青い糸と金色の扇, 太陽を回ると　尾はどちらへ伸びる？]
+icon: FEATHER
+order: 92
+minutes: 2.4
+milky-way: false
+cosmos: comet_tails
+music: aurora
+sky:
+  - {at: 0, hour: 12, latitude: 35}
+  - {at: 0.1, hour: 12.1, latitude: 35}
+  - {at: 2.3, hour: 14.3, latitude: 35}
+  - {at: 2.4, hour: 14.4, latitude: 35}
+captions:
+  - {at: 0.04, text: 南東の空　にじんだ光を探して}
+  - {at: 0.25, text: 南の低い金色の点を　太陽に見立てます}
+  - {at: 0.5, text: 一本に見えた尾が　ふたつに}
+  - {at: 0.75, text: まっすぐな青はイオン　曲がる金色はちり}
+  - {at: 1.0, text: 青い尾は　太陽と反対の方へ}
+  - {at: 1.2, text: 青い糸を　頭の上までたどって}
+  - {at: 1.6, text: 青い尾が　彗星の行く手に伸びている}
+  - {at: 2.0, text: 南西へ　尾が短くなっていく}
+  - {at: 2.2, text: また　星の海へ}
