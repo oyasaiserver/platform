@@ -2,7 +2,6 @@
   lib,
   jre,
   oyasaiDockerTools,
-  stdenv,
   mc-monitor,
   writeShellApplication,
   writeTextFile,
@@ -105,24 +104,17 @@ let
         "$@"
     '';
 
-    passthru = lib.optionalAttrs stdenv.hostPlatform.isLinux {
-      docker = oyasaiDockerTools.buildLayeredImage {
-        inherit name;
-        config = {
-          Cmd = [ (lib.getExe result) ];
-          WorkingDir = "/data";
-          Healthcheck = {
-            Test = [
-              "CMD"
-              (lib.getExe mc-monitor)
-              "status"
-            ];
-            Interval = 5 * 1000000000;
-            Timeout = 5 * 1000000000;
-            StartPeriod = 60 * 1000000000;
-            Retries = 20;
-          };
-        };
+    passthru = oyasaiDockerTools.serviceImage result {
+      Healthcheck = {
+        Test = [
+          "CMD"
+          (lib.getExe mc-monitor)
+          "status"
+        ];
+        Interval = 5 * 1000000000;
+        Timeout = 5 * 1000000000;
+        StartPeriod = 60 * 1000000000;
+        Retries = 20;
       };
     };
   };

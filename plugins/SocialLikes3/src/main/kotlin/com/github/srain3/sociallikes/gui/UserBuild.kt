@@ -40,13 +40,7 @@ object UserBuild {
     pagePane.populateWithItemStacks(
         userBuildItem[user.uniqueId]?.toSortedMap(reverseOrder())?.values?.toList() ?: listOf()
     )
-    pagePane.setOnClick {
-      val id =
-          it.currentItem?.itemMeta?.persistentDataContainer?.get(idKey, PersistentDataType.INTEGER)
-              ?: return@setOnClick
-      it.whoClicked.closeInventory()
-      Bukkit.dispatchCommand(it.whoClicked, "sociallikes3:sltp $id")
-    }
+    pagePane.teleportOnBuildClick(idKey)
     gui.addPane(Slot.fromXY(0, 0), pagePane)
 
     val navigation =

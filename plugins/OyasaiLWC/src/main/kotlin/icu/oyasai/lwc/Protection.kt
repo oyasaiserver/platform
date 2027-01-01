@@ -44,18 +44,9 @@ internal class Protection(
         } == true
 
   fun setShared(player: UUID, enabled: Boolean) {
-    val rights = data.getAsJsonArray("rights") ?: JsonArray().also { data.add("rights", it) }
     val kept =
-        JsonArray().also { result ->
-          rights.forEach { entry ->
-            val obj = entry.takeIf { it.isJsonObject }?.asJsonObject
-            if (
-                obj == null ||
-                    obj.get("name").asStringOrNull() != player.toString() ||
-                    obj.get("type").asIntOrNull() != 1
-            )
-                result.add(entry)
-          }
+        entriesExcept("rights") {
+          it.get("name").asStringOrNull() == player.toString() && it.get("type").asIntOrNull() == 1
         }
     if (enabled) {
       kept.add(
@@ -70,16 +61,18 @@ internal class Protection(
   }
 
   fun setHopper(enabled: Boolean) {
-    val flags = data.getAsJsonArray("flags") ?: JsonArray()
-    val kept =
-        JsonArray().also { result ->
-          flags.forEach {
-            val obj = it.takeIf { e -> e.isJsonObject }?.asJsonObject
-            if (obj?.get("id").asIntOrNull() != 5) result.add(it)
-          }
-        }
+    val kept = entriesExcept("flags") { it.get("id").asIntOrNull() == 5 }
     if (enabled) kept.add(JsonObject().apply { addProperty("id", 5) })
     data.add("flags", kept)
+  }
+
+  // Legacy entries outside the requested change must survive in their original order.
+  private fun entriesExcept(key: String, remove: (JsonObject) -> Boolean): JsonArray {
+    val kept = JsonArray()
+    data.getAsJsonArray(key)?.forEach { entry ->
+      if (!entry.isJsonObject || !remove(entry.asJsonObject)) kept.add(entry)
+    }
+    return kept
   }
 
   fun json(): String = data.toString()

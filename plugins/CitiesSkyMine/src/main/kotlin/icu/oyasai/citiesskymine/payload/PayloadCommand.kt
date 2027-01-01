@@ -100,7 +100,7 @@ class PayloadCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
       return true
     }
 
-    val sourceBlockCount = countSourceBlocks(decodedColumns)
+    val sourceBlockCount = countBlocks(decodedColumns) { it.height }
     val maxSourceBlocks =
         plugin.config.getLong(
             "limits.max-source-blocks-csm",
@@ -126,7 +126,7 @@ class PayloadCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
         } else {
           decodedColumns.map { PlacementColumn(it.x, it.z, it.yMin, it.height, PayloadBlock.WALL) }
         }
-    val blockCount = countPlacementBlocks(placementColumns)
+    val blockCount = countBlocks(placementColumns) { it.height }
     val maxBlocks = plugin.config.getLong("limits.max-blocks-csm", 2_000_000L)
     if (maxBlocks > 0 && blockCount > maxBlocks) {
       MessageUtil.error(sender, "ブロック数が上限 ($maxBlocks) を超えています: $blockCount")
@@ -465,25 +465,12 @@ class PayloadCommand(private val plugin: Main) : CommandExecutor, TabCompleter {
     }
   }
 
-  private fun countSourceBlocks(columns: List<Column>): Long {
+  private inline fun <T> countBlocks(columns: List<T>, height: (T) -> Int): Long {
     var total = 0L
     for (column in columns) {
       total =
           try {
-            Math.addExact(total, column.height.toLong() + 1L)
-          } catch (_: ArithmeticException) {
-            return Long.MAX_VALUE
-          }
-    }
-    return total
-  }
-
-  private fun countPlacementBlocks(columns: List<PlacementColumn>): Long {
-    var total = 0L
-    for (column in columns) {
-      total =
-          try {
-            Math.addExact(total, column.height.toLong() + 1L)
+            Math.addExact(total, height(column).toLong() + 1L)
           } catch (_: ArithmeticException) {
             return Long.MAX_VALUE
           }

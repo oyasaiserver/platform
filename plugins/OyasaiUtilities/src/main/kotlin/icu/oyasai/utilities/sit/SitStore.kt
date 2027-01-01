@@ -1,5 +1,7 @@
 package icu.oyasai.utilities.sit
 
+import icu.oyasai.utilities.storage.configureSqlite
+import icu.oyasai.utilities.storage.transaction
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
@@ -11,11 +13,7 @@ internal class SitStore(private val file: File) : AutoCloseable {
   fun open() {
     Class.forName("org.sqlite.JDBC")
     connection = DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}")
-    connection.createStatement().use {
-      it.execute("PRAGMA journal_mode=WAL")
-      it.execute("PRAGMA synchronous=FULL")
-      it.execute("PRAGMA busy_timeout=5000")
-    }
+    connection.configureSqlite()
     val version =
         connection.createStatement().use { statement ->
           statement.executeQuery("PRAGMA user_version").use { rows ->
@@ -26,18 +24,11 @@ internal class SitStore(private val file: File) : AutoCloseable {
     when (version) {
       0 -> {
         check(!tableExists()) { "click_sit_off exists without a schema version" }
-        connection.autoCommit = false
-        try {
+        connection.transaction {
           connection.createStatement().use {
             it.execute("CREATE TABLE click_sit_off (uuid TEXT PRIMARY KEY NOT NULL)")
             it.execute("PRAGMA user_version = 1")
           }
-          connection.commit()
-        } catch (failure: Exception) {
-          connection.rollback()
-          throw failure
-        } finally {
-          connection.autoCommit = true
         }
       }
       1,
@@ -45,8 +36,7 @@ internal class SitStore(private val file: File) : AutoCloseable {
       else -> error("unsupported sit schema version $version")
     }
     if (version < 2) {
-      connection.autoCommit = false
-      try {
+      connection.transaction {
         connection.createStatement().use {
           it.execute(
               "CREATE TABLE sit_settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)"
@@ -54,12 +44,6 @@ internal class SitStore(private val file: File) : AutoCloseable {
           it.execute("INSERT INTO sit_settings VALUES ('player_mode', 'RANK')")
           it.execute("PRAGMA user_version = 2")
         }
-        connection.commit()
-      } catch (failure: Exception) {
-        connection.rollback()
-        throw failure
-      } finally {
-        connection.autoCommit = true
       }
     }
   }

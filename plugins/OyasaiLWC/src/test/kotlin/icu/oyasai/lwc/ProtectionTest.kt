@@ -12,6 +12,26 @@ import org.bukkit.block.data.type.Chest
 
 class ProtectionTest {
   @Test
+  fun updatesOnlyMatchingLegacyEntries() {
+    val friend = UUID.randomUUID()
+    val otherRights = """null,{"name":"$friend","type":2},"unknown""""
+    val otherFlags = """{"id":"5"},null,{"id":9}"""
+    val raw =
+        """{"rights":[{"name":"$friend","type":1,"rights":2},$otherRights,{"name":"$friend","type":1}],"flags":[{"id":5},$otherFlags,{"id":5}]}"""
+    val protection = Protection.read(1, BlockKey("world", 1, 2, 3), UUID.randomUUID(), 2, raw)
+
+    protection.setShared(friend, true)
+    protection.setHopper(true)
+    assertEquals(
+        """{"rights":[$otherRights,{"name":"$friend","type":1,"rights":1}],"flags":[$otherFlags,{"id":5}]}""",
+        protection.json(),
+    )
+    protection.setShared(friend, false)
+    protection.setHopper(false)
+    assertEquals("""{"rights":[$otherRights],"flags":[$otherFlags]}""", protection.json())
+  }
+
+  @Test
   fun `legacy data and protection rules`() {
     val owner = UUID.randomUUID()
     val friend = UUID.randomUUID()

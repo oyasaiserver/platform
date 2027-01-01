@@ -23,8 +23,8 @@ last_validated: "2026-10-13"
 | 項目 | 内容 |
 |---|---|
 | 実装の正本 | `plugins/OyasaiSignShop/` |
-| 主要コード | `SignShopPlugin.kt`（イベント・登録・取引・保護）、`ShopStore.kt`（SQLite・旧 YAML 取込）、`ShopData.kt`（店レコード・値段・座標・商品の符号化）、`Trade.kt`（入出金と補償）、`StockPlan.kt`（品物移動の計画と復元）、`LegacyDataMigration.kt`（旧フォルダコピー） |
-| テスト | `src/test/kotlin/io/oyasai/signshop/`。`SignShopTest` は `denyUse`、OyasaiEconomy 応答の判定、値段の解釈、`Trade` の補償と停止、旧 YAML 取込（1回だけ・不正 YAML の拒否）。環境変数 `SIGN_SHOP_REAL_YAML`（＋`SIGN_SHOP_EXPORT_PYTHON`）があれば実データの往復も試す。`LegacyDataMigrationTest` は旧フォルダコピー。`tools/test_export_sqlite_to_sellers.py` は書き出しツール。`StockPlan`、登録ルール、イベント・保護、OyasaiEconomy/LWC 連携にはテストがない |
+| 主要コード | `SignShopPlugin.kt`（イベント・登録・取引・保護）、`ShopStore.kt`（SQLite・旧 YAML 取込）、`ShopData.kt`（店レコード・値段・座標・商品の符号化）、`Trade.kt`（非同期取引と補償）、`EconomyTradeFunds.kt`（経済 API の受付・保存結果とゲームスレッドへの復帰）、`StockPlan.kt`（品物移動の計画と復元）、`LegacyDataMigration.kt`（旧フォルダコピー） |
+| テスト | `src/test/kotlin/io/oyasai/signshop/`。`SignShopTest` は `denyUse`、OyasaiEconomy 応答の判定、値段の解釈、`AsyncTrade` の入出金・補償・停止、旧 YAML 取込（1回だけ・不正 YAML の拒否）。環境変数 `SIGN_SHOP_REAL_YAML`（＋`SIGN_SHOP_EXPORT_PYTHON`）があれば実データの往復も試す。`StockTradeTest` は 経済 API を模擬し、`EconomyTradeFunds`・`AsyncTrade`・`StockPlan` を通して受付拒否と保存結果不明の違い、支払待ちの在庫変更、書込失敗時の復元、復元結果が不明な場合の停止を確認。`LegacyDataMigrationTest` は旧フォルダコピー。`tools/test_export_sqlite_to_sellers.py` は書き出しツール。登録ルール、イベント・保護、OyasaiEconomy/LWC との実接続にはテストがない |
 | 運用手順 | `tools/RUNBOOK.md`（退避、旧版書出し、未照合取引の照合） |
 | ビルド | `nix develop --command gradle :plugins:OyasaiSignShop:build`（`OyasaiSignShop.jar`）。SQLite JDBC と Kotlin stdlib は同梱、OyasaiLWC は `compileOnly` |
 | Nix package | `packages/oyasai-plugins.nix` が検出し `oyasaisignshop` を公開、`packages/oyasai-minecraft-main.nix` が使う |
@@ -56,7 +56,7 @@ last_validated: "2026-10-13"
 - 拒否（「この店は現在利用できません」）: `dbHealthy` が false、停止中、領域が `sellers` 以外、`denyUse`、同じ店か同じ箱を使う取引が実行中。`dbHealthy` は DB 書き込み失敗で false になり、再起動まで戻らない。
 - 以降の拒否は `reject` で `failed` 行を1件書く（書けなければ店を停止）。値段が読めない・使えない容器へのリンクは店を停止してから拒否する。
 - 品物: `StockPlan.plan` が箱（読込済みのものだけ。最初に成立した1つ）とプレイヤー持ち物（スロット 0〜35）の変更を `isSimilar` で計画し、`apply` で変更前を確かめてから書く。途中で失敗すれば書いた分を戻す（`RESTORED`）、戻せなければ `UNKNOWN`。
-- 入出金（`Trade`）: 品物より先にすべて行う。`Buy`/`Device` は客→店主、`Sell` は店主→客、`iBuy` は客から引くだけ、`iSell` は客に入れるだけ。残高確認は `Sell` は店主、`iSell` はなし、他は客。値段 0 なら経済を呼ばない。受付拒否なら失敗、保存結果がSuccessかつ金額一致なら成功、保存に失敗した結果は不明として店を止める。
+- 入出金（`AsyncTrade`）: 品物より先にすべて行う。`Buy`/`Device` は客→店主、`Sell` は店主→客、`iBuy` は客から引くだけ、`iSell` は客に入れるだけ。残高確認は `Sell` は店主、`iSell` はなし、他は客。値段 0 なら経済を呼ばない。受付拒否なら失敗、保存結果がSuccessかつ金額一致なら成功、保存に失敗した結果は不明として店を止める。
 - 失敗時は成功した入出金を逆順で戻す（`failed`/`compensated`）。結果不明・品物の復元不明・終状態の保存失敗・例外は `pending` のまま店を停止、取り消し失敗は `compensation_failed` にして停止。
 - Device: 全レバーがオフであることを確かめ、オンにして 200 tick 後にオフへ戻す。レバーは保護しない。
 

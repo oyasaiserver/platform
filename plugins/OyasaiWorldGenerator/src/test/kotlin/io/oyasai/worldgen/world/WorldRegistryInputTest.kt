@@ -1,5 +1,6 @@
 package io.oyasai.worldgen.world
 
+import io.oyasai.worldgen.config.loadRegistry
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -50,7 +51,7 @@ class WorldRegistryInputTest {
         """
             .trimIndent()
     file.writeText(source)
-    val config = loadNormalYaml(file)
+    val config = loadRegistry(file)
     assertEquals(setOf("city.test", "city"), config.getKeys(false))
     val dotted = assertNotNull(config.getConfigurationSection("city.test"))
     assertEquals("==: literal", dotted.getString("alias"))
@@ -66,7 +67,7 @@ class WorldRegistryInputTest {
     val file = root.resolve("bad.yml").toFile()
     val broken = "world: [1, 2"
     file.writeText(broken)
-    assertFailsWith<InvalidConfigurationException> { loadNormalYaml(file) }
+    assertFailsWith<InvalidConfigurationException> { loadRegistry(file) }
     assertEquals(broken, file.readText())
   }
 
@@ -74,9 +75,9 @@ class WorldRegistryInputTest {
   fun successiveReadsOfOneFileDoNotShareWorldEntries() {
     val file = root.resolve("worlds.yml").toFile()
     file.writeText("original: {enabled: true}")
-    val original = loadNormalYaml(file)
+    val original = loadRegistry(file)
     file.writeText("replacement: {enabled: false}")
-    val replacement = loadNormalYaml(file)
+    val replacement = loadRegistry(file)
     assertEquals(setOf("original"), original.getKeys(false))
     assertEquals(setOf("replacement"), replacement.getKeys(false))
   }

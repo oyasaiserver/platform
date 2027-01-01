@@ -95,22 +95,12 @@ object AnnouncementEditor {
 
     // Expiration
     pane.addItem(
-        BulletinGUIUtils.createSettingItem(
+        BulletinGUIUtils.expirationItem(
             player,
-            Material.COMPASS,
-            "期限設定 (UNIXミリ秒)",
-            announcement.expiresAt?.toString() ?: "",
             announcement.id,
-            "期限設定",
-            "自動停止する期限をUNIXタイムスタンプ(ミリ秒)で入力してください。",
+            announcement.expiresAt,
             "announcement:${announcement.id}:expiresAt",
-        ) { input ->
-          val cleaned = input.trim()
-          if (cleaned.isNotEmpty() && cleaned.toLongOrNull() == null) {
-            player.msg("<red>無効なUNIXタイムスタンプです。</red>")
-            return@createSettingItem
-          }
-          val time = cleaned.ifBlank { null }?.toLongOrNull()
+        ) { time ->
           BulletinManagerUtils.updateAnnouncement(announcement.id) { it.copy(expiresAt = time) }
           open(player, AnnouncementManager.announcements.find { it.id == announcement.id })
         },
@@ -120,32 +110,17 @@ object AnnouncementEditor {
 
     // Groups
     pane.addItem(
-        GuiItem(
-            ItemStack(Material.WHITE_BANNER).apply {
-              itemMeta = itemMeta.apply {
-                displayName("<yellow>ターゲットグループ設定</yellow>".mm())
-                lore(
-                    listOf(
-                        "<gray>現在: ${announcement.targetGroups.joinToString(", ").ifEmpty { "全員" }}</gray>"
-                            .mm(),
-                        "<gray>クリックしてGUIで選択</gray>".mm(),
-                    )
-                )
+        BulletinGUIUtils.targetGroupsItem(
+            player,
+            announcement.id,
+            announcement.targetGroups,
+            { newGroups ->
+              BulletinManagerUtils.updateAnnouncement(announcement.id) {
+                it.copy(targetGroups = newGroups)
               }
-            }
-        ) {
-          BulletinGUIUtils.openTargetGroupsEditor(
-              player,
-              announcement.id,
-              announcement.targetGroups,
-              { newGroups ->
-                BulletinManagerUtils.updateAnnouncement(announcement.id) {
-                  it.copy(targetGroups = newGroups)
-                }
-              },
-              { open(player, AnnouncementManager.announcements.find { it.id == announcement.id }) },
-          )
-        },
+            },
+            { open(player, AnnouncementManager.announcements.find { it.id == announcement.id }) },
+        ),
         5,
         1,
     )

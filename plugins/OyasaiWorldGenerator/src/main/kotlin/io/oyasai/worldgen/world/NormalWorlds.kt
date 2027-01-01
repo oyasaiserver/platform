@@ -1,11 +1,11 @@
 package io.oyasai.worldgen.world
 
 import io.oyasai.worldgen.config.OwgConfig
+import io.oyasai.worldgen.config.loadRegistry
+import io.oyasai.worldgen.config.saveRegistry
 import io.oyasai.worldgen.gen.VoidGenerator
 import java.io.File
-import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.logging.Level
 import org.bukkit.Bukkit
@@ -65,13 +65,6 @@ internal data class NormalWorld(
         else -> spawnCategories[category] ?: true
       }
 }
-
-internal fun loadNormalYaml(file: File): YamlConfiguration =
-    YamlConfiguration().apply {
-      options().pathSeparator('\u0000')
-      // MV's serialized locations name classes unavailable without Multiverse-Core.
-      loadFromString(file.readLines().filterNot { it.trim().startsWith("==:") }.joinToString("\n"))
-    }
 
 private inline fun <reified T : Enum<T>> normalEnumValue(value: String?, fallback: T): T =
     enumValues<T>().firstOrNull { it.name.equals(value, true) } ?: fallback
@@ -158,7 +151,7 @@ internal class NormalWorlds(
   }
 
   private fun readFile() {
-    val config = loadNormalYaml(file)
+    val config = loadRegistry(file)
     worlds.clear()
     yaml = config
     for (name in config.getKeys(false)) {
@@ -235,19 +228,7 @@ internal class NormalWorlds(
       section.set("spawn", entry.spawn)
       entry.writeProperties(section)
     }
-    file.parentFile.mkdirs()
-    val temporary = File(file.parentFile, "${file.name}.tmp")
-    config.save(temporary)
-    try {
-      Files.move(
-          temporary.toPath(),
-          file.toPath(),
-          StandardCopyOption.ATOMIC_MOVE,
-          StandardCopyOption.REPLACE_EXISTING,
-      )
-    } finally {
-      temporary.delete()
-    }
+    config.saveRegistry(file)
     yaml = config
   }
 

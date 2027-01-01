@@ -8,36 +8,46 @@ internal class StockPlan private constructor(private val changes: List<Change>) 
   fun apply(): StockResult {
     val touched = mutableListOf<Change>()
     return try {
-      if (changes.any { !same(it.inventory.getItem(it.slot), it.before) })
-          return StockResult.RESTORED
+      if (changes.any { !it.matchesOriginal() }) return StockResult.RESTORED
       for (change in changes) {
+        // setItem can throw after changing the slot, so include this write in rollback.
         touched.add(change)
-        change.inventory.setItem(change.slot, change.after?.clone())
-        require(same(change.inventory.getItem(change.slot), change.after))
+        change.write()
       }
       StockResult.OK
     } catch (_: Exception) {
       for (change in touched.asReversed()) {
-        try {
-          if (same(change.inventory.getItem(change.slot), change.before)) continue
-          if (!same(change.inventory.getItem(change.slot), change.after)) return StockResult.UNKNOWN
-          change.inventory.setItem(change.slot, change.before?.clone())
-          if (!same(change.inventory.getItem(change.slot), change.before))
-              return StockResult.UNKNOWN
-        } catch (_: Exception) {
-          return StockResult.UNKNOWN
-        }
+        if (!change.restore()) return StockResult.UNKNOWN
       }
       StockResult.RESTORED
     }
   }
 
-  private data class Change(
-      val inventory: Inventory,
-      val slot: Int,
-      val before: ItemStack?,
-      val after: ItemStack?,
-  )
+  private class Change(
+      private val inventory: Inventory,
+      private val slot: Int,
+      private val before: ItemStack?,
+      private val after: ItemStack?,
+  ) {
+    fun matchesOriginal() = same(inventory.getItem(slot), before)
+
+    fun write() {
+      inventory.setItem(slot, after?.clone())
+      require(same(inventory.getItem(slot), after))
+    }
+
+    fun restore(): Boolean {
+      return try {
+        if (matchesOriginal()) return true
+        // Never overwrite an unrelated item if the slot changed again.
+        if (!same(inventory.getItem(slot), after)) return false
+        inventory.setItem(slot, before?.clone())
+        matchesOriginal()
+      } catch (_: Exception) {
+        false
+      }
+    }
+  }
 
   companion object {
     fun plan(

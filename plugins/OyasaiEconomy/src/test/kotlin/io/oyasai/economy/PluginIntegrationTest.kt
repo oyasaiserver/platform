@@ -5,6 +5,8 @@ import java.lang.reflect.Proxy
 import java.nio.file.Files
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.logging.Logger
 import kotlin.test.*
 import org.bukkit.Bukkit
@@ -121,6 +123,78 @@ class PluginIntegrationTest {
   }
 
   @Test
+  fun outboxInsertFailureRollsBackTheWholeBatchAndStopsFurtherOperations() = fixture { f ->
+    val api: OyasaiEconomyApi = f.plugin
+    val ledger = f.db.ledgers.getValue("yen")
+    f.flush()
+    val checkpoint = f.db.meta("last_applied_tx_id")
+    f.db.connection.createStatement().use {
+      it.execute(
+          """CREATE TEMP TRIGGER reject_notice BEFORE INSERT ON notification_outbox
+             BEGIN SELECT RAISE(ABORT, 'outbox unavailable'); END"""
+      )
+    }
+
+    // Keep the writer behind a FIFO task until both operations are queued in the same batch.
+    val release = CountDownLatch(1)
+    assertTrue(f.db.submit { check(release.await(5, TimeUnit.SECONDS)) })
+    val operations =
+        try {
+          val deposit = api.deposit("yen", f.a, 5)
+          val transfer = api.transfer("yen", f.a, f.b, 3, notify = true)
+          assertTrue(deposit.accepted && transfer.accepted)
+          assertFalse(deposit.completion.isDone || transfer.completion.isDone)
+          assertEquals(ledger.policy.initial + 2, api.balance("yen", f.a))
+          listOf(deposit, transfer)
+        } finally {
+          release.countDown()
+        }
+
+    operations.forEach { assertIs<EconomyResult.Failed>(it.completion.get(5, TimeUnit.SECONDS)) }
+    assertFalse(f.db.drain())
+    assertTrue(f.failures.single().message.orEmpty().contains("outbox unavailable"))
+    assertEquals(checkpoint, f.db.meta("last_applied_tx_id"))
+    assertEquals(0, f.db.queryLong("SELECT COUNT(*) FROM transactions WHERE reason <> 'initial'"))
+    assertEquals(0, f.db.queryLong("SELECT COUNT(*) FROM notification_outbox"))
+    assertTrue(f.db.invariant())
+
+    // Accepted memory changes remain, but the API stops exposing them after storage fails.
+    assertEquals(ledger.policy.initial + 2, ledger.balance(f.a))
+    assertEquals(ledger.policy.initial + 3, ledger.balance(f.b))
+    assertNull(api.balance("yen", f.a))
+    assertFalse(api.withdraw("yen", f.a, 1).accepted)
+    assertFalse(api.transfer("token", f.a, f.b, 1).accepted)
+  }
+
+  @Test
+  fun notificationDispatchFailureKeepsCommittedTransferAndAllowsRedelivery() = fixture { f ->
+    val api: OyasaiEconomyApi = f.plugin
+    f.flush()
+    val initial = assertNotNull(api.balance("token", f.a))
+    val error = IllegalStateException("scheduler unavailable")
+    f.notificationFailure = error
+    val transfer = api.transfer("token", f.a, f.b, 2, notify = true)
+    assertTrue(transfer.accepted)
+    assertEquals(
+        EconomyResult.Success(initial - 2, -2),
+        transfer.completion.get(5, TimeUnit.SECONDS),
+    )
+    assertSame(error, f.failures.single())
+    assertTrue(f.db.healthy)
+    assertEquals(initial + 2, api.balance("token", f.b))
+    val pending = "SELECT COUNT(*) FROM notification_outbox WHERE delivered_at IS NULL"
+    assertEquals(1, f.db.queryLong(pending))
+
+    f.notificationFailure = null
+    f.bobOnline = true
+    f.plugin.onJoin(PlayerJoinEvent(f.bob, null as net.kyori.adventure.text.Component?))
+    f.flush()
+    assertTrue(f.bobMessages.single().contains("Aliceさんから"))
+    assertEquals(0, f.db.queryLong(pending))
+    assertTrue(f.db.invariant())
+  }
+
+  @Test
   fun commandRemovalDoesNotRequireMutableIterators() = fixture { f ->
     val backing =
         object : HashMap<String, org.bukkit.command.Command>() {
@@ -173,6 +247,8 @@ class PluginIntegrationTest {
     val messages = mutableListOf<String>()
     val bobMessages = mutableListOf<String>()
     val events = mutableListOf<Event>()
+    val failures = ConcurrentLinkedQueue<Throwable>()
+    var notificationFailure: Throwable? = null
     private val tasks = ConcurrentLinkedQueue<Runnable>()
     private val unsafe =
         Unsafe::class.java.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
@@ -182,7 +258,9 @@ class PluginIntegrationTest {
         EconomyDatabase(
             directory.resolve("economy.db").toString(),
             testPolicies(),
+            onFailure = { failures.add(it) },
             onNotifications = { pending ->
+              if (pending.isNotEmpty()) notificationFailure?.let { throw it }
               tasks += Runnable {
                 val method =
                     OyasaiEconomyPlugin::class

@@ -50,6 +50,7 @@ class SurvivalSpawnLimitTest {
         verify(second).setSpawnLimit(category, limit);
         assertEquals(limit, config.getInt(name));
         verify(plugin).saveConfig();
+        verify(sender).sendMessage(name + ": " + limit + "（全ワールドに適用・保存）");
     }
 
     @Test
@@ -128,8 +129,10 @@ class SurvivalSpawnLimitTest {
             }
             verifyNoMoreInteractions(world);
         }
-        assertEquals(distance, config.getInt("distance." + (name.equals("sim") ? "simulation" : name)));
+        String key = name.equals("sim") ? "simulation" : name;
+        assertEquals(distance, config.getInt("distance." + key));
         verify(plugin).saveConfig();
+        verify(sender).sendMessage(key + ": " + distance + "（全ワールドに適用・保存）");
     }
 
     @Test

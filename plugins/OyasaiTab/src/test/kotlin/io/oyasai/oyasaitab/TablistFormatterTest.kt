@@ -215,6 +215,44 @@ class TablistFormatterTest {
   }
 
   @Test
+  fun snapshotLimitsAreInclusiveAndOnlyIncomingPingIsClamped() {
+    val name = "a".repeat(512)
+    val server = "b".repeat(64)
+    val player = OyasaiTabPlayerSnapshot(UUID(0, 1), name, server, -1)
+    val snapshot = OyasaiTabSnapshot(server, List(1000) { player })
+    val codec = OyasaiTabSnapshotCodec
+    val bytes = codec.encode(snapshot)
+    assertEquals(-1, bytes.last().toInt())
+    assertEquals(List(1000) { player.copy(ping = 0) }, codec.decode(bytes).players)
+    assertFailsWith<IllegalArgumentException> {
+      codec.encode(snapshot.copy(players = snapshot.players + player))
+    }
+    assertFailsWith<IllegalArgumentException> {
+      codec.encode(snapshot.copy(serverName = server + "b"))
+    }
+    assertFailsWith<IllegalArgumentException> {
+      codec.encode(snapshot.copy(players = listOf(player.copy(nameLegacy = name + "a"))))
+    }
+    assertFailsWith<IllegalArgumentException> {
+      codec.encode(snapshot.copy(players = listOf(player.copy(serverName = " "))))
+    }
+  }
+
+  @Test
+  fun decoderRejectsBadFieldsBeforeReadingTheRestOfThePacket() {
+    val codec = OyasaiTabSnapshotCodec
+    // version, one-character server name, player count, then a UUID and the next field.
+    val header = byteArrayOf(2, 0, 1, 65)
+    assertFailsWith<IllegalArgumentException> { codec.decode(byteArrayOf(2, 0, 1, 32)) }
+    assertFailsWith<IllegalArgumentException> { codec.decode(header + byteArrayOf(3, -23)) } // 1001
+    val player = header + byteArrayOf(0, 1) + ByteArray(16)
+    assertFailsWith<IllegalArgumentException> {
+      codec.decode(player + byteArrayOf(2, 1) + ByteArray(513) { 65 })
+    }
+    assertFailsWith<IllegalArgumentException> { codec.decode(player + byteArrayOf(0, 0, 0, 0)) }
+  }
+
+  @Test
   fun roundTripsNetworkCountCodec() {
     listOf(0, 1, 1001, Int.MAX_VALUE).forEach { count ->
       assertEquals(

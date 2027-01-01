@@ -214,6 +214,16 @@ object ChooseGUi {
     player.playSound(player, Sound.BLOCK_CHEST_OPEN, 1.0f, 2.0f)
   }
 
+  internal fun openSelectionSettings(player: Player, target: Entity) {
+    val selected = EntityCopyClick.activeselection[player.uniqueId]
+    if (selected != null && selected.contains(target)) {
+      val targets = selected.filter { it.isValid }
+      openAllSettingGUI(player, targets, target.uniqueId)
+    } else {
+      openSettingGUI(player, target)
+    }
+  }
+
   fun openSettingGUI(player: Player, target: Entity) {
     val holder = EntityPoseGuiHolder(EntityPoseGuiType.SETTING, target.uniqueId)
     val invs = holder.bind(Bukkit.createInventory(holder, 9, legacyComponent("§3エンティティの設定変更")))
@@ -311,6 +321,25 @@ object ChooseGUi {
     player.openInventory(invs)
   }
 
+  private fun selectionScaleItem(title: String, targets: List<Entity>): ItemStack =
+      ItemStack(Material.POTION).apply {
+        val meta = itemMeta as? PotionMeta ?: return@apply
+        meta.color = Color.YELLOW
+        meta.displayName(guiItemComponent(title))
+        val lorelist = mutableListOf<String>()
+        lorelist.add("§7----- 現在のスケール一覧 -----")
+        targets.take(10).forEach { target ->
+          val scale = (target as? LivingEntity)?.getAttribute(Attribute.SCALE)?.baseValue ?: 1.0
+          val typeName = target.type.name
+          lorelist.add("§8-$typeName: §b${String.format("%.1f", scale)}")
+        }
+        if (targets.size > 10) {
+          lorelist.add("§8...ほか ${targets.size - 10}体")
+        }
+        meta.lore(lorelist.map(::guiItemComponent))
+        itemMeta = meta
+      }
+
   fun openAllSettingGUI(player: Player, targets: List<Entity>, targetEntityId: UUID? = null) {
     val holder = EntityPoseGuiHolder(EntityPoseGuiType.ALL_SETTING, targetEntityId)
     val invs =
@@ -325,42 +354,8 @@ object ChooseGUi {
           meta.displayName(guiItemComponent("§fダメージ無効 ${count}/${targets.size}体ON"))
           itemMeta = meta
         }
-    val scaleItem1 =
-        ItemStack(Material.POTION).apply { // LEGACYを消す
-          val meta = itemMeta as? PotionMeta ?: return@apply
-          meta.color = Color.YELLOW
-          meta.displayName(guiItemComponent("§fスケール設定(大きくするほう)"))
-          val lorelist = mutableListOf<String>()
-          lorelist.add("§7----- 現在のスケール一覧 -----")
-          targets.take(10).forEach { target ->
-            val scale = (target as? LivingEntity)?.getAttribute(Attribute.SCALE)?.baseValue ?: 1.0
-            val typeName = target.type.name
-            lorelist.add("§8-$typeName: §b${String.format("%.1f", scale)}")
-          }
-          if (targets.size > 10) {
-            lorelist.add("§8...ほか ${targets.size - 10}体")
-          }
-          meta.lore(lorelist.map(::guiItemComponent))
-          itemMeta = meta
-        }
-    val scaleItem2 =
-        ItemStack(Material.POTION).apply {
-          val meta = itemMeta as? PotionMeta ?: return@apply
-          meta.color = Color.YELLOW
-          meta.displayName(guiItemComponent("§fスケール設定(小さくするほう)"))
-          val lorelist = mutableListOf<String>()
-          lorelist.add("§7----- 現在のスケール一覧 -----")
-          targets.take(10).forEach { target ->
-            val scale = (target as? LivingEntity)?.getAttribute(Attribute.SCALE)?.baseValue ?: 1.0
-            val typeName = target.type.name
-            lorelist.add("§8-$typeName: §b${String.format("%.1f", scale)}")
-          }
-          if (targets.size > 10) {
-            lorelist.add("§8...ほか ${targets.size - 10}体")
-          }
-          meta.lore(lorelist.map(::guiItemComponent))
-          itemMeta = meta
-        }
+    val scaleItem1 = selectionScaleItem("§fスケール設定(大きくするほう)", targets)
+    val scaleItem2 = selectionScaleItem("§fスケール設定(小さくするほう)", targets)
     val invisibleItem =
         ItemStack(Material.POTION).apply {
           val meta = itemMeta as? PotionMeta ?: return@apply

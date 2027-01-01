@@ -8,6 +8,7 @@ import io.oyasai.toolbox.Tools.addText
 import io.oyasai.toolbox.Tools.allHide
 import io.oyasai.toolbox.Tools.unColor
 import io.oyasai.toolbox.legacyDisplayName
+import io.oyasai.vehicle.base.VehicleBalanceSettings
 import java.util.*
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -15,6 +16,11 @@ import org.bukkit.Sound
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.inventory.ItemStack
+
+internal inline fun resolveUpgradeLimit(configuredLimit: Int, mileage: () -> Double?): Int {
+  if (configuredLimit >= 0) return configuredLimit
+  return ((mileage() ?: 0.0) / 1000.0).toInt() + 10
+}
 
 object BuilderMenuSupport {
   private const val ROOT_TRIAL_SLOT = 1
@@ -178,6 +184,11 @@ object BuilderMenuSupport {
           VehicleStatRow("&fパワー", "&7上限:1000"),
           VehicleStatRow("&fブレーキ", "&7上限:1000"),
       )
+
+  internal fun resolveUnlimitedCost(player: Player): Int =
+      resolveUpgradeLimit(VehicleBalanceSettings.upgradeCostLimit) {
+        MileagePoint.dataList[player.uniqueId]?.mileage
+      }
 
   fun setupVehicleSelectionMenu(gui: OyasaiMenu, spec: VehicleSelectionMenuSpec) {
     gui.setGlobalClickAction { event -> event.isCancelled = true }

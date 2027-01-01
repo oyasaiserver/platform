@@ -37,11 +37,7 @@ class UtilitiesDatabase(file: File, private val onWriteFailure: (Throwable) -> U
   private fun connect(file: File): Connection {
     val connection = DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}")
     try {
-      connection.createStatement().use {
-        it.execute("PRAGMA journal_mode=WAL")
-        it.execute("PRAGMA synchronous=FULL")
-        it.execute("PRAGMA busy_timeout=5000")
-      }
+      connection.configureSqlite()
       return connection
     } catch (failure: Throwable) {
       connection.close()

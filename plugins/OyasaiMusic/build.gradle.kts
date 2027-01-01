@@ -3,6 +3,7 @@ plugins { alias(libs.plugins.paperweight.userdev) }
 dependencies {
   compileOnly(project(":plugins:OyasaiEconomy"))
   testImplementation(project(":plugins:OyasaiEconomy"))
+  testImplementation(libs.purpur.api)
   testImplementation(libs.mockito.core)
   paperweightDevelopmentBundle(libs.purpur.dev.bundle)
 
@@ -25,5 +26,3 @@ tasks {
     filesNotMatching(listOf("**/*.bin", "**/sound-catalog*.json")) { expand(properties) }
   }
 }
-
-tasks.test { dependsOn(":plugins:OyasaiEconomy:shadowJar") }

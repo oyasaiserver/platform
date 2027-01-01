@@ -20,14 +20,6 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>().con
   from("LICENSE-TNTRUN.txt") { into("META-INF/licenses") }
 }
 
-tasks.test {
-  dependsOn(
-      ":plugins:OyasaiEconomy:shadowJar",
-      ":plugins:OyasaiUtilities:shadowJar",
-      ":plugins:OyasaiChat:shadowJar",
-  )
-}
-
 // Do not embed build timestamps in distributions.
 tasks.withType<AbstractArchiveTask>().configureEach {
   isPreserveFileTimestamps = false

@@ -26,13 +26,7 @@ object AllBuild {
 
     val pagePane = PaginatedPane(9, 5)
     pagePane.populateWithItemStacks(allBuildItem.values.toList())
-    pagePane.setOnClick {
-      val id =
-          it.currentItem?.itemMeta?.persistentDataContainer?.get(idKey, PersistentDataType.INTEGER)
-              ?: return@setOnClick
-      it.whoClicked.closeInventory()
-      Bukkit.dispatchCommand(it.whoClicked, "sociallikes3:sltp $id")
-    }
+    pagePane.teleportOnBuildClick(idKey)
     gui.addPane(Slot.fromXY(0, 0), pagePane)
 
     gui.addPageNav(pagePane) { Tools.socialLikesLOGOShort + "&r 全ての建築 p${pagePane.page+1}".color() }

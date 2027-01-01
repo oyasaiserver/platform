@@ -12,6 +12,7 @@ import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import org.bukkit.entity.ArmorStand
+import org.bukkit.entity.Entity
 import org.bukkit.entity.ExperienceOrb
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
@@ -96,7 +97,7 @@ class EntityCommands : CommandExecutor, TabCompleter {
     player.sendMessage("§6[EntityPose] §aEntity Copy Wandを手に入れました!")
   }
 
-  private fun entityinfo(player: Player) {
+  private fun infoTarget(player: Player): Entity? {
     val result =
         player.world.rayTraceEntities(player.eyeLocation, player.location.direction, 3.0, 0.1) {
           it != player
@@ -104,16 +105,21 @@ class EntityCommands : CommandExecutor, TabCompleter {
     val target = result?.hitEntity
     if (target == null) {
       player.sendMessage("§6[EntityPose] §c視線の先にエンティティがいません")
-      return
+      return null
     }
     if (target is Player) {
       player.sendMessage("§6[EntityPose] §cプレイヤーの情報を見たり、いじろうとしないでね")
-      return
+      return null
     }
     if (target is LivingEntity && target.hasAI()) {
       player.sendMessage("§6[EntityPose] §cこのエンティティはAIが有効です")
-      return
+      return null
     }
+    return target
+  }
+
+  private fun entityinfo(player: Player) {
+    val target = infoTarget(player) ?: return
     val loc = target.location
     val yaw = (loc.yaw % 360 + 360) % 360
     val invincible =
@@ -170,30 +176,8 @@ class EntityCommands : CommandExecutor, TabCompleter {
   }
 
   private fun entityinfoset(player: Player) {
-    val result =
-        player.world.rayTraceEntities(player.eyeLocation, player.location.direction, 3.0, 0.1) {
-          it != player
-        }
-    val target = result?.hitEntity
-    if (target == null) {
-      player.sendMessage("§6[EntityPose] §c視線の先にエンティティがいません")
-      return
-    }
-    if (target is Player) {
-      player.sendMessage("§6[EntityPose] §cプレイヤーの情報を見たり、いじろうとしないでね")
-      return
-    }
-    if (target is LivingEntity && target.hasAI()) {
-      player.sendMessage("§6[EntityPose] §cこのエンティティはAIが有効です")
-      return
-    }
-    val selected = activeselection[player.uniqueId]
-    if (selected != null && selected.contains(target)) {
-      val targets = selected.filter { it.isValid }
-      ChooseGUi.openAllSettingGUI(player, targets, target.uniqueId)
-    } else {
-      ChooseGUi.openSettingGUI(player, target)
-    }
+    val target = infoTarget(player) ?: return
+    ChooseGUi.openSelectionSettings(player, target)
   }
 
   private fun entityScale(player: Player, args: Array<out String>) {

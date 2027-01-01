@@ -1,5 +1,7 @@
 package com.github.sahyuya.socialvotes
 
+import com.github.sahyuya.socialvotes.data.SVGroup
+import com.github.sahyuya.socialvotes.data.updateVoteLimit
 import com.github.sahyuya.socialvotes.util.NotifyUtil
 import com.github.sahyuya.socialvotes.util.SignDisplayUtil
 import com.github.sahyuya.socialvotes.util.TimeParser
@@ -66,6 +68,31 @@ object ChatInput : Listener {
     val isCreatorOrOp = p.isOp || sign.creators.contains(p.uniqueId)
     val isGroupOwnerOrOp = p.isOp || (group != null && group.owner == p.uniqueId)
 
+    // Persist immediately. Refresh the display and resolve any player names on the next tick.
+    fun saveSign(message: () -> String) {
+      dm.save()
+      Bukkit.getScheduler()
+          .runTask(
+              SocialVotes.instance,
+              Runnable {
+                SignDisplayUtil.updateSingle(sign)
+                NotifyUtil.success(p, message())
+              },
+          )
+    }
+
+    fun saveGroup(target: SVGroup, message: String) {
+      dm.save()
+      Bukkit.getScheduler()
+          .runTask(
+              SocialVotes.instance,
+              Runnable {
+                SignDisplayUtil.updateGroup(target)
+                NotifyUtil.success(p, message)
+              },
+          )
+    }
+
     when (state.action) {
 
       /* ---------------------
@@ -81,15 +108,7 @@ object ChatInput : Listener {
           return
         }
         sign.name = msg
-        dm.save()
-        Bukkit.getScheduler()
-            .runTask(
-                SocialVotes.instance,
-                Runnable {
-                  SignDisplayUtil.updateSingle(sign)
-                  NotifyUtil.success(p, "§a看板名を「$msg」に変更しました。")
-                },
-            )
+        saveSign { "§a看板名を「$msg」に変更しました。" }
       }
 
       /* ---------------------
@@ -102,16 +121,7 @@ object ChatInput : Listener {
         }
         sign.creatorDisplayName = msg.ifBlank { null }
 
-        dm.save()
-
-        Bukkit.getScheduler()
-            .runTask(
-                SocialVotes.instance,
-                Runnable {
-                  SignDisplayUtil.updateSingle(sign)
-                  NotifyUtil.success(p, "§a制作者表示名を更新しました。")
-                },
-            )
+        saveSign { "§a制作者表示名を更新しました。" }
       }
 
       /* ---------------------
@@ -142,16 +152,7 @@ object ChatInput : Listener {
         }
 
         sign.creators.add(uuid)
-        dm.save()
-
-        Bukkit.getScheduler()
-            .runTask(
-                SocialVotes.instance,
-                Runnable {
-                  SignDisplayUtil.updateSingle(sign)
-                  NotifyUtil.success(p, "§a${target.name} を投票対象プレイヤーとして追加しました。")
-                },
-            )
+        saveSign { "§a${target.name} を投票対象プレイヤーとして追加しました。" }
       }
 
       /* ---------------------
@@ -181,16 +182,7 @@ object ChatInput : Listener {
         }
 
         sign.creators.remove(uuid)
-        dm.save()
-
-        Bukkit.getScheduler()
-            .runTask(
-                SocialVotes.instance,
-                Runnable {
-                  SignDisplayUtil.updateSingle(sign)
-                  NotifyUtil.success(p, "§a${target.name ?: msg} を制作者から削除しました。")
-                },
-            )
+        saveSign { "§a${target.name ?: msg} を制作者から削除しました。" }
       }
 
       /* ---------------------
@@ -210,15 +202,7 @@ object ChatInput : Listener {
         val groupMax = group?.maxVotesPerPlayer ?: Int.MAX_VALUE
         val newValue = minOf(v, groupMax)
         sign.maxVotesPerSign = newValue
-        dm.save()
-        Bukkit.getScheduler()
-            .runTask(
-                SocialVotes.instance,
-                Runnable {
-                  SignDisplayUtil.updateSingle(sign)
-                  NotifyUtil.success(p, "§a看板の最大投票数を $newValue 票に設定しました。")
-                },
-            )
+        saveSign { "§a看板の最大投票数を $newValue 票に設定しました。" }
       }
 
       /* ---------------------
@@ -246,59 +230,11 @@ object ChatInput : Listener {
           NotifyUtil.success(p, "§7変更は行われませんでした。")
           return
         }
-        group.maxVotesPerPlayer = v
-        // 所属看板の制限を超えていたら切り下げ
-        for (sid in group.signIds) {
-          val s = dm.signById[sid] ?: continue
-          if (s.maxVotesPerSign > v) {
-            s.maxVotesPerSign = v
-          }
-        }
-        dm.save()
-        Bukkit.getScheduler()
-            .runTask(
-                SocialVotes.instance,
-                Runnable {
-                  SignDisplayUtil.updateGroup(group)
-                  NotifyUtil.success(p, "§aグループ全体の最大投票数を $v 票に変更しました。")
-                },
-            )
+        group.updateVoteLimit(v, dm.signById)
+        saveGroup(group, "§aグループ全体の最大投票数を $v 票に変更しました。")
       }
 
-      /* ---------------------
-      グループ　投票開始時刻
-      --------------------- */
-      Action.SET_START_TIME -> {
-        if (!isGroupOwnerOrOp) {
-          NotifyUtil.error(p, "§c権限がありません。")
-          return
-        }
-        if (msg.isBlank()) return
-        group ?: return
-        if (msg == "0") {
-          group.startTime = null
-        } else {
-          group.startTime =
-              TimeParser.parse(msg)
-                  ?: run {
-                    NotifyUtil.error(p, "§c時刻の形式が正しくありません。")
-                    return
-                  }
-        }
-        dm.save()
-        Bukkit.getScheduler()
-            .runTask(
-                SocialVotes.instance,
-                Runnable {
-                  SignDisplayUtil.updateGroup(group)
-                  NotifyUtil.success(p, "§a時刻設定を更新しました。")
-                },
-            )
-      }
-
-      /* ---------------------
-      グループ　投票終了時刻
-      --------------------- */
+      Action.SET_START_TIME,
       Action.SET_END_TIME -> {
         if (!isGroupOwnerOrOp) {
           NotifyUtil.error(p, "§c権限がありません。")
@@ -306,25 +242,16 @@ object ChatInput : Listener {
         }
         if (msg.isBlank()) return
         group ?: return
-        if (msg == "0") {
-          group.endTime = null
-        } else {
-          group.endTime =
-              TimeParser.parse(msg)
-                  ?: run {
-                    NotifyUtil.error(p, "§c時刻の形式が正しくありません。")
-                    return
-                  }
-        }
-        dm.save()
-        Bukkit.getScheduler()
-            .runTask(
-                SocialVotes.instance,
-                Runnable {
-                  SignDisplayUtil.updateGroup(group)
-                  NotifyUtil.success(p, "§a時刻設定を更新しました。")
-                },
-            )
+        val time =
+            if (msg == "0") null
+            else
+                TimeParser.parse(msg)
+                    ?: run {
+                      NotifyUtil.error(p, "§c時刻の形式が正しくありません。")
+                      return
+                    }
+        if (state.action == Action.SET_START_TIME) group.startTime = time else group.endTime = time
+        saveGroup(group, "§a時刻設定を更新しました。")
       }
     }
   }

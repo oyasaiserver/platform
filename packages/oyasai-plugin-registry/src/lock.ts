@@ -1,7 +1,7 @@
 #!/usr/bin/env node --enable-source-maps
 import { ok } from "node:assert/strict";
 import { hash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { argv, stderr } from "node:process";
 
 type RegistryEntry =
@@ -12,6 +12,7 @@ type RegistryEntry =
   | { type: "url"; url: string };
 
 type LockEntry = { url: string; hash: string };
+type Registry = Record<string, Record<string, RegistryEntry>>;
 type LockFile = Record<
   string,
   Record<string, LockEntry | Record<string, LockEntry>>
@@ -112,46 +113,52 @@ async function computeHash(url: string): Promise<string> {
   return `${hashAlgo}-${digest}`;
 }
 
+async function lockEntry(
+  id: string,
+  platform: string,
+  entry: RegistryEntry,
+  mcVersion?: string,
+): Promise<LockEntry> {
+  const version = mcVersion === undefined ? "" : `@${mcVersion}`;
+  stderr.write(`lock  ${id}@${platform}${version} ... `);
+  const url = await resolveStableUrl(id, platform, mcVersion, entry);
+  const hash = await computeHash(url);
+  stderr.write("done\n");
+  return { url, hash };
+}
+
+export async function buildLock(
+  registry: Registry,
+  mcVersions: readonly string[],
+): Promise<LockFile> {
+  const lock: LockFile = {};
+
+  for (const [id, platforms] of Object.entries(registry)) {
+    for (const [platform, entry] of Object.entries(platforms)) {
+      const plugin = (lock[id] ??= {});
+      if (UNVERSIONED_PLATFORMS.has(platform)) {
+        plugin[platform] = await lockEntry(id, platform, entry);
+        continue;
+      }
+
+      const versions: Record<string, LockEntry> = {};
+      for (const version of mcVersions) {
+        versions[version] = await lockEntry(id, platform, entry, version);
+      }
+      plugin[platform] = versions;
+    }
+  }
+  return lock;
+}
+
 if (import.meta.main) {
   const mcVersions = argv.slice(2);
   ok(
     mcVersions.length > 0,
     "Usage: plugin-registry-lock <mc-version> [mc-version...]",
   );
-
   const registryPath = new URL("../registry.json", import.meta.url);
-
-  const registry = JSON.parse(readFileSync(registryPath, "utf8")) as Record<
-    string,
-    Record<string, RegistryEntry>
-  >;
-
-  const lock: LockFile = {};
-
-  for (const [id, platforms] of Object.entries(registry)) {
-    for (const [platform, entry] of Object.entries(platforms)) {
-      lock[id] ??= {};
-      if (UNVERSIONED_PLATFORMS.has(platform)) {
-        stderr.write(`lock  ${id}@${platform} ... `);
-        const url = await resolveStableUrl(id, platform, undefined, entry);
-        const hash = await computeHash(url);
-        lock[id][platform] = { url, hash };
-        stderr.write("done\n");
-      } else {
-        const versionedEntry = (lock[id][platform] ??= {}) as Record<
-          string,
-          LockEntry
-        >;
-        for (const mcVersion of mcVersions) {
-          stderr.write(`lock  ${id}@${platform}@${mcVersion} ... `);
-          const url = await resolveStableUrl(id, platform, mcVersion, entry);
-          const hash = await computeHash(url);
-          versionedEntry[mcVersion] = { url, hash };
-          stderr.write("done\n");
-        }
-      }
-    }
-  }
-
+  const registry = JSON.parse(readFileSync(registryPath, "utf8")) as Registry;
+  const lock = await buildLock(registry, mcVersions);
   console.log(JSON.stringify(lock, null, 2));
 }

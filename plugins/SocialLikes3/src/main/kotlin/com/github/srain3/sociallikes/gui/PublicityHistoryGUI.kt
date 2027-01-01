@@ -48,13 +48,7 @@ object PublicityHistoryGUI {
 
     val pagePane = PaginatedPane(9, 5)
     pagePane.populateWithItemStacks(itemList)
-    pagePane.setOnClick {
-      val id =
-          it.currentItem?.itemMeta?.persistentDataContainer?.get(idKey, PersistentDataType.INTEGER)
-              ?: return@setOnClick
-      it.whoClicked.closeInventory()
-      Bukkit.dispatchCommand(it.whoClicked, "sociallikes3:sltp $id")
-    }
+    pagePane.teleportOnBuildClick(idKey)
     gui.addPane(Slot.fromXY(0, 0), pagePane)
 
     gui.addPageNav(pagePane) {

@@ -45,6 +45,15 @@ object PlaybackBuffer {
   const val CLIENT_CAP_POSITIONAL_PAN = 1 shl 3
   const val CLIENT_CAP_BANK_MANIFEST_V1 = 1 shl 4
 
+  private const val REQUIRED_V2_CAPABILITIES =
+      CLIENT_CAP_OYPB_V2 or
+          CLIENT_CAP_STARTED_ACK or
+          CLIENT_CAP_FIXED_CUSTOM_PATTERN or
+          CLIENT_CAP_POSITIONAL_PAN
+
+  internal fun hasRequiredV2Capabilities(bits: Int): Boolean =
+      (bits and REQUIRED_V2_CAPABILITIES) == REQUIRED_V2_CAPABILITIES
+
   /** v2 keeps OYMB runtime ids, signed cents, deterministic custom variants and pan. */
   data class PreparedV2(
       val compressed: ByteArray,

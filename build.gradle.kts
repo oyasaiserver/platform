@@ -91,12 +91,19 @@ subprojects {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
   }
-  afterEvaluate {
-    tasks.withType<Jar>().configureEach {
-      if (name == "jar") {
-        enabled = false
+
+  // The plain jar is disabled. Build the shaded jars of plugins used in tests.
+  val testPluginJars =
+      configurations.named("testImplementation").map { configuration ->
+        configuration.dependencies
+            .withType<ProjectDependency>()
+            .filter { it.path.startsWith(":plugins:") }
+            .map { "${it.path}:shadowJar" }
       }
-    }
+  tasks.named<Test>("test") { dependsOn(testPluginJars) }
+
+  afterEvaluate {
+    tasks.named<Jar>("jar") { enabled = false }
 
     tasks.withType<ShadowJar>().configureEach {
       filesMatching("**/*.kotlin_module") { duplicatesStrategy = DuplicatesStrategy.INCLUDE }

@@ -8,5 +8,3 @@ dependencies {
   testImplementation(project(":plugins:OyasaiEconomy"))
   testRuntimeOnly(libs.gson)
 }
-
-tasks.test { dependsOn(":plugins:OyasaiEconomy:shadowJar") }

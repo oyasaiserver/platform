@@ -16,11 +16,9 @@ import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
-import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
 
 /**
@@ -55,10 +53,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
       category: PointShopCategory,
       state: PlayerPointShopState,
   ): Inventory {
-    val tokens = TokenCurrencyManager.getTokens(player)
-    val balanceText =
-        if (EconomyManager.isAvailable) EconomyManager.format(EconomyManager.getBalance(player))
-        else "---"
+    val balances = Balances(player)
     val holder = PointShopHolder(state)
     val inv =
         Bukkit.createInventory(
@@ -67,21 +62,36 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
             comp("${c(category.displayName)} &8| &f${state.page+1}&8/&f${category.pageCount}"),
         )
     holder.attach(inv)
-    category.getPage(state.page).forEachIndexed { i, item ->
-      if (!item.icon.isAir) {
-        inv.setItem(i, buildItemStack(player, item, tokens, balanceText))
-      }
-    }
-    buildBottomBar(inv, category, state, tokens, balanceText)
+    drawPage(inv, player, category, state, balances)
     return inv
+  }
+
+  private class Balances(player: Player) {
+    val tokens = TokenCurrencyManager.getTokens(player)
+    val balanceText =
+        if (EconomyManager.isAvailable) EconomyManager.format(EconomyManager.getBalance(player))
+        else "---"
+  }
+
+  private fun drawPage(
+      inv: Inventory,
+      player: Player,
+      category: PointShopCategory,
+      state: PlayerPointShopState,
+      balances: Balances,
+  ) {
+    category.getPage(state.page).forEachIndexed { i, item ->
+      if (!item.icon.isAir) inv.setItem(i, buildItemStack(player, item, balances))
+    }
+    buildBottomBar(inv, category, state, balances)
   }
 
   private fun buildItemStack(
       player: Player,
       item: PointShopItem,
-      tokens: Long,
-      balanceText: String,
+      balances: Balances,
   ): ItemStack {
+    val tokens = balances.tokens
     val stack: ItemStack =
         when {
           item.customTexture != null -> CustomHead.get(item.customTexture)
@@ -97,7 +107,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
                       .replace("%player%", player.name)
                       .replace("%tokens%", TokenCurrencyManager.format(tokens))
                       .replace("%price%", TokenCurrencyManager.format(item.cost))
-                      .replace("%balance%", balanceText)
+                      .replace("%balance%", balances.balanceText)
               )
             }
             .toMutableList()
@@ -121,8 +131,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
       inv: Inventory,
       category: PointShopCategory,
       state: PlayerPointShopState,
-      tokens: Long,
-      balanceText: String,
+      balances: Balances,
   ) {
     val glass = makeItem(Material.BLACK_STAINED_GLASS_PANE, " ")
     listOf(46, 47, 51, 52).forEach { inv.setItem(it, glass) }
@@ -155,8 +164,8 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
         53,
         makeItem(
             Material.NETHER_STAR,
-            "&f所持ポイント: &3${TokenCurrencyManager.format(tokens)}&fP",
-            listOf("&7所持金: &6$balanceText", "", "&eクリックで残高を更新"),
+            "&f所持ポイント: &3${TokenCurrencyManager.format(balances.tokens)}&fP",
+            listOf("&7所持金: &6${balances.balanceText}", "", "&eクリックで残高を更新"),
         ),
     )
   }
@@ -165,13 +174,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
   fun onInventoryClick(event: InventoryClickEvent) {
     val player = event.whoClicked as? Player ?: return
     val state = (event.view.topInventory.holder as? PointShopHolder)?.state ?: return
-    if (event.clickedInventory == player.inventory) {
-      if (event.isShiftClick || event.action == InventoryAction.COLLECT_TO_CURSOR) {
-        event.isCancelled = true
-      }
-      return
-    }
-    event.isCancelled = true
+    if (!event.routeMenuClick(player)) return
     if (CooldownManager.isClickOnCooldown(player.uniqueId)) return
     val slot = event.rawSlot
     val category = plugin.pointShopLoader.getCategory(state.categoryId) ?: return
@@ -181,123 +184,25 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
       49 -> {}
       50 -> changePage(player, state, category, state.page + 1)
       53 -> {
-        val newTokens = TokenCurrencyManager.getTokens(player)
-        val balanceText =
-            if (EconomyManager.isAvailable) EconomyManager.format(EconomyManager.getBalance(player))
-            else "---"
-        buildBottomBar(player.openInventory.topInventory, category, state, newTokens, balanceText)
+        val balances = Balances(player)
+        buildBottomBar(player.openInventory.topInventory, category, state, balances)
         player.playSound(player.location, org.bukkit.Sound.UI_BUTTON_CLICK, 0.5f, 1f)
       }
       in 0..44 -> {
         if (!event.isLeftClick) return
         val item = category.getPage(state.page).getOrNull(slot) ?: return
         if (item.icon.isAir) return
-        handlePurchase(player, item, state, category)
+        PointShopPurchase(plugin, player, item).execute {
+          val balances = Balances(player)
+          drawPage(player.openInventory.topInventory, player, category, state, balances)
+        }
       }
     }
   }
 
   @EventHandler
   fun onInventoryDrag(event: InventoryDragEvent) {
-    val top = event.view.topInventory
-    if (top.holder !is PointShopHolder) return
-    if (event.rawSlots.any { it < top.size }) {
-      event.isCancelled = true
-    }
-  }
-
-  private fun handlePurchase(
-      player: Player,
-      item: PointShopItem,
-      state: PlayerPointShopState,
-      category: PointShopCategory,
-  ) {
-    val err = if (item.cost > 0) TokenCurrencyManager.removeTokens(player, item.cost) else null
-    if (err != null) {
-      player.sendMessage(c(err))
-      return
-    }
-
-    val wasOnline = player.isOnline
-    if (item.closeOnPurchase) {
-      Bukkit.getScheduler()
-          .runTaskLater(
-              plugin,
-              Runnable {
-                if (wasOnline && !player.isOnline) {
-                  if (item.cost > 0) TokenCurrencyManager.refundTokens(player, item.cost)
-                  return@Runnable
-                }
-                player.closeInventory()
-                Bukkit.getScheduler()
-                    .runTaskLater(
-                        plugin,
-                        Runnable {
-                          if (wasOnline && !player.isOnline) {
-                            if (item.cost > 0) TokenCurrencyManager.refundTokens(player, item.cost)
-                            return@Runnable
-                          }
-                          executePurchaseCommands(player, item)
-                        },
-                        1L,
-                    )
-              },
-              1L,
-          )
-    } else {
-      executePurchaseCommands(player, item)
-      val newTokens = TokenCurrencyManager.getTokens(player)
-      val balanceText =
-          if (EconomyManager.isAvailable) EconomyManager.format(EconomyManager.getBalance(player))
-          else "---"
-      val inv = player.openInventory.topInventory
-      category.getPage(state.page).forEachIndexed { i, it ->
-        if (!it.icon.isAir) inv.setItem(i, buildItemStack(player, it, newTokens, balanceText))
-      }
-      buildBottomBar(inv, category, state, newTokens, balanceText)
-    }
-  }
-
-  private fun executePurchaseCommands(player: Player, item: PointShopItem) {
-    val failed =
-        dispatchPointShopCommands(item.commands) { cmd ->
-          Bukkit.dispatchCommand(
-              Bukkit.getConsoleSender(),
-              cmd.replace("%player%", player.name)
-                  .replace("%uuid%", player.uniqueId.toString())
-                  .replace("%price%", item.cost.toString()),
-          )
-        }
-    if (failed != null) {
-      plugin.logger.warning(
-          "ポイントショップ商品 ${item.key}: コマンド${failed + 1}の実行失敗 (購入者: ${player.uniqueId})"
-      )
-      val error =
-          when {
-            failed > 0 -> "&c商品の一部を実行できませんでした。返金は行っていません。運営へ連絡してください。"
-            item.cost == 0L -> "&c商品を実行できませんでした。運営へ連絡してください。"
-            TokenCurrencyManager.refundTokens(player, item.cost) ->
-                "&c商品を実行できなかったためポイントを返金しました。運営へ連絡してください。"
-            else -> {
-              plugin.logger.warning(
-                  "ポイントショップ商品 ${item.key}: ${item.cost}P の返金失敗 (購入者: ${player.uniqueId})"
-              )
-              "&c商品を実行できず、ポイントの返金にも失敗しました。運営へ連絡してください。"
-            }
-          }
-      player.sendMessage(c(error))
-      return
-    }
-    val msg =
-        item.message
-            .replace("%player%", player.name)
-            .replace("%price%", item.cost.toString())
-            .replace(
-                "%tokens%",
-                TokenCurrencyManager.format(TokenCurrencyManager.getTokens(player)),
-            )
-    if (msg.isNotEmpty()) player.sendMessage(c(msg))
-    player.playSound(player.location, org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f)
+    event.blockMenuDrag<PointShopHolder>()
   }
 
   private fun changePage(
@@ -315,21 +220,5 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
     plugin.popupMenuEngine.open(player, "shopindex")
   }
 
-  private class PointShopHolder(val state: PlayerPointShopState) : InventoryHolder {
-    private lateinit var holderInventory: Inventory
-
-    fun attach(inventory: Inventory) {
-      holderInventory = inventory
-    }
-
-    override fun getInventory(): Inventory = holderInventory
-  }
-}
-
-internal fun dispatchPointShopCommands(
-    commands: List<String>,
-    dispatch: (String) -> Boolean,
-): Int? {
-  commands.forEachIndexed { index, command -> if (!dispatch(command)) return index }
-  return null
+  private class PointShopHolder(val state: PlayerPointShopState) : MenuInventoryHolder()
 }

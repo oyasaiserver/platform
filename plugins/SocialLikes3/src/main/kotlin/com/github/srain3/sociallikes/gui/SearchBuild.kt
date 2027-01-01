@@ -12,7 +12,6 @@ import com.github.stefvanschie.inventoryframework.pane.util.Slot
 import org.bukkit.*
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
-import org.bukkit.persistence.PersistentDataType
 import org.bukkit.scheduler.BukkitRunnable
 
 object SearchBuild {
@@ -27,13 +26,7 @@ object SearchBuild {
       itemList.add(buildSignItem(it, idKey, Bukkit.getOfflinePlayer(it.owner).name))
     }
     pagePane.populateWithItemStacks(itemList)
-    pagePane.setOnClick {
-      val id =
-          it.currentItem?.itemMeta?.persistentDataContainer?.get(idKey, PersistentDataType.INTEGER)
-              ?: return@setOnClick
-      it.whoClicked.closeInventory()
-      Bukkit.dispatchCommand(it.whoClicked, "sociallikes3:sltp $id")
-    }
+    pagePane.teleportOnBuildClick(idKey)
     gui.addPane(Slot.fromXY(0, 0), pagePane)
 
     gui.addPageNav(pagePane) {

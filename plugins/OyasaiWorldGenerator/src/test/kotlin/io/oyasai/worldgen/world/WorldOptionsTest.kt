@@ -1,5 +1,7 @@
 package io.oyasai.worldgen.world
 
+import io.oyasai.worldgen.config.loadRegistry
+import io.oyasai.worldgen.config.saveRegistry
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,11 +91,10 @@ class WorldOptionsTest {
     try {
       val yaml = YamlConfiguration().apply { options().pathSeparator('\u0000') }
       original.writeProperties(yaml.createSection(original.name))
-      yaml.save(file)
+      yaml.saveRegistry(file)
+      assertFalse(file.resolveSibling("${file.name}.tmp").exists())
       val loaded = NormalWorld(original.name, original.key)
-      loaded.readProperties(
-          checkNotNull(loadNormalYaml(file).getConfigurationSection(original.name))
-      )
+      loaded.readProperties(checkNotNull(loadRegistry(file).getConfigurationSection(original.name)))
       assertEquals(original, loaded)
     } finally {
       file.delete()

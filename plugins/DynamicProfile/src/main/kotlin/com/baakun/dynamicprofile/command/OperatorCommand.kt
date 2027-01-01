@@ -613,6 +613,14 @@ object OperatorCommand : CommandExecutor {
 }
 
 object OperatorCommandCompleter : TabCompleter {
+  private fun titleSuggestions(input: String): MutableList<String> {
+    val titleId =
+        input.toIntOrNull()
+            ?: return allTitles.keys.toList().mapTo(mutableListOf()) { it.toString() }
+    val text = getTitleFromId(titleId).title.replace(Regex("&x.{12}"), "").replace(Regex("&."), "")
+    return mutableListOf(text)
+  }
+
   override fun onTabComplete(
       sender: CommandSender,
       command: Command,
@@ -691,37 +699,11 @@ object OperatorCommandCompleter : TabCompleter {
               "add" -> return mutableListOf("<新しい称号の名前>")
               "edit",
               "remove",
-              "owners" -> {
-                val titleId =
-                    args[2].toIntOrNull()
-                        ?: return allTitles.keys
-                            .toList()
-                            .map { i: Int -> i.toString() }
-                            .toMutableList()
-                val titleText =
-                    getTitleFromId(titleId)
-                        .title
-                        .replace(Regex("&x.{12}"), "")
-                        .replace(Regex("&."), "")
-                return mutableListOf(titleText)
-              }
+              "owners",
+              "editDesc" -> return titleSuggestions(args[2])
               "give",
-              "deprive" -> return Bukkit.getOnlinePlayers().map { it.name }.toMutableList()
+              "deprive",
               "player" -> return Bukkit.getOnlinePlayers().map { it.name }.toMutableList()
-              "editDesc" -> {
-                val titleId =
-                    args[2].toIntOrNull()
-                        ?: return allTitles.keys
-                            .toList()
-                            .map { i: Int -> i.toString() }
-                            .toMutableList()
-                val titleText =
-                    getTitleFromId(titleId)
-                        .title
-                        .replace(Regex("&x.{12}"), "")
-                        .replace(Regex("&."), "")
-                return mutableListOf(titleText)
-              }
             }
           }
           "setCount" -> return BehType.entries.map { it.name }.toMutableList()
@@ -735,33 +717,9 @@ object OperatorCommandCompleter : TabCompleter {
                 return mutableListOf("<選択画面での表示優先順位>")
               }
               "give",
-              "deprive" -> {
-                val titleId =
-                    args[2].toIntOrNull()
-                        ?: return allTitles.keys
-                            .toList()
-                            .map { i: Int -> i.toString() }
-                            .toMutableList()
-                val titleText =
-                    getTitleFromId(titleId)
-                        .title
-                        .replace(Regex("&x.{12}"), "")
-                        .replace(Regex("&."), "")
-                return mutableListOf(titleText)
-              }
+              "deprive" -> return titleSuggestions(args[2])
               "edit" -> {
                 return mutableListOf("新しい称号名")
-              }
-              "editDesc" -> {
-                val titleId = args[2].toIntOrNull()
-                if (titleId != null && allTitles.containsKey(titleId)) {
-                  val title = getTitleFromId(titleId)
-                  val description = title.description
-                  if (description.isNotEmpty()) {
-                    return mutableListOf(description[0])
-                  }
-                }
-                return mutableListOf("<説明文の1行目>")
               }
             }
           }
@@ -770,18 +728,14 @@ object OperatorCommandCompleter : TabCompleter {
       }
     }
 
-    if (args.size >= 5 && args[0] == "title" && args[1] == "editDesc") {
+    if (args.size >= 4 && args[0] == "title" && args[1] == "editDesc") {
+      val index = args.size - 4
       val titleId = args[2].toIntOrNull()
       if (titleId != null && allTitles.containsKey(titleId)) {
-        val title = getTitleFromId(titleId)
-        val description = title.description
-        val lineNumber = args.size - 4
-        if (lineNumber < description.size) {
-          return mutableListOf(description[lineNumber])
-        }
+        val description = getTitleFromId(titleId).description
+        if (index < description.size) return mutableListOf(description[index])
       }
-      val lineNumber = args.size - 3
-      return mutableListOf("<説明文の${lineNumber}行目>")
+      return mutableListOf("<説明文の${index + 1}行目>")
     }
 
     return null

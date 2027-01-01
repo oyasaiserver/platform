@@ -142,6 +142,49 @@ class VoteRewardsTest {
   }
 
   @Test
+  fun finalVoteAnnouncesRecordedProgressBeforePartyAndPersistsReset() {
+    val folder = Files.createTempDirectory("votifier-party-").toFile()
+    try {
+      val events = mutableListOf<String>()
+      val defaults = testConfig(listOf("/individual %votes%"))
+      val config =
+          defaults.copy(
+              party =
+                  defaults.party.copy(votesNeeded = 2, globalCommands = listOf("/party %votes%")),
+              messages =
+                  defaults.messages.copy(
+                      prefix = "",
+                      voteBroadcastChat = "%player% %zvoteparty_votes_recorded%",
+                      partyStart = listOf("start"),
+                  ),
+          )
+      fun rewards() =
+          VoteRewards(
+              dataFolder = folder,
+              logger = Logger.getAnonymousLogger(),
+              config = config,
+              nextInt = { 0 },
+              resolveOnlinePlayer = { null },
+              resolveCachedOfflinePlayer = { null },
+              onlinePlayers = { emptyList() },
+              broadcast = events::add,
+              dispatchConsoleCommand = events::add,
+          )
+      val vote = Vote("MinecraftJP", ".Voter", "127.0.0.1", "1")
+      rewards().deliver(vote)
+      rewards().deliver(vote)
+
+      assertEquals(
+          listOf("individual 1", ".Voter 1", "individual 2", ".Voter 2", "start", "party 2"),
+          events,
+      )
+      assertEquals(0, rewards().progress())
+    } finally {
+      folder.deleteRecursively()
+    }
+  }
+
+  @Test
   fun `one failed step does not stop the remaining rewards of the vote that starts a party`() {
     val folder = Files.createTempDirectory("votifier-rewards-failure-").toFile()
     try {

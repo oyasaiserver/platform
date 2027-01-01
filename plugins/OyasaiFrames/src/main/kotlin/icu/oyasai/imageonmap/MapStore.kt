@@ -1,6 +1,10 @@
 package icu.oyasai.imageonmap
 
 import icu.oyasai.frames.FrameStore
+import icu.oyasai.frames.configureStore
+import icu.oyasai.frames.isEmptyDatabase
+import icu.oyasai.frames.schemaVersion
+import icu.oyasai.frames.transaction
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
@@ -137,31 +141,12 @@ internal class MapStore(private val file: File) : AutoCloseable {
     Class.forName("org.sqlite.JDBC")
     file.parentFile?.mkdirs()
     db = DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}")
-    db.createStatement().use {
-      it.execute("PRAGMA journal_mode=WAL")
-      it.execute("PRAGMA synchronous=FULL")
-      it.execute("PRAGMA busy_timeout=5000")
-      it.execute("PRAGMA foreign_keys=ON")
-    }
-    val version =
-        db.createStatement().use { s ->
-          s.executeQuery("PRAGMA user_version").use { r ->
-            r.next()
-            r.getInt(1)
-          }
-        }
+    db.configureStore(enableForeignKeys = true)
+    val version = db.schemaVersion()
     when (version) {
       0 -> {
-        val existing =
-            db.createStatement().use { s ->
-              s.executeQuery("SELECT COUNT(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")
-                  .use { r ->
-                    r.next()
-                    r.getInt(1)
-                  }
-            }
-        check(existing == 0) { "unversioned database is not empty" }
-        transaction {
+        check(db.isEmptyDatabase()) { "unversioned database is not empty" }
+        db.transaction {
           db.createStatement().use { s ->
             s.execute(
                 "CREATE TABLE images (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, name TEXT, columns INTEGER NOT NULL, rows INTEGER NOT NULL, created_at INTEGER, hidden INTEGER NOT NULL DEFAULT 0, source_url TEXT, fetched_url TEXT)"
@@ -200,7 +185,7 @@ internal class MapStore(private val file: File) : AutoCloseable {
           s.executeQuery("SELECT last_id FROM canvas_meta WHERE id=1").use { r -> check(r.next()) }
         }
         if (version == 1)
-            transaction {
+            db.transaction {
               db.createStatement().use { s ->
                 s.execute(
                     "CREATE TABLE animations (image_id INTEGER PRIMARY KEY REFERENCES images(id), frames INTEGER NOT NULL, delays TEXT NOT NULL, slots TEXT NOT NULL)"
@@ -236,7 +221,7 @@ internal class MapStore(private val file: File) : AutoCloseable {
       else -> error("unsupported image database version $version")
     }
     if (version != 3)
-        transaction {
+        db.transaction {
           db.createStatement().use { s ->
             s.execute("CREATE TABLE blobs (hash BLOB PRIMARY KEY, data BLOB NOT NULL)")
             s.execute("ALTER TABLE maps ADD COLUMN blob_hash BLOB REFERENCES blobs(hash)")
@@ -244,7 +229,7 @@ internal class MapStore(private val file: File) : AutoCloseable {
             s.execute("PRAGMA user_version = 3")
           }
         }
-    transaction {
+    db.transaction {
       db.createStatement().use { s ->
         val columns = mutableSetOf<String>()
         s.executeQuery("PRAGMA table_info(images)").use { r ->
@@ -254,20 +239,6 @@ internal class MapStore(private val file: File) : AutoCloseable {
         if ("fetched_url" !in columns) s.execute("ALTER TABLE images ADD COLUMN fetched_url TEXT")
         s.execute("CREATE INDEX IF NOT EXISTS images_source_url ON images(source_url)")
       }
-    }
-  }
-
-  private fun <T> transaction(block: () -> T): T {
-    db.autoCommit = false
-    try {
-      val value = block()
-      db.commit()
-      return value
-    } catch (e: Exception) {
-      db.rollback()
-      throw e
-    } finally {
-      db.autoCommit = true
     }
   }
 
@@ -324,7 +295,7 @@ internal class MapStore(private val file: File) : AutoCloseable {
   }
 
   /** Moves a prepared group atomically. The next read starts at the remaining png rows. */
-  fun writeDedupeBatch(rows: List<DedupeRow>): DedupeBatch = transaction {
+  fun writeDedupeBatch(rows: List<DedupeRow>): DedupeBatch = db.transaction {
     var added = 0L
     db.prepareStatement("UPDATE maps SET png=X'',blob_hash=? WHERE map_id=? AND png=?").use { update
       ->
@@ -568,7 +539,7 @@ internal class MapStore(private val file: File) : AutoCloseable {
               }
               packed
             }
-    transaction {
+    db.transaction {
       val oldHashes = blobHashes(imageId)
       db.prepareStatement("INSERT INTO map_books(image_id,tile,data) VALUES(?,?,?)").use { s ->
         books.forEach { (tile, data) ->
@@ -648,7 +619,7 @@ internal class MapStore(private val file: File) : AutoCloseable {
                       }
                   )
                 }
-    return transaction {
+    return db.transaction {
       val imageId =
           db.prepareStatement(
                   "INSERT INTO images(owner,columns,rows,created_at,source_url,fetched_url) VALUES(?,?,?,?,?,?)",
@@ -822,7 +793,7 @@ internal class MapStore(private val file: File) : AutoCloseable {
         }
       }
 
-  fun delete(id: Long): ImageDetails? = transaction {
+  fun delete(id: Long): ImageDetails? = db.transaction {
     val image = details(id) ?: return@transaction null
     val oldHashes = blobHashes(id)
     db.prepareStatement("DELETE FROM map_books WHERE image_id=?").use { s ->

@@ -7,7 +7,6 @@ import io.oyasai.toolbox.*
 import io.oyasai.toolbox.Tools.addText
 import io.oyasai.toolbox.Tools.allHide
 import io.oyasai.toolbox.Tools.color
-import io.oyasai.vehicle.base.VehicleBalanceSettings
 import java.util.*
 import org.bukkit.Material
 import org.bukkit.Sound
@@ -76,15 +75,7 @@ object CarBuilder2GUI {
             maxCostMap = maxCostList,
             eventVehicleMap = eventCarList,
             getCostLimit = CarBuilder2Item::getCarCostLimit,
-            resolveUnlimitedCost = { player ->
-              val configLimit = VehicleBalanceSettings.upgradeCostLimit
-              if (configLimit >= 0) {
-                configLimit
-              } else {
-                val mileage = MileagePoint.dataList[player.uniqueId]?.mileage ?: 0.0
-                (mileage / 1000.0).toInt() + 10
-              }
-            },
+            resolveUnlimitedCost = BuilderMenuSupport::resolveUnlimitedCost,
             setupButtons = ::setupCustomButtons,
             refresh = ::vehicleCustomRePane,
         ),

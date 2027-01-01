@@ -18,11 +18,9 @@ import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
-import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.SkullMeta
 
@@ -52,13 +50,7 @@ class MenuEngine(private val plugin: OyasaiMenu) : Listener {
   fun onInventoryClick(event: InventoryClickEvent) {
     val player = event.whoClicked as? Player ?: return
     val state = (event.view.topInventory.holder as? MenuHolder)?.state ?: return
-    if (event.clickedInventory == player.inventory) {
-      if (event.isShiftClick || event.action == InventoryAction.COLLECT_TO_CURSOR) {
-        event.isCancelled = true
-      }
-      return
-    }
-    event.isCancelled = true
+    if (!event.routeMenuClick(player)) return
     if (CooldownManager.isClickOnCooldown(player.uniqueId)) return
     val slot = event.rawSlot
     val menuDef =
@@ -72,11 +64,7 @@ class MenuEngine(private val plugin: OyasaiMenu) : Listener {
 
   @EventHandler
   fun onInventoryDrag(event: InventoryDragEvent) {
-    val top = event.view.topInventory
-    if (top.holder !is MenuHolder) return
-    if (event.rawSlots.any { it < top.size }) {
-      event.isCancelled = true
-    }
+    event.blockMenuDrag<MenuHolder>()
   }
 
   private fun buildInventory(
@@ -171,15 +159,7 @@ class MenuEngine(private val plugin: OyasaiMenu) : Listener {
         .forEach { it.closeInventory() }
   }
 
-  private class MenuHolder(val state: PlayerMenuState) : InventoryHolder {
-    private lateinit var holderInventory: Inventory
-
-    fun attach(inventory: Inventory) {
-      holderInventory = inventory
-    }
-
-    override fun getInventory(): Inventory = holderInventory
-  }
+  private class MenuHolder(val state: PlayerMenuState) : MenuInventoryHolder()
 
   private inner class PlaceholderContext(val player: Player) {
     val onlinePlayers: String by

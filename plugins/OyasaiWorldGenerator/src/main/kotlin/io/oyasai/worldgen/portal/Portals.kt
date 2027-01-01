@@ -1,9 +1,8 @@
 package io.oyasai.worldgen.portal
 
-import io.oyasai.worldgen.world.loadNormalYaml
+import io.oyasai.worldgen.config.loadRegistry
+import io.oyasai.worldgen.config.saveRegistry
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.util.UUID
 import kotlin.math.floor
 import org.bukkit.Bukkit
@@ -51,7 +50,7 @@ internal data class PortalImport(
 
 internal fun parsePortals(source: File): PortalImport {
   val root =
-      loadNormalYaml(source).getConfigurationSection("portals")
+      loadRegistry(source).getConfigurationSection("portals")
           ?: return PortalImport(emptyMap(), emptyList(), emptyList())
   val parsed = linkedMapOf<String, Portal>()
   val skipped = mutableListOf<String>()
@@ -127,7 +126,7 @@ class Portals(private val plugin: JavaPlugin) : Listener {
       plugin.logger.info("[OWG][portals] Created empty registry")
     }
     val loaded = parsePortals(file)
-    yaml = loadNormalYaml(file)
+    yaml = loadRegistry(file)
     entries.clear()
     entries.putAll(loaded.portals)
     reindex()
@@ -165,19 +164,7 @@ class Portals(private val plugin: JavaPlugin) : Listener {
       )
       section.set("safe-teleport", portal.safeTeleport)
     }
-    file.parentFile.mkdirs()
-    val temporary = File(file.parentFile, "${file.name}.tmp")
-    config.save(temporary)
-    try {
-      Files.move(
-          temporary.toPath(),
-          file.toPath(),
-          StandardCopyOption.ATOMIC_MOVE,
-          StandardCopyOption.REPLACE_EXISTING,
-      )
-    } finally {
-      temporary.delete()
-    }
+    config.saveRegistry(file)
     reindex()
   }
 

@@ -1,10 +1,8 @@
 package io.oyasai.signshop
 
 import com.griefcraft.lwc.LWCPlugin
-import io.oyasai.economy.api.EconomyResult
 import io.oyasai.economy.api.OyasaiEconomyApi
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
@@ -769,13 +767,7 @@ class SignShopPlugin : JavaPlugin(), Listener {
                   this@SignShopPlugin.halt(shop, "取引 $id: $reason")
                 }
               },
-              object : AsyncTradeFunds {
-                override fun withdraw(account: String, yen: Long, onResult: (MoneyResult) -> Unit) =
-                    moneyAsync(economy!!, account, yen, false, onResult)
-
-                override fun deposit(account: String, yen: Long, onResult: (MoneyResult) -> Unit) =
-                    moneyAsync(economy!!, account, yen, true, onResult)
-              },
+              EconomyTradeFunds(this, economy),
               stock,
           )
           .execute(type, player.uniqueId.toString(), owner.toString(), yen) { result ->
@@ -801,44 +793,6 @@ class SignShopPlugin : JavaPlugin(), Listener {
       if (player.isOnline) player.sendMessage("取引を開始できませんでした")
     } finally {
       if (!handoff) releaseLocks()
-    }
-  }
-
-  private fun moneyAsync(
-      economy: OyasaiEconomyApi,
-      account: String,
-      yen: Long,
-      deposit: Boolean,
-      onResult: (MoneyResult) -> Unit,
-  ) {
-    val uuid =
-        try {
-          UUID.fromString(account)
-        } catch (_: Exception) {
-          onResult(MoneyResult.UNKNOWN)
-          return
-        }
-    val response =
-        try {
-          if (deposit) economy.deposit("yen", uuid, yen) else economy.withdraw("yen", uuid, yen)
-        } catch (_: Exception) {
-          onResult(MoneyResult.UNKNOWN)
-          return
-        }
-    if (!response.accepted) {
-      onResult(MoneyResult.FAILED)
-      return
-    }
-    val future = response.completion.copy().orTimeout(15L, TimeUnit.SECONDS)
-    future.whenComplete { result, error ->
-      val mapped =
-          if (error != null || result == null) MoneyResult.UNKNOWN else moneyResult(result, yen)
-      val deliver = Runnable { onResult(mapped) }
-      if (server.isPrimaryThread || !isEnabled) {
-        deliver.run()
-      } else {
-        server.scheduler.runTask(this, deliver)
-      }
     }
   }
 
@@ -1026,11 +980,3 @@ internal fun denyUse(type: String, isOp: Boolean, hasPermission: (String) -> Boo
         !hasPermission("Signshop.Signs.*") &&
         !hasPermission("SignShop.Admin.$type") &&
         !hasPermission("SignShop.Admin.*")
-
-internal fun moneyResult(response: EconomyResult, yen: Long): MoneyResult =
-    when (response) {
-      is EconomyResult.Success ->
-          if (kotlin.math.abs(response.delta) == yen) MoneyResult.OK else MoneyResult.UNKNOWN
-      is EconomyResult.InsufficientFunds -> MoneyResult.FAILED
-      is EconomyResult.Failed -> MoneyResult.UNKNOWN
-    }

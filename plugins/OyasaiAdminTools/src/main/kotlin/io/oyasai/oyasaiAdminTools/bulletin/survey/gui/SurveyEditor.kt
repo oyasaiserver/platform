@@ -186,22 +186,12 @@ object SurveyEditor {
 
     // Expiration
     pane.addItem(
-        BulletinGUIUtils.createSettingItem(
+        BulletinGUIUtils.expirationItem(
             player,
-            Material.COMPASS,
-            "期限設定 (UNIXミリ秒)",
-            survey.expiresAt?.toString() ?: "",
             survey.title,
-            "期限設定",
-            "自動停止する期限をUNIXタイムスタンプ(ミリ秒)で入力してください。",
+            survey.expiresAt,
             "survey:${survey.id}:expiresAt",
-        ) { input ->
-          val cleaned = input.trim()
-          if (cleaned.isNotEmpty() && cleaned.toLongOrNull() == null) {
-            player.msg("<red>無効なUNIXタイムスタンプです。</red>")
-            return@createSettingItem
-          }
-          val time = cleaned.ifBlank { null }?.toLongOrNull()
+        ) { time ->
           BulletinManagerUtils.updateSurvey(survey.id) { it.copy(expiresAt = time) }
           open(player, SurveyManager.surveys.find { it.id == survey.id })
         },
@@ -211,30 +201,15 @@ object SurveyEditor {
 
     // Groups
     pane.addItem(
-        GuiItem(
-            ItemStack(Material.WHITE_BANNER).apply {
-              itemMeta = itemMeta.apply {
-                displayName("<yellow>ターゲットグループ設定</yellow>".mm())
-                lore(
-                    listOf(
-                        "<gray>現在: ${survey.targetGroups.joinToString(", ").ifEmpty { "全員" }}</gray>"
-                            .mm(),
-                        "<gray>クリックしてGUIで選択</gray>".mm(),
-                    )
-                )
-              }
-            }
-        ) {
-          BulletinGUIUtils.openTargetGroupsEditor(
-              player,
-              survey.id,
-              survey.targetGroups,
-              { newGroups ->
-                BulletinManagerUtils.updateSurvey(survey.id) { it.copy(targetGroups = newGroups) }
-              },
-              { open(player, SurveyManager.surveys.find { it.id == survey.id }) },
-          )
-        },
+        BulletinGUIUtils.targetGroupsItem(
+            player,
+            survey.id,
+            survey.targetGroups,
+            { newGroups ->
+              BulletinManagerUtils.updateSurvey(survey.id) { it.copy(targetGroups = newGroups) }
+            },
+            { open(player, SurveyManager.surveys.find { it.id == survey.id }) },
+        ),
         1,
         2,
     )

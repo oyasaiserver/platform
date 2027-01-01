@@ -35,3 +35,12 @@ data class SVGroup(
     var startTime: Long? = null,
     var endTime: Long? = null,
 )
+
+/** A higher group limit leaves existing per-sign limits unchanged. */
+internal fun SVGroup.updateVoteLimit(limit: Int, signs: Map<Int, SVSign>) {
+  maxVotesPerPlayer = limit
+  for (id in signIds) {
+    val sign = signs[id] ?: continue
+    if (sign.maxVotesPerSign > limit) sign.maxVotesPerSign = limit
+  }
+}

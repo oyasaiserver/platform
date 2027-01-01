@@ -9,15 +9,35 @@ import org.bukkit.command.CommandSender
 import org.bukkit.command.PluginIdentifiableCommand
 import org.bukkit.entity.Player
 
+internal class GiveAllConfirmations {
+  private data class Confirmation(val amount: Long, val silent: Boolean, val expires: Long)
+
+  private val pending = mutableMapOf<UUID, Confirmation>()
+
+  fun request(player: UUID, amount: Long, silent: Boolean, now: Long) {
+    expire(now)
+    pending[player] = Confirmation(amount, silent, now + 30_000_000_000L)
+  }
+
+  fun consume(player: UUID, amount: Long, silent: Boolean, now: Long): Boolean {
+    expire(now)
+    // A mismatched confirmation consumes the request too.
+    val request = pending.remove(player) ?: return false
+    return request.amount == amount && request.silent == silent
+  }
+
+  private fun expire(now: Long) {
+    pending.entries.removeIf { it.value.expires < now }
+  }
+}
+
 internal class EconomyCommand(
     private val owner: OyasaiEconomyPlugin,
     private val currency: String,
     name: String,
     private val shortcut: String? = null,
 ) : Command(name), PluginIdentifiableCommand {
-  private data class Confirmation(val amount: Long, val silent: Boolean, val expires: Long)
-
-  private val confirmations = mutableMapOf<UUID, Confirmation>()
+  private val confirmations = GiveAllConfirmations()
 
   override fun getPlugin() = owner
 
@@ -128,21 +148,14 @@ internal class EconomyCommand(
         val value = amount(args[0])
         if (sender is Player) {
           val now = System.nanoTime()
-          confirmations.entries.removeIf { it.value.expires < now }
           if (args.size == 1) {
-            confirmations[sender.uniqueId] = Confirmation(value, silent, now + 30_000_000_000L)
+            confirmations.request(sender.uniqueId, value, silent, now)
             sender.sendMessage(
                 "30秒以内に /$label giveall ${args[0]} confirm${if (silent) " -s" else ""} で確定してください。"
             )
             return
           }
-          val confirmation = confirmations.remove(sender.uniqueId)
-          require(
-              confirmation != null &&
-                  confirmation.amount == value &&
-                  confirmation.silent == silent &&
-                  confirmation.expires >= now
-          ) {
+          require(confirmations.consume(sender.uniqueId, value, silent, now)) {
             "確認が無効か期限切れです。もう一度 giveall を実行してください。"
           }
         }

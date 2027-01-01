@@ -325,28 +325,24 @@ object FacadeGenerator {
     // Lucarne mini-roof at Y=29
     ctx.fillD(x1, x2, 29, 29, -1, 1, m.roofDark)
   }
-
-  // -----------------------------------------------------------------------
-  // Orientation vectors
-  // -----------------------------------------------------------------------
-
-  /**
-   * Returns (right, back) BlockVector3 pair for the given targeted block face.
-   *
-   * right = player's right when looking at the face (cross(viewDir, up)) back = into the wall
-   * (opposite of face normal)
-   */
-  private fun faceVectors(face: BlockFace): Pair<BlockVector3, BlockVector3> =
-      when (face) {
-        // Player on south side, looks north → right=+X, back=-Z
-        BlockFace.SOUTH -> Pair(BlockVector3.at(1, 0, 0), BlockVector3.at(0, 0, -1))
-        // Player on north side, looks south → right=-X, back=+Z
-        BlockFace.NORTH -> Pair(BlockVector3.at(-1, 0, 0), BlockVector3.at(0, 0, 1))
-        // Player on east side, looks west → right=-Z, back=-X
-        BlockFace.EAST -> Pair(BlockVector3.at(0, 0, -1), BlockVector3.at(-1, 0, 0))
-        // Player on west side, looks east → right=+Z, back=+X
-        BlockFace.WEST -> Pair(BlockVector3.at(0, 0, 1), BlockVector3.at(1, 0, 0))
-        // Fallback (top/bottom face: treat as SOUTH)
-        else -> Pair(BlockVector3.at(1, 0, 0), BlockVector3.at(0, 0, -1))
-      }
 }
+
+/**
+ * Returns (right, back) BlockVector3 pair for the given targeted block face.
+ *
+ * right = player's right when looking at the face (cross(viewDir, up)) back = into the wall
+ * (opposite of face normal)
+ */
+internal fun faceVectors(face: BlockFace): Pair<BlockVector3, BlockVector3> =
+    when (face) {
+      // Player on south side, looks north → right=+X, back=-Z
+      BlockFace.SOUTH -> Pair(BlockVector3.at(1, 0, 0), BlockVector3.at(0, 0, -1))
+      // Player on north side, looks south → right=-X, back=+Z
+      BlockFace.NORTH -> Pair(BlockVector3.at(-1, 0, 0), BlockVector3.at(0, 0, 1))
+      // Player on east side, looks west → right=-Z, back=-X
+      BlockFace.EAST -> Pair(BlockVector3.at(0, 0, -1), BlockVector3.at(-1, 0, 0))
+      // Player on west side, looks east → right=+Z, back=+X
+      BlockFace.WEST -> Pair(BlockVector3.at(0, 0, 1), BlockVector3.at(1, 0, 0))
+      // Fallback (top/bottom face: treat as SOUTH)
+      else -> Pair(BlockVector3.at(1, 0, 0), BlockVector3.at(0, 0, -1))
+    }

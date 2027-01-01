@@ -1,4 +1,7 @@
-import { Container } from "@oyasaiserver/cdktf-bindings/providers/docker/container";
+import {
+  Container,
+  type ContainerConfig,
+} from "@oyasaiserver/cdktf-bindings/providers/docker/container";
 import { Image } from "@oyasaiserver/cdktf-bindings/providers/docker/image";
 import { Network } from "@oyasaiserver/cdktf-bindings/providers/docker/network";
 import { DockerProvider } from "@oyasaiserver/cdktf-bindings/providers/docker/provider";
@@ -95,10 +98,6 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
       // keep-sorted start
       caddy: join(baseHostPath, "caddy"),
       mariadb: join(baseHostPath, "mariadb"),
-      minecraftAxiom: join(baseHostPath, "minecraft-axiom"),
-      minecraftLobby: join(baseHostPath, "minecraft-lobby"),
-      minecraftMain: join(baseHostPath, "minecraft-main"),
-      minecraftSurvival: join(baseHostPath, "minecraft-survival"),
       velocity: join(baseHostPath, "velocity"),
       // keep-sorted end
     } as const;
@@ -127,12 +126,15 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
       ],
     });
 
-    const minecraftMainContainer = new Container(
-      this,
-      this.t("minecraft-main-container"),
-      {
-        image: imageId("oyasai-minecraft-main"),
-        name: "oyasai-minecraft-main",
+    const minecraftContainer = (
+      server: "main" | "lobby" | "axiom" | "survival",
+      config: Pick<ContainerConfig, "env" | "ports" | "cpuSet">,
+    ) => {
+      const directory = `minecraft-${server}`;
+      const name = `oyasai-${directory}`;
+      return new Container(this, this.t(`${directory}-container`), {
+        image: imageId(name),
+        name,
         dependsOn: [mariadbContainer],
         restart: "unless-stopped",
         tty: true,
@@ -140,125 +142,72 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
         destroyGraceSeconds: 2 * 60,
         init: true,
         networksAdvanced: [network],
-        ports: ports({
-          tcp: [
-            8100, // Bluemap
-            8192, // Votifier
-            25575, // Rcon
-          ],
-        }),
-        env: envs({
-          MEMORY: this.isMaster
-            ? // On-prem has 64GB. ZGC heaps count as shared memory and can
-              // only go to swap, so keep the on-prem heap total (main 26 +
-              // survival 4 + axiom 6 + velocity 4 + lobby 2) at 42G or less.
-              "26G"
-            : // GitHub Action runners have 16G
-              "10G",
-          RCON_PASSWORD: randoms.rconPassword.result,
-
-          ...(this.isMaster && {
-            DISCORDSRV_TOKEN: secret("DISCORDSRV_TOKEN"),
-          }),
-          FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
-          PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
-        }),
+        ...config,
         volumes: [
           {
             containerPath: "/data",
-            hostPath: hostPaths.minecraftMain,
+            hostPath: join(baseHostPath, directory),
           },
         ],
+      });
+    };
+
+    const minecraftMainContainer = minecraftContainer("main", {
+      ports: ports({
+        tcp: [
+          8100, // Bluemap
+          8192, // Votifier
+          25575, // Rcon
+        ],
+      }),
+      env: envs({
+        MEMORY: this.isMaster
+          ? // On-prem has 64GB. ZGC heaps count as shared memory and can
+            // only go to swap, so keep the on-prem heap total (main 26 +
+            // survival 4 + axiom 6 + velocity 4 + lobby 2) at 42G or less.
+            "26G"
+          : // GitHub Action runners have 16G
+            "10G",
+        RCON_PASSWORD: randoms.rconPassword.result,
+
         ...(this.isMaster && {
-          // Pin container to P-cores only (logical CPUs 0–11) to avoid latency
-          // spikes caused by the main tick thread being scheduled on E-cores.
-          cpuSet: "0-11",
+          DISCORDSRV_TOKEN: secret("DISCORDSRV_TOKEN"),
         }),
-      },
-    );
+        FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
+        PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
+      }),
+      ...(this.isMaster && {
+        // Pin container to P-cores only (logical CPUs 0–11) to avoid latency
+        // spikes caused by the main tick thread being scheduled on E-cores.
+        cpuSet: "0-11",
+      }),
+    });
 
-    const minecraftLobbyContainer = new Container(
-      this,
-      this.t("minecraft-lobby-container"),
-      {
-        image: imageId("oyasai-minecraft-lobby"),
-        name: "oyasai-minecraft-lobby",
-        dependsOn: [mariadbContainer],
-        restart: "unless-stopped",
-        tty: true,
-        stdinOpen: true,
-        destroyGraceSeconds: 2 * 60,
-        init: true,
-        networksAdvanced: [network],
-        env: envs({
-          FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
-          MEMORY: this.isMaster ? "2G" : "1G",
-          PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
-        }),
-        volumes: [
-          {
-            containerPath: "/data",
-            hostPath: hostPaths.minecraftLobby,
-          },
-        ],
-      },
-    );
+    minecraftContainer("lobby", {
+      env: envs({
+        FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
+        MEMORY: this.isMaster ? "2G" : "1G",
+        PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
+      }),
+    });
 
-    const minecraftAxiomContainer = new Container(
-      this,
-      this.t("minecraft-axiom-container"),
-      {
-        image: imageId("oyasai-minecraft-axiom"),
-        name: "oyasai-minecraft-axiom",
-        dependsOn: [mariadbContainer],
-        restart: "unless-stopped",
-        tty: true,
-        stdinOpen: true,
-        destroyGraceSeconds: 2 * 60,
-        init: true,
-        networksAdvanced: [network],
-        env: envs({
-          FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
-          MEMORY: this.isMaster ? "6G" : "1G",
-          PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
-          RCON_PASSWORD: randoms.rconPassword.result,
-        }),
-        volumes: [
-          {
-            containerPath: "/data",
-            hostPath: hostPaths.minecraftAxiom,
-          },
-        ],
-      },
-    );
+    const minecraftAxiomContainer = minecraftContainer("axiom", {
+      env: envs({
+        FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
+        MEMORY: this.isMaster ? "6G" : "1G",
+        PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
+        RCON_PASSWORD: randoms.rconPassword.result,
+      }),
+    });
 
-    const minecraftSurvivalContainer = new Container(
-      this,
-      this.t("minecraft-survival-container"),
-      {
-        image: imageId("oyasai-minecraft-survival"),
-        name: "oyasai-minecraft-survival",
-        dependsOn: [mariadbContainer],
-        restart: "unless-stopped",
-        tty: true,
-        stdinOpen: true,
-        destroyGraceSeconds: 2 * 60,
-        init: true,
-        networksAdvanced: [network],
-        env: envs({
-          FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
-          MEMORY: this.isMaster ? "4G" : "1G",
-          PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
-          RCON_PASSWORD: randoms.rconPassword.result,
-        }),
-        volumes: [
-          {
-            containerPath: "/data",
-            hostPath: hostPaths.minecraftSurvival,
-          },
-        ],
-      },
-    );
+    const minecraftSurvivalContainer = minecraftContainer("survival", {
+      env: envs({
+        FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
+        MEMORY: this.isMaster ? "4G" : "1G",
+        PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
+        RCON_PASSWORD: randoms.rconPassword.result,
+      }),
+    });
 
     new Container(this, this.t("velocity-container"), {
       image: imageId("oyasai-velocity"),

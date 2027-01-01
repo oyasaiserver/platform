@@ -85,7 +85,15 @@ class DiceManager(val plugin: Plugin, val diceItem: DiceItem) {
    * @return 処理が正常に行われたら true、投擲中など不可の場合は false
    */
   @JvmOverloads
-  fun giveOrUpdateDice(player: Player, mode: DiceMode = DiceMode.ONE_D6): Boolean {
+  fun giveOrUpdateDice(player: Player, mode: DiceMode = DiceMode.ONE_D6): Boolean =
+      giveDice(player, mode, updateExisting = true)
+
+  /** 投擲中や既に所持している場合は配布せず false を返す。 */
+  @JvmOverloads
+  fun giveDiceSafely(player: Player, mode: DiceMode = DiceMode.ONE_D6): Boolean =
+      giveDice(player, mode, updateExisting = false)
+
+  private fun giveDice(player: Player, mode: DiceMode, updateExisting: Boolean): Boolean {
     // 1. すでにフィールド上に投げている場合
     if (hasActiveDice(player)) {
       player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.8f, 1.0f)
@@ -95,31 +103,20 @@ class DiceManager(val plugin: Plugin, val diceItem: DiceItem) {
       return false
     }
 
-    // 2. すでにインベントリに持っている場合: モードを更新
+    // 2. 所持している場合は重複を除き、呼び出し元に応じて拒否またはモード変更する
     if (diceItem.hasDice(player)) {
       diceItem.sanitizePlayerDice(player)
-      for (slot in 0 until player.inventory.size) {
-        val dice = player.inventory.getItem(slot) ?: continue
-        if (diceItem.isDice(dice)) {
-          val updated = diceItem.updateDiceSettings(dice, newMode = mode)
-          if (updated !== dice) {
-            player.inventory.setItem(slot, updated)
-          }
-          player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.8f, 1.2f)
-          player.sendMessage(
-              Component.text("[おやさいサイコロ] 🎲 手持ちのサイコロのモードを ", NamedTextColor.GOLD)
-                  .append(Component.text(mode.displayName, NamedTextColor.GREEN))
-                  .append(Component.text(" に切り替えました！（サイコロは1人1個までです）", NamedTextColor.GOLD))
-          )
-          return true
-        }
+      if (!updateExisting) {
+        player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.8f, 1.0f)
+        player.sendMessage(
+            Component.text(
+                "[おやさいサイコロ] 🎲 サイコロはすでに持っています！（スニーク＋右クリックでいつでもモード変更できます）",
+                NamedTextColor.YELLOW,
+            )
+        )
+        return false
       }
-      val offHand = player.inventory.itemInOffHand
-      if (diceItem.isDice(offHand)) {
-        val updated = diceItem.updateDiceSettings(offHand, newMode = mode)
-        if (updated !== offHand) {
-          player.inventory.setItemInOffHand(updated)
-        }
+      if (updateInventoryDice(player, mode) || updateOffHandDice(player, mode)) {
         player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.8f, 1.2f)
         player.sendMessage(
             Component.text("[おやさいサイコロ] 🎲 手持ちのサイコロのモードを ", NamedTextColor.GOLD)
@@ -149,51 +146,26 @@ class DiceManager(val plugin: Plugin, val diceItem: DiceItem) {
     return true
   }
 
-  /**
-   * 安全にサイコロを1個配布する（重複入手・投擲中の不正入手防止）
-   *
-   * @return 配布成功なら true、すでに所持・投擲中なら false
-   */
-  @JvmOverloads
-  fun giveDiceSafely(player: Player, mode: DiceMode = DiceMode.ONE_D6): Boolean {
-    // 1. すでにフィールド上に投げている場合
-    if (hasActiveDice(player)) {
-      player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.8f, 1.0f)
-      player.sendMessage(
-          Component.text("[おやさいサイコロ] 🎲 現在サイコロを投擲中です！拾うか回収（15秒）されるまでお待ちください。", NamedTextColor.RED)
-      )
-      return false
+  private fun updateInventoryDice(
+      player: Player,
+      mode: DiceMode,
+      broadcast: Boolean? = null,
+  ): Boolean {
+    for (slot in 0 until player.inventory.size) {
+      val dice = player.inventory.getItem(slot) ?: continue
+      if (!diceItem.isDice(dice)) continue
+      val updated = diceItem.updateDiceSettings(dice, newMode = mode, newBroadcast = broadcast)
+      if (updated !== dice) player.inventory.setItem(slot, updated)
+      return true
     }
+    return false
+  }
 
-    // 2. すでにインベントリに持っている場合
-    if (diceItem.hasDice(player)) {
-      diceItem.sanitizePlayerDice(player)
-      player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.8f, 1.0f)
-      player.sendMessage(
-          Component.text(
-              "[おやさいサイコロ] 🎲 サイコロはすでに持っています！（スニーク＋右クリックでいつでもモード変更できます）",
-              NamedTextColor.YELLOW,
-          )
-      )
-      return false
-    }
-
-    // 3. 配布
-    if (player.inventory.firstEmpty() == -1) {
-      player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.8f, 1.0f)
-      player.sendMessage(
-          Component.text("[おやさいサイコロ] 🎲 インベントリがいっぱいのためサイコロを受け取れません。", NamedTextColor.RED)
-      )
-      return false
-    }
-    val item = diceItem.createDice(mode)
-    player.inventory.addItem(item)
-    player.playSound(player.location, Sound.ENTITY_ITEM_PICKUP, 0.8f, 1.2f)
-    player.sendMessage(
-        Component.text("[おやさいサイコロ] 🎲 サイコロ (", NamedTextColor.GREEN)
-            .append(Component.text(mode.displayName, NamedTextColor.YELLOW))
-            .append(Component.text(") を手に入れました！右クリック長押しで投げてみよう！", NamedTextColor.GREEN))
-    )
+  private fun updateOffHandDice(player: Player, mode: DiceMode): Boolean {
+    val offHand = player.inventory.itemInOffHand
+    if (!diceItem.isDice(offHand)) return false
+    val updated = diceItem.updateDiceSettings(offHand, newMode = mode)
+    if (updated !== offHand) player.inventory.setItemInOffHand(updated)
     return true
   }
 
@@ -252,17 +224,7 @@ class DiceManager(val plugin: Plugin, val diceItem: DiceItem) {
     // すでにインベントリにサイコロを持っている場合は重複付与せず設定のみ更新
     if (diceItem.hasDice(player)) {
       diceItem.sanitizePlayerDice(player)
-      for (slot in 0 until player.inventory.size) {
-        val dice = player.inventory.getItem(slot) ?: continue
-        if (diceItem.isDice(dice)) {
-          val updated =
-              diceItem.updateDiceSettings(dice, newMode = mode, newBroadcast = isBroadcast)
-          if (updated !== dice) {
-            player.inventory.setItem(slot, updated)
-          }
-          break
-        }
-      }
+      updateInventoryDice(player, mode, isBroadcast)
       return
     }
 

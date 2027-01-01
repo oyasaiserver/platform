@@ -56,27 +56,33 @@ object OyasaiTabSnapshotCodec {
   private const val MAX_SERVER_NAME_LENGTH = 64
   private const val MAX_PLAYER_NAME_LENGTH = 512
 
-  fun encode(snapshot: OyasaiTabSnapshot): ByteArray {
-    require(
-        snapshot.serverName.isNotBlank() && snapshot.serverName.length <= MAX_SERVER_NAME_LENGTH
-    ) {
-      "Invalid OyasaiTab snapshot serverName."
+  private fun requireServerName(serverName: String, field: String) {
+    require(serverName.isNotBlank() && serverName.length <= MAX_SERVER_NAME_LENGTH) {
+      "Invalid OyasaiTab $field serverName."
     }
-    require(snapshot.players.size <= MAX_PLAYERS) { "OyasaiTab snapshot has too many players." }
+  }
+
+  private fun requirePlayerCount(count: Int) {
+    require(count <= MAX_PLAYERS) { "OyasaiTab snapshot has too many players." }
+  }
+
+  private fun requirePlayerName(nameLegacy: String) {
+    require(nameLegacy.length <= MAX_PLAYER_NAME_LENGTH) {
+      "OyasaiTab player nameLegacy is too long."
+    }
+  }
+
+  fun encode(snapshot: OyasaiTabSnapshot): ByteArray {
+    requireServerName(snapshot.serverName, "snapshot")
+    requirePlayerCount(snapshot.players.size)
     val bytes = ByteArrayOutputStream()
     DataOutputStream(bytes).use { out ->
       out.writeByte(VERSION)
       out.writeUTF(snapshot.serverName)
       out.writeShort(snapshot.players.size)
       snapshot.players.forEach { player ->
-        require(player.nameLegacy.length <= MAX_PLAYER_NAME_LENGTH) {
-          "OyasaiTab player nameLegacy is too long."
-        }
-        require(
-            player.serverName.isNotBlank() && player.serverName.length <= MAX_SERVER_NAME_LENGTH
-        ) {
-          "Invalid OyasaiTab player serverName."
-        }
+        requirePlayerName(player.nameLegacy)
+        requireServerName(player.serverName, "player")
         out.writeLong(player.uuid.mostSignificantBits)
         out.writeLong(player.uuid.leastSignificantBits)
         out.writeUTF(player.nameLegacy)
@@ -91,24 +97,16 @@ object OyasaiTabSnapshotCodec {
       DataInputStream(ByteArrayInputStream(bytes)).use { input ->
         require(input.readUnsignedByte() == VERSION) { "Unsupported OyasaiTab snapshot version." }
         val serverName = input.readUTF()
-        require(serverName.isNotBlank() && serverName.length <= MAX_SERVER_NAME_LENGTH) {
-          "Invalid OyasaiTab snapshot serverName."
-        }
+        requireServerName(serverName, "snapshot")
         val count = input.readUnsignedShort()
-        require(count <= MAX_PLAYERS) { "OyasaiTab snapshot has too many players." }
+        requirePlayerCount(count)
         val players =
             List(count) {
               val uuid = UUID(input.readLong(), input.readLong())
               val nameLegacy = input.readUTF()
-              require(nameLegacy.length <= MAX_PLAYER_NAME_LENGTH) {
-                "OyasaiTab player nameLegacy is too long."
-              }
+              requirePlayerName(nameLegacy)
               val playerServerName = input.readUTF()
-              require(
-                  playerServerName.isNotBlank() && playerServerName.length <= MAX_SERVER_NAME_LENGTH
-              ) {
-                "Invalid OyasaiTab player serverName."
-              }
+              requireServerName(playerServerName, "player")
               OyasaiTabPlayerSnapshot(
                   uuid = uuid,
                   nameLegacy = nameLegacy,
