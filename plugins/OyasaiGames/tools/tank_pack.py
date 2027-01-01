@@ -70,6 +70,14 @@ def texture(jar, block):
     if not re.fullmatch(r"minecraft:[a-z0-9_]+", block):
         return None
     name = block.split(":")[1]
+    try:
+        return cube_texture(jar, name)
+    except KeyError:
+        # An unavailable blockstate, model or texture key must not drop the entire fleet.
+        return None
+
+
+def cube_texture(jar, name):
     state = json.loads(jar.read(f"assets/minecraft/blockstates/{name}.json"))
     variant = state.get("variants", {}).get("")
     if not isinstance(variant, dict) or set(variant) != {"model"}:
@@ -78,7 +86,8 @@ def texture(jar, block):
     model = json.loads(jar.read(f"assets/minecraft/models/{path}.json"))
     if model.get("parent", "").removeprefix("minecraft:") != "block/cube_all":
         return None
-    return model["textures"]["all"]
+    value = model["textures"]["all"]
+    return None if value.startswith("#") else value
 
 
 def bake(part, tex):
