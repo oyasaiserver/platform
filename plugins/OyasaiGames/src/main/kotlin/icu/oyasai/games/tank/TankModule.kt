@@ -1,7 +1,9 @@
 package icu.oyasai.games.tank
 
 import icu.oyasai.games.OyasaiGamesPlugin
+import java.util.UUID
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import org.bukkit.Bukkit
 import org.bukkit.Color
 import org.bukkit.FluidCollisionMode
 import org.bukkit.Location
@@ -34,17 +36,28 @@ import org.bukkit.persistence.PersistentDataType
 import org.bukkit.scheduler.BukkitTask
 import org.bukkit.util.Vector
 
-/** `/tank` の Tab 補完の候補。サーバーなしで試せるように分けている。 */
-internal fun tankCompletions(args: Array<out String>): List<String> =
-    when (args.size) {
-      1 -> listOf("spawn", "dummy", "clear", "rpm").filter { it.startsWith(args[0]) }
-      2 -> TankRules.SPECS.map { it.key }.filter { it.startsWith(args[1]) }
-      else -> emptyList()
-    }
+private val matchActions = listOf("join", "leave", "select", "status", "start", "stop")
+
+internal fun tankCompletions(
+    args: Array<out String>,
+    vehicles: Set<String> = emptySet(),
+    spawnCount: Int = 0,
+): List<String> {
+  val action = args.firstOrNull()?.lowercase() ?: return emptyList()
+  val candidates =
+      when {
+        args.size == 1 -> listOf("spawn", "dummy", "clear", "rpm") + matchActions
+        args.size == 2 && action in listOf("spawn", "dummy") -> TankRules.SPECS.map { it.key }
+        args.size == 2 && action == "join" -> listOf("red", "blue")
+        (args.size == 2 && action == "select") || (args.size == 3 && action == "join") -> vehicles
+        args.size == 3 && action == "select" -> (1..spawnCount).map { it.toString() }
+        else -> emptyList()
+      }
+  return candidates.filter { it.startsWith(args.last(), ignoreCase = true) }
+}
 
 /**
- * 戦車バトルの試作。`/tank spawn [種類]` で自分が乗る戦車、`/tank dummy [種類]` で動かない標的を出す。
- * 左クリックで主砲、右クリック（押し続け）で同軸機銃。降りる（Shift）と戦車は消える。試合・チーム・報酬はまだない。
+ * 単独の試乗・標的とチーム戦で、戦車の操作・表示・射撃を共有する。 試合の進行とプレイヤーの復元は [TankBattle] が受け持つ。
  *
  * 右クリックは手に何か持っていないとサーバーへ届かないので、乗っている間はホットバーの空き枠に操縦用のアイテムを置いて持たせる。 降りる・消えると取り除き、
  * 落とす・持ち替える・動かすことはできない。クラッシュで残っても参加時に取り除く。
@@ -59,8 +72,9 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       var life: Int = TankRules.SHELL_LIFE_TICKS,
   )
 
+  private var battle: TankBattle? = null
   private val tanks = mutableListOf<Tank>()
-  private val shells = mutableListOf<Shell>()
+  private val shells = linkedSetOf<Shell>()
   private var task: BukkitTask? = null
   private var tickCount = 0
   /** 最高速のときの転輪の毎分回転数。/tank rpm で変え、config.yml の tank.wheel-rpm に残す。 */
@@ -74,12 +88,25 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     command.setExecutor(this)
     command.tabCompleter = this
     plugin.server.pluginManager.registerEvents(this, plugin)
+    val settings =
+        try {
+          TankBattleConfig.read(plugin.config)
+        } catch (failure: IllegalArgumentException) {
+          plugin.logger.warning("戦車バトルの設定が不正です（${failure.message}）。試合を無効にします。")
+          null
+        }
+    if (settings != null) {
+      battle = TankBattle(plugin, this, settings)
+      battle?.enable()
+    } else TankBattlePlayers.enableRecoveryIfNeeded(plugin)
     task = plugin.server.scheduler.runTaskTimer(plugin, Runnable { tick() }, 1L, 1L)
   }
 
   fun disable() {
     task?.cancel()
     task = null
+    battle?.disable()
+    battle = null
     tanks.toList().forEach(::destroy)
     shells.clear()
   }
@@ -95,6 +122,18 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       return true
     }
     val action = args.firstOrNull()?.lowercase()
+    val match = battle
+    if (action in matchActions) {
+      if (action == "join" && sender is Player && driving(sender) != null)
+          sender.sendMessage("戦車から降りてから参加してください。")
+      else if (match == null) sender.sendMessage("戦車バトルの設定を確認してください。")
+      else match.command(sender, args)
+      return true
+    }
+    if (sender is Player && match?.playing(sender) == true) {
+      sender.sendMessage("試合中は /tank status・select・leave が使えます。")
+      return true
+    }
     if (action == "rpm") {
       val rpm = args.getOrNull(1)?.toDoubleOrNull()
       if (rpm != null && rpm in 0.0..2000.0) {
@@ -108,8 +147,8 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val player = sender as? Player ?: return true.also { sender.sendMessage("プレイヤーのみ使えます。") }
     if (action == "clear") {
       if (player.hasPermission("oyasaigames.admin")) {
-        tanks.toList().forEach(::destroy)
-        player.sendMessage("戦車をすべて片付けました。")
+        tanks.filter { it.team == null }.forEach(::destroy)
+        player.sendMessage("試合外の戦車をすべて片付けました。")
       } else {
         tanks.filter { it.driver?.uniqueId == player.uniqueId }.toList().forEach(::destroy)
         player.sendMessage("自分の戦車を片付けました。")
@@ -120,7 +159,8 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     when {
       action != "spawn" && action != "dummy" ->
           player.sendMessage(
-              "/tank spawn [種類]（乗る） | /tank dummy [種類]（標的） | /tank clear | /tank rpm [数]\n$kinds"
+              "/tank join [red|blue] [車種] | /tank select <車種> [地点番号] | /tank leave | /tank status | /tank start | /tank stop\n" +
+                  "/tank spawn [種類]（乗る） | /tank dummy [種類]（標的） | /tank clear | /tank rpm [数]\n$kinds"
           )
       spec == null -> player.sendMessage("その種類はありません。\n$kinds")
       else -> spawn(player, action == "spawn", spec)
@@ -137,7 +177,35 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       command: Command,
       alias: String,
       args: Array<out String>,
-  ): List<String> = tankCompletions(args)
+  ): List<String> =
+      tankCompletions(
+          args,
+          battle?.config?.vehicles?.keys.orEmpty(),
+          if (sender is Player) battle?.spawnCount(sender) ?: 0 else 0,
+      )
+
+  /** 試合側から 1 両ずつ登録する。通常の spawn / dummy は従来どおり。 */
+  internal fun spawnBot(
+      at: Location,
+      spec: TankSpec,
+      difficulty: BotDifficulty,
+      style: BotStyle,
+      team: BattleTeam,
+      id: UUID,
+      mission: (Tank) -> BotMission,
+  ): Tank {
+    check(Bukkit.isPrimaryThread() && task != null)
+    val skill = difficulty.read { (plugin.config.get(it) as? Number)?.toDouble() }
+    val tank = Tank(requireNotNull(at.world), at, null, spec, model(spec), team, id)
+    tank.pilot = TankPilot(tank, tanks, skill, style, mission)
+    tanks += tank
+    return tank
+  }
+
+  internal fun removeBot(tank: Tank) {
+    check(Bukkit.isPrimaryThread())
+    if (tank in tanks && tank.pilot != null) destroy(tank)
+  }
 
   private fun spawn(player: Player, driven: Boolean, spec: TankSpec) {
     if (driven && tanks.any { it.driver == player }) {
@@ -152,20 +220,49 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val look = player.location.direction.setY(0).normalize()
     val at = player.location.clone().add(look.multiply(if (driven) 0.0 else spec.length + 6.0))
     at.yaw = if (driven) player.location.yaw else player.location.yaw + 180f
-    val tank = Tank(player.world, at, if (driven) player else null, spec, model(spec))
-    if (!tank.mount()) {
-      tank.remove()
-      player.sendMessage("戦車に乗れませんでした。")
-      return
-    }
-    tanks += tank
-    if (controlSlot != null) {
-      player.inventory.setItem(controlSlot, controlItem())
-      player.inventory.heldItemSlot = controlSlot
-      player.sendMessage(
-          "${spec.label}: ${spec.model}（${spec.gunName}、最高 ${spec.maxSpeedKmh.toInt()} km/h）。" +
-              "左クリックで主砲、右クリック長押しで機銃、W/S で前後、A/D で旋回、視線の方へ砲塔が回ります。Shift で降ります。"
-      )
+    createTank(at, if (driven) player else null, spec, controlSlot, null)
+  }
+
+  internal fun spawnForBattle(
+      player: Player,
+      at: Location,
+      spec: TankSpec,
+      team: BattleTeam,
+  ): Tank = checkNotNull(createTank(at, player, spec, checkNotNull(freeHotbarSlot(player)), team))
+
+  private fun createTank(
+      at: Location,
+      player: Player?,
+      spec: TankSpec,
+      controlSlot: Int?,
+      team: BattleTeam?,
+  ): Tank? {
+    val tank = Tank(checkNotNull(at.world), at, player, spec, model(spec), team)
+    try {
+      if (!tank.mount()) {
+        tank.remove()
+        player?.sendMessage("戦車に乗れませんでした。")
+        return null
+      }
+      if (player != null && controlSlot != null) {
+        // 乗車イベントから退出・中止が呼ばれた場合、復元済みの持ち物には触れない。
+        if (team != null) {
+          check(player.isOnline && battle?.playing(player) == true)
+          check(player.inventory.getItem(controlSlot)?.type?.isAir != false)
+        }
+        player.inventory.setItem(controlSlot, controlItem())
+        player.inventory.heldItemSlot = controlSlot
+        player.sendMessage(
+            "${spec.label}: ${spec.model}（${spec.gunName}、最高 ${spec.maxSpeedKmh.toInt()} km/h）。" +
+                "左クリックで主砲、右クリック長押しで機銃、W/S で前後、A/D で旋回、視線の方へ砲塔が回ります。" +
+                if (team == null) "Shift で降ります。" else "Shift で降りると出直しです。"
+        )
+      }
+      tanks += tank
+      return tank
+    } catch (failure: Exception) {
+      destroy(tank)
+      throw failure
     }
   }
 
@@ -204,20 +301,65 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     }
   }
 
-  private fun destroy(tank: Tank) {
+  internal fun clearBattleShells(id: UUID) {
+    shells.removeIf { it.shooter.team != null && it.shooter.participant == id }
+  }
+
+  internal fun destroy(tank: Tank) {
     tanks.remove(tank)
-    tank.driver?.let(::removeControl)
-    tank.remove()
+    try {
+      tank.driver?.let(::removeControl)
+    } finally {
+      tank.remove()
+    }
+  }
+
+  /** 試乗の音と粒子は従来通り。試合は発砲・飛翔中・着弾も含め現在の参加者だけに送る。 */
+  private fun Tank.sound(
+      at: Location,
+      sound: Sound,
+      volume: Float,
+      pitch: Float,
+      category: SoundCategory = SoundCategory.MASTER,
+  ) {
+    if (team == null) return world.playSound(at, sound, category, volume, pitch)
+    // Player.playSound は遠くの参加者にもパケットを送るため、通常の減衰距離で絞る。
+    val range = 16.0 * maxOf(1f, volume)
+    battle?.audience?.forEach {
+      val dx = it.x - at.x
+      val dy = it.y - at.y
+      val dz = it.z - at.z
+      if (it.world == world && dx * dx + dy * dy + dz * dz <= range * range)
+          it.playSound(at, sound, category, volume, pitch)
+    }
+  }
+
+  private fun Tank.particle(
+      particle: Particle,
+      at: Location,
+      count: Int,
+      dx: Double = 0.0,
+      dy: Double = 0.0,
+      dz: Double = 0.0,
+      speed: Double = 0.0,
+      data: Any? = null,
+      force: Boolean = false,
+  ) {
+    if (team == null) world.spawnParticle(particle, at, count, dx, dy, dz, speed, data, force)
+    else
+        battle?.audience?.forEach {
+          it.spawnParticle(particle, at, count, dx, dy, dz, speed, data, force)
+        }
   }
 
   private fun explode(tank: Tank) {
     val at = Location(tank.world, tank.x, tank.y + 1.0, tank.z)
-    tank.world.spawnParticle(Particle.EXPLOSION_EMITTER, at, 1)
-    tank.world.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 0.8f)
+    tank.particle(Particle.EXPLOSION_EMITTER, at, 1)
+    tank.sound(at, Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 0.8f)
     destroy(tank)
   }
 
-  private fun driving(player: Player): Tank? = tanks.firstOrNull { it.driver == player }
+  internal fun driving(player: Player): Tank? = tanks.firstOrNull { it.driver == player }
 
   @EventHandler
   fun onClick(event: PlayerInteractEvent) {
@@ -286,27 +428,35 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val dir = aim(tank, origin)
     shells += Shell(origin, dir.multiply(tank.spec.muzzleVelocity / 20.0), tank, tank.world)
     val at = origin.toLocation(tank.world)
-    tank.world.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 3.0f, 1.3f)
-    tank.world.spawnParticle(Particle.FLAME, at, 12, 0.15, 0.15, 0.15, 0.05)
-    tank.world.spawnParticle(Particle.LARGE_SMOKE, at, 8, 0.2, 0.2, 0.2, 0.02)
+    tank.sound(at, Sound.ENTITY_GENERIC_EXPLODE, 3.0f, 1.3f)
+    tank.particle(Particle.FLAME, at, 12, 0.15, 0.15, 0.15, 0.05)
+    tank.particle(Particle.LARGE_SMOKE, at, 8, 0.2, 0.2, 0.2, 0.02)
   }
 
   private fun tick() {
     tickCount++
     for (tank in tanks.toList()) {
-      if (!tank.isSeated()) {
+      if (tank !in tanks) continue
+      if (
+          !tank.isSeated() ||
+              (tank.team != null &&
+                  (tank.y < tank.world.minHeight ||
+                      battle?.config?.contains(tank.x, tank.z) != true))
+      ) {
         destroy(tank)
+        if (tank.team != null) battle?.destroyed(tank, null)
         continue
       }
-      tank.tick(wheelRpm)
+      tank.tick(wheelRpm, if (tank.team != null) battle?.config else null)
       engineSound(tank)
+      tank.pilot?.shoot(::fire)
       if (tank.mgUntil >= tickCount) machineGun(tank)
       tank.driver?.let { hud(it, tank) }
     }
-    val iterator = shells.iterator()
-    while (iterator.hasNext()) {
-      if (!stepShell(iterator.next())) iterator.remove()
+    for (shell in shells.toList()) {
+      if (shell in shells && !stepShell(shell)) shells.remove(shell)
     }
+    battle?.tick()
   }
 
   /**
@@ -320,7 +470,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val rpm = tank.rpm.toFloat()
     val at = Location(tank.world, tank.x, tank.y + 1.0, tank.z)
     fun play(sound: Sound, volume: Float, pitch: Float) =
-        tank.world.playSound(at, sound, SoundCategory.PLAYERS, volume, pitch)
+        tank.sound(at, sound, volume, pitch, SoundCategory.PLAYERS)
     val roadNoise = minOf(speed * 0.66, 2.0).toFloat()
     play(Sound.ENTITY_WARDEN_AMBIENT, roadNoise * 0.25f, 0.5f + roadNoise * 0.18f)
     play(Sound.ENTITY_COW_STEP, rpm * 1.3f + 0.2f, 0.5f + rpm * 1.5f)
@@ -336,9 +486,10 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   private fun hud(player: Player, tank: Tank) {
     val total = (tank.spec.reloadSeconds * 20).toInt()
     val bar = "■".repeat((total - tank.reload) * 10 / total).padEnd(10, '□')
+    val match = if (tank.team == null) "" else battle?.hud(tank).orEmpty()
     player.sendActionBar(
         legacy.deserialize(
-            "§a${tank.spec.model} 耐久 ${tank.hp.toInt()} §7| §e主砲 $bar 残 ${tank.ammo} §7| §f${(tank.speed * 72).toInt()} km/h"
+            "${match}§a${tank.spec.model} 耐久 ${tank.hp.toInt()} §7| §e主砲 $bar 残 ${tank.ammo} §7| §f${(tank.speed * 72).toInt()} km/h"
         )
     )
   }
@@ -353,7 +504,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val start = eye.toVector()
     val hit =
         tank.world.rayTrace(eye, dir, TankRules.AIM_RANGE, FluidCollisionMode.NEVER, true, 0.1) {
-          it is LivingEntity && it != tank.driver
+          tank.team == null && it is LivingEntity && it != tank.driver
         }
     var distance = hit?.hitPosition?.distance(start) ?: TankRules.AIM_RANGE
     nearestTank(tank.world, start, dir, distance, tank)?.let { distance = it.second.distance }
@@ -369,7 +520,9 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       except: Tank?,
   ): Pair<Tank, TankHit>? =
       tanks
-          .filter { it !== except && it.world == world }
+          .filter {
+            it !== except && it.world == world && (it.team == null) == (except?.team == null)
+          }
           .mapNotNull { tank -> tank.hitTest(start, dir, maxDistance)?.let { tank to it } }
           .minByOrNull { it.second.distance }
 
@@ -390,7 +543,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
               true,
               0.1,
           ) {
-            it is LivingEntity && it != driver
+            tank.team == null && it is LivingEntity && it != driver
           }
       var distance = hit?.hitPosition?.distance(start) ?: TankRules.MG_RANGE
       val armored = nearestTank(tank.world, start, dir, distance, tank)
@@ -400,7 +553,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       val step = maxOf(1.5, distance / 20.0)
       var d = 1.0
       while (d < distance) {
-        tank.world.spawnParticle(
+        tank.particle(
             Particle.CRIT,
             start.clone().add(dir.clone().multiply(d)).toLocation(tank.world),
             1,
@@ -412,7 +565,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         d += step
       }
       if (hit != null || armored != null)
-          tank.world.spawnParticle(
+          tank.particle(
               Particle.SMALL_FLAME,
               end.toLocation(tank.world),
               2,
@@ -421,14 +574,18 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
               0.05,
               0.01,
           )
-      tank.world.playSound(start.toLocation(tank.world), Sound.BLOCK_NOTE_BLOCK_SNARE, 1.5f, 0.6f)
+      tank.sound(start.toLocation(tank.world), Sound.BLOCK_NOTE_BLOCK_SNARE, 1.5f, 0.6f)
     }
   }
 
   /** 砲弾を 1 tick 進める。当たった・寿命が尽きたら false。 */
   private fun stepShell(shell: Shell): Boolean {
     val world = shell.world
-    val length = shell.vel.length()
+    // 自動操縦の外れ弾も射程で止める。人が撃った弾は従来どおり。
+    val remaining =
+        if (shell.shooter.driver == null) TankGunner.RANGE - shell.travelled
+        else Double.POSITIVE_INFINITY
+    val length = minOf(shell.vel.length(), remaining)
     val dir = shell.vel.clone().normalize()
     var best = length
     val block =
@@ -443,19 +600,19 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     // 戦車に乗っている人は装甲が守るので、生き物の判定から外す。
     val living =
         world.rayTraceEntities(shell.pos.toLocation(world), dir, best, 0.2) { e ->
-          e is LivingEntity && tanks.none { it.driver == e }
+          shell.shooter.team == null && e is LivingEntity && tanks.none { it.driver == e }
         }
     if (living != null) best = living.hitPosition.distance(shell.pos)
     val target = nearestTank(world, shell.pos, dir, best, shell.shooter)
     if (target != null) best = target.second.distance
-    trail(world, shell.pos, dir, best)
+    trail(shell.shooter, shell.pos, dir, best)
     val mob = if (target == null) living?.hitEntity as? LivingEntity else null
     if (target != null || block != null || mob != null) {
       val at = shell.pos.clone().add(dir.clone().multiply(best))
       val pierced = target?.let { (tank, hit) -> hit(tank, hit, shell, shell.travelled + best) }
       mob?.damage(shell.shooter.spec.damage, shell.shooter.driver)
       // 地面・生き物への着弾は、ブロックを壊さない爆発で周りにもダメージを与える。戦車への命中は装甲の計算だけ。
-      if (target == null)
+      if (target == null && shell.shooter.team == null)
           world.createExplosion(
               at.toLocation(world),
               TankRules.splashPower(shell.shooter.spec.caliberMm),
@@ -464,7 +621,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
               shell.shooter.driver,
           )
       impact(
-          world,
+          shell.shooter,
           at,
           shell.shooter.spec.caliberMm,
           if (target == null) block?.hitBlock else null,
@@ -472,6 +629,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       )
       return false
     }
+    if (length >= remaining) return false
     shell.pos.add(shell.vel)
     shell.travelled += length
     shell.vel.y -= TankRules.GRAVITY
@@ -479,24 +637,24 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   }
 
   /** 曳光弾のような橙色の光点を 1 m ごと、白い煙を 2 m ごとに、その tick に飛んだ線分に沿って出す。遠くからも見えるよう強制表示。 */
-  private fun trail(world: World, from: Vector, dir: Vector, length: Double) {
+  private fun trail(tank: Tank, from: Vector, dir: Vector, length: Double) {
     var d = 0.0
     while (d < length) {
-      val at = from.clone().add(dir.clone().multiply(d)).toLocation(world)
-      world.spawnParticle(Particle.DUST, at, 1, 0.0, 0.0, 0.0, 0.0, tracer, true)
+      val at = from.clone().add(dir.clone().multiply(d)).toLocation(tank.world)
+      tank.particle(Particle.DUST, at, 1, 0.0, 0.0, 0.0, 0.0, tracer, true)
       if (d.toInt() % 2 == 0)
-          world.spawnParticle(Particle.SMOKE, at, 1, 0.02, 0.02, 0.02, 0.0, null, true)
+          tank.particle(Particle.SMOKE, at, 1, 0.02, 0.02, 0.02, 0.0, null, true)
       d += 1.0
     }
   }
 
   /** 着弾の爆発。口径に比例した大きさで、地形なら破片、貫通なら火花を足す。 */
-  private fun impact(world: World, at: Vector, caliberMm: Double, block: Block?, pierced: Boolean) {
-    val loc = at.toLocation(world)
+  private fun impact(tank: Tank, at: Vector, caliberMm: Double, block: Block?, pierced: Boolean) {
+    val loc = at.toLocation(tank.world)
     val size = caliberMm / 75.0
     fun count(n: Int) = maxOf(1, (n * size).toInt())
     val spread = 0.5 * size
-    world.spawnParticle(
+    tank.particle(
         Particle.EXPLOSION,
         loc,
         count(3),
@@ -507,8 +665,8 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         null,
         true,
     )
-    world.spawnParticle(Particle.FLAME, loc, count(25), 0.3, 0.3, 0.3, 0.12, null, true)
-    world.spawnParticle(
+    tank.particle(Particle.FLAME, loc, count(25), 0.3, 0.3, 0.3, 0.12, null, true)
+    tank.particle(
         Particle.LARGE_SMOKE,
         loc,
         count(20),
@@ -520,7 +678,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         true,
     )
     if (block != null)
-        world.spawnParticle(
+        tank.particle(
             Particle.BLOCK,
             loc,
             count(40),
@@ -531,18 +689,23 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
             block.blockData,
             true,
         )
-    if (pierced) world.spawnParticle(Particle.LAVA, loc, count(8), 0.2, 0.2, 0.2, 0.0, null, true)
-    world.playSound(
+    if (pierced) tank.particle(Particle.LAVA, loc, count(8), 0.2, 0.2, 0.2, 0.0, null, true)
+    tank.sound(
         loc,
         Sound.ENTITY_GENERIC_EXPLODE,
-        SoundCategory.PLAYERS,
         4.0f,
         (1.1 - 0.2 * size).toFloat(),
+        SoundCategory.PLAYERS,
     )
   }
 
   /** 当たった面の装甲を、傾斜と入射角で実質の厚さにして貫通力と比べる。貫通したら true。 */
   private fun hit(target: Tank, hit: TankHit, shell: Shell, distance: Double): Boolean {
+    if (target.team != null && target.team == shell.shooter.team) {
+      shell.shooter.driver?.sendMessage("味方の戦車にはダメージが入りません。")
+      return false
+    }
+    target.pilot?.hit()
     val armor = hit.box.armor
     val cos =
         TankRules.impactCos(
@@ -554,10 +717,13 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     val plate = TankRules.thickness(armor, hit.face)
     val effective = plate / maxOf(cos, 1.0e-3)
     val penetration = TankRules.penetration(shell.shooter.spec, distance)
+    val ricochet = cos < TankRules.RICOCHET_COS
+    val pierced = !ricochet && penetration >= effective
+    if (target.team != null && (ricochet || pierced)) battle?.hit(target, shell.shooter, ricochet)
     val result =
         when {
-          cos < TankRules.RICOCHET_COS -> "§7跳弾"
-          penetration >= effective -> {
+          ricochet -> "§7跳弾"
+          pierced -> {
             target.hp -= shell.shooter.spec.damage
             "§c貫通 -${shell.shooter.spec.damage.toInt()}"
           }
@@ -570,7 +736,10 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
     // アクションバーは毎 tick の表示で上書きされるので、命中結果はチャットへ出す。
     shell.shooter.driver?.sendMessage(message)
     target.driver?.sendMessage(message)
-    if (target.hp <= 0.0) explode(target)
-    return cos >= TankRules.RICOCHET_COS && penetration >= effective
+    if (target.hp <= 0.0) {
+      explode(target)
+      if (target.team != null) battle?.destroyed(target, shell.shooter, hit.face)
+    }
+    return pierced
   }
 }
