@@ -86,7 +86,7 @@ class StarCard(
   fun tick(rest: Int, updated: Boolean, scene: (Int) -> Show.Scene): Boolean {
     age++
     // 消える直前からフェード。星表の星は従来どおり投影機の更新に合わせる。
-    if (target is Hotspot && target.position(scene(FADE)) == null) release()
+    if (target is Hotspot && age >= FADE && target.position(scene(FADE)) == null) release()
     val alpha = min(age, life - age) / FADE.toDouble()
     if (alpha <= 0 || !halo.isValid) return false
     if (alpha < 1) {
@@ -94,7 +94,7 @@ class StarCard(
       val now =
           when (target) {
             is Star -> Projector.direction(scene(0), target.body).mul(Projector.STAR)
-            is Hotspot -> target.position(scene(0)) ?: return false
+            is Hotspot -> target.position(scene(-Projector.LAG)) ?: return false
           }
       aim(now, 0)
       fade(alpha)

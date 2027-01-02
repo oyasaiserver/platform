@@ -13,17 +13,14 @@ import org.joml.Vector2d
 import org.joml.Vector3f
 
 /** 専用の群れで天球を作り替える演目。時刻はすべて上映開始からの秒（speed を掛ける前）。 */
-enum class Cosmos(
-    val key: String,
-    internal val targets: (Show.Scene) -> List<Hotspot> = { emptyList() },
-) {
+enum class Cosmos(val key: String) {
   HOLE("gargantua"),
   HISTORY("universe_history"),
   PILLARS("pillars_of_creation"),
   WEB("cosmic_web"),
   SUPERNOVA("supernova_pulsar"),
   BINARY("binary_sun"),
-  COMET("comet_tails", { CometTails.targets(it.t * 60) }),
+  COMET("comet_tails"),
   RINGS("ring_occultation");
 
   fun plan() =

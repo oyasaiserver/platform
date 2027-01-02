@@ -40,11 +40,7 @@ class Show(val course: Course, now: ZonedDateTime) {
     val show = this@Show
 
     /** カードと枠の全員分を、この時刻に一度だけ求める。 */
-    internal val hotspots by
-        lazy(LazyThreadSafetyMode.NONE) {
-          if (course.players || light <= 0) emptyList()
-          else course.cosmos?.targets(this).orEmpty().filter { it.at.y > 0 }
-        }
+    internal val hotspots by lazy(LazyThreadSafetyMode.NONE) { visibleHotspots() }
 
     val rotation: Quaternionf = sky(t)
     val limitingMagnitude = limitingMagnitude(t)

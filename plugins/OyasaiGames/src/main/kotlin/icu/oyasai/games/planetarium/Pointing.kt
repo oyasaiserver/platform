@@ -16,7 +16,7 @@ class Pointing(private val plugin: Plugin, private val center: Location) {
   private val glows = ArrayList<Glow>()
   private val pointers = HashMap<UUID, Pointer>()
 
-  /** 浮かんでいる星座の略号と、その光。 */
+  /** 星座の略号またはスポットの ID と、共鳴で浮かんだ光。 */
   private val figures = HashMap<String, Glow>()
   private val resonance = Resonance()
   private var tick = 0
@@ -120,8 +120,10 @@ class Pointing(private val plugin: Plugin, private val center: Location) {
         }
   }
 
-  fun tick(scene: (Int) -> Show.Scene, audience: List<Player>) {
+  fun tick(scene: (Int) -> Show.Scene, audience: List<Player>, limit: Int = Int.MAX_VALUE) {
     tick++
+    // 大勢で一斉に指したときは、古い印から一組ずつ片付けて新しい印を残す。
+    while (glows.isNotEmpty() && size > limit) glows.removeAt(0).remove()
     chord.tick(audience, VOLUME)
     glows.removeIf { g -> (!g.tick(scene, audience)).also { if (it) g.remove() } }
     pointers.values.removeIf { it.glow !in glows }

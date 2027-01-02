@@ -157,6 +157,39 @@ internal object RingOccultation {
 
   // ---- 板
 
+  fun targets(s: Double) = buildList {
+    if (planet(s) > .5)
+        add(
+            Hotspot(
+                "rings.planet",
+                Vector3f(center(s)),
+                5.8,
+                0x8ACAF6,
+                1,
+                "氷巨星",
+                "環を持つ架空の惑星",
+                "惑星の向こうへ星が隠れる現象を",
+                "掩蔽（えんぺい）と呼びます",
+            )
+        )
+    if (ring(.0, s) > .6) {
+      val gap = (Band.CREAM.outer + Band.ICE.inner) / 2
+      add(
+          Hotspot(
+              "rings.gap",
+              Vector3f(position(frame(s), gap, .0)),
+              2.8,
+              0xFFE8CB,
+              4,
+              "二重の環の間隙",
+              "内と外の環のすき間",
+              "この場所では星の光が通り抜けます",
+              "環の向こうのシリウスを探してみて",
+          )
+      )
+    }
+  }
+
   fun parts(): List<List<Swarm.Part>> {
     val rng = Random(1_610)
     val body = core(rng) + limb(rng) + skin(rng)

@@ -155,4 +155,16 @@ class HotspotTest {
     assertNull(r.point(a.player.uniqueId, scene().hotspots.last(), 30))
     assertNull(r.point(a.player.uniqueId, Catalog.sun, 55))
   }
+
+  @Test
+  fun `表示数の残りが少ないときは古い印から片付けて新しい名前を残す`() {
+    val viewers = List(20) { client.Viewer("P$it").player }
+    for (player in viewers) pointing.point(player, head(), scene(), viewers)
+    val peak = 4744
+    pointing.tick(::scene, viewers, Screening.COSMOS_LIMIT - peak - 2)
+    assertTrue(peak + 2 + pointing.size <= 4800)
+    assertEquals(pointing.size, client.alive)
+    assertFalse(client.shown.last { it.text == "· P19" }.removed)
+    assertTrue(client.shown.first { it.text == "· P0" }.removed)
+  }
 }

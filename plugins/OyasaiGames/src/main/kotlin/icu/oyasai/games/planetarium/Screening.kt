@@ -170,9 +170,10 @@ class Screening(
     val from = eye.toVector().subtract(theater.center(world).toVector()).toVector3f()
     val residents = gathering?.stars.orEmpty()
     val look = eye.direction.toVector3f()
-    val scene = stage.scene()
-    return if (starsOnly) Projector.starAt(scene, from, look, residents)
-    else scene.targetAt(from, look, residents)
+    if (starsOnly) return Projector.starAt(stage.scene(), from, look, residents)
+    // 回転する光束も、クライアントに見えている時刻の位置で選ぶ。
+    val scene = stage.scene(if (course?.cosmos != null) -Projector.LAG else 0)
+    return scene.targetAt(from, look, residents)
   }
 
   /** 初回は本人のカード、同じ対象をもう一度選ぶとみんなの印。 */
@@ -415,7 +416,14 @@ class Screening(
         swarms.forEach { it.tick(memo, audience) }
         trails?.tick(p.rest, updated, memo, audience)
       }
-      pointing?.tick(memo, audience)
+      pointing?.let {
+        // Cosmos は1人の画面に出るカード（文字と光）も含めて4,800体まで。
+        val limit =
+            if (show.course.cosmos != null && it.size > 0)
+                COSMOS_LIMIT - 2 - (visibleEntities - it.size)
+            else Int.MAX_VALUE
+        it.tick(memo, audience, limit)
+      }
       gathering?.tick(memo, audience)
     }
     if (showing) peakVisible = max(peakVisible, visibleEntities)
@@ -444,6 +452,7 @@ class Screening(
 
   companion object {
     const val ADMIN = "oyasaigames.planetarium.admin"
+    internal const val COSMOS_LIMIT = 4800
     private const val ENTER = 30.0
     private const val LEAVE = 34.0
 

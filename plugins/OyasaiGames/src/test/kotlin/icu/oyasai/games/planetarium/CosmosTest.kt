@@ -96,6 +96,9 @@ class CosmosTest {
         projector.advance(tick, scene = frame)
         swarm.tick(frame, audience)
         val shown = projector.visible + swarm.size
+        // 2人の枠と名前（各5）、共鳴の外枠（4）、自分のカード（2）が重なっても収まる。
+        if (shown + 16 > Screening.COSMOS_LIMIT && frame(0).hotspots.isNotEmpty())
+            problems += "$kind 共鳴中 ${shown + 16}体 ($tick tick)"
         if (shown > peak) {
           peak = shown
           worst = tick / 20
