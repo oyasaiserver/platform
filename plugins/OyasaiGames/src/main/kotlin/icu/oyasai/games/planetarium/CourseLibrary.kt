@@ -128,10 +128,12 @@ class CourseLibrary(
             // 3段目の続きは、星空に模式図を重ねるもの
             "comet_tails",
             "ring_occultation",
+            "mars_and_moon",
+            "ice_giants",
         )
 
-    /** 操作パネルの3段分。 */
-    const val MAX = 21
+    /** 操作パネルの4段分。これより多いと、チェスト画面の6段に収まらない。 */
+    const val MAX = 28
 
     fun bundled(id: String): String =
         checkNotNull(javaClass.getResourceAsStream("/planetarium/courses/$id.yml")) { "$id がありません" }

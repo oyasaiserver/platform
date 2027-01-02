@@ -21,7 +21,9 @@ enum class Cosmos(val key: String) {
   SUPERNOVA("supernova_pulsar"),
   BINARY("binary_sun"),
   COMET("comet_tails"),
-  RINGS("ring_occultation");
+  RINGS("ring_occultation"),
+  MARS("mars_and_moon"),
+  ICE("ice_giants");
 
   fun plan() =
       Swarm.Plan(
@@ -35,6 +37,8 @@ enum class Cosmos(val key: String) {
             BINARY -> Binary.parts()
             COMET -> CometTails.parts()
             RINGS -> RingOccultation.parts()
+            MARS -> MarsAndMoon.parts()
+            ICE -> IceGiants.parts()
           },
           blended = true,
           swift = if (this == SUPERNOVA) Supernova.SWIFT else 0,
@@ -54,6 +58,10 @@ enum class Cosmos(val key: String) {
         BINARY -> (.35 + .65 * ramp(s, 34.0, 60.0)) * (1 - ramp(s, 161.0, 167.0))
         COMET -> 1 - .55 * ramp(s, 24.0, 60.0) + .55 * ramp(s, 108.0, 138.0)
         RINGS -> 1.0
+        MARS ->
+            1 - ramp(s, 2.9, 5.5) + .7 * ramp(s, 44.0, 56.0) - .7 * ramp(s, 60.0, 63.5) +
+                ramp(s, 66.5, 70.0) - ramp(s, 158.0, 165.0)
+        ICE -> 1 - .5 * ramp(s, 132.0, 146.0) - .5 * ramp(s, 156.0, 163.0)
       }
 
   /** 星の名前の濃さ。爆発のあとの星雲や、星を隠す環に文字が重ならないように消しておく。 */
@@ -72,9 +80,11 @@ enum class Cosmos(val key: String) {
         PILLARS -> 1 - ramp(s, 15.0, 23.0) + ramp(s, 152.0, 159.0)
         WEB -> 1 - ramp(s, 9.0, 15.0) + ramp(s, 154.0, 161.0)
         SUPERNOVA -> 1 - ramp(s, 9.0, 18.0) + ramp(s, 154.0, 167.0)
+        MARS -> ramp(s, 67.0, 72.0) - ramp(s, 155.0, 163.0)
         BINARY,
         COMET,
-        RINGS -> .0
+        RINGS,
+        ICE -> .0
       }
 
   /** 向き [p] にある星表の星 [star] が、手前の光にどれだけ紛れずに残るか。 */
@@ -85,6 +95,8 @@ enum class Cosmos(val key: String) {
         SUPERNOVA -> if (star === Supernova.star) 1 - ramp(s, 6.0, 9.0) else 1.0
         BINARY -> Binary.veil(p, s)
         RINGS -> RingOccultation.veil(p, s)
+        MARS -> MarsAndMoon.veil(p, s)
+        ICE -> IceGiants.veil(p, s)
         else -> 1.0
       }
 }

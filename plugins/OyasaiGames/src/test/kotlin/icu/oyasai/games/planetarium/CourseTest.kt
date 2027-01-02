@@ -152,8 +152,6 @@ class CourseTest {
     File(folder, "a.yml")
         .writeText(CourseLibrary.bundled("winter").replace("music: calm_sky", "music: 12"))
     File(folder, "b.yml").writeText("base: a\ntitle: b\nmusic: aurora")
-    // 2本足すと上限を超えるので、関係のない1本を外す
-    File(folder, "fast.yml").writeText("enabled: false")
     val library = TestCourses.library(folder)
     assertEquals(emptyList(), library.load())
     val courses = library.all.associateBy { it.id }
@@ -234,18 +232,22 @@ class CourseTest {
   }
 
   @Test
-  fun `同梱に1本足すと満席になり、2本目からは後ろのコースが外れて知らせる`() {
+  fun `空きの分だけ足すと満席になり、その次からは後ろのコースが外れて知らせる`() {
     fun add(id: String, order: Int) =
         File(folder, "$id.yml").writeText("base: winter\ntitle: $id\norder: $order")
-    add("own", 95)
+    val own = List(CourseLibrary.MAX - CourseLibrary.BUNDLED.size) { "own$it" }
+    own.forEachIndexed { i, id -> add(id, 200 + i) }
     val library = TestCourses.library(folder)
     assertEquals(emptyList(), library.load())
-    assertEquals(CourseLibrary.BUNDLED + "own", library.all.map { it.id })
+    assertEquals(CourseLibrary.BUNDLED + own, library.all.map { it.id })
     assertEquals(CourseLibrary.MAX, library.all.size)
-    // 並び順が先のコースを足すと、いちばん後ろの own が外れる
+    // 並び順が先のコースを足すと、いちばん後ろの1本が外れる
     add("early", 1)
     assertTrue("${CourseLibrary.MAX}本まで" in library.load().single())
-    assertEquals(listOf("early") + CourseLibrary.BUNDLED, library.all.map { it.id })
+    assertEquals(
+        listOf("early") + CourseLibrary.BUNDLED + own.dropLast(1),
+        library.all.map { it.id },
+    )
   }
 
   @Test
@@ -258,12 +260,13 @@ class CourseTest {
       assertEquals(n, slots.toSet().size)
       assertTrue(slots.all { it in 9 until Panel.size(n) - 9 }, "$n")
     }
-    assertEquals(45, Panel.size(CourseLibrary.MAX))
-    // 同梱の20本は 7・7・6 の3段。いちばん下の段はボタンだけに使う
+    // 4段でちょうど、チェスト画面のいちばん大きい6段になる
+    assertEquals(54, Panel.size(CourseLibrary.MAX))
+    // 同梱の22本は 7・7・7・1 の4段。いちばん下の段はボタンだけに使う
     val rows = Panel.slots(TestCourses.library.all.size).groupBy { it / 9 }
-    assertEquals(listOf(7, 7, 6), rows.values.map { it.size })
-    assertEquals(setOf(1, 2, 3), rows.keys)
-    assertEquals(45, Panel.size(TestCourses.library.all.size))
-    assertEquals(1, CourseLibrary.MAX - TestCourses.library.all.size)
+    assertEquals(listOf(7, 7, 7, 1), rows.values.map { it.size })
+    assertEquals(setOf(1, 2, 3, 4), rows.keys)
+    assertEquals(54, Panel.size(TestCourses.library.all.size))
+    assertEquals(6, CourseLibrary.MAX - TestCourses.library.all.size)
   }
 }

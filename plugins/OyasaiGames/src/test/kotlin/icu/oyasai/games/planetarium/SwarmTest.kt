@@ -106,14 +106,32 @@ class SwarmTest {
   }
 
   @Test
-  fun `彗星の尾と氷の環は、途中で止めても暗くなって片付く`() {
-    for (id in listOf("comet_tails", "ring_occultation")) {
+  fun `地球と海王星とトリトンは、動いている間も狙った位置から離れない`() {
+    for (id in listOf("mars_and_moon", "ice_giants")) {
+      val (most, seen) = worst(id, 1.6..1.8, .01)
+      println("$id のずれ ${"%.2f".format(most)} ブロック 同時に$seen")
+      assertTrue(most < .15, "$id $most")
+      assertTrue(seen in 2000..4200, "$id $seen")
+    }
+  }
+
+  @Test
+  fun `重ねて形を作る演目は、途中で止めても暗くなって片付く`() {
+    val least =
+        mapOf(
+            "comet_tails" to 2500,
+            "ring_occultation" to 2500,
+            "mars_and_moon" to 1500,
+            "ice_giants" to 1500,
+        )
+    for ((id, count) in least) {
       client.shown.clear()
       val show = show(id)
       val swarm = swarm(Swarm.of(show.course).single())
-      val stop = show.course.tickAt(1.2)
+      // 天王星から海王星へ替わる1.2分の暗転は避ける
+      val stop = show.course.tickAt(if (id == "ice_giants") .9 else 1.2)
       swarm.run(show, stop - 120..stop)
-      assertTrue(client.shown.count { it.visible(stop) } > 2500, id)
+      assertTrue(client.shown.count { it.visible(stop) } > count, id)
       val still = show.course.timeAt(stop)
       for (left in Stage.FADE_OUT - 1 downTo 0) {
         val now = stop + Stage.FADE_OUT - left
@@ -135,7 +153,15 @@ class SwarmTest {
   /** 天井の反対側へ回り込む星が、客席の中を突っ切ると、目の前に大きな板が現れる。 */
   @Test
   fun `板はいつも天井の近くを動き、客席を横切らない`() {
-    for (id in listOf("star_cluster", "aurora", "comet_tails", "ring_occultation")) {
+    for (id in
+        listOf(
+            "star_cluster",
+            "aurora",
+            "comet_tails",
+            "ring_occultation",
+            "mars_and_moon",
+            "ice_giants",
+        )) {
       client.shown.clear()
       val show = show(id)
       val swarm = swarm(Swarm.of(show.course).first())
