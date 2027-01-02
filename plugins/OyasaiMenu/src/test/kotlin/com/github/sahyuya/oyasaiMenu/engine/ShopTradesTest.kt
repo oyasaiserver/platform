@@ -377,4 +377,186 @@ class ShopTradesTest {
     assertEquals(70, saved)
     assertContains(messages.last(), "すでに所持")
   }
+
+  private fun shopBuy() {
+    trades.purchase(
+        id,
+        "stonex4",
+        Currency.YEN,
+        100,
+        { if (online) null else "offline" },
+        {
+          delivered++
+          Delivery.DONE
+        },
+        { messages += "purchased $it" },
+    )
+    advance()
+  }
+
+  @Test
+  fun yenPurchaseWaitsForTheExactBalanceWrite() {
+    shopBuy()
+    assertEquals(0, delivered)
+    assertTrue(messages.isEmpty())
+    complete()
+    assertEquals(0, saved)
+    assertEquals(1, delivered)
+    assertEquals("purchased 0", messages.single())
+    assertEquals(listOf("yen" to -100L), calls)
+  }
+
+  @Test
+  fun failedYenPurchaseNeverGrantsItems() {
+    shopBuy()
+    complete(false)
+    assertEquals(0, delivered)
+    assertEquals(100, saved)
+    assertContains(messages.single(), "引き落としに失敗")
+  }
+
+  @Test
+  fun disconnectAfterYenChargeRefundsExactlyOnce() {
+    shopBuy()
+    online = false
+    complete()
+    assertEquals(0, saved)
+    assertTrue(messages.isEmpty())
+    complete()
+    assertEquals(0, delivered)
+    assertEquals(100, saved)
+    assertEquals(listOf("yen" to -100L, "yen" to 100L), calls)
+    assertContains(messages.single(), "返金しました")
+  }
+
+  private var stock = 4
+  private var returned = 0
+
+  private fun sell() {
+    trades.sale(
+        id,
+        "0:STONEx4",
+        28,
+        { "0=serialized" },
+        {
+          if (stock != 4) false
+          else {
+            stock = 0
+            true
+          }
+        },
+        {
+          if (!online) false
+          else {
+            returned++
+            stock += 4
+            true
+          }
+        },
+        { messages += "sold $it" },
+    )
+    advance()
+  }
+
+  @Test
+  fun successfulSaleReservesItemsAndExcludesConcurrentPurchase() {
+    sell()
+    assertEquals(0, stock)
+    assertEquals(100, saved)
+    assertTrue(messages.isEmpty())
+    buy()
+    assertContains(messages.single(), "処理中")
+    complete()
+    assertEquals(128, saved)
+    assertEquals(0, stock)
+    assertEquals(0, returned)
+    assertEquals(0, attempts)
+    assertEquals(listOf("yen" to 28L), calls)
+    assertEquals("sold 128", messages.last())
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun depositFailureReturnsReservedGoodsEvenAfterSlowResponse() {
+    sell()
+    advance(230)
+    assertEquals(0, stock)
+    assertContains(messages.single(), "確認中")
+    complete(false)
+    assertEquals(100, saved)
+    assertEquals(4, stock)
+    assertEquals(1, returned)
+    assertContains(messages.last(), "返却しました")
+    assertEquals(1, calls.size)
+  }
+
+  @Test
+  fun offlineRefundOfGoodsIsClaimedOnceOnLogin() {
+    sell()
+    online = false
+    complete(false)
+    assertEquals(0, returned)
+    assertContains(marker.readText(), "DEPOSIT_FAILED")
+    assertContains(marker.readText(), "0=serialized")
+    online = true
+    repeat(2) { trades.joined(id) }
+    advance()
+    assertEquals(100, saved)
+    assertEquals(1, returned)
+    assertEquals(4, stock)
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun uncertainDepositDoesNotReturnOrSellAgain() {
+    sell()
+    pending!!.completeExceptionally(IllegalStateException("unknown"))
+    advance()
+    assertEquals(0, returned)
+    assertEquals(0, stock)
+    assertContains(messages.single(), "確認できません")
+    sell()
+    assertEquals(1, calls.size)
+    assertContains(messages.last(), "未解決")
+  }
+
+  @Test
+  fun changedInventoryCancelsSaleBeforeDeposit() {
+    stock = 2
+    sell()
+    assertEquals(2, stock)
+    assertEquals(100, saved)
+    assertTrue(calls.isEmpty())
+    assertContains(messages.single(), "取り消し")
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun unknownRefundIsNeverRepeatedOrReportedAsSuccessful() {
+    failAt = 1
+    buy()
+    complete()
+    advance(205)
+    assertContains(messages.single(), "確認中")
+    pending!!.completeExceptionally(IllegalStateException("unknown"))
+    advance()
+    buy()
+    assertEquals(70, saved)
+    assertEquals(0, delivered)
+    assertEquals(2, calls.size)
+    assertFalse(messages.any { "返金しました" in it })
+    assertContains(marker.readText(), "REFUND balance=70")
+  }
+
+  @Test
+  fun unobservedGrantStaysPending() {
+    buy(order(commands = listOf(grant)))
+    complete(ticks = 150)
+    assertEquals(70, saved)
+    assertEquals(1, delivered)
+    assertContains(messages.single(), "付与結果")
+    buy()
+    assertEquals(1, calls.size)
+    assertContains(marker.readText(), "DELIVERY_UNKNOWN")
+  }
 }

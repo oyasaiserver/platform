@@ -83,6 +83,7 @@ internal class ShopTrades(
       player: UUID,
       items: String,
       amount: Long,
+      snapshot: () -> String,
       reserve: () -> Boolean,
       restore: () -> Boolean,
       success: (Long) -> Unit,
@@ -90,7 +91,9 @@ internal class ShopTrades(
   ) {
     require(amount > 0)
     start(player, "SELL $items", Currency.YEN, amount, refresh) {
+      saveItems(snapshot())
       if (!reserve()) return@start finish("CANCELLED", "&c売却を取り消しました。持ち物と画面を確認してください。")
+      record("RESERVED DEPOSIT")
       val saved = change(amount)
       if (saved != null) {
         finish("SOLD balance=$saved")
@@ -189,6 +192,10 @@ internal class ShopTrades(
             }
           }
         }
+
+    suspend fun saveItems(snapshot: String) {
+      await(journal.record(player, "shop $id $player ITEMS $snapshot"))
+    }
 
     suspend fun record(stage: String, begin: Boolean = false, end: Boolean = false) {
       val line = "shop $id $player $stage"

@@ -188,21 +188,22 @@ class SellEngine(private val plugin: OyasaiMenu) : Listener {
       return
     }
 
-    val error = EconomyManager.deposit(player, earned)
-    if (error != null) {
-      player.sendMessage(c(error))
-      return
+    plugin.sell(player, soldSlots.associateWith { items.getValue(it).amount }, earned, gui = inv) {
+        balance ->
+      val same = player.openInventory.topInventory.holder === inv.holder
+      if (same) {
+        val suffix = if (unsellable > 0) " &7(不可 ${unsellable}種はGUIに残ります)" else ""
+        buildControlBar(inv, "&f${count}個 → &a+${EconomyManager.format(earned)}$suffix")
+        if (unsellable > 0)
+            player.sendMessage(c("&7売却不可アイテム (${unsellable}種) はGUIに残っています。閉じると返却されます。"))
+      }
+      player.sendMessage(
+          c(
+              "&a一括売却完了! &f${count}個 &7→ &f+${EconomyManager.format(earned)}\n&7残高: &f${EconomyManager.format(balance)}"
+          )
+      )
+      player.playSound(player.location, org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f)
     }
-    soldSlots.forEach { inv.setItem(it, null) }
-    val suffix = if (unsellable > 0) " &7(不可 ${unsellable}種はGUIに残ります)" else ""
-    buildControlBar(inv, "&f${count}個 → &a+${EconomyManager.format(earned)}$suffix")
-    player.sendMessage(
-        c(
-            "&a一括売却完了! &f${count}個 &7→ &f+${EconomyManager.format(earned)}\n&7残高: &f${EconomyManager.format(EconomyManager.getBalance(player))}"
-        )
-    )
-    if (unsellable > 0) player.sendMessage(c("&7売却不可アイテム (${unsellable}種) はGUIに残っています。閉じると返却されます。"))
-    player.playSound(player.location, org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f)
   }
 
   // ============================
@@ -258,9 +259,8 @@ class SellEngine(private val plugin: OyasaiMenu) : Listener {
   private fun returnItems(player: Player, inv: Inventory) {
     for (i in 0..44) {
       val item = inv.getItem(i)?.takeIf { !it.type.isAir } ?: continue
-      player.inventory.addItem(item).values.forEach {
-        player.world.dropItemNaturally(player.location, it)
-      }
+      inv.setItem(i, null)
+      player.receive(item)
     }
   }
 

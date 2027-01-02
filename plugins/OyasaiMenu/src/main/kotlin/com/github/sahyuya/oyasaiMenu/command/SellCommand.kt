@@ -1,6 +1,7 @@
 package com.github.sahyuya.oyasaiMenu.command
 
 import com.github.sahyuya.oyasaiMenu.OyasaiMenu
+import com.github.sahyuya.oyasaiMenu.engine.sell
 import com.github.sahyuya.oyasaiMenu.manager.CooldownManager
 import com.github.sahyuya.oyasaiMenu.manager.EconomyManager
 import com.github.sahyuya.oyasaiMenu.util.GuiUtil.c
@@ -85,16 +86,13 @@ class SellCommand(private val plugin: OyasaiMenu) : CommandExecutor, TabComplete
           player.sendMessage(c("&c売却金額が上限を超えています。"))
           return
         }
-    val error = EconomyManager.deposit(player, total)
-    if (error != null) {
-      player.sendMessage(c(error))
-      return
+    val slot = player.inventory.heldItemSlot
+    val quantity = item.amount
+    val material = item.type.name.lowercase()
+    plugin.sell(player, mapOf(slot to quantity), total, handSlot = slot) {
+      player.sendMessage(c("&b売却: &f$material ×$quantity  +${EconomyManager.format(total)}"))
+      player.playSound(player.location, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f)
     }
-    player.inventory.setItemInMainHand(null)
-    player.sendMessage(
-        c("&b売却: &f${item.type.name.lowercase()} ×${item.amount}  +${EconomyManager.format(total)}")
-    )
-    player.playSound(player.location, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f)
   }
 
   private fun sellAll(player: Player) {
@@ -124,18 +122,14 @@ class SellCommand(private val plugin: OyasaiMenu) : CommandExecutor, TabComplete
       return
     }
 
-    val error = EconomyManager.deposit(player, earned)
-    if (error != null) {
-      player.sendMessage(c(error))
-      return
+    plugin.sell(player, soldSlots.associateWith { items.getValue(it).amount }, earned) { balance ->
+      val suffix = if (skipped > 0) " &7(スキップ ${skipped}種)" else ""
+      player.sendMessage(
+          c(
+              "&a全売却: &f${count}個  +${EconomyManager.format(earned)} &7残高: &f${EconomyManager.format(balance)}$suffix"
+          )
+      )
+      player.playSound(player.location, org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f)
     }
-    soldSlots.forEach { player.inventory.setItem(it, null) }
-    val suffix = if (skipped > 0) " &7(スキップ ${skipped}種)" else ""
-    player.sendMessage(
-        c(
-            "&a全売却: &f${count}個  +${EconomyManager.format(earned)} &7残高: &f${EconomyManager.format(EconomyManager.getBalance(player))}$suffix"
-        )
-    )
-    player.playSound(player.location, org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f)
   }
 }
