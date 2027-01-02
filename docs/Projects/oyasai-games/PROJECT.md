@@ -40,8 +40,8 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 ### 構成と起動
 
 - Java はプラグイン本体、共通メニュー、ルーレットを実装します。Kotlin は BedWars、Dice、HeadHunt、肝試し、PvP、Slot、Planetarium、Tank、Timer、TNTRun、Toys、Weapons の機能を実装します。
-- 起動時に `config.yml` を保存・読み込み、機能を初期化します。`games.headhunt.enabled`・`games.slot.enabled`・`games.weapons.enabled`・`games.pvp.enabled`・`games.tntrun.enabled`・`games.roulette.enabled`・`games.timer.enabled`・`games.planetarium.enabled` は同梱既定で有効、`games.bedwars.enabled` と `games.tank.enabled` は無効です。Dice・肝試し・Toys には同様の有効化スイッチがありません。
-- 初期化順は `OyasaiGamesPlugin.onEnable` が正本です。各機能は外部プラグインとの競合や依存を個別に確認します。肝試し・Toys の初期化には個別の try/catch がなく、SQLite 接続・対象 Skript CSV の解析などの例外が onEnable へ伝播すると起動処理が途中で失敗します。後続の Dice・ハブ登録は実行されず、初期化済み機能の最終状態はサーバー側依存で未確認です。
+- 起動時に `config.yml` を保存・読み込み、機能を初期化します。`games.headhunt.enabled`・`games.slot.enabled`・`games.weapons.enabled`・`games.pvp.enabled`・`games.tntrun.enabled`・`games.roulette.enabled`・`games.timer.enabled`・`games.planetarium.enabled` は同梱既定で有効、`games.bedwars.enabled` と `games.tank.enabled` は無効です。肝試しは `games.kimodameshi.enabled` が未設定でも有効です。
+- 初期化順は `OyasaiGamesPlugin.onEnable` が正本です。各機能は外部プラグインとの競合や依存を個別に確認します。肝試しの初期化で SQLite の読み込みなどに失敗すると、肝試しを停止して例外を記録し、後続の初期化を続けます。読み込み途中で停止しても、不完全な進行状態を保存しません。
 - `/games reload` はルート設定を読み直します。Slot と Weapons を再設定し、PvP・BedWars・TNTRun を停止して再初期化し、ルーレット設定と候補を再読込します。HeadHunt・Dice・肝試し・Toys・プラネタリウムは再初期化しません。起動時に無効だったルーレットを再有効化する用途にも使えません。Timer は動いているカウントダウンを止めずに `timer:` の設定だけ読み直します。
 
 ### 主要処理の流れ
@@ -98,6 +98,13 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 | Toys | なし | 着火中の線香花火はメモリ上の残tickだけを持つ |
 
 共通 PlayerStore のスナップショットは PvP・BedWars・TNTRun 間の重複を拒否します。他プラグインや肝試しとの包括的な排他制御ではありません。スナップショット復元はファイルを残した状態で Bukkit のプレイヤーデータ保存を行い、その後に復旧ファイルを削除します。
+
+### 肝試しの保存と再起動
+
+- `KimodameshiMatchFlow.tick` は待機・準備中に変更がなければ、進行状態の YAML 化と SQLite 書き込みを省きます。予約変更や探索者の途中退出はその場で、準備の残り人数・失敗の変化は次の tick で保存します。試合中は従来どおり 20 tick ごとに残り時間を更新して保存します。
+- 開始時は各自の元の持ち物を退避してからゲーム用に入れ替えます。全員のプレイヤーデータを保存してから `inventory-checkpointed` を立て、開始を通知する前に進行を保存します。再開するのはこの印のある `grace` と `playing` だけです。準備中や開始の保存が未完了の試合は持ち物の復元に回し、今回分の点数を次へ持ち越しません。
+- `KimodameshiStore.finishRound` は累計への加算、各自の復元待ち、待機への移行を同じトランザクションで確定します。失敗してロールバックした場合はメモリも終了前のままです。復元をやり直す際に累計を加算する処理はありません。プレイヤーデータの保存と持ち物保護の解除は SQLite の外で行い、両方が済んでから退避を削除します。
+- 進行の保存に失敗した場合は、次の保存時にその時点の状態から YAML を作り直します。停止時は初期化を完了したセッションを最後に同期保存し、例外時も接続を閉じます。停止中に確定できなかった変更は再起動後に復元できない場合があります。
 
 ### 同期・非同期
 
