@@ -162,7 +162,7 @@ internal class ShopTrades(
             else api.deposit(currency.id, player, delta)
         if (!op.accepted) return null
         // A timeout is only a notice. Keep listening to this exact operation, never resubmit.
-        val result = await(op.completion, notifySlow = true)
+        val result = await(op.completion, currency)
         return when (result) {
           is EconomyResult.Success -> {
             check(result.delta == delta) { "Unexpected economy delta: $result" }
@@ -177,15 +177,52 @@ internal class ShopTrades(
       }
     }
 
+    /** A refused deposit can be compensated. Storage errors after acceptance may hide a commit. */
+    suspend fun creditYen(amount: Long, valid: () -> Boolean): Delivery {
+      val yen = Currency.YEN
+      val before = economy()?.balance(yen.id, player)
+      record("EXCHANGE ${yen.id} amount=$amount before=${before ?: "unknown"}")
+      val api = economy()
+      if (api == null || !valid()) {
+        record("YEN_NOT_SUBMITTED")
+        return Delivery.NONE
+      }
+
+      val result =
+          try {
+            val op = api.deposit(yen.id, player, amount)
+            if (!op.accepted) {
+              record("YEN_REJECTED")
+              return Delivery.NONE
+            }
+            await(op.completion, yen)
+          } catch (error: Exception) {
+            record("YEN_UNKNOWN")
+            throw error
+          }
+
+      if (result !is EconomyResult.Success) {
+        record("YEN_UNCONFIRMED")
+        return Delivery.UNKNOWN
+      }
+      val actual = "delta=${result.delta} balance=${result.newBalance}"
+      if (result.delta != amount || result.newBalance < amount) {
+        record("YEN_MISMATCH $actual")
+        return Delivery.UNKNOWN
+      }
+      record("YEN_SAVED $actual")
+      return Delivery.DONE
+    }
+
     suspend fun tick(ticks: Long = 1) =
         suspendCoroutine<Unit> { c -> later(ticks) { c.resume(Unit) } }
 
-    private suspend fun <T> await(future: CompletableFuture<T>, notifySlow: Boolean = false): T =
+    private suspend fun <T> await(future: CompletableFuture<T>, waitingFor: Currency? = null): T =
         suspendCoroutine { c ->
-          if (notifySlow)
+          if (waitingFor != null)
               later(200) {
                 if (!future.isDone) {
-                  log.warning("shop $id $player waiting for ${currency.id}")
+                  log.warning("shop $id $player waiting for ${waitingFor.id}")
                   message(player, "&e保存結果を確認中です。再実行せずお待ちください。取引ID: $id")
                 }
               }

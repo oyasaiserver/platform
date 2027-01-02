@@ -24,6 +24,9 @@ internal fun permanentGrants(commands: List<String>): Set<String> =
         }
         .toSet()
 
+// Detect the single buyer credit in both bundled and previously installed pointshop.yml files.
+private val yenGrant = Regex("""(?i:eco\s+give)\s+%player%\s+([1-9][0-9]*)""")
+
 internal class PointOrder(
     private val category: String,
     val item: PointShopItem,
@@ -67,9 +70,18 @@ internal class PointOrder(
           owned(has) -> "&cすでに所持しているため購入できません。"
           else -> null
         }
+    val yen =
+        item.commands
+            .singleOrNull()
+            ?.takeIf { item.cost > 0 }
+            ?.let { yenGrant.matchEntire(it.trim()) }
+            ?.groupValues
+            ?.get(1)
+            ?.toLongOrNull()
+    val product = "$category/${item.key}" + (yen?.let { " exchange=yen:+$it" } ?: "")
     trades.purchase(
         player,
-        "$category/${item.key}",
+        product,
         Currency.POINTS,
         item.cost,
         check = ::checkOrder,
@@ -79,6 +91,7 @@ internal class PointOrder(
             tick()
           }
           if (checkOrder() != null) return@purchase Delivery.NONE
+          if (yen != null) return@purchase creditYen(yen, valid)
           var completed = 0
           val failed =
               dispatchPointShopCommands(item.commands) { command ->
