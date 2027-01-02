@@ -259,6 +259,13 @@ internal class SettingsMenu(
               link(Material.BREEZE_ROD, "Whisk Toolを取得", "3Dプレビュー範囲編集ツール", "/dsw wand"),
           )
         }
+        val slabHalfBreakLore =
+            if (itemlessDisabled) {
+              arrayOf("一括停止中")
+            } else {
+              arrayOf("2段ハーフブロックを叩いた半分だけ壊します。")
+            }
+        boolean(13, Material.STONE_SLAB, "ハーフブロック半破壊", configured.slabHalfBreak, *slabHalfBreakLore)
         if (canUsePhase(player)) {
           val lore =
               if (itemlessDisabled) arrayOf("一括停止中", "/dsp")
@@ -775,6 +782,7 @@ internal class SettingsMenu(
               if (!canUseWhisk(player)) return
               onGiveWhiskWand(player)
             }
+            13 -> save(player) { it.slabHalfBreak = !it.slabHalfBreak }
             14 -> {
               if (!canUsePhase(player)) return
               onTogglePhase(player)
