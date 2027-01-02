@@ -226,10 +226,22 @@ internal class TankBattleMatch(
     if (homes.isEmpty()) countdownTicks = 0
   }
 
+  fun difficulty(team: BattleTeam): BotDifficulty {
+    val people = rules.members.values.filterNot { it.bot }
+    val gap = people.count { it.team == team } * 2 - people.size
+    return when {
+      gap < 0 -> BotDifficulty.HARD
+      gap > 0 -> BotDifficulty.EASY
+      else -> config.difficulty
+    }
+  }
+
   fun destination(id: UUID, spawn: BattleSpawn): BattleDestination {
     val side = rules.members.getValue(id).team
     val vehicles = teamIds(side).filter { it in bots }.sortedBy(::home)
-    return battleDestination(config, side, vehicles.indexOf(id), vehicles.size, spawn, guardNorth)
+    val plan =
+        battleDestination(config, side, vehicles.indexOf(id), vehicles.size, spawn, guardNorth)
+    return if (rules.rushing == side) plan.rush() else plan
   }
 
   /** 人に重戦車の空きを譲った車両は、出撃できる軽・中戦車に切り替える。 */
@@ -258,6 +270,6 @@ internal class TankBattleMatch(
     if (!rules.running) return
     switchWaitingBots()
     rules.tick(inside)
-    stats.advance(rules.capture.owner, inside, rules.members)
+    stats.advance(rules.gauge.scoringSide, inside, rules.members)
   }
 }

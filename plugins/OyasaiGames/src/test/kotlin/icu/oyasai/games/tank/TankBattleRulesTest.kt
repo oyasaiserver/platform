@@ -179,13 +179,13 @@ class TankBattleRulesTest {
   }
 
   @Test
-  fun `capture changes immediately but scores once per second regardless of tank count`() {
+  fun `presence changes immediately but scoring requires control`() {
     with(lobby(2)) {
       launch()
       tick(setOf(red[0]))
       assertEquals(CaptureState.RED, capture)
       assertEquals(0, score(RED))
-      repeat(19) { tick(setOf(red[0], red[1])) }
+      repeat(79) { tick(setOf(red[0], red[1])) }
       assertEquals(2, score(RED))
       second(red[0], red[1], blue[0])
       assertEquals(CaptureState.CONTESTED, capture)
@@ -193,7 +193,7 @@ class TankBattleRulesTest {
       assertEquals(0, score(BLUE))
       destroy(red[0], null)
       leave(red[1])
-      second(red[0], red[1], blue[0])
+      repeat(10) { second(red[0], red[1], blue[0]) }
       assertEquals(CaptureState.BLUE, capture)
       assertEquals(2, score(BLUE))
       second(red[0], red[1], blue[5])
@@ -207,7 +207,7 @@ class TankBattleRulesTest {
   fun `destruction scores once and applies configured signed deltas`() {
     with(lobby(2, BattleScoring(capture = -1, kill = 7, loss = -2))) {
       launch()
-      second(red[0])
+      repeat(5) { second(red[0]) }
       destroy(red[0], blue[0])
       destroy(red[0], blue[0])
       assertEquals(-3, score(RED))
@@ -223,7 +223,7 @@ class TankBattleRulesTest {
   fun `capture threshold ends game once and freezes scores and winner`() {
     with(lobby(1, BattleScoring(target = 3))) {
       launch()
-      second(blue[0])
+      repeat(5) { second(blue[0]) }
       assertTrue(running)
       second(blue[0])
       assertTrue(finished)
@@ -233,7 +233,7 @@ class TankBattleRulesTest {
       destroy(blue[0], red[0])
       leave(blue[0])
       assertFalse(start())
-      assertEquals(478, remainingSeconds)
+      assertEquals(474, remainingSeconds)
       assertEquals(4, score(BLUE))
       assertEquals(0, score(RED))
       assertEquals(BLUE, winner)
@@ -254,9 +254,9 @@ class TankBattleRulesTest {
 
   @Test
   fun `final capture counts before deciding timeout or draw`() {
-    with(lobby(1, BattleScoring(seconds = 1))) {
+    with(lobby(1, BattleScoring(seconds = 5))) {
       launch()
-      repeat(19) { tick(emptySet()) }
+      repeat(99) { tick(setOf(blue[0])) }
       assertEquals(1, remainingSeconds)
       assertFalse(finished)
       tick(setOf(blue[0]))

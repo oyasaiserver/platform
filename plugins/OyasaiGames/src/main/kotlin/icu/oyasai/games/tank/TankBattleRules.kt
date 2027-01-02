@@ -15,12 +15,45 @@ enum class CaptureState(val owner: BattleTeam? = null) {
   BLUE(BattleTeam.BLUE),
 }
 
+internal enum class CaptureMode {
+  A,
+  B,
+}
+
+/** 1目盛りを5分割。単独で100 tick、複数なら72 tick で中立から完全制圧。 */
+internal class CaptureGauge(private val mode: CaptureMode) {
+  private var units = 0
+  val percent
+    get() = units / 5
+
+  val held
+    get() =
+        when (units) {
+          500 -> BattleTeam.RED
+          -500 -> BattleTeam.BLUE
+          else -> null
+        }
+
+  var scoringSide: BattleTeam? = null
+    private set
+
+  fun advance(red: Int, blue: Int) {
+    val contested = red > 0 && blue > 0
+    if (!contested && red + blue > 0) {
+      val step = if (red + blue > 1) 7 else 5
+      units = (units + if (red > 0) step else -step).coerceIn(-500, 500)
+    }
+    scoringSide = if (contested || (mode == CaptureMode.B && red + blue == 0)) null else held
+  }
+}
+
 internal data class BattleScoring(
     val seconds: Int = 480,
     val target: Int = 500,
     val capture: Int = 2,
     val kill: Int = 0,
     val loss: Int = 0,
+    val mode: CaptureMode = CaptureMode.B,
 )
 
 private const val TICKS_PER_SECOND = 20
@@ -33,6 +66,7 @@ internal data class BattleMember(
     val alive: Boolean = false,
     val waitTicks: Int = 0,
     val bot: Boolean = false,
+    val normalWaitTicks: Int = waitTicks,
 ) {
   val waitSeconds: Int
     get() = secondsLeft(waitTicks)
@@ -47,6 +81,25 @@ internal class TankBattleRules(
 ) {
   init {
     require(minTeamSize in 1..maxTeamSize && maxTeamSize <= 5)
+  }
+
+  val gauge = CaptureGauge(scoring.mode)
+  var rushing: BattleTeam? = null
+    private set
+
+  val finale
+    get() = remainingSeconds <= 60 || scores.values.any { it >= 160 }
+
+  private fun updateLead() {
+    val difference = score(BattleTeam.RED).toLong() - score(BattleTeam.BLUE)
+    rushing =
+        when {
+          difference >= 50 -> BattleTeam.BLUE
+          difference <= -50 -> BattleTeam.RED
+          difference > 20 && rushing == BattleTeam.BLUE -> rushing
+          difference < -20 && rushing == BattleTeam.RED -> rushing
+          else -> null
+        }
   }
 
   private val roster = linkedMapOf<UUID, BattleMember>()
@@ -132,7 +185,7 @@ internal class TankBattleRules(
     val member = roster.remove(old) ?: return false
     val wait =
         if (member.alive && waitForRespawn) member.vehicle.respawnSeconds * TICKS_PER_SECOND
-        else member.waitTicks
+        else member.normalWaitTicks
     roster[id] = BattleMember(member.team, vehicle, waitTicks = wait, bot = bot)
     return true
   }
@@ -182,34 +235,44 @@ internal class TankBattleRules(
     val member = roster[id] ?: return false
     if (!running || member.alive || member.waitTicks > 0 || !available(member, member.vehicle))
         return false
-    roster[id] = member.copy(alive = true)
+    roster[id] = member.copy(alive = true, normalWaitTicks = 0)
     return true
   }
 
   fun destroy(id: UUID, killer: UUID?) {
     val victim = roster[id] ?: return
     if (!running || !victim.alive) return
-    val wait = victim.vehicle.respawnSeconds * TICKS_PER_SECOND
-    roster[id] = victim.copy(alive = false, waitTicks = wait)
+    val normal = victim.vehicle.respawnSeconds * TICKS_PER_SECOND
+    val wait = if (victim.bot && rushing == victim.team) (normal * 7L / 10).toInt() else normal
+    roster[id] = victim.copy(alive = false, waitTicks = wait, normalWaitTicks = normal)
     val attacker = roster[killer]
     if (attacker != null && attacker.team != victim.team) add(attacker.team, scoring.kill)
     add(victim.team, scoring.loss)
     checkResult()
   }
 
-  /** 毎 tick、拠点内の参加枠を渡す。占領は即時反映し、得点は試合開始から 1 秒ごとに判定。 */
+  /** 毎 tick、拠点内の参加枠を渡す。入場状態と得点する側を分け、得点は試合開始から 1 秒ごとに判定。 */
   fun tick(inside: Set<UUID>) {
     if (!running) return
     for (entry in roster.entries) {
       val member = entry.value
-      if (member.waitTicks > 0) entry.setValue(member.copy(waitTicks = member.waitTicks - 1))
+      if (member.normalWaitTicks > 0)
+          entry.setValue(
+              member.copy(
+                  waitTicks = (member.waitTicks - 1).coerceAtLeast(0),
+                  normalWaitTicks = member.normalWaitTicks - 1,
+              )
+          )
     }
 
-    fun present(team: BattleTeam) = roster.any { (id, member) ->
+    fun present(team: BattleTeam) = roster.count { (id, member) ->
       member.alive && member.team == team && id in inside
     }
-    val red = present(BattleTeam.RED)
-    val blue = present(BattleTeam.BLUE)
+    val reds = present(BattleTeam.RED)
+    val blues = present(BattleTeam.BLUE)
+    val red = reds > 0
+    val blue = blues > 0
+    gauge.advance(reds, blues)
     capture =
         when {
           red && blue -> CaptureState.CONTESTED
@@ -222,7 +285,7 @@ internal class TankBattleRules(
     if (capture == CaptureState.EMPTY) emptyTicks++
     remainingTicks--
     if (remainingTicks % TICKS_PER_SECOND == 0) {
-      capture.owner?.let { add(it, scoring.capture) }
+      gauge.scoringSide?.let { add(it, scoring.capture) }
       checkResult()
     }
   }
@@ -235,6 +298,7 @@ internal class TankBattleRules(
   }
 
   private fun checkResult() {
+    updateLead()
     val red = score(BattleTeam.RED)
     val blue = score(BattleTeam.BLUE)
     if (remainingTicks == 0 || maxOf(red, blue) >= scoring.target) {

@@ -100,11 +100,21 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
   private val patrol = BattlePatrol()
 
   fun setBattle(order: BattleDestination, recapture: Boolean) {
-    if (order !== patrol.order) setWaypoints(order.waypoints)
+    if (order !== patrol.order) {
+      setWaypoints(order.waypoints)
+      if (order.direct) {
+        remaining = 0
+        lastShot = null
+        detour = null
+        navigator.backUp(0)
+      }
+    }
     patrol.assign(order, recapture)
   }
 
   fun hit() = patrol.contact()
+
+  fun adjust(skill: BotSkill) = gunner.adjust(skill)
 
   fun setWaypoints(points: List<BotPoint>) = waypoints.update(points)
 
@@ -126,6 +136,12 @@ internal class TankBot(skill: BotSkill, private val style: BotStyle, random: Ran
       clear: (BotPoint, BotPoint) -> Boolean,
   ): BotOrder {
     val aim = gunner.aim(self, gunRoot, enemies, clear)
+    // 反撃の照準は維持しつつ、見張り・迂回・発砲後の退避は奪還まで中断。
+    if (patrol.order?.direct == true) {
+      lastShot = null
+      val drive = navigator.drive(self, speed, goal, allies, terrain)
+      return BotOrder(if (aim == null) drive else drive.copy(yaw = aim.yaw, pitch = aim.pitch), aim)
+    }
     val shot = lastShot
     if (shot != null) {
       lastShot = null

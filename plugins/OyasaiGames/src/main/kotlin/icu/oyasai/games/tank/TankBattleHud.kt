@@ -8,6 +8,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
+import org.bukkit.Sound
 import org.bukkit.entity.Player
 import org.bukkit.metadata.FixedMetadataValue
 import org.bukkit.plugin.Plugin
@@ -41,6 +42,7 @@ internal fun forecast(
     rem: Int,
     target: Int,
     rate: Int,
+    capturing: Boolean = false,
 ): String {
   val gap = my.toLong() - enemy
   if (ours == null || rate <= 0) {
@@ -51,6 +53,7 @@ internal fun forecast(
           else -> "同点"
         }
     return when {
+      capturing -> "制圧中（得点停止・$margin）"
       contested -> "争奪中（得点停止・$margin）"
       ours != null -> "拠点占領中（$margin）"
       gap > 0 -> "拠点 無人（$margin・守れ）"
@@ -136,12 +139,28 @@ internal class BattleView(val config: TankBattleConfig, val match: TankBattleMat
 
   val base
     get() =
-        when (rules.capture) {
-          CaptureState.EMPTY -> "§f無人 (0/秒)"
-          CaptureState.CONTESTED -> "§e争奪中 (0/秒)"
-          else ->
-              "${rules.capture.owner!!.tag} 占領中 (${if(scoring.capture>0) "+" else ""}${scoring.capture}/秒)"
+        when {
+          rules.gauge.scoringSide != null -> {
+            val empty = if (rules.capture == CaptureState.EMPTY) "無人・" else ""
+            "$empty${rules.gauge.scoringSide!!.tag} 占領中 (${if(scoring.capture>0) "+" else ""}${scoring.capture}/秒)"
+          }
+          rules.capture == CaptureState.EMPTY -> "§f無人 (0/秒)"
+          rules.capture == CaptureState.CONTESTED -> "§e争奪中 (0/秒)"
+          else -> "${rules.capture.owner!!.tag} 制圧中 (0/秒)"
         }
+
+  val progress
+    get(): String {
+      val value = rules.gauge.percent
+      val tag =
+          when {
+            value > 0 -> BattleTeam.RED.tag
+            value < 0 -> BattleTeam.BLUE.tag
+            else -> "中立"
+          }
+      val n = kotlin.math.abs(value)
+      return "中央 $base §7| §f$tag ${squares(n / 10,10)} $n%"
+    }
 
   val lineup
     get() =
@@ -156,11 +175,12 @@ internal class BattleView(val config: TankBattleConfig, val match: TankBattleMat
     return forecast(
         if (us) red else blue,
         if (us) blue else red,
-        rules.capture.owner?.let { it == team },
+        rules.gauge.scoringSide?.let { it == team },
         rules.capture == CaptureState.CONTESTED,
         rules.remainingSeconds,
         scoring.target,
         scoring.capture,
+        rules.capture.owner != null && rules.gauge.scoringSide == null,
     )
   }
 
@@ -168,7 +188,7 @@ internal class BattleView(val config: TankBattleConfig, val match: TankBattleMat
     val me = rules.members.getValue(id)
     if (!rules.running) {
       add("§f${scoring.target}点先取・最大 ${clockText(scoring.seconds)}")
-      add("§e中央を単独占領  ${scoring.capture}点/秒")
+      add("§e中央を5秒で制圧  ${scoring.capture}点/秒")
       add("")
       lineup.split("  ").forEach { add(it) }
       add("")
@@ -183,7 +203,7 @@ internal class BattleView(val config: TankBattleConfig, val match: TankBattleMat
         val cars = rules.members.values.filter { it.team == team }
         val alive = cars.count { it.alive }
         add(
-            "${team.tag} §f${rules.score(team)} §f/ ${scoring.target}  §f生存 ${if(alive==0 || (alive==1 && cars.size>1))"§c" else "§a"}$alive/${cars.size}"
+            "${team.tag} §f${rules.score(team)}/${scoring.target} §f生存${if(alive==0 || (alive==1 && cars.size>1))"§c" else "§a"}$alive/${cars.size}"
         )
       }
       add("§f拠点  $base")
@@ -193,22 +213,42 @@ internal class BattleView(val config: TankBattleConfig, val match: TankBattleMat
       val lines = feed.lines(id)
       repeat(3) { add(lines.getOrNull(it) ?: "") }
       val row = match.stats.row(id)
-      add("${me.team.tag} あなた  §6撃破 ${row.kills}  §b占領 ${row.seconds}秒")
+      add("${me.team.tag} 自分 §6撃破${row.kills} §b占領${row.seconds}秒")
       if (!me.alive) add(if (me.waitTicks > 0) "§e出直し待機 ${me.waitSeconds}秒" else "§e出撃地点の空き待ち")
     }
   }
 
-  fun table(viewer: UUID): Component {
+  fun table(viewer: UUID, compact: Boolean = false): Component {
     val rows = rules.members.entries.sortedBy { it.value.team }
     return battleText(
         rows.joinToString("\n") { (id, m) ->
           val r = match.stats.row(id)
           val state = if (m.alive) "生存" else "復帰${m.waitSeconds}秒"
           val color = if (id == viewer) "§6" else if (m.team == BattleTeam.RED) "§c" else "§b"
-          val label = r.name.take(13)
-          "$color$label §f${m.vehicle.spec.shortName()} $state §7| §e撃破${r.kills} §a支援${r.assists} §b占領${r.seconds}秒 §f跳弾${r.ricochets}"
+          val label =
+              if (compact) r.name.replace("・自動", "]自動").removeSuffix("]").replace(" ", "").take(12)
+              else r.name
+          val name = m.vehicle.spec.shortName()
+          val car = if (compact) name.substringBefore(' ') else name
+          "$color$label §f$car $state §e撃破${r.kills} §a支援${r.assists} §b占領${r.seconds}秒 §f跳弾${r.ricochets}"
         }
     )
+  }
+}
+
+internal class CaptureIndicator {
+  private var linger = 0
+  private var alert = 0
+
+  val warning
+    get() = alert > 0
+
+  val visible
+    get() = linger > 0
+
+  fun tick(inside: Boolean, changed: Boolean, breached: Boolean) {
+    if (breached) alert = 40 else if (alert > 0) alert--
+    if (inside || changed || breached) linger = 40 else if (linger > 0) linger--
   }
 }
 
@@ -223,6 +263,10 @@ internal class TankBattleHud(private val plugin: Plugin, private val player: Pla
       }
   private val bar =
       BossBar.bossBar(Component.empty(), 1f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS)
+  private val second =
+      BossBar.bossBar(Component.empty(), 0f, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS)
+  private val indicator = CaptureIndicator()
+  private var finale = false
   private var visible = false
   private var tab = false
   private var header: Component? = null
@@ -254,7 +298,7 @@ internal class TankBattleHud(private val plugin: Plugin, private val player: Pla
         player.setMetadata("oyasaigames.tab_override", FixedMetadataValue(plugin, true))
         tab = true
       }
-      player.sendPlayerListHeaderAndFooter(Component.empty(), view.table(id))
+      updateTable(view)
       bar.progress((maxOf(view.red, view.blue).toFloat() / view.scoring.target).coerceIn(0f, 1f))
       bar.color(
           when {
@@ -263,8 +307,17 @@ internal class TankBattleHud(private val plugin: Plugin, private val player: Pla
             else -> BossBar.Color.BLUE
           }
       )
+      if (!finale && rules.finale) {
+        finale = true
+        player.playSound(player.location, Sound.BLOCK_BELL_RESONATE, 0.7f, 1f)
+      }
       val hint =
-          if (rules.capture.owner == team) "§a" else if (rules.capture.owner == null) "§e" else "§c"
+          when {
+            rules.finale -> "§c§l"
+            rules.gauge.scoringSide == team -> "§a"
+            rules.gauge.scoringSide == null -> "§e"
+            else -> "§c"
+          }
       bar.name(battleText("${view.score} §7| §f残り ${view.clock} §7| $hint${view.prediction(team)}"))
     } else if (left > 0) {
       bar.progress(left / 15f).name(battleText("§f試合開始まで §e${left}秒 §7| ${view.lineup}"))
@@ -275,7 +328,40 @@ internal class TankBattleHud(private val plugin: Plugin, private val player: Pla
     }
   }
 
+  private fun updateTable(view: BattleView) {
+    // 2本目のボスバーと戦績の最初の2行が重ならないようにする。
+    val space = if (indicator.visible) Component.text("\n\n") else Component.empty()
+    player.sendPlayerListHeaderAndFooter(
+        Component.empty(),
+        space.append(view.table(player.uniqueId, compact = true)),
+    )
+  }
+
+  fun progress(view: BattleView, inside: Boolean, changed: Boolean, breached: Boolean) {
+    val wasVisible = indicator.visible
+    indicator.tick(inside, changed, breached)
+    if (tab && indicator.visible != wasVisible) updateTable(view)
+    if (breached) player.playSound(player.location, Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 0.6f)
+    if (!indicator.visible) {
+      if (wasVisible) player.hideBossBar(second)
+      return
+    }
+    val value = view.rules.gauge.percent
+    val alert = if (indicator.warning) "§c奪われそう！ §r" else ""
+    second.color(
+        when {
+          value > 0 -> BossBar.Color.RED
+          value < 0 -> BossBar.Color.BLUE
+          else -> BossBar.Color.WHITE
+        }
+    )
+    second.progress(kotlin.math.abs(value) / 100f)
+    second.name(battleText("$alert${view.progress}"))
+    if (!wasVisible) player.showBossBar(second)
+  }
+
   fun close() {
+    if (indicator.visible) player.hideBossBar(second)
     if (tab) player.removeMetadata("oyasaigames.tab_override", plugin)
     if (player.scoreboard === board) player.scoreboard = previous
     if (tab)

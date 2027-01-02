@@ -16,7 +16,7 @@ internal data class BotAim(
 )
 
 /** 1 両分の照準。毎 tick 視界を確かめ、遮られたら見つけ直しから始める。 */
-internal class TankGunner(private val skill: BotSkill, private val random: Random) {
+internal class TankGunner(private var skill: BotSkill, private val random: Random) {
   companion object {
     private const val SIGHT = 256.0
     const val RANGE = 150.0
@@ -30,6 +30,12 @@ internal class TankGunner(private val skill: BotSkill, private val random: Rando
   private var yawError = 0.0
   private var pitchError = 0.0
   private var seekWeakSpot = false
+
+  fun adjust(next: BotSkill) {
+    if (next == skill) return
+    skill = next
+    tracked = null
+  }
 
   fun aim(
       self: BotVehicle,

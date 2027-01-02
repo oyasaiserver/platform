@@ -111,8 +111,9 @@ internal class TankBattleDialogs(private val plugin: Plugin) {
             else "Esc → /tank start で開始"
         line("§e$countdown")
         line(view.lineup)
+        val rule = if (view.scoring.mode == CaptureMode.A) "無人でも加点" else "自軍がいる間だけ加点"
         line(
-            "中央を単独占領すると毎秒 ${view.scoring.capture}点。${view.scoring.target}点先取、または ${clockText(view.scoring.seconds)} で判定"
+            "中央5秒・${view.scoring.capture}点/秒（$rule） ${view.scoring.target}点先取 / ${clockText(view.scoring.seconds)}"
         )
       }
       line("${team.tag} 重戦車 ${match.heavyCount(team)}/$limit 両 §f（人を優先）")

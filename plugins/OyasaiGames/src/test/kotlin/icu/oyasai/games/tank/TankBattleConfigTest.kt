@@ -23,6 +23,9 @@ class TankBattleConfigTest {
     assertEquals(-150.0..150.0, config.xRange)
     assertEquals(-100.0..100.0, config.zRange)
     assertEquals(0, config.scoring.kill)
+    assertEquals(CaptureMode.B, config.scoring.mode)
+    val alternative = bundled().apply { set("tank.battle.capture-mode", "A") }
+    assertEquals(CaptureMode.A, TankBattleConfig.read(alternative).scoring.mode)
     // 試行中の目標点だけは設定1行で従来の値にも戻せるようにする。
     val target = yaml.getInt("tank.battle.target")
     assertTrue(target == 200 || target == 500)
@@ -207,6 +210,7 @@ class TankBattleConfigTest {
             "max-team-size" to 6,
             "fill-bots" to "false",
             "difficulty" to "unknown",
+            "capture-mode" to "unknown",
             "base" to listOf(-151, 10, -20, 20),
             "base" to listOf(4, -4, -10, 10),
             "base" to listOf(0, 0, Double.NaN),
