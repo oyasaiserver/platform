@@ -237,7 +237,7 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       Bukkit.getServicesManager()
           .getRegistration(io.oyasai.economy.api.OyasaiEconomyApi::class.java)
           ?.provider
-          ?.let { economy = PvpEconomy(folder, it).also { bank -> bank.retry() } }
+          ?.let { economy = PvpEconomy(folder, it, plugin).also { bank -> bank.retry() } }
     }
     for (arena in files.loadArenas()) {
       try {

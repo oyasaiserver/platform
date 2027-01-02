@@ -81,6 +81,7 @@ class TntrunDataTest {
               )
             } else null
           } as OyasaiEconomyApi,
+          { error("Expected synchronous test provider") },
       )
 
   @Test
