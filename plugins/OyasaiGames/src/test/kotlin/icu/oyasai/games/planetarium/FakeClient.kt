@@ -174,6 +174,7 @@ class FakeClient {
     val pitches = ArrayList<Float>()
     val messages = ArrayList<String>()
     val location = Location(world, .0, .0, .0)
+    var eye = Location(world, .0, .0, .0)
     var admin = false
     val player: Player = proxy { method, args ->
       when (method.name) {
@@ -183,7 +184,7 @@ class FakeClient {
         "getWorld" -> return@proxy world
         "getLocation" -> return@proxy location
         "hasPermission" -> return@proxy admin && args[0] == Screening.ADMIN
-        "getEyeLocation" -> return@proxy Location(world, .0, .0, .0)
+        "getEyeLocation" -> return@proxy eye.clone()
         "showEntity" -> visible += args[1] as Entity
         "hideEntity" -> visible -= args[1] as Entity
         "playSound" -> pitches += args.last() as Float

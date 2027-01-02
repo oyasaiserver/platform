@@ -13,6 +13,7 @@ import kotlin.test.assertTrue
 import org.bukkit.Server
 import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.ServicesManager
+import org.bukkit.util.Vector
 import org.junit.jupiter.api.io.TempDir
 
 /** 実際の上映処理を進め、表示と曲の後片付けまで調べる。 */
@@ -34,11 +35,15 @@ class ScreeningTest {
 
   private lateinit var library: CourseLibrary
 
-  private fun start(ids: List<String> = listOf("first", "second")): Screening {
+  private fun start(
+      ids: List<String> = listOf("first", "second"),
+      cosmos: Cosmos? = null,
+  ): Screening {
     for (id in CourseLibrary.BUNDLED) File(folder, "$id.yml").writeText("enabled: false")
     for (id in ids) File(folder, "$id.yml")
         .writeText(
-            "title: $id\nicon: CLOCK\nminutes: 2\nmusic: 1\nsky: [{ at: 0, hour: 1, latitude: 35 }]"
+            "title: $id\nicon: CLOCK\nminutes: 2\nmusic: 1\nsky: [{ at: 0, hour: 1, latitude: 35 }]" +
+                (cosmos?.let { "\ncosmos: ${it.key}" } ?: "")
         )
     library = TestCourses.library(folder)
     val server = proxy<Server> { m, _ -> if (m.name == "getWorld") client.world else null }
@@ -70,7 +75,7 @@ class ScreeningTest {
     client.players += listOf(owner.player, guest.player)
     repeat(40) { s.tick() }
     assertFalse(s.startSeries(owner.player, Category.RELAX))
-    assertTrue(s.startSeries(owner.player, Category.SKY))
+    assertTrue(s.startSeries(owner.player, library.all.first().category))
     repeat(Stage.FADE_OUT + Stage.DARK) { s.tick() }
     assertEquals(ids.size > 1, s.continuous)
     assertTrue(client.alive > 0)
@@ -128,10 +133,56 @@ class ScreeningTest {
   }
 
   @Test
-  fun `上映中に停止すると曲と表示を片付け、再開しない`() {
+  fun `連続上映を止めると曲と予約はすぐに止まり、空はその場で暗くなって待機に戻る`() {
     val s = start()
+    var tick = 0
+    fun frame(): Double {
+      s.tick()
+      tick++
+      client.shown.forEach { it.receive(tick) }
+      return client.shown.sumOf { it.light(tick).toDouble() }
+    }
+    repeat(120) { frame() }
+    val before = frame()
+    assertTrue(before > 10)
+    val displays = client.alive
     s.stop(null)
-    stopped(s)
+    assertFalse(s.active)
+    assertNull(s.course)
+    assertNull(s.upcoming)
+    assertEquals(listOf("start", "stop"), music)
+    assertEquals(displays, client.alive)
+    assertEquals(28, Stage.FADE_OUT)
+    val halfway = Stage.FADE_OUT / 2
+    repeat(halfway - 1) { frame() }
+    assertTrue(frame() in before * .2..before * .8)
+    repeat(Stage.FADE_OUT - halfway + Stage.DARK - 1) { frame() }
+    assertEquals(0.0, frame())
+    repeat(240) { frame() }
+    assertTrue(frame() > 0)
+    assertFalse(s.active)
+    assertEquals(listOf("start", "stop"), music)
+    s.close()
+    assertEquals(0, s.entities)
+    assertEquals(0, client.alive)
+  }
+
+  @Test
+  fun `連続上映中の彗星を選べて、手動停止で解説も消える`() {
+    val s = start(cosmos = Cosmos.COMET)
+    repeat(60 * 20 + Projector.LAG) { s.tick() }
+    val head = CometTails.targets(60.0).first { it.id == "comet.head" }
+    owner.eye = s.theater.center(client.world)
+    owner.eye.direction = Vector.fromJOML(head.at)
+    s.select(owner.player)
+    val card = client.shown.single { it.text.startsWith(head.title) }
+    repeat(12) { s.tick() }
+    assertFalse(card.removed)
+    s.stop("停止")
+    repeat(Stage.FADE_OUT + Stage.DARK) { s.tick() }
+    assertTrue(card.removed)
+    assertFalse(s.active)
+    assertEquals(listOf("start", "stop"), music)
   }
 
   @Test

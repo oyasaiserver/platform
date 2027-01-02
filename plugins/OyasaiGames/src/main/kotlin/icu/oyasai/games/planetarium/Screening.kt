@@ -253,11 +253,13 @@ class Screening(
   fun canStop(player: Player) =
       mayStop(player.uniqueId, starter, audience.map { it.uniqueId }) || player.hasPermission(ADMIN)
 
-  /** 手動停止は幕間でも予約を破棄し、上映の表示と曲をその場で片付ける。 */
+  /** 上映中は予約と曲を先に止め、単発と同じように暗転する。幕間はそのまま片付ける。 */
   fun stop(message: String?) {
     if (!active) return
     message?.let(::announce)
-    if (continuous) close() else finish()
+    if (playing == null) return close()
+    series = null
+    finish()
   }
 
   /** 自然に終わったときだけ、次の演目を予告する。単発は待機の空に戻す。 */
