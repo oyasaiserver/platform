@@ -45,7 +45,15 @@ private fun notes(kind: Cosmos): List<Note> {
 
 class CosmosTest {
   /** 光を重ねて形を作る演目。 */
-  private val layered = listOf(Cosmos.COMET, Cosmos.RINGS, Cosmos.SATURN, Cosmos.JUPITER)
+  private val layered =
+      listOf(
+          Cosmos.COMET,
+          Cosmos.RINGS,
+          Cosmos.SATURN,
+          Cosmos.JUPITER,
+          Cosmos.FLIGHT,
+          Cosmos.TRAPPIST,
+      )
 
   @Test
   fun `ブラックホールの影の中に星は見えない`() {
@@ -75,7 +83,7 @@ class CosmosTest {
 
   @Test
   fun `同時に出る板は上限に収まり長い暗闇を挟まない`() {
-    assertEquals(22, TestCourses.library.all.size)
+    assertEquals(24, TestCourses.library.all.size)
     // 1演目ずつ通しで動かすので、同時に進める
     val problems = ConcurrentLinkedQueue<String>()
     Cosmos.entries.parallelStream().forEach { kind ->
@@ -155,6 +163,7 @@ class CosmosTest {
         mapOf(
             Cosmos.SATURN to "gas_giants",
             Cosmos.JUPITER to "gas_giants",
+            Cosmos.FLIGHT to "pillars_of_creation",
         )
     for (kind in Cosmos.entries) assertEquals(shared[kind] ?: kind.key, scoreName(kind))
   }
@@ -173,6 +182,8 @@ class CosmosTest {
             Cosmos.RINGS to 162.0,
             Cosmos.SATURN to 165.0,
             Cosmos.JUPITER to 165.0,
+            Cosmos.FLIGHT to 158.0,
+            Cosmos.TRAPPIST to 162.0,
         )
     for (kind in Cosmos.entries) {
       val notes = notes(kind)

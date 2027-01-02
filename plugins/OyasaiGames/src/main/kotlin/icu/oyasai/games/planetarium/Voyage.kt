@@ -196,6 +196,8 @@ internal class Globe(
     private val far: (Double) -> Double,
     /** 月のような小さな球。帯を明暗の境目に沿わせ、奥に丸い下地を足す。 */
     private val small: Boolean = false,
+    /** 小さな球の帯を沿わせる、天体の空間の軸。太陽がほぼ真後ろへ来る天体では、明暗の境目の向きが急に回るので、これで決める。 */
+    private val axis: Vector3d? = null,
     /** 時刻、地表の点、正面から見ている度合い、1枚ごとのむら（0〜1）から色を決める。出さないなら null。 */
     private val paint: (Double, Vector3d, Double, Double) -> Int?,
 ) {
@@ -316,6 +318,10 @@ internal class Globe(
 
   /** 向き [d] での、明暗の境目に沿う向き。 */
   private fun dusk(f: Sight, d: Vector3d): Vector3d {
+    axis?.let {
+      val up = f.toSky(it)
+      return up.sub(Vector3d(d).mul(up.dot(d))).normalize()
+    }
     val along = f.toSky(sun).cross(d)
     return if (along.lengthSquared() < 1e-6) Vector3d(f.ahead).cross(d) else along.normalize()
   }

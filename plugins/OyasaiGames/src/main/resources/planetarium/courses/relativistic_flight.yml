@@ -1,0 +1,25 @@
+title: 光速の99.9% — 正面へ集まり色が変わる星空
+description: [光の速さに近づくと　星は前へ集まる, 後ろの星座まで　正面で青く輝く]
+icon: SPECTRAL_ARROW
+order: 116
+minutes: 2.7
+milky-way: false
+cosmos: relativistic_flight
+music: pillars_of_creation
+sky:
+  - {at: 0, hour: 3.5, latitude: 35}
+  - {at: 2.7, hour: 4.9, latitude: 35}
+figures:
+  - {constellations: [オリオン座, おうし座, ぎょしゃ座, おおいぬ座, ふたご座, ペルセウス座], from: 0.06, to: 1.2}
+captions:
+  - {at: 0.03, text: 見慣れた　冬の星空}
+  - {at: 0.17, text: 南の高い空へ　加速する}
+  - {at: 0.36, text: 星は　後ろへ流れない}
+  - {at: 0.58, text: 光速の50%　星が前へ寄ってくる}
+  - {at: 0.84, text: 雨の中を走ると　雨が前から来るように}
+  - {at: 1.18, text: 光速の90%　真横の星も　もう正面に}
+  - {at: 1.44, text: 前の光は青く　後ろの光は赤く}
+  - {at: 1.84, text: 光速の99.9%　星座も天の川も　光の冠に}
+  - {at: 2.02, text: 背後には　何も見えない}
+  - {at: 2.2, text: 減速　光がほどけていく}
+  - {at: 2.48, text: 星たちは　はじめから動いていない}

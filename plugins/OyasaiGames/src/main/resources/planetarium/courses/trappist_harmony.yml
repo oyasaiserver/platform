@@ -1,0 +1,25 @@
+title: 系外惑星トラピスト — 7つの地球が並ぶ赤い空
+description: [40光年先　赤い太陽が沈まない惑星, 兄弟の惑星が　月より大きく空に浮かぶ]
+icon: RED_DYE
+order: 118
+minutes: 2.75
+milky-way: false
+cosmos: trappist_harmony
+music: trappist_harmony
+sky:
+  - {at: 0, hour: 14.0, latitude: 10}
+  - {at: 2.75, hour: 17.0, latitude: 10}
+captions:
+  - {at: 0.03, text: 40光年先　トラピスト1の星空}
+  - {at: 0.17, text: 惑星eの　永遠の夕暮れ}
+  - {at: 0.31, text: 赤い太陽は　ここから動かない}
+  - {at: 0.47, text: 空に浮かぶのは　兄弟の惑星たち}
+  - {at: 0.62, text: 海や雲の姿は　想像図}
+  - {at: 0.79, text: 光る側は　いつも太陽のほう}
+  - {at: 1.02, text: 惑星cが　太陽の前を通る}
+  - {at: 1.25, text: 時間を　早めてみよう}
+  - {at: 1.44, text: 公転の回数は　24対15対9対6対4対3対2}
+  - {at: 1.67, text: 整数で響き合う　軌道共鳴}
+  - {at: 1.98, text: 7つの地球が　一列に並んだ}
+  - {at: 2.26, text: 足元の惑星eで　7つめ}
+  - {at: 2.52, text: 岩の惑星が7つ　本当にある空}

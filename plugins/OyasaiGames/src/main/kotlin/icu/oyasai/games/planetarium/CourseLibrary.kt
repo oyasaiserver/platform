@@ -129,6 +129,9 @@ class CourseLibrary(
             // ここから2ページ目にかかる。巨大惑星への旅
             "saturn_shadow",
             "jupiter_moons",
+            // 光の速さと、よその太陽の空
+            "relativistic_flight",
+            "trappist_harmony",
         )
 
     fun bundled(id: String): String =

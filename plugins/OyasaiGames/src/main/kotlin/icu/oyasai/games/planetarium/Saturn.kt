@@ -495,7 +495,13 @@ internal object Saturn {
   fun parts(): List<List<Swarm.Part>> {
     val rng = Random(1_655)
     val titan =
-        Globe(sun, { s -> titans(s).takeIf { titanLight(s) > GONE } }, { 24.3 }, true, ::haze)
+        Globe(
+            sun,
+            { s -> titans(s).takeIf { titanLight(s) > GONE } },
+            { 24.3 },
+            true,
+            paint = ::haze,
+        )
     return buildList<List<Swarm.Part>> {
       add(halo(rng, 54, 4.6, 0xFFD58A, BODY - .6, ::spark))
       addAll(Globe(sun, ::shown, { BODY }, paint = ::paint).parts(rng, 130, 740, 320))

@@ -189,13 +189,25 @@ class Projector(
         Item(
             shape(s.direction, s.magnitude, 1.0),
             true,
-            { dim(tint, (1.15 - it.view.magnitude(s) * .13).coerceIn(.5, 1.0)) },
+            {
+              val light = 1.15 - it.view.magnitude(s) * .13
+              if (it.show.course.cosmos != Cosmos.FLIGHT) dim(tint, light.coerceIn(.5, 1.0))
+              else {
+                val (seen, now) = direction(it, s.body) to it.t * 60
+                val gain = .4 * RelativisticFlight.brighter(seen, now)
+                dim(RelativisticFlight.color(s.bv, seen, now), (light + gain).coerceIn(.5, 1.0))
+              }
+            },
             { starAlpha(s, it) },
             moving = { scene, base ->
               // 近くを通る星は、地球からのシリウスより大きく見せる
-              if (scene.show.course.cosmos == Cosmos.HOLE) {
+              if (scene.show.course.cosmos?.bends == true) {
                 val world = direction(scene, s.body)
-                shape(scene.rotation.transformInverse(world), s.magnitude, 1.0)
+                val gain =
+                    if (scene.show.course.cosmos == Cosmos.FLIGHT)
+                        RelativisticFlight.brighter(world, scene.t * 60)
+                    else .0
+                shape(scene.rotation.transformInverse(world), s.magnitude - gain, 1.0)
               } else if (scene.view.plain) base
               else shape(scene.view.direction(s.body), scene.view.magnitude(s), 2.4)
             },
@@ -240,7 +252,9 @@ class Projector(
                 }
               },
               moving = { scene, base ->
-                if (scene.view.plain) base
+                if (scene.show.course.cosmos?.bends == true)
+                    between(f, bent(scene, a.direction), bent(scene, b.direction))
+                else if (scene.view.plain) base
                 else between(f, scene.view.direction(a), scene.view.direction(b))
               },
               line = line,
@@ -270,11 +284,18 @@ class Projector(
     for ((id, name, ra, dec) in Catalog.rows("names.csv")) {
       val at = Sky.equatorial(ra.toDouble(), dec.toDouble()).mul(LABEL)
       // 遠くへ行くか、長い年がたって星座の形が崩れたら、名前は消す
-      label(at, name, 3.2f, true, 0xAACDFA) {
+      val alpha = { it: Show.Scene ->
         it.name(id) *
             Show.clamp(1.5 - it.view.distance / 6) *
             Show.clamp(2 - abs(it.view.years) / 40_000)
       }
+      val label = Label(Component.text(name), 0f, -.125f, 1f)
+      val moving = { scene: Show.Scene, base: Shape ->
+        if (scene.show.course.cosmos?.bends == true)
+            Shape(bent(scene, Vector3f(at).normalize()).mul(LABEL), null, 3.2f, 3.2f)
+        else base
+      }
+      items += Item(Shape(at, null, 3.2f, 3.2f), true, { 0xAACDFA }, alpha, label, moving)
     }
     for (name in courses.flatMap { it.starNames }.distinct()) {
       val star = Catalog.named.getValue(name)
@@ -777,8 +798,16 @@ class Projector(
     /** 星 [body] の、ゲーム内での向き。 */
     fun direction(scene: Show.Scene, body: Body): Vector3f =
         scene.rotation.transform(Vector3f(scene.view.direction(body))).let {
-          if (scene.show.course.cosmos == Cosmos.HOLE) Gargantua.lens(it, scene.t * 60) else it
+          scene.show.course.cosmos?.bend(it, scene.t * 60) ?: it
         }
+
+    /** 空に貼り付いた向き [fixed]（赤道座標）の、演目の曲げ方に合わせた向き。 */
+    private fun bent(scene: Show.Scene, fixed: Vector3f): Vector3f {
+      val world = scene.rotation.transform(Vector3f(fixed))
+      return scene.rotation.transformInverse(
+          scene.show.course.cosmos?.bend(world, scene.t * 60) ?: world
+      )
+    }
 
     /** 天井での星 [s] の位置。見えていなければ null。 */
     fun position(scene: Show.Scene, s: Star): Vector3f? =
