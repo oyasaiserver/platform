@@ -111,6 +111,51 @@ internal object CometTails {
   private const val ION = 26.95
   private const val DUST = 27.15
 
+  fun targets(s: Double) = buildList {
+    if (s in 4.0..140.0)
+        add(
+            Hotspot(
+                "comet.head",
+                head(s).mul(HEAD.toFloat()),
+                4.0,
+                0x8CEBD2,
+                2,
+                "彗星の核とコマ",
+                "氷とちりの小さな核",
+                "太陽に近づくと氷が気体になり",
+                "核を包む淡い雲が広がります",
+            )
+        )
+    if (s in 16.0..122.0)
+        add(
+            Hotspot(
+                "comet.ion",
+                ion(s, .52).mul(ION.toFloat()),
+                3.6,
+                0x74CCFF,
+                4,
+                "イオンテイル",
+                "青くまっすぐな尾",
+                "電気を帯びたガスが太陽風に流され",
+                "太陽と反対の側へ伸びます",
+            )
+        )
+    if (s in 33.0..114.0)
+        add(
+            Hotspot(
+                "comet.dust",
+                dust(s, .61).mul(DUST.toFloat()),
+                4.8,
+                0xFFDCA0,
+                1,
+                "ダストテイル",
+                "弧を描くちりの尾",
+                "日光に押されたちりが軌道に沿って",
+                "広がり、太陽の光を反射します",
+            )
+        )
+  }
+
   fun parts(): List<List<Swarm.Part>> {
     val rng = Random(1_986)
     val head = halo(rng, 4.2, COMA, 1.0, 4.0, 8.0) { frame(it).head }

@@ -75,7 +75,51 @@ internal object CosmicWeb {
     return Seen(at, far, r / far, aboveFloor(at))
   }
 
-  fun parts(): List<List<Swarm.Part>> {
+  /** 乱数で選んだ銀河と節を、そのままクリックの目印にも使う。 */
+  private class Layout(
+      val parts: List<List<Swarm.Part>>,
+      val galaxy: (Double) -> Swarm.Pose?,
+      val node: (Double) -> Swarm.Pose?,
+  )
+
+  fun parts() = layout.parts
+
+  fun targets(s: Double) = buildList {
+    if (s in 54.0..75.0 || s in 128.0..135.0)
+        layout.galaxy(s)?.let {
+          add(
+              Hotspot(
+                  "web.virgo",
+                  it.middle(),
+                  5.5,
+                  0xFFC98A,
+                  1,
+                  "おとめ座超銀河団",
+                  "近くの銀河の広がりを描いた模式図",
+                  "一粒の光が一つの銀河です",
+                  "いくつもの銀河群や銀河団が集まります",
+              )
+          )
+        }
+    if (s in 74.0..126.0)
+        layout.node(s)?.let {
+          add(
+              Hotspot(
+                  "web.node",
+                  it.middle(),
+                  4.0,
+                  0xFFC060,
+                  3,
+                  "フィラメントの節",
+                  "宇宙の大規模構造の模式図",
+                  "銀河が連なる糸の交わる場所には",
+                  "銀河団が見つかります",
+              )
+          )
+        }
+  }
+
+  private val layout by lazy {
     val random = Random(1_380)
     val stream = List(STREAM) { stream(random, it) }
     // 先に出す板から順に、天の川・近くの銀河・銀河の群れ
@@ -93,9 +137,12 @@ internal object CosmicWeb {
               else WEB_FROM to WEB_TO
           fun(s: Double): Swarm.Pose? = a?.invoke(s) ?: if (s in from..to) b?.invoke(s) else null
         }
-    return (stream + shared + rivers(random, clumps)).map { f ->
-      listOf(Swarm.Part { scene -> f(scene.t * 60) })
-    } + listOf(beacon().map { f -> Swarm.Part { scene -> f(scene.t * 60) } })
+    val parts =
+        (stream + shared + rivers(random, clumps)).map { f ->
+          listOf(Swarm.Part { scene -> f(scene.t * 60) })
+        } + listOf(beacon().map { f -> Swarm.Part { scene -> f(scene.t * 60) } })
+    // web の先頭は、飛行中の明るさで選んだ節の光。
+    Layout(parts, crowd.first(), web.first())
   }
 
   /** [from] 秒から [to] 秒までは休む役。 */
