@@ -1,7 +1,7 @@
 name: OyasaiSurvival
 version: ${version}
 main: io.oyasai.survival.OyasaiSurvival
-api-version: "26.3"
+api-version: "26.4.1"
 commands:
   pullbench:
     description: コンソール専用の性能測定（debug.bench が true の時のみ）
