@@ -153,8 +153,6 @@ class CosmosTest {
   fun `曲は演目と同じ名前か、決めた既存の曲を使う`() {
     val shared =
         mapOf(
-            Cosmos.COMET to "aurora",
-            Cosmos.RINGS to "trails_and_time",
             Cosmos.SATURN to "cosmic_web",
             Cosmos.JUPITER to "binary_sun",
         )
