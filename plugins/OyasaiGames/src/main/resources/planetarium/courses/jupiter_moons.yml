@@ -5,7 +5,7 @@ order: 98
 minutes: 2.8
 milky-way: false
 cosmos: jupiter_moons
-music: binary_sun
+music: gas_giants
 sky:
   - {at: 0, hour: 5.2, latitude: 35}
   - {at: 2.8, hour: 8.0, latitude: 35}

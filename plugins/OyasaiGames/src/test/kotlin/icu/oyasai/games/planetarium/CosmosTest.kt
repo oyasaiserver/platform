@@ -153,8 +153,8 @@ class CosmosTest {
   fun `曲は演目と同じ名前か、決めた既存の曲を使う`() {
     val shared =
         mapOf(
-            Cosmos.SATURN to "cosmic_web",
-            Cosmos.JUPITER to "binary_sun",
+            Cosmos.SATURN to "gas_giants",
+            Cosmos.JUPITER to "gas_giants",
         )
     for (kind in Cosmos.entries) assertEquals(shared[kind] ?: kind.key, scoreName(kind))
   }
