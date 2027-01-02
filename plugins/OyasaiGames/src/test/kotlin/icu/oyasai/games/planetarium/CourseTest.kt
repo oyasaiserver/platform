@@ -239,7 +239,9 @@ class CourseTest {
     assertEquals(emptyList(), library.load())
     // order が同じなら ID の順。ring_occultation（94）と saturn_shadow（96）の間に入る
     val (before, after) =
-        CourseLibrary.BUNDLED.partition { it !in setOf("saturn_shadow", "jupiter_moons") }
+        CourseLibrary.BUNDLED.partition {
+          it !in setOf("saturn_shadow", "jupiter_moons", "pluto_charon", "inside_rings")
+        }
     assertEquals(before + added + after, library.all.map { it.id })
     assertEquals(3, Panel.pages(library.all.size))
   }
@@ -308,11 +310,14 @@ class CourseTest {
   }
 
   @Test
-  fun `同梱の22本は2ページに分かれ、最後のページから最後の1本を始められる`() {
+  fun `同梱の24本は2ページに分かれ、最後のページから最後の1本を始められる`() {
     val all = TestCourses.library.all
-    assertEquals(22, all.size)
-    assertEquals(listOf("saturn_shadow", "jupiter_moons"), all.takeLast(2).map { it.id })
+    assertEquals(24, all.size)
+    assertEquals(listOf("pluto_charon", "inside_rings"), all.takeLast(2).map { it.id })
     assertEquals("saturn_shadow", all[Panel.choices(all.size, 0).getValue(34)].id)
-    assertEquals("jupiter_moons", all[Panel.choices(all.size, 1).getValue(13)].id)
+    assertEquals(
+        listOf("jupiter_moons", "pluto_charon", "inside_rings"),
+        Panel.choices(all.size, 1).toSortedMap().values.map { all[it].id },
+    )
   }
 }

@@ -1,0 +1,26 @@
+title: 土星の環の中を泳ぐ — 氷塊の大河と羊飼い衛星の波
+description: [絹のような環が　無数の氷へほどけていく, 小さな月が　氷の海に大波を立てる]
+icon: BLUE_ICE
+order: 114
+minutes: 2.75
+milky-way: false
+cosmos: inside_rings
+music: gravity_waves
+sky:
+  - {at: 0, hour: 9.0, latitude: 35}
+  - {at: 2.75, hour: 11.75, latitude: 35}
+captions:
+  - {at: 0.04, text: 土星の環　遠くからは　一枚の絹}
+  - {at: 0.2, text: 近づくほど　細い筋が現れる}
+  - {at: 0.37, text: どこまで近づいても　また筋の中に筋}
+  - {at: 0.56, text: 絹が　ほどけていく}
+  - {at: 0.74, text: 環は　無数の氷のかけら}
+  - {at: 0.93, text: 氷と一緒に　秒速およそ17キロで　土星を回る}
+  - {at: 1.1, text: 環の厚さは　およそ数十メートル}
+  - {at: 1.32, text: 環にあいた　細い道　キーラーの間隙}
+  - {at: 1.5, text: 道を走る小さな月　ダフニス　差しわたし　およそ8キロ}
+  - {at: 1.7, text: 引力が　氷の海をかき乱す}
+  - {at: 1.89, text: 立ち上がる　高さ1キロをこえる波}
+  - {at: 2.08, text: 浅い日ざしに　長い影が伸びる}
+  - {at: 2.3, text: 離れると　波も粒も　絹へ戻る}
+  - {at: 2.54, text: あの環は　今も流れ続けている}
