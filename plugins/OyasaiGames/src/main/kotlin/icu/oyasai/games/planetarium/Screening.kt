@@ -18,7 +18,7 @@ class Screening(
     private val community: Community,
     var theater: Theater,
 ) {
-  private class Viewer(val player: Player) {
+  internal class Viewer(val player: Player) {
     var inside = true
     /** 見せ終わった数。 */
     var sent = 0
@@ -26,8 +26,20 @@ class Screening(
 
     var lastClick = 0
 
-    /** [card] で指している星。 */
-    var target: Star? = null
+    /** カードが出ている間に同じ対象を選んだら、全員へ知らせる。 */
+    fun select(
+        target: CelestialTarget,
+        scene: Show.Scene,
+        pointing: Pointing,
+        audience: List<Player>,
+        introduce: (CelestialTarget) -> StarCard,
+    ) {
+      if (card?.target?.id == target.id) pointing.point(player, target, scene, audience)
+      else {
+        close()
+        card = introduce(target)
+      }
+    }
 
     fun close() {
       card?.remove()
@@ -140,7 +152,10 @@ class Screening(
             if (continuous) "連続上映を始めました　最初は「${chosen.title}」です" else "「${chosen.title}」を始めました"
     )
     if (chosen.players) Drafts.HOW.forEach(::announce)
-    else {
+    else if (chosen.cosmos != null) {
+      announce("気になる天体や光の筋に照準を合わせて左クリックすると、解説が出ます")
+      announce("同じところをもう一度左クリックすると、みんなに印が見えます")
+    } else {
       announce("星に照準を合わせて左クリックすると、名前や距離が出ます")
       announce("同じ星をもう一度左クリックすると、ほかの人にも印が見えます")
     }
@@ -172,7 +187,9 @@ class Screening(
       }
 
   /** [player] が見ている方向の星。続けて選ぶには早すぎるときも null。 */
-  fun aim(player: Player): Star? {
+  fun aim(player: Player): Star? = pick(player, starsOnly = true) as? Star
+
+  private fun pick(player: Player, starsOnly: Boolean): CelestialTarget? {
     val viewer = viewers[player.uniqueId]?.takeIf { it.inside } ?: return null
     val world = world() ?: return null
     if (!showing || projector?.ready != true) return null
@@ -181,26 +198,31 @@ class Screening(
     val eye = player.eyeLocation
     val from = eye.toVector().subtract(theater.center(world).toVector()).toVector3f()
     val residents = gathering?.stars.orEmpty()
-    return Projector.starAt(stage.scene(), from, eye.direction.toVector3f(), residents)
+    val look = eye.direction.toVector3f()
+    if (starsOnly) return Projector.starAt(stage.scene(), from, look, residents)
+    // 回転する光束も、クライアントに見えている時刻の位置で選ぶ。
+    val scene = stage.scene(if (course?.cosmos != null) -Projector.LAG else 0)
+    return scene.targetAt(from, look, residents)
   }
 
-  /** 見ている方向の星の説明を、その人にだけ出す。説明が出ている星なら、全員に見える印を付ける。 */
+  /** 初回は本人のカード、同じ対象をもう一度選ぶとみんなの印。 */
   fun select(player: Player) {
-    val star = aim(player) ?: return
+    if (canDraw(player)) return
+    val target = pick(player, starsOnly = false) ?: return
     val viewer = viewers.getValue(player.uniqueId)
-    if (viewer.card != null && viewer.target === star)
-        pointing?.point(player, star, stage.scene(), audience)
-    else introduce(player, star)
+    val scene = stage.scene()
+    val world = world() ?: return
+    viewer.select(target, scene, pointing ?: return, audience) {
+      StarCard(plugin, theater.center(world), player, it, scene)
+    }
   }
 
-  /** [player] にだけ、[star] の説明を出す。 */
-  fun introduce(player: Player, star: Star) {
+  /** [player] にだけ、[target] の説明を出す。 */
+  fun introduce(player: Player, target: CelestialTarget) {
     val viewer = viewers[player.uniqueId] ?: return
     val world = world() ?: return
     viewer.close()
-    viewer.target = star
-    val at = Projector.direction(stage.scene(), star.body)
-    viewer.card = StarCard(plugin, theater.center(world), player, star.title, star.lines, at)
+    viewer.card = StarCard(plugin, theater.center(world), player, target, stage.scene())
   }
 
   /** [player] に出ている説明を消し始める。 */
@@ -440,8 +462,7 @@ class Screening(
     // 星は次の更新の時刻へ向けて動いている途中なので、カードも同じ所を目指す
     for (v in viewers.values) {
       val card = v.card ?: continue
-      val star = v.target ?: continue
-      if (!card.tick(p.rest, updated) { Projector.direction(memo(it), star.body) }) v.close()
+      if (!card.tick(p.rest, updated, memo)) v.close()
     }
     if (show != null) {
       val audience = audience
@@ -454,7 +475,14 @@ class Screening(
         swarms.forEach { it.tick(memo, audience) }
         trails?.tick(p.rest, updated, memo, audience)
       }
-      pointing?.tick(memo, audience)
+      pointing?.let {
+        // Cosmos は1人の画面に出るカード（文字と光）も含めて4,800体まで。
+        val limit =
+            if (show.course.cosmos != null && it.size > 0)
+                COSMOS_LIMIT - 2 - (visibleEntities - it.size)
+            else Int.MAX_VALUE
+        it.tick(memo, audience, limit)
+      }
       gathering?.tick(memo, audience)
     }
     if (showing) peakVisible = max(peakVisible, visibleEntities)
@@ -486,6 +514,7 @@ class Screening(
 
   companion object {
     const val ADMIN = "oyasaigames.planetarium.admin"
+    internal const val COSMOS_LIMIT = 4800
     private const val ENTER = 30.0
     private const val LEAVE = 34.0
 

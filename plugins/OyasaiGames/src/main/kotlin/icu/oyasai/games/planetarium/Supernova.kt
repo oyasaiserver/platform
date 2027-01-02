@@ -93,6 +93,53 @@ internal object Supernova {
   const val SWIFT = 1
   private const val FLASHES = 3
 
+  fun targets(scene: Show.Scene) = buildList {
+    val f = frame(scene)
+    val s = f.s
+    if (s in 8.0..FLASH - .4)
+        add(
+            Hotspot(
+                "nova.giant",
+                f.around(.0, .0, 27.0),
+                max(3.0, Math.toDegrees(radius(s))),
+                0xFF987A,
+                0,
+                "ベテルギウス",
+                "オリオン座の赤色超巨星",
+                "星の最期を想像した場面です",
+                "爆発の時期は分かっていません",
+            )
+        )
+    if (s in 96.0..160.0)
+        add(
+            Hotspot(
+                "nova.pulsar",
+                f.around(.0, .0, 23.2),
+                3.0,
+                0xB7DDFF,
+                4,
+                "パルサー",
+                "高速で自転する中性子星",
+                "爆発の後に中性子星が残ったと",
+                "仮定して描いています",
+            )
+        )
+    if (waking(s) > .5)
+        add(
+            Hotspot(
+                "nova.beam",
+                f.place(pole(phase(s)).mul(.38)).at,
+                4.0,
+                0x83DFFF,
+                3,
+                "パルサーの光束",
+                "ジェットのように伸びる磁極からの光",
+                "灯台のように光がこちらを向くたび",
+                "規則正しいパルスが届きます",
+            )
+        )
+  }
+
   fun parts(): List<List<Swarm.Part>> {
     val random = Random(1_054)
     val beams = halo() + pulsar() + beam(random, 1.0) + beam(random, -1.0)

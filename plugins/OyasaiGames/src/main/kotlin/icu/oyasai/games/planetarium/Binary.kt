@@ -190,6 +190,54 @@ internal object Binary {
     return ramp(away, edge * 1.0, edge * 1.12)
   }
 
+  fun targets(s: Double) = buildList {
+    val f = frame(s)
+    if (f.on < .5) return@buildList
+    val giant = f.see(Vector3d())
+    if (giant.low > .5)
+        add(
+            Hotspot(
+                "binary.giant",
+                giant.at,
+                9.0,
+                0xFF996A,
+                0,
+                "赤色巨星",
+                "ロシュ・ローブを満たした星",
+                "星がふくらみ、自分の側にガスを",
+                "保てる範囲いっぱいに広がっています",
+            )
+        )
+    if (s >= 54)
+        add(
+            Hotspot(
+                "binary.stream",
+                f.see(stream(.28)).at,
+                4.8,
+                0xFFD18D,
+                2,
+                "L1 の炎の滝",
+                "連星の間を渡るガス",
+                "二つの星の間の通り道、L1 を越え",
+                "赤色巨星のガスが流れ出します",
+            )
+        )
+    if (s >= 66)
+        add(
+            Hotspot(
+                "binary.disk",
+                f.see(Vector3d(1.0, .0, .0)).at,
+                7.0,
+                0xB1DEFF,
+                4,
+                "白色矮星の降着円盤",
+                "小さな星を囲むガスの渦",
+                "流れ込んだガスが円盤を作り",
+                "内側ほど速く回っています",
+            )
+        )
+  }
+
   fun parts(): List<List<Swarm.Part>> {
     val random = Random(2_026)
     val all =

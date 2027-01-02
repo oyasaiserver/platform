@@ -5,7 +5,7 @@ order: 96
 minutes: 2.8
 milky-way: false
 cosmos: saturn_shadow
-music: cosmic_web
+music: gas_giants
 sky:
   - {at: 0, hour: 21.6, latitude: 35}
   - {at: 2.8, hour: 24.4, latitude: 35}

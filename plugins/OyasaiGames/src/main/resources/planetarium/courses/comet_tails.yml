@@ -5,7 +5,7 @@ order: 92
 minutes: 2.4
 milky-way: false
 cosmos: comet_tails
-music: aurora
+music: comet_tails
 sky:
   - {at: 0, hour: 12, latitude: 35}
   - {at: 0.1, hour: 12.1, latitude: 35}

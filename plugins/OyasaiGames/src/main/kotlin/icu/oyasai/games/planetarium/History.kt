@@ -45,9 +45,43 @@ internal object History {
   private const val BULGE = 120
   private const val FAR = 46
 
+  private val merger by lazy { Merger(STARS, CLOUDS) }
+
+  fun targets(s: Double) = buildList {
+    // 合体の前後で説明を切り替え、投影中の銀河の中心に合わせる。
+    val at = bulge(merger, s, true, BULGE - 1)?.middle() ?: return@buildList
+    if (s in 59.0..96.0)
+        add(
+            Hotspot(
+                "history.andromeda",
+                at,
+                5.0,
+                0xFFDBAE,
+                2,
+                "アンドロメダ銀河",
+                "地球から約250万光年の渦巻銀河",
+                "近づく二つの銀河の重力で",
+                "星の集まりが長く引き伸ばされます",
+            )
+        )
+    if (s in 100.0..117.0)
+        add(
+            Hotspot(
+                "history.milkomeda",
+                at,
+                7.0,
+                0xFFCB8D,
+                3,
+                "ミルコメダ",
+                "合体した銀河の想像図",
+                "天の川とアンドロメダが合体した姿",
+                "実際に合体するかは未確定です",
+            )
+        )
+  }
+
   fun parts(): List<List<Swarm.Part>> {
     val random = Random(13_800)
-    val merger = Merger(STARS, CLOUDS)
     val sky = List(STARS + CLOUDS) { k -> scatter(random, k) }
     val grain = List(sky.size) { random.nextDouble() }
     val first = firstStars(random)

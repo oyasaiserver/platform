@@ -99,6 +99,9 @@ class CosmosTest {
         projector.advance(tick, scene = frame)
         swarm.tick(frame, audience)
         val shown = projector.visible + swarm.size
+        // 2人の枠と名前（各5）、共鳴の外枠（4）、自分のカード（2）が重なっても収まる。
+        if (shown + 16 > Screening.COSMOS_LIMIT && frame(0).hotspots.isNotEmpty())
+            problems += "$kind 共鳴中 ${shown + 16}体 ($tick tick)"
         if (shown > peak) {
           peak = shown
           worst = tick / 20
@@ -150,10 +153,8 @@ class CosmosTest {
   fun `曲は演目と同じ名前か、決めた既存の曲を使う`() {
     val shared =
         mapOf(
-            Cosmos.COMET to "aurora",
-            Cosmos.RINGS to "trails_and_time",
-            Cosmos.SATURN to "cosmic_web",
-            Cosmos.JUPITER to "binary_sun",
+            Cosmos.SATURN to "gas_giants",
+            Cosmos.JUPITER to "gas_giants",
         )
     for (kind in Cosmos.entries) assertEquals(shared[kind] ?: kind.key, scoreName(kind))
   }

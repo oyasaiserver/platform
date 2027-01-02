@@ -95,6 +95,43 @@ internal object Pillars {
     return View(Vector3f(d.mul(r / far)), far, r / far)
   }
 
+  private val big =
+      Column(Vector3d(2.0, -1.5, .75), Vector3d(1.35, 5.2, .1), .74, .50, .7, 560, 60, .055)
+  private val mainJet by lazy { jet(big, Vector3d(.80, .42, -.32), 1.5) }
+
+  fun targets(s: Double) = buildList {
+    if (s in 40.0..148.0)
+        add(
+            Hotspot(
+                "pillars.column",
+                view(big.core(.76), eye(s)).at,
+                4.8,
+                0xEBB586,
+                1,
+                "創造の柱",
+                "わし星雲の星が生まれる場所",
+                "柱の中はガスとちりが濃く",
+                "生まれたばかりの星が隠れています",
+            )
+        )
+    if (s in 81.0..148.0)
+        mainJet.first()(s)?.let {
+          add(
+              Hotspot(
+                  "pillars.jet",
+                  it.middle(),
+                  3.4,
+                  0xFFA1BE,
+                  4,
+                  "原始星ジェット",
+                  "若い星が吹き出すガス",
+                  "細い流れが周りのガスにぶつかり",
+                  "衝撃波ができて光ります",
+              )
+          )
+        }
+  }
+
   fun parts(): List<List<Swarm.Part>> {
     val random = Random(7_000)
     val columns = columns(random)
@@ -119,7 +156,7 @@ internal object Pillars {
     all.addAll(columns.take(3).map { vapor(random, it) })
     all.addAll(
         listOf(
-            jet(columns[0], Vector3d(.80, .42, -.32), 1.5),
+            mainJet,
             jet(columns[1], Vector3d(-.74, .55, -.2), 1.1),
         )
     )
@@ -468,7 +505,6 @@ internal object Pillars {
   }
 
   private fun columns(random: Random): List<Column> {
-    val big = Column(Vector3d(2.0, -1.5, .75), Vector3d(1.35, 5.2, .1), .74, .50, .7, 560, 60, .055)
     val middle =
         Column(Vector3d(-.02, -1.5, 2.55), Vector3d(-.45, 3.8, 1.9), .60, .38, 2.9, 370, 46, .06)
     val small =
