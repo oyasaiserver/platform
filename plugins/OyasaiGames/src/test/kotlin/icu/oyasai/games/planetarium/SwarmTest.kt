@@ -107,7 +107,7 @@ class SwarmTest {
 
   @Test
   fun `彗星の尾と氷の環は、途中で止めても暗くなって片付く`() {
-    for (id in listOf("comet_tails", "ring_occultation")) {
+    for (id in listOf("comet_tails", "ring_occultation", "saturn_shadow", "jupiter_moons")) {
       client.shown.clear()
       val show = show(id)
       val swarm = swarm(Swarm.of(show.course).single())
@@ -135,7 +135,16 @@ class SwarmTest {
   /** 天井の反対側へ回り込む星が、客席の中を突っ切ると、目の前に大きな板が現れる。 */
   @Test
   fun `板はいつも天井の近くを動き、客席を横切らない`() {
-    for (id in listOf("star_cluster", "aurora", "comet_tails", "ring_occultation")) {
+    val flying =
+        listOf(
+            "star_cluster",
+            "aurora",
+            "comet_tails",
+            "ring_occultation",
+            "saturn_shadow",
+            "jupiter_moons",
+        )
+    for (id in flying) {
       client.shown.clear()
       val show = show(id)
       val swarm = swarm(Swarm.of(show.course).first())

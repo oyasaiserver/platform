@@ -1,6 +1,7 @@
 package icu.oyasai.games.planetarium
 
 import kotlin.math.max
+import kotlin.math.min
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
@@ -27,6 +28,9 @@ class Panel(
   class Holder(val theater: String, title: String, size: Int) : InventoryHolder {
     /** 「自分の星座を消す」を1度押した。 */
     var erasing = false
+
+    /** 見ているページ（0から）。画面を書き直しても変わらない。 */
+    var page = 0
 
     private val content = Bukkit.createInventory(this, size, Component.text(title))
 
@@ -70,9 +74,16 @@ class Panel(
     inventory.setItem(inventory.size - 1, icon("PAPER", "データの出典", CREDITS))
     val now = screening.course
     if (now == null) {
-      for ((slot, course) in slots(library.all.size).zip(library.all)) {
+      val count = library.all.size
+      for ((slot, index) in choices(count, holder.page)) {
+        val course = library.all[index]
         val lore = course.description + course.length + "クリックで始める"
         inventory.setItem(slot, icon(course.icon, course.title, lore))
+      }
+      for ((slot, page) in turns(count, holder.page)) {
+        val name = if (page < holder.page) "前のページ" else "次のページ"
+        val lore = listOf("いま ${holder.page + 1} / ${pages(count)} ページ", "クリックで切り替える")
+        inventory.setItem(slot, icon("ARROW", name, lore))
       }
     } else {
       val left = screening.remainingSeconds
@@ -160,8 +171,13 @@ class Panel(
     }
     if (event.rawSlot == size - ERASE) return erase(holder, player, screening)
     if (screening.course == null) {
-      val index = slots(library.all.size).indexOf(event.rawSlot)
-      val chosen = library.all.getOrNull(index) ?: return
+      val count = library.all.size
+      turns(count, holder.page)[event.rawSlot]?.let {
+        holder.page = it
+        return draw(holder, screening, player)
+      }
+      val chosen =
+          library.all.getOrNull(choices(count, holder.page)[event.rawSlot] ?: return) ?: return
       screening.start(player, chosen)
       player.closeInventory()
     } else if (event.rawSlot == STOP) {
@@ -198,12 +214,38 @@ class Panel(
     private const val DRAW = 5
     private const val ERASE = 3
 
+    /** 前・次のページのボタンの場所。同じく右端から数える。 */
+    private const val BACK = 9
+    private const val NEXT = 7
+
     /** 1段に7つまで。上下を1段ずつ空ける。 */
     private const val PER_ROW = 7
 
-    fun size(courses: Int) = 9 * (2 + max(1, (courses + PER_ROW - 1) / PER_ROW))
+    /** 1ページに3段まで。 */
+    const val PER_PAGE = 3 * PER_ROW
 
-    /** コースを置く場所。各段の中央に寄せ、5つまでは1つおきにする。 */
+    fun pages(courses: Int) = max(1, (courses + PER_PAGE - 1) / PER_PAGE)
+
+    /** 画面の大きさ。ページが分かれるときは、どのページも1ページ目に合わせる。 */
+    fun size(courses: Int) = 9 * (2 + max(1, (min(courses, PER_PAGE) + PER_ROW - 1) / PER_ROW))
+
+    /** [page] ページ目の、スロットと、そこに置くコースの番号（全体で何番目か。0から）。 */
+    fun choices(courses: Int, page: Int): Map<Int, Int> {
+      val first = page * PER_PAGE
+      val shown = (courses - first).coerceIn(0, PER_PAGE)
+      return slots(shown).withIndex().associate { (i, slot) -> slot to first + i }
+    }
+
+    /** [page] ページ目に出す切り替えボタンの、スロットと行き先のページ。 */
+    fun turns(courses: Int, page: Int): Map<Int, Int> = buildMap {
+      if (page > 0) put(size(courses) - BACK, page - 1)
+      if (page < pages(courses) - 1) put(size(courses) - NEXT, page + 1)
+    }
+
+    /** 上映していないときに、下の段のほかのボタンが使うスロット。 */
+    fun tools(courses: Int) = size(courses).let { setOf(it - DRAW, it - ERASE, it - 1) }
+
+    /** 1ページに [courses] 本を置く場所。各段の中央に寄せ、5つまでは1つおきにする。 */
     fun slots(courses: Int): List<Int> =
         (0 until courses).chunked(PER_ROW).flatMapIndexed { row, line ->
           val gap = if (line.size <= 5) 2 else 1
