@@ -1,10 +1,12 @@
 package io.oyasai.directstate.command
 
 import io.oyasai.directstate.Permissions
+import io.oyasai.directstate.api.event.DirectStateAction
 import io.oyasai.directstate.edit.EditHistory
 import io.oyasai.directstate.edit.ToolItems
 import io.oyasai.directstate.edit.replace.TypeReplaceMode
 import io.oyasai.directstate.fastbuild.FastBuildManager
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.phase.PhaseManager
 import io.oyasai.directstate.phase.PhaseSession
 import io.oyasai.directstate.settings.PlayerSettingsStore
@@ -255,7 +257,24 @@ internal class DirectStateCommand(
       player.sendMessage("${targetName}の履歴が見つかりません。")
       return
     }
-    val result = history?.replay(player, owner, count, redo) ?: EditHistory.Result(0, 0)
+    val replayDetail = history?.replayDetailed(player, owner, count, redo)
+    val result = replayDetail?.result ?: EditHistory.Result(0, 0)
+    if (replayDetail != null && result.applied > 0 && replayDetail.blocksAffected > 0) {
+      val eventDetail =
+          buildMap<String, Any> {
+            put("operations", result.applied)
+            if (result.skipped > 0) put("skipped", result.skipped)
+            if (owner != player.uniqueId) put("owner", owner.toString())
+          }
+      fireDirectStateAction(
+          player = player,
+          action = if (redo) DirectStateAction.REDO else DirectStateAction.UNDO,
+          location = replayDetail.location ?: player.location,
+          blocksAffected = replayDetail.blocksAffected,
+          primaryMaterial = replayDetail.primaryMaterial,
+          detail = eventDetail,
+      )
+    }
     val action = if (redo) "やり直しました" else "取り消しました"
     player.sendMessage(
         "${targetName ?: player.name}: ${result.applied}操作を${action}。" +

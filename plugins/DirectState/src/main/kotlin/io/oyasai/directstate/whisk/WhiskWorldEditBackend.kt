@@ -5,6 +5,7 @@ import io.oyasai.directstate.whisk.preview.GreedyMesher
 import io.oyasai.directstate.whisk.tool.ScaleAnchor
 import io.oyasai.directstate.whisk.tool.ScaleFactors
 import org.bukkit.Axis
+import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.BlockFace
 import org.bukkit.entity.Player
@@ -39,6 +40,14 @@ internal data class WhiskSelectionBounds(
 internal data class WhiskPreviewBuild(
     val snapshot: BlockSnapshot,
     val mesh: GreedyMesher.MeshResult,
+)
+
+// 非同期適用結果
+internal data class WhiskApplyResult(
+    val applied: Boolean,
+    val blocksChanged: Int = 0,
+    val primaryMaterial: Material? = null,
+    val hitLimit: Boolean = false,
 )
 
 // FAWE とやり取りする窓口。Undo/Redo は FAWE 標準の //undo / //redo に任せる
@@ -84,7 +93,7 @@ internal interface WhiskWorldEditBackend {
       keepExisting: Boolean,
       copyEntities: Boolean,
       copyBiomes: Boolean,
-      onCompleteSync: () -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   )
 
   fun applyPasteAsync(
@@ -96,7 +105,7 @@ internal interface WhiskWorldEditBackend {
       keepExisting: Boolean,
       copyEntities: Boolean,
       copyBiomes: Boolean,
-      onCompleteSync: () -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   )
 
   fun applySmearAsync(
@@ -108,7 +117,7 @@ internal interface WhiskWorldEditBackend {
       offsetZ: Int,
       ignoreAir: Boolean,
       keepExisting: Boolean,
-      onCompleteSync: () -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   )
 
   fun applyExtrudeAsync(
@@ -119,7 +128,7 @@ internal interface WhiskWorldEditBackend {
       isExpand: Boolean,
       keepExisting: Boolean,
       radius: Int,
-      onCompleteSync: (Int) -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   )
 
   fun applyScaleAsync(
@@ -131,6 +140,6 @@ internal interface WhiskWorldEditBackend {
       ignoreAir: Boolean,
       keepExisting: Boolean,
       maxVolume: Long,
-      onCompleteSync: (Boolean) -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   )
 }

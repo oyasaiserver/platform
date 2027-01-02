@@ -1,5 +1,7 @@
 package io.oyasai.directstate.whisk
 
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.settings.PlayerSettings
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import io.oyasai.directstate.whisk.input.WhiskActionBar
@@ -17,6 +19,7 @@ import io.oyasai.directstate.whisk.tool.ScaleFactors
 import io.oyasai.directstate.whisk.tool.Smear
 import org.bukkit.Axis
 import org.bukkit.FluidCollisionMode
+import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.World
@@ -993,6 +996,17 @@ internal class WhiskSession(
       onDone: () -> Unit,
   ) {
     val offset = preview.moveOffset
+    val targetLocation = previewTargetLocation(preview, offset)
+    val detail =
+        mapOf(
+            "offset_x" to offset.x,
+            "offset_y" to offset.y,
+            "offset_z" to offset.z,
+            "ignore_air" to settings.whiskIgnoreAir,
+            "keep_existing" to settings.whiskKeepExisting,
+            "copy_entities" to settings.whiskCopyEntities,
+            "copy_biomes" to settings.whiskCopyBiomes,
+        )
     if (settings.whiskShowSelectionBox) {
       moveSelectionBoundsTo(preview.world, preview.snapshot, offset)
       isBound = true
@@ -1009,8 +1023,10 @@ internal class WhiskSession(
           settings.whiskKeepExisting,
           settings.whiskCopyEntities,
           settings.whiskCopyBiomes,
-          onDone,
-      )
+      ) { result ->
+        emitWhiskAction(player, DirectStateAction.WHISK_PASTE, targetLocation, result, detail)
+        onDone()
+      }
     }
   }
 
@@ -1021,6 +1037,17 @@ internal class WhiskSession(
       onDone: () -> Unit,
   ) {
     val offset = preview.moveOffset
+    val targetLocation = previewTargetLocation(preview, offset)
+    val detail =
+        mapOf(
+            "offset_x" to offset.x,
+            "offset_y" to offset.y,
+            "offset_z" to offset.z,
+            "ignore_air" to settings.whiskIgnoreAir,
+            "keep_existing" to settings.whiskKeepExisting,
+            "copy_entities" to settings.whiskCopyEntities,
+            "copy_biomes" to settings.whiskCopyBiomes,
+        )
     if (settings.whiskShowSelectionBox) {
       updateSelectionAfterTransform(player, preview.clipboard, preview.snapshot, offset)
     }
@@ -1037,8 +1064,10 @@ internal class WhiskSession(
           settings.whiskKeepExisting,
           settings.whiskCopyEntities,
           settings.whiskCopyBiomes,
-          onDone,
-      )
+      ) { result ->
+        emitWhiskAction(player, DirectStateAction.WHISK_MOVE, targetLocation, result, detail)
+        onDone()
+      }
     }
   }
 
@@ -1049,6 +1078,17 @@ internal class WhiskSession(
       onDone: () -> Unit,
   ) {
     val offset = preview.moveOffset
+    val targetLocation = previewTargetLocation(preview, offset)
+    val detail =
+        mapOf(
+            "offset_x" to offset.x,
+            "offset_y" to offset.y,
+            "offset_z" to offset.z,
+            "ignore_air" to settings.whiskIgnoreAir,
+            "keep_existing" to settings.whiskKeepExisting,
+            "copy_entities" to settings.whiskCopyEntities,
+            "copy_biomes" to settings.whiskCopyBiomes,
+        )
     if (settings.whiskShowSelectionBox) {
       updateSelectionAfterTransform(player, preview.clipboard, preview.snapshot, offset)
       refreshSelectionBox(player)
@@ -1065,8 +1105,10 @@ internal class WhiskSession(
           settings.whiskKeepExisting,
           settings.whiskCopyEntities,
           settings.whiskCopyBiomes,
-          onDone,
-      )
+      ) { result ->
+        emitWhiskAction(player, DirectStateAction.WHISK_CLONE, targetLocation, result, detail)
+        onDone()
+      }
     } catch (t: Throwable) {
       isApplyingEdit = false
       throw t
@@ -1088,13 +1130,25 @@ internal class WhiskSession(
                 preview.snapshot.sizeZ,
             )
             .map { it.toIntArray() }
+    val shiftOffset =
+        BlockOffset(
+            stackCount.x * preview.snapshot.sizeX,
+            stackCount.y * preview.snapshot.sizeY,
+            stackCount.z * preview.snapshot.sizeZ,
+        )
+    val targetLocation = previewTargetLocation(preview, shiftOffset)
+    val detail =
+        mapOf(
+            "count_x" to stackCount.x,
+            "count_y" to stackCount.y,
+            "count_z" to stackCount.z,
+            "copies" to offsets.size,
+            "ignore_air" to settings.whiskIgnoreAir,
+            "keep_existing" to settings.whiskKeepExisting,
+            "copy_entities" to settings.whiskCopyEntities,
+            "copy_biomes" to settings.whiskCopyBiomes,
+        )
     if (offsets.isNotEmpty() && settings.whiskShowSelectionBox) {
-      val shiftOffset =
-          BlockOffset(
-              stackCount.x * preview.snapshot.sizeX,
-              stackCount.y * preview.snapshot.sizeY,
-              stackCount.z * preview.snapshot.sizeZ,
-          )
       updateSelectionAfterTransform(player, preview.clipboard, preview.snapshot, shiftOffset)
       refreshSelectionBox(player)
     }
@@ -1113,8 +1167,10 @@ internal class WhiskSession(
           settings.whiskKeepExisting,
           settings.whiskCopyEntities,
           settings.whiskCopyBiomes,
-          onDone,
-      )
+      ) { result ->
+        emitWhiskAction(player, DirectStateAction.WHISK_STACK, targetLocation, result, detail)
+        onDone()
+      }
     }
   }
 
@@ -1130,17 +1186,32 @@ internal class WhiskSession(
       onDone()
       return
     }
+    val bounds =
+        Smear.computeBounds(
+            preview.snapshot.originX,
+            preview.snapshot.originY,
+            preview.snapshot.originZ,
+            preview.snapshot.sizeX,
+            preview.snapshot.sizeY,
+            preview.snapshot.sizeZ,
+            smearOffset,
+        )
+    val targetLocation =
+        Location(
+            preview.world,
+            bounds.originX.toDouble(),
+            bounds.originY.toDouble(),
+            bounds.originZ.toDouble(),
+        )
+    val detail =
+        mapOf(
+            "offset_x" to smearOffset.x,
+            "offset_y" to smearOffset.y,
+            "offset_z" to smearOffset.z,
+            "ignore_air" to settings.whiskIgnoreAir,
+            "keep_existing" to settings.whiskKeepExisting,
+        )
     if (settings.whiskShowSelectionBox) {
-      val bounds =
-          Smear.computeBounds(
-              preview.snapshot.originX,
-              preview.snapshot.originY,
-              preview.snapshot.originZ,
-              preview.snapshot.sizeX,
-              preview.snapshot.sizeY,
-              preview.snapshot.sizeZ,
-              smearOffset,
-          )
       selection.setCuboidBounds(
           preview.world,
           BlockVector(bounds.originX, bounds.originY, bounds.originZ),
@@ -1164,8 +1235,10 @@ internal class WhiskSession(
           smearOffset.z,
           settings.whiskIgnoreAir,
           settings.whiskKeepExisting,
-          onDone,
-      )
+      ) { result ->
+        emitWhiskAction(player, DirectStateAction.WHISK_SMEAR, targetLocation, result, detail)
+        onDone()
+      }
     }
   }
 
@@ -1198,6 +1271,22 @@ internal class WhiskSession(
       playClick(player, 0.6f)
       return
     }
+    val targetLocation =
+        Location(
+            preview.world,
+            bounds.originX.toDouble(),
+            bounds.originY.toDouble(),
+            bounds.originZ.toDouble(),
+        )
+    val detail =
+        mapOf(
+            "scale_x" to scaleFactors.x,
+            "scale_y" to scaleFactors.y,
+            "scale_z" to scaleFactors.z,
+            "anchor" to anchor.name.lowercase(),
+            "ignore_air" to settings.whiskIgnoreAir,
+            "keep_existing" to settings.whiskKeepExisting,
+        )
     if (settings.whiskShowSelectionBox) {
       selection.setCuboidBounds(
           preview.world,
@@ -1222,10 +1311,11 @@ internal class WhiskSession(
           settings.whiskIgnoreAir,
           settings.whiskKeepExisting,
           config.scaleMaxVolume,
-      ) { applied ->
-        if (!applied && player.isOnline) {
+      ) { result ->
+        if (!result.applied && !result.hitLimit && player.isOnline) {
           WhiskFeedback.notifyError(player, "スケール上限超過")
         }
+        emitWhiskAction(player, DirectStateAction.WHISK_SCALE, targetLocation, result, detail)
         onDone()
       }
     }
@@ -1253,20 +1343,31 @@ internal class WhiskSession(
       isExpand: Boolean,
   ) {
     val settings = playerSettings.get(player.uniqueId)
+    val radius = resolveExtrudeRadius(settings)
+    val targetWorld = player.world
+    val targetLocation = Location(targetWorld, clicked.x, clicked.y, clicked.z)
+    val detail =
+        mapOf(
+            "expand" to isExpand,
+            "face" to face.name.lowercase(),
+            "radius" to radius,
+            "keep_existing" to settings.whiskKeepExisting,
+        )
     val generation = ++applyGeneration
     isApplyingEdit = true
     try {
       backend.applyExtrudeAsync(
           player = player,
-          world = player.world,
+          world = targetWorld,
           origin = clicked,
           face = face,
           isExpand = isExpand,
           keepExisting = settings.whiskKeepExisting,
-          radius = resolveExtrudeRadius(settings),
-      ) { changedCount ->
+          radius = radius,
+      ) { result ->
         if (generation == applyGeneration) {
           isApplyingEdit = false
+          val changedCount = result.blocksChanged
           if (player.isOnline) {
             if (changedCount > 0) {
               playConfirm(player)
@@ -1276,12 +1377,40 @@ internal class WhiskSession(
             }
             sendActionBar(player)
           }
+          emitWhiskAction(player, DirectStateAction.WHISK_EXTRUDE, targetLocation, result, detail)
         }
       }
     } catch (t: Throwable) {
       isApplyingEdit = false
       throw t
     }
+  }
+
+  private fun previewTargetLocation(preview: ActivePreview, offset: BlockOffset): Location =
+      Location(
+          preview.world,
+          (preview.snapshot.originX + offset.x).toDouble(),
+          (preview.snapshot.originY + offset.y).toDouble(),
+          (preview.snapshot.originZ + offset.z).toDouble(),
+      )
+
+  private fun emitWhiskAction(
+      player: Player,
+      action: DirectStateAction,
+      location: Location,
+      result: WhiskApplyResult,
+      baseDetail: Map<String, Any>,
+  ) {
+    if (!result.applied || result.blocksChanged <= 0) return
+    val detail = if (result.hitLimit) baseDetail + ("hit_limit" to true) else baseDetail
+    fireDirectStateAction(
+        player = player,
+        action = action,
+        location = location,
+        blocksAffected = result.blocksChanged,
+        primaryMaterial = result.primaryMaterial,
+        detail = detail,
+    )
   }
 
   private fun moveSelectionBoundsTo(

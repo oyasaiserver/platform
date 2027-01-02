@@ -1,5 +1,7 @@
 package io.oyasai.directstate.edit
 
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.update.VanillaInteraction
 import io.papermc.paper.event.player.PlayerPickBlockEvent
@@ -249,6 +251,14 @@ internal class PickBlockCopy(
     }
     player.swingHand(hand)
     target.world.playSound(target.location, copied.soundGroup.placeSound, 1f, 0.8f)
+    fireDirectStateAction(
+        player = player,
+        action = DirectStateAction.PICK_COPY_PLACE,
+        location = target.location,
+        blocksAffected = 1,
+        primaryMaterial = copied.material,
+        detail = if (bodyPresent == false) mapOf("hidden_body" to true) else emptyMap(),
+    )
   }
 
   @EventHandler
@@ -265,6 +275,19 @@ internal class PickBlockCopy(
     val copied = resolveCopiedData(event.itemInHand, event.player) ?: return
 
     applyPlacedData(event, copied)
+    val detail =
+        buildMap<String, Any> {
+          put("source", "block_place")
+          if (resolveCopiedBodyPresent(event.itemInHand) == false) put("hidden_body", true)
+        }
+    fireDirectStateAction(
+        player = event.player,
+        action = DirectStateAction.PICK_COPY_PLACE,
+        location = event.blockPlaced.location,
+        blocksAffected = 1,
+        primaryMaterial = copied.material,
+        detail = detail,
+    )
   }
 
   /** アイテムに保存された本体非表示フラグ（false のとき本体無し、それ以外は null）を取り出す。 */
