@@ -37,6 +37,7 @@ import com.sk89q.worldedit.session.ClipboardHolder
 import com.sk89q.worldedit.util.Location
 import com.sk89q.worldedit.world.block.BaseBlock
 import com.sk89q.worldedit.world.block.BlockState
+import io.oyasai.directstate.whisk.WhiskApplyResult
 import io.oyasai.directstate.whisk.WhiskClipboardHandle
 import io.oyasai.directstate.whisk.WhiskConfig
 import io.oyasai.directstate.whisk.WhiskPreviewBuild
@@ -276,7 +277,7 @@ internal class WhiskWorldEditBridge(
       keepExisting: Boolean,
       copyEntities: Boolean,
       copyBiomes: Boolean,
-      onCompleteSync: () -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   ) {
     val clipboardSession = handle as WhiskClipboardSession
     val actor = BukkitAdapter.adapt(player)
@@ -286,6 +287,7 @@ internal class WhiskWorldEditBridge(
     runAsyncForActor(actor) {
       var hitLimit = false
       var failed = false
+      var blocksChanged = 0
       var temporaryClipboard: Clipboard? = null
       try {
         if (offsetX == 0 && offsetY == 0 && offsetZ == 0 && clipboardSession.isIdentityTransform())
@@ -345,6 +347,7 @@ internal class WhiskWorldEditBridge(
           if (hadNonBlockChanges && editSession.size() == 0) {
             setEditSessionSize(editSession, 1)
           }
+          blocksChanged = editSession.size()
           session.remember(editSession)
         }
       } catch (_: MaxChangedBlocksException) {
@@ -357,7 +360,13 @@ internal class WhiskWorldEditBridge(
       } finally {
         temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
         clipboardSession.release()
-        notifyDone(player, hitLimit, failed, onCompleteSync)
+        val result =
+            WhiskApplyResult(
+                applied = !failed && blocksChanged > 0,
+                blocksChanged = blocksChanged,
+                hitLimit = hitLimit,
+            )
+        notifyDone(player, hitLimit, failed) { onCompleteSync(result) }
       }
     }
   }
@@ -371,7 +380,7 @@ internal class WhiskWorldEditBridge(
       keepExisting: Boolean,
       copyEntities: Boolean,
       copyBiomes: Boolean,
-      onCompleteSync: () -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   ) {
     val clipboardSession = handle as WhiskClipboardSession
     val actor = BukkitAdapter.adapt(player)
@@ -382,6 +391,7 @@ internal class WhiskWorldEditBridge(
     runAsyncForActor(actor) {
       var hitLimit = false
       var failed = false
+      var blocksChanged = 0
       var temporaryClipboard: Clipboard? = null
       try {
         if (offsetsCopy.isEmpty()) return@runAsyncForActor
@@ -425,6 +435,7 @@ internal class WhiskWorldEditBridge(
           if (mayHaveNonBlockChanges && editSession.size() == 0) {
             setEditSessionSize(editSession, 1)
           }
+          blocksChanged = editSession.size()
           session.remember(editSession)
         }
       } catch (_: MaxChangedBlocksException) {
@@ -437,7 +448,13 @@ internal class WhiskWorldEditBridge(
       } finally {
         temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
         clipboardSession.release()
-        notifyDone(player, hitLimit, failed, onCompleteSync)
+        val result =
+            WhiskApplyResult(
+                applied = !failed && blocksChanged > 0,
+                blocksChanged = blocksChanged,
+                hitLimit = hitLimit,
+            )
+        notifyDone(player, hitLimit, failed) { onCompleteSync(result) }
       }
     }
   }
@@ -451,7 +468,7 @@ internal class WhiskWorldEditBridge(
       offsetZ: Int,
       ignoreAir: Boolean,
       keepExisting: Boolean,
-      onCompleteSync: () -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   ) {
     val clipboardSession = handle as WhiskClipboardSession
     val actor = BukkitAdapter.adapt(player)
@@ -461,6 +478,7 @@ internal class WhiskWorldEditBridge(
     runAsyncForActor(actor) {
       var hitLimit = false
       var failed = false
+      var blocksChanged = 0
       var temporaryClipboard: Clipboard? = null
       try {
         val steps = maxOf(abs(offsetX), abs(offsetY), abs(offsetZ))
@@ -542,6 +560,7 @@ internal class WhiskWorldEditBridge(
           }
         } finally {
           editSession.close()
+          blocksChanged = editSession.size()
           session.remember(editSession)
         }
       } catch (_: MaxChangedBlocksException) {
@@ -554,7 +573,13 @@ internal class WhiskWorldEditBridge(
       } finally {
         temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
         clipboardSession.release()
-        notifyDone(player, hitLimit, failed, onCompleteSync)
+        val result =
+            WhiskApplyResult(
+                applied = !failed && blocksChanged > 0,
+                blocksChanged = blocksChanged,
+                hitLimit = hitLimit,
+            )
+        notifyDone(player, hitLimit, failed) { onCompleteSync(result) }
       }
     }
   }
@@ -567,7 +592,7 @@ internal class WhiskWorldEditBridge(
       isExpand: Boolean,
       keepExisting: Boolean,
       radius: Int,
-      onCompleteSync: (Int) -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   ) {
     val actor = BukkitAdapter.adapt(player)
     val minY = world.minHeight
@@ -580,6 +605,7 @@ internal class WhiskWorldEditBridge(
       var hitLimit = false
       var failed = false
       var changedCount = 0
+      var primaryMaterial: Material? = null
       try {
         val session = WorldEdit.getInstance().sessionManager.get(actor)
         val editSession = session.createEditSession(actor)
@@ -590,6 +616,7 @@ internal class WhiskWorldEditBridge(
           val initialState = editSession.getBlock(startPos)
           val initialType = initialState.blockType
           if (initialType.material.isAir) return@runAsyncForActor
+          primaryMaterial = Material.matchMaterial(initialType.id())
 
           val targets =
               Extrude.collectSurface(
@@ -654,8 +681,14 @@ internal class WhiskWorldEditBridge(
             "Whisk: extrude operation failed (${t.javaClass.simpleName}): ${t.message}"
         )
       } finally {
-        val finalCount = changedCount
-        notifyDone(player, hitLimit, failed) { onCompleteSync(finalCount) }
+        val result =
+            WhiskApplyResult(
+                applied = !failed && changedCount > 0,
+                blocksChanged = changedCount,
+                primaryMaterial = primaryMaterial,
+                hitLimit = hitLimit,
+            )
+        notifyDone(player, hitLimit, failed) { onCompleteSync(result) }
       }
     }
   }
@@ -669,7 +702,7 @@ internal class WhiskWorldEditBridge(
       ignoreAir: Boolean,
       keepExisting: Boolean,
       maxVolume: Long,
-      onCompleteSync: (Boolean) -> Unit,
+      onCompleteSync: (WhiskApplyResult) -> Unit,
   ) {
     val clipboardSession = handle as WhiskClipboardSession
     val actor = BukkitAdapter.adapt(player)
@@ -682,6 +715,7 @@ internal class WhiskWorldEditBridge(
       var hitLimit = false
       var failed = false
       var applied = false
+      var blocksChanged = 0
       var temporaryClipboard: Clipboard? = null
       try {
         if (scale.isIdentity) {
@@ -793,6 +827,7 @@ internal class WhiskWorldEditBridge(
           applied = true
         } finally {
           editSession.close()
+          blocksChanged = editSession.size()
           session.remember(editSession)
         }
       } catch (_: MaxChangedBlocksException) {
@@ -805,8 +840,14 @@ internal class WhiskWorldEditBridge(
       } finally {
         temporaryClipboard?.let(WhiskClipboardSession::disposeClipboard)
         clipboardSession.release()
-        val didApply = applied
-        notifyDone(player, hitLimit, failed) { onCompleteSync(didApply) }
+        val succeeded = (applied || (hitLimit && blocksChanged > 0)) && !failed
+        val result =
+            WhiskApplyResult(
+                applied = succeeded,
+                blocksChanged = blocksChanged,
+                hitLimit = hitLimit,
+            )
+        notifyDone(player, hitLimit, failed) { onCompleteSync(result) }
       }
     }
   }

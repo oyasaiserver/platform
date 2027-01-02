@@ -1,5 +1,7 @@
 package io.oyasai.directstate.update
 
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.integration.PlacementStateAccess
 import io.papermc.paper.datacomponent.DataComponentTypes
@@ -330,6 +332,21 @@ internal class ForcePlacement(
     }
     player.swingHand(hand)
     target.world.playSound(target.location, state.soundGroup.placeSound, 1f, 0.8f)
+    val detail =
+        buildMap<String, Any> {
+          if (copied != null) put("copied", true)
+          if (copiedBodyPresent == false) put("hidden_body", true)
+          if (incrementingCandle) put("candle_increment", true)
+          if (onCushion) put("on_cushion", true)
+        }
+    fireDirectStateAction(
+        player = player,
+        action = DirectStateAction.FORCE_PLACE,
+        location = target.location,
+        blocksAffected = parts.size,
+        primaryMaterial = state.material,
+        detail = detail,
+    )
     // CoreProtectは受理されたBlockPlaceEventを監視するため、明示的なAPI記録も送らない。
     return true
   }

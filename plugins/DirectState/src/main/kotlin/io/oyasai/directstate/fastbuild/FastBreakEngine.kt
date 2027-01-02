@@ -1,5 +1,7 @@
 package io.oyasai.directstate.fastbuild
 
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import java.util.UUID
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.level.block.CommandBlock
@@ -332,6 +334,13 @@ internal class FastBreakEngine(
           sg.pitch * 0.8f,
       )
     }
+    fireDirectStateAction(
+        player = player,
+        action = DirectStateAction.FAST_BREAK,
+        location = block.location,
+        blocksAffected = 1,
+        primaryMaterial = oldData.material,
+    )
     return true
   }
 
