@@ -32,6 +32,7 @@ internal data class BattleMember(
     val vehicle: BattleVehicle,
     val alive: Boolean = false,
     val waitTicks: Int = 0,
+    val bot: Boolean = false,
 ) {
   val waitSeconds: Int
     get() = secondsLeft(waitTicks)
@@ -95,34 +96,44 @@ internal class TankBattleRules(
 
   fun score(team: BattleTeam): Int = scores.getValue(team)
 
-  fun join(id: UUID, team: BattleTeam, vehicle: BattleVehicle): Boolean {
+  fun join(id: UUID, team: BattleTeam, vehicle: BattleVehicle, bot: Boolean = false): Boolean {
     if (finished || id in roster || size(team) >= maxTeamSize) return false
     val wait =
         if (running) {
           val readyAt = vacantReadyAt.getValue(team).poll() ?: return false
           (readyAt - elapsedTicks).coerceAtLeast(0).toInt()
         } else 0
-    roster[id] = BattleMember(team, vehicle, waitTicks = wait)
+    roster[id] = BattleMember(team, vehicle, waitTicks = wait, bot = bot)
     return true
   }
 
-  fun canReplace(old: UUID, vehicle: BattleVehicle): Boolean {
+  fun canReplace(old: UUID, vehicle: BattleVehicle, bot: Boolean = false): Boolean {
     val member = roster[old] ?: return false
     if (!running) return false
     return !vehicle.heavy ||
         roster.count { (id, other) ->
-          id != old && other.team == member.team && other.alive && other.vehicle.heavy
+          id != old &&
+              (bot || !other.bot) &&
+              other.team == member.team &&
+              other.alive &&
+              other.vehicle.heavy
         } < heavyLimits[initialTeamSize - 1]
   }
 
   /** 交代で一時的に空のチームを作らず、撃破済みなら元の車両の残り時間をそのまま引き継ぐ。 */
-  fun replace(old: UUID, id: UUID, vehicle: BattleVehicle, waitForRespawn: Boolean): Boolean {
-    if (id in roster || !canReplace(old, vehicle)) return false
+  fun replace(
+      old: UUID,
+      id: UUID,
+      vehicle: BattleVehicle,
+      waitForRespawn: Boolean,
+      bot: Boolean = false,
+  ): Boolean {
+    if (id in roster || !canReplace(old, vehicle, bot)) return false
     val member = roster.remove(old) ?: return false
     val wait =
         if (member.alive && waitForRespawn) member.vehicle.respawnSeconds * TICKS_PER_SECOND
         else member.waitTicks
-    roster[id] = BattleMember(member.team, vehicle, waitTicks = wait)
+    roster[id] = BattleMember(member.team, vehicle, waitTicks = wait, bot = bot)
     return true
   }
 
@@ -153,22 +164,23 @@ internal class TankBattleRules(
   }
 
   // 出直しの待機中は枠を予約しない。出撃時にもう一度、現在の台数と照合する。
-  private fun available(team: BattleTeam, vehicle: BattleVehicle): Boolean =
+  private fun available(member: BattleMember, vehicle: BattleVehicle): Boolean =
       !running ||
           !vehicle.heavy ||
-          roster.values.count { it.team == team && it.alive && it.vehicle.heavy } <
-              heavyLimits[initialTeamSize - 1]
+          roster.values.count {
+            it.team == member.team && it.alive && it.vehicle.heavy && (member.bot || !it.bot)
+          } < heavyLimits[initialTeamSize - 1]
 
   fun select(id: UUID, vehicle: BattleVehicle): Boolean {
     val member = roster[id] ?: return false
-    if (finished || member.alive || !available(member.team, vehicle)) return false
+    if (finished || member.alive || !available(member, vehicle)) return false
     roster[id] = member.copy(vehicle = vehicle)
     return true
   }
 
   fun deploy(id: UUID): Boolean {
     val member = roster[id] ?: return false
-    if (!running || member.alive || member.waitTicks > 0 || !available(member.team, member.vehicle))
+    if (!running || member.alive || member.waitTicks > 0 || !available(member, member.vehicle))
         return false
     roster[id] = member.copy(alive = true)
     return true

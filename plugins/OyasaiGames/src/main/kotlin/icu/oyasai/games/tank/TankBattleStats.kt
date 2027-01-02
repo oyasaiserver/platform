@@ -6,6 +6,7 @@ import java.util.UUID
 internal class TankBattleStats {
   private class Record(var name: String, val bot: Boolean) {
     var kills = 0
+    var assists = 0
     var captureTicks = 0
     var ricochets = 0
     var side = 0
@@ -15,11 +16,26 @@ internal class TankBattleStats {
   private val records = linkedMapOf<UUID, Record>()
   private val hits = mutableMapOf<UUID, MutableMap<UUID, Int>>()
   private var tick = 0
-  private var botNumber = 0
+  private val botNumbers = BattleTeam.entries.associateWith { 0 }.toMutableMap()
+
+  data class Row(
+      val name: String,
+      val kills: Int,
+      val assists: Int,
+      val seconds: Int,
+      val ricochets: Int,
+  )
+
+  fun row(id: UUID): Row =
+      records.getValue(id).run {
+        Row(name, kills, assists, captureTicks / 20, ricochets)
+      }
 
   fun register(id: UUID, team: BattleTeam, name: String?) {
     val color = if (team == BattleTeam.RED) "赤" else "青"
-    val label = if (name == null) "[$color・自動${++botNumber}]" else "[$color] $name"
+    val label =
+        if (name == null) "[$color・自動${botNumbers.compute(team) { _, n -> (n ?: 0) + 1 }}]"
+        else "[$color] $name"
     records.getOrPut(id) { Record(label, name == null) }.name = label
   }
 
@@ -58,7 +74,11 @@ internal class TankBattleStats {
     record.kills++
     if (face == ArmorFace.SIDE) record.side++
     if (face == ArmorFace.REAR) record.rear++
-    return damage.filter { (id, at) -> id != killer && tick - at <= 10 * 20 }.keys.toList()
+    return damage
+        .filter { (id, at) -> id != killer && tick - at <= 10 * 20 }
+        .keys
+        .toList()
+        .onEach { records.getValue(it).assists++ }
   }
 
   fun awards(): List<String> {

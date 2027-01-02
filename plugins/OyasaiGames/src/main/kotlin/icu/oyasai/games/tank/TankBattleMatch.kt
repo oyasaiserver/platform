@@ -20,6 +20,8 @@ internal class TankBattleMatch(
       TankBattleRules(config.scoring, config.heavyLimits, config.minTeamSize, config.maxTeamSize)
   val stats = TankBattleStats()
   private val homes = linkedMapOf<UUID, Int>()
+  private val requested = mutableMapOf<UUID, Int>()
+  private val yieldHeavy = mutableSetOf<UUID>()
   private val styles = mutableMapOf<UUID, BotStyle>()
   val bots: Set<UUID>
     get() = styles.keys
@@ -39,6 +41,56 @@ internal class TankBattleMatch(
   fun countdown(): Boolean = countdownTicks > 0 && --countdownTicks == 0
 
   fun home(id: UUID) = homes.getValue(id)
+
+  fun point(id: UUID): Int? = requested[id]
+
+  fun heavyCount(team: BattleTeam, except: UUID? = null) =
+      rules.members.count { (id, m) ->
+        id != except && !m.bot && m.team == team && m.vehicle.heavy && (!rules.running || m.alive)
+      }
+
+  fun canReserve(id: UUID, vehicle: BattleVehicle): Boolean {
+    val member = rules.members[id] ?: return false
+    return !member.alive &&
+        !rules.finished &&
+        (!vehicle.heavy || heavyCount(member.team, id) < config.heavyLimits[rules.teamSize - 1])
+  }
+
+  /** 地点は1始まり。開始前は空き地点に移り、再出撃時は希望が埋まっていれば別の空きを使う。 */
+  fun reserve(id: UUID, vehicle: BattleVehicle, point: Int?): Boolean {
+    val member = rules.members[id] ?: return false
+    if (!canReserve(id, vehicle)) return false
+    if (point != null) {
+      if (point !in 1..config.spawnPoints.getValue(member.team).size) return false
+      if (!rules.running && teamIds(member.team).any { it != id && home(it) == point - 1 })
+          return false
+    }
+    if (!rules.select(id, vehicle)) return false
+    if (point == null) requested.remove(id) else requested[id] = point
+    if (!rules.running && point != null) homes[id] = point - 1
+    if (
+        vehicle.heavy && heavyCount(member.team, id) + 1 >= config.heavyLimits[rules.teamSize - 1]
+    ) {
+      yieldHeavy += bots.filter {
+        rules.members.getValue(it).let { m -> m.team == member.team && m.vehicle.heavy }
+      }
+      switchWaitingBots()
+    }
+    return true
+  }
+
+  fun deployed(id: UUID) {
+    requested.remove(id)
+  }
+
+  private fun substitute() =
+      config.vehicles["sherman"]?.takeUnless { it.heavy }
+          ?: config.vehicles.values.firstOrNull { !it.heavy }
+
+  private fun switchWaitingBots() {
+    val vehicle = substitute() ?: return
+    yieldHeavy.removeIf { id -> id !in bots || rules.select(id, vehicle) }
+  }
 
   fun style(id: UUID) = styles.getValue(id)
 
@@ -78,6 +130,7 @@ internal class TankBattleMatch(
     } else {
       if (!rules.replace(old, id, vehicle, false)) return false
       homes.remove(old)
+      yieldHeavy.remove(old)
       styles.remove(old)
       stats.leave(old)
     }
@@ -122,9 +175,9 @@ internal class TankBattleMatch(
             ?: return false
     val id = UUID.randomUUID()
     if (old == null) {
-      if (!rules.join(id, team, vehicle)) return false
+      if (!rules.join(id, team, vehicle, bot = true)) return false
     } else {
-      if (!rules.replace(old, id, vehicle, true)) return false
+      if (!rules.replace(old, id, vehicle, true, bot = true)) return false
       homes.remove(old)
     }
     stats.register(id, team, null)
@@ -156,6 +209,8 @@ internal class TankBattleMatch(
 
   fun leave(id: UUID) {
     val member = rules.members[id] ?: return
+    requested.remove(id)
+    yieldHeavy.remove(id)
     stats.leave(id)
     if (
         rules.running &&
@@ -188,7 +243,7 @@ internal class TankBattleMatch(
       if (member.alive || member.waitTicks > 0) continue
       val index = openPoint(id) ?: continue
       if (!rules.deploy(id)) {
-        val fallback = config.vehicles.values.firstOrNull { !it.heavy } ?: continue
+        val fallback = substitute() ?: continue
         if (!rules.select(id, fallback) || !rules.deploy(id)) continue
       }
       spawn(id, index)
@@ -201,6 +256,7 @@ internal class TankBattleMatch(
           position(id)?.let { config.inBase(it.x, it.z) } == true
         }
     if (!rules.running) return
+    switchWaitingBots()
     rules.tick(inside)
     stats.advance(rules.capture.owner, inside, rules.members)
   }
