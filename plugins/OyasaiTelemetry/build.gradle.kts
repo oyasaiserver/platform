@@ -8,7 +8,7 @@ dependencies {
 
   compileOnly(libs.purpur.api)
   compileOnly(libs.discordsrv)
-  compileOnly(libs.floodgate.api)
+  compileOnly(libs.floodgate.api) { isTransitive = false }
   compileOnly(libs.velocity.api) { exclude(group = "net.kyori") }
 }
 

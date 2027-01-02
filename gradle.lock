@@ -1324,19 +1324,17 @@
     }
   },
   "com.velocitypowered:velocity-brigadier:1.0.0-20261110.144108-12": {
-    "velocity-brigadier-1.0.0-20261110.144108-12.pom": {
-      "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-brigadier/1.0.0-SNAPSHOT/velocity-brigadier-1.0.0-20261110.144108-12.pom",
-      "hash": "sha256-Rl70+G0lYH/5UveIfbEfSvsuEv2m2wZqUJ50oNbifN0="
-    }
-  },
-  "com.velocitypowered:velocity-brigadier:1.0.0-SNAPSHOT": {
-    "velocity-brigadier-1.0.0-SNAPSHOT.jar": {
+    "velocity-brigadier-1.0.0-20261110.144108-12.jar": {
       "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-brigadier/1.0.0-SNAPSHOT/velocity-brigadier-1.0.0-20261110.144108-12.jar",
       "hash": "sha256-cU9YCkKkI7HS64RLu0DeyVLEgQmqUoKFQvTqvl/Ffrc="
     },
-    "velocity-brigadier-1.0.0-SNAPSHOT.module": {
+    "velocity-brigadier-1.0.0-20261110.144108-12.module": {
       "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-brigadier/1.0.0-SNAPSHOT/velocity-brigadier-1.0.0-20261110.144108-12.module",
       "hash": "sha256-KiNy68d9L0FYHy/RARMJeDQw+CZjQwTlHJQdRIlm2hA="
+    },
+    "velocity-brigadier-1.0.0-20261110.144108-12.pom": {
+      "url": "https://repo.purpurmc.org/snapshots/com/velocitypowered/velocity-brigadier/1.0.0-SNAPSHOT/velocity-brigadier-1.0.0-20261110.144108-12.pom",
+      "hash": "sha256-Rl70+G0lYH/5UveIfbEfSvsuEv2m2wZqUJ50oNbifN0="
     }
   },
   "com.velocitypowered:velocity-native:4.1.0": {
@@ -3025,20 +3023,6 @@
     "api-2.11.2-SNAPSHOT.pom": {
       "url": "https://repo.opencollab.dev/main/org/geysermc/geyser/api/2.11.2-SNAPSHOT/api-2.11.2-20260910.131131-9.pom",
       "hash": "sha256-h9gDXZ36acfXmANoPttuwuGoKYhytfuttfkjhv4WC38="
-    }
-  },
-  "org.geysermc.geyser:common:2.2.1-SNAPSHOT": {
-    "common-2.2.1-SNAPSHOT-unshaded.jar": {
-      "url": "https://repo.opencollab.dev/main/org/geysermc/geyser/common/2.2.1-SNAPSHOT/common-2.2.1-20240128.225244-3-unshaded.jar",
-      "hash": "sha256-0EhzYHv898kx3mo1MjFpuGF9hPzD6iq8vR+Cfr2IID8="
-    },
-    "common-2.2.1-SNAPSHOT.module": {
-      "url": "https://repo.opencollab.dev/main/org/geysermc/geyser/common/2.2.1-SNAPSHOT/common-2.2.1-20240128.225244-3.module",
-      "hash": "sha256-jin8OEvZuMBSVScYAqgAQPee2wwfEiIWyg4lXtQSlDA="
-    },
-    "common-2.2.1-SNAPSHOT.pom": {
-      "url": "https://repo.opencollab.dev/main/org/geysermc/geyser/common/2.2.1-SNAPSHOT/common-2.2.1-20240128.225244-3.pom",
-      "hash": "sha256-C2V9Vy2oqsqQXgBJqXsUiMQRfjyb2Rq/9aJ7zV7ZHv0="
     }
   },
   "org.javacord:javacord:3.8.0": {
