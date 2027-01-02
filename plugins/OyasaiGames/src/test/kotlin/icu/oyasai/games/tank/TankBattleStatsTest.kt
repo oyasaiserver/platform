@@ -70,7 +70,7 @@ class TankBattleStatsTest {
         checkNotNull(javaClass.classLoader.getResourceAsStream("config.yml")).bufferedReader().use {
           YamlConfiguration.loadConfiguration(it)
         }
-    yaml.set("tank.battle.seconds", 2)
+    yaml.set("tank.battle.seconds", 6)
     val config = TankBattleConfig.read(yaml)
     val match = TankBattleMatch(config)
     val light = config.vehicles.getValue("light")
@@ -82,12 +82,12 @@ class TankBattleStatsTest {
     repeat(20) { match.tick { if (it == killer || it == blue) base else null } }
     assertEquals("最多占領 なし", match.stats.awards()[1])
     match.rules.destroy(killer, blue)
-    repeat(20) { match.tick { if (it == killer || it == blue) base else null } }
+    repeat(100) { match.tick { if (it == killer || it == blue) base else null } }
     assertTrue(match.rules.finished)
     assertEquals(0, match.rules.score(RED))
     assertEquals(2, match.rules.score(BLUE))
     assertContains(match.stats.awards()[1], "[青・自動")
-    assertContains(match.stats.awards()[1], "1.0秒")
+    assertContains(match.stats.awards()[1], "0.05秒")
   }
 
   @Test

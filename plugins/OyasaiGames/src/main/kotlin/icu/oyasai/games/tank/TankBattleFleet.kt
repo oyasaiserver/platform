@@ -16,6 +16,7 @@ internal class TankBattleFleet(
   private val destinations = mutableMapOf<UUID, BattleDestination>()
   private var chunks: TankBattleChunks? = null
   private var ticks = 0
+  private var rushing: BattleTeam? = null
 
   fun position(id: UUID): BotPoint? = active[id]?.let { BotPoint(it.x, it.y, it.z) }
 
@@ -58,17 +59,21 @@ internal class TankBattleFleet(
       chunks = TankBattleChunks(plugin, world)
       chunks?.hold(config)
     }
+    rushing = match.rules.rushing
     // 交代で担当地点が変わっても、移動中の車両を出撃時の経由点まで引き返させない。
     for (id in match.bots) {
       val tank = active[id] ?: continue
       val from =
           BattleSpawn(tank.x, destinations.getValue(id).goal.y, tank.z, tank.hullYaw.toFloat())
       val updated = match.destination(id, from)
+      val level = match.difficulty(match.rules.members.getValue(id).team)
+      tank.pilot?.adjust(level.read { (plugin.config.get(it) as? Number)?.toDouble() })
       val current = destinations.getValue(id)
       if (
           current.goal != updated.goal ||
               current.support != updated.support ||
-              current.guard != updated.guard
+              current.guard != updated.guard ||
+              current.direct != updated.direct
       ) {
         val changed = updated.copy(waypoints = emptyList())
         destinations[id] = changed
@@ -78,6 +83,7 @@ internal class TankBattleFleet(
   }
 
   fun tick() {
+    if (rushing != match.rules.rushing) updateAssignments()
     chunks?.tick()
     if (++ticks % 20 == 0) chunks?.update(active.values)
     dispatch()
@@ -98,7 +104,7 @@ internal class TankBattleFleet(
           module.spawnBot(
               config.spawns(team, world)[index],
               member.vehicle.spec,
-              config.difficulty,
+              match.difficulty(team),
               match.style(id),
               team,
               id,
@@ -107,7 +113,7 @@ internal class TankBattleFleet(
             val target = destinations.getValue(id)
             val (allies, enemies) =
                 active.values.filter { it !== self }.partition { it.team == team }
-            val owner = match.rules.capture.owner
+            val owner = match.rules.gauge.scoringSide
             BotMission(target, allies, enemies, owner != null && owner != team)
           }
       register(id, tank)

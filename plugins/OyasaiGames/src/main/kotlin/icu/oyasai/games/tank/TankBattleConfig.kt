@@ -105,8 +105,20 @@ private constructor(
       val target = integer("target")
       require(seconds in 1..MAX_SECONDS) { "tank.battle.seconds" }
       require(target > 0) { "tank.battle.target" }
+      val mode =
+          when (val raw = value("capture-mode")) {
+            null -> CaptureMode.B
+            else ->
+                requireNotNull(
+                    CaptureMode.entries.firstOrNull {
+                      it.name.equals(raw as? String, ignoreCase = true)
+                    }
+                ) {
+                  "tank.battle.capture-mode"
+                }
+          }
       val scoring =
-          BattleScoring(seconds, target, integer("capture"), integer("kill"), integer("loss"))
+          BattleScoring(seconds, target, integer("capture"), integer("kill"), integer("loss"), mode)
       val limits =
           list("heavy-limits").map {
             require(it is Int && it in 0..5) { "tank.battle.heavy-limits" }

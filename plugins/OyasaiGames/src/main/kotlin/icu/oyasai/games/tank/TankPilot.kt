@@ -35,6 +35,8 @@ internal class TankPilot(
 
   fun hit() = bot.hit()
 
+  fun adjust(skill: BotSkill) = bot.adjust(skill)
+
   fun decide(): TankControls {
     val orders = mission(tank)
     val others = active.filter { it !== tank && it.world == world && it.hp > 0 }

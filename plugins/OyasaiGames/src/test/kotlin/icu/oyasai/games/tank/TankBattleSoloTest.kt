@@ -81,7 +81,7 @@ class TankBattleSoloTest {
     advance(20)
     assertEquals(20, rules.emptyTicks)
     positions[enemy] = BotPoint(10.0, 64.0, -9.0)
-    advance(20)
+    advance(100)
     assertEquals(2, rules.score(BLUE))
     positions[human] = BotPoint(-10.0, 64.0, 9.0)
     advance(20)
@@ -94,7 +94,8 @@ class TankBattleSoloTest {
     assertEquals(1, rules.members.getValue(enemy).waitTicks)
     assertFalse(enemy in positions)
     advance(1)
-    assertEquals(10, rules.score(RED))
+    assertEquals(0, rules.score(RED))
+    assertEquals(0, rules.gauge.percent)
     assertTrue(rules.members.getValue(enemy).alive)
     assertTrue(positions.getValue(enemy).x > 100)
     rules.destroy(human, enemy)
@@ -126,7 +127,7 @@ class TankBattleSoloTest {
     assertFalse(substitute in positions)
     advance(1)
     assertEquals(6, positions.size)
-    assertEquals(30, rules.score(RED))
+    assertEquals(12, rules.score(RED))
     val remaining = config.scoring.target - rules.score(RED)
     advance(remaining / config.scoring.capture * 20 - 1)
     assertTrue(rules.running)
@@ -213,7 +214,11 @@ class TankBattleSoloTest {
       rules.destroy(id, human)
       positions.remove(id)
     }
-    advance(20)
+    // 出撃点に戻った青を拠点に戻さず、最大10秒の奪還と次の得点判定まで進める。
+    for (i in 1..220) {
+      advance(1)
+      if (rules.score(RED) > previous) break
+    }
     assertEquals(CaptureState.RED, rules.capture)
     assertEquals(previous + 2, rules.score(RED))
   }

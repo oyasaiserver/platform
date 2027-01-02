@@ -7,7 +7,10 @@ internal data class BattleDestination(
     val waypoints: List<BotPoint>,
     val support: BotPoint = goal,
     val guard: Boolean = false,
-)
+    val direct: Boolean = false,
+) {
+  fun rush() = BattleDestination(if (guard) support else goal, emptyList(), direct = true)
+}
 
 /** index と count は人を除いた自チームの車両について数える。最後の1〜2両が広場を外から見張る。 */
 internal fun battleDestination(
