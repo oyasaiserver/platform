@@ -52,11 +52,11 @@ internal class TankBattle(
   private val players = TankBattlePlayers(plugin, { it in drivers || it in results }, ::leave)
   private val dialogs = TankBattleDialogs(plugin)
   private val hud = mutableMapOf<UUID, TankBattleHud>()
+  private var dirty = false
   private val causes = mutableMapOf<UUID, String>()
   private val menuDelay = mutableMapOf<UUID, Int>()
   private var match = TankBattleMatch(config)
   private var view = BattleView(config, match)
-  private var refresh = 0
   private val rules
     get() = match.rules
 
@@ -93,15 +93,15 @@ internal class TankBattle(
 
   private fun status(): String {
     if (rules.running)
-        return "${scores()}  拠点 ${rules.capture.label}  残り ${rules.remainingSeconds}秒  人 ${drivers.size}・自動 ${match.bots.size}"
+        return "${scores()}  拠点 ${view.base}  残り ${rules.remainingSeconds}秒  人 ${drivers.size}・自動 ${match.bots.size}"
     val red = rules.members.values.count { it.team == BattleTeam.RED }
     val phase = if (match.countdownSeconds > 0) "開始まで ${match.countdownSeconds}秒" else "参加待ち"
     return "$phase  赤 $red 両・青 ${drivers.size - red} 両（各 ${config.minTeamSize}〜${config.maxTeamSize} 両）"
   }
 
   private fun refreshHud() {
+    dirty = false
     for (display in hud.values) display.update(view)
-    refresh = 20
   }
 
   private fun menu(player: Player, feedback: String? = null) {
@@ -285,7 +285,7 @@ internal class TankBattle(
     }
     try {
       deploy(player, points[index])
-      refresh = 0
+      dirty = true
     } catch (failure: Exception) {
       plugin.logger.log(Level.WARNING, "戦車バトルで再出撃できませんでした。", failure)
       player.sendMessage("出撃に失敗したため退出します。")
@@ -325,7 +325,9 @@ internal class TankBattle(
     val assists = stats.destroyed(id, attacker, face)
     if (attacker != null) {
       val wait = rules.members.getValue(id).waitSeconds
-      val victim = stats.row(id).name.replace("] ", "]").take(9)
+      fun short(name: String) =
+          name.replace("・自動", "]自動").removeSuffix("]").replace(" ", "").take(10)
+      val victim = short(stats.row(id).name)
       val target = "$victim ${tank.spec.shortName().substringBefore(' ')}"
       val attackerName = stats.row(attacker).name
       val side =
@@ -342,14 +344,12 @@ internal class TankBattle(
             500,
         )
       }
-      fun short(name: String) =
-          name.replace("・自動", "]自動").removeSuffix("]").replace(" ", "").take(10)
       val detail = if (side.isEmpty()) "" else " §6($side)"
-      view.feed.add(attacker, id, "${short(attackerName)} ▶ ${short(stats.row(id).name)}$detail")
+      view.feed.add(attacker, id, "${short(attackerName)}▶$victim$detail")
       for (ally in assists) drivers[ally]?.flash("§a＋ アシスト！ §f$target", 1500)
       wrecks += Wreck(Location(tank.world, tank.x, tank.y + 0.8, tank.z))
     }
-    refresh = 0
+    dirty = true
     if (!rules.running) return
     val player = drivers[id] ?: return
     val member = rules.members.getValue(id)
@@ -419,6 +419,10 @@ internal class TankBattle(
       view.feed.advance()
       smoke()
       val previous = rules.capture
+      val before = rules.gauge.percent
+      val held = rules.gauge.held
+      val scorer = rules.gauge.scoringSide
+      val seconds = rules.remainingSeconds
       if (!previewFailed) {
         try {
           module.staging.advanceRespawns(world, config, rules.members)
@@ -437,7 +441,32 @@ internal class TankBattle(
           else menuDelay[id]?.let { if (it <= 1) menu(player) else menuDelay[id] = it - 1 }
         }
         if (!rules.running) return
-        if (--refresh <= 0 || previous != rules.capture) refreshHud()
+        val changed = rules.gauge.percent != before
+        val scoring = rules.gauge.scoringSide
+        val breached = held?.takeIf {
+          (previous.owner == it || previous == CaptureState.EMPTY) &&
+              rules.capture != CaptureState.EMPTY &&
+              rules.capture.owner != it
+        }
+        for ((id, display) in hud) {
+          val inside = vehicles.position(id)?.let { config.inBase(it.x, it.z) } == true
+          display.progress(view, inside, changed, rules.members.getValue(id).team == breached)
+        }
+        if (scoring != null && scorer != scoring) {
+          for ((id, player) in drivers) {
+            val team = rules.members.getValue(id).team
+            val state = if (scoring == BattleTeam.RED) CaptureState.RED else CaptureState.BLUE
+            val pitch = captureNotice(CaptureState.EMPTY, state, team)!!.second
+            player.playSound(player.location, Sound.BLOCK_BELL_USE, 0.6f, pitch)
+          }
+        }
+        if (
+            dirty ||
+                seconds != rules.remainingSeconds ||
+                previous != rules.capture ||
+                scorer != scoring
+        )
+            refreshHud()
         try {
           vehicles.tick()
         } catch (failure: Exception) {
@@ -453,11 +482,6 @@ internal class TankBattle(
 
   private fun notifyChange(world: World, previous: CaptureState, current: CaptureState) {
     if (previous == current) return
-    for ((id, player) in drivers) {
-      val team = rules.members.getValue(id).team
-      val (_, pitch) = captureNotice(previous, current, team) ?: continue
-      player.playSound(player.location, Sound.BLOCK_BELL_USE, 0.6f, pitch)
-    }
     plugin.server.pluginManager.callEvent(TankCaptureChangeEvent(world, previous, current))
   }
 

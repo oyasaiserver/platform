@@ -8,6 +8,71 @@ import org.bukkit.configuration.file.YamlConfiguration
 
 class TankCaptureTest {
   @Test
+  fun indicatorStaysForTwoSecondsOutside() {
+    with(CaptureIndicator()) {
+      tick(false, false, false)
+      assertFalse(visible)
+      tick(false, false, true)
+      assertTrue(visible && warning)
+      repeat(39) { tick(false, false, false) }
+      assertTrue(visible && warning)
+      tick(false, false, false)
+      assertFalse(visible || warning)
+      repeat(80) { tick(true, false, false) }
+      assertTrue(visible)
+      repeat(80) { tick(false, true, false) }
+      assertTrue(visible)
+      repeat(40) { tick(false, false, false) }
+      assertFalse(visible)
+    }
+  }
+
+  @Test
+  fun forecastFollowsScoringAndNotJustPresence() {
+    for (mode in CaptureMode.entries) {
+      val settings =
+          checkNotNull(javaClass.classLoader.getResourceAsStream("config.yml"))
+              .bufferedReader()
+              .use {
+                YamlConfiguration.loadConfiguration(it)
+              }
+      settings.set("tank.battle.capture-mode", mode.name)
+      val c = TankBattleConfig.read(settings)
+      val m = TankBattleMatch(c)
+      val v = BattleView(c, m)
+      val red = UUID.randomUUID()
+      val light = c.vehicles.getValue("light")
+      assertTrue(m.join(red, m.place(RED, light)!!, light))
+      assertTrue(m.start())
+      with(m.rules) {
+        members.keys.forEach { assertTrue(deploy(it)) }
+        val blue = members.entries.first { it.value.team == BLUE }.key
+        repeat(99) { tick(setOf(red)) }
+        assertContains(v.base, "制圧中")
+        assertContains(v.progress, "99%")
+        assertFalse("秒" in v.prediction(RED))
+        tick(setOf(red))
+        assertContains(v.prediction(RED), "秒")
+        tick(emptySet())
+        assertEquals(mode == CaptureMode.A, "秒" in v.prediction(RED))
+        assertContains(v.base, "無人")
+        tick(setOf(red, blue))
+        assertContains(v.prediction(BLUE), "争奪中")
+        assertFalse("秒" in v.prediction(BLUE))
+        tick(setOf(blue))
+        assertContains(v.prediction(BLUE), "制圧中")
+        assertFalse("秒" in v.prediction(RED))
+        while (remainingSeconds > 61 && running) {
+          tick(emptySet())
+        }
+        assertFalse(finale)
+        repeat(20) { tick(emptySet()) }
+        assertTrue(finale)
+      }
+    }
+  }
+
+  @Test
   fun captureFreezesInDisputesAndReversesThroughNeutral() {
     for (mode in CaptureMode.entries) with(CaptureGauge(mode)) {
       repeat(99) { advance(1, 0) }
