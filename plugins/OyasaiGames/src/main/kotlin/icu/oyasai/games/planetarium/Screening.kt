@@ -65,6 +65,20 @@ class Screening(
     get() = playing?.course
 
   private var starter: UUID? = null
+  private var series: Series? = null
+  private var pause = 0
+
+  /** 幕間は course が空でも、開始者と停止ボタンを保つ。 */
+  val active
+    get() = playing != null || series != null
+
+  val continuous
+    get() = series != null
+
+  val upcoming
+    get() = if (playing == null) series?.next else null
+
+  private fun world() = plugin.server.getWorld(theater.world)
 
   val lastUpdated
     get() = projector?.lastUpdated ?: 0
@@ -100,8 +114,20 @@ class Screening(
   val remainingSeconds
     get() = course?.let { (it.ticks - if (showing) stage.elapsed else 0) / 20 } ?: 0
 
+  fun startSeries(player: Player, category: Category?): Boolean {
+    if (active) return false
+    val order = Series(category, library.all)
+    val first = order.take() ?: return false
+    return begin(player, first, order.takeIf { it.next != null })
+  }
+
   fun start(player: Player, chosen: Course): Boolean {
-    if (playing != null) return false
+    if (active) return false
+    return begin(player, chosen, null)
+  }
+
+  private fun begin(player: Player, chosen: Course, order: Series?): Boolean {
+    series = order
     val show = Show(chosen, ZonedDateTime.now())
     playing = show
     starter = player.uniqueId
@@ -109,7 +135,10 @@ class Screening(
     peakVisible = 0
     worstMillis = 0.0
     change(show)
-    announce("${player.name} さんが「${chosen.title}」を始めました")
+    announce(
+        "${player.name} さんが" +
+            if (continuous) "連続上映を始めました　最初は「${chosen.title}」です" else "「${chosen.title}」を始めました"
+    )
     if (chosen.players) Drafts.HOW.forEach(::announce)
     else {
       announce("星に照準を合わせて左クリックすると、名前や距離が出ます")
@@ -145,7 +174,7 @@ class Screening(
   /** [player] が見ている方向の星。続けて選ぶには早すぎるときも null。 */
   fun aim(player: Player): Star? {
     val viewer = viewers[player.uniqueId]?.takeIf { it.inside } ?: return null
-    val world = theater.bukkitWorld() ?: return null
+    val world = world() ?: return null
     if (!showing || projector?.ready != true) return null
     if (tick - viewer.lastClick < CLICK_INTERVAL) return null
     viewer.lastClick = tick
@@ -167,7 +196,7 @@ class Screening(
   /** [player] にだけ、[star] の説明を出す。 */
   fun introduce(player: Player, star: Star) {
     val viewer = viewers[player.uniqueId] ?: return
-    val world = theater.bukkitWorld() ?: return
+    val world = world() ?: return
     viewer.close()
     viewer.target = star
     val at = Projector.direction(stage.scene(), star.body)
@@ -202,19 +231,39 @@ class Screening(
   fun canStop(player: Player) =
       mayStop(player.uniqueId, starter, audience.map { it.uniqueId }) || player.hasPermission(ADMIN)
 
+  /** 手動停止は幕間でも予約を破棄し、上映の表示と曲をその場で片付ける。 */
   fun stop(message: String?) {
-    if (playing == null) return
+    if (!active) return
+    message?.let(::announce)
+    if (continuous) close() else finish()
+  }
+
+  /** 自然に終わったときだけ、次の演目を予告する。単発は待機の空に戻す。 */
+  private fun finish() {
     playing = null
-    starter = null
     viewers.values.forEach { it.card?.release() }
     song?.stop()
     song = null
     change(null)
-    message?.let(::announce)
+    val next = upcoming
+    if (next == null) {
+      starter = null
+      series = null
+    } else {
+      pause = INTERMISSION
+      announce("次の上映は「${next.title}」です")
+    }
   }
 
   /** コースが変わったので、星の名前や図形を作り直す。上映中なら終わるまで待つ。 */
   fun reloaded() {
+    series?.let { order ->
+      order.reload(library.all)
+      if (playing == null) {
+        val next = order.next ?: return stop("連続上映が終わりました")
+        announce("次の上映は「${next.title}」です")
+      }
+    }
     if (stage.show != null || stage.leaving) {
       stale = true
       return
@@ -237,6 +286,10 @@ class Screening(
     viewers.values.forEach(Viewer::close)
     viewers.clear()
     playing = null
+    series = null
+    starter = null
+    caption = null
+    emptyFor = 0
     stage.open(null)
     if (lamps < 1) light(1.0)
   }
@@ -259,11 +312,10 @@ class Screening(
   fun tick() {
     tick++
     if (tick % 10 == 0) look()
-    if (viewers.isEmpty()) {
-      if (projector == null && playing == null) return
-      emptyFor++
-      if (emptyFor < LINGER) return
-      close()
+    if (viewers.values.none { it.inside }) {
+      // 退場者の表示を少しずつ隠す間も無人時間に含める。次の上映は進めない。
+      if (projector == null && !active) return
+      if (++emptyFor >= LINGER) close() else if (viewers.isNotEmpty()) projector?.let { send(it) }
       return
     }
     emptyFor = 0
@@ -283,7 +335,7 @@ class Screening(
       it.remove()
       viewers.values.forEach { v -> v.sent = 0 }
     }
-    val world = checkNotNull(theater.bukkitWorld())
+    val world = checkNotNull(world())
     projector?.let {
       return it
     }
@@ -306,13 +358,13 @@ class Screening(
 
   private fun gathering(): Gathering? {
     if (stage.show?.course?.players != true) return null
-    val center = theater.center(theater.bukkitWorld() ?: return null)
+    val center = theater.center(world() ?: return null)
     return Gathering(plugin, center, community, ::introduce)
   }
 
   /** 中にいる人を調べ直す。境目で行き来しても点滅しないよう、出る距離は入る距離より長くする。 */
   private fun look() {
-    val world = theater.bukkitWorld() ?: return
+    val world = world() ?: return
     val center = theater.center(world)
     viewers.values.removeIf { v ->
       (!v.player.isConnected || v.player.world != world).also { gone -> if (gone) v.close() }
@@ -350,7 +402,7 @@ class Screening(
   private fun fadeLamps() {
     if (tick % 2 != 0) return
     // 待機の空が暗くなるのと一緒に消し、次の待機の空と一緒に点ける
-    val target = if (stage.show == null && !stage.leaving) 1.0 else 0.0
+    val target = if (!active && stage.show == null && !stage.leaving) 1.0 else 0.0
     if (lamps == target) return
     light(
         if (target > lamps) min(target, lamps + 2.0 / Stage.DUSK_IN)
@@ -360,16 +412,23 @@ class Screening(
 
   private fun light(level: Double) {
     lamps = level
-    val world = theater.bukkitWorld() ?: return
+    val world = world() ?: return
     if (theater.built && world.isChunkLoaded(theater.x shr 4, theater.z shr 4)) {
       builder.lamps(theater, world, level)
     }
   }
 
   private fun advance(p: Projector) {
-    if (stage.tick()) {
+    // フェード後は待機の夕空を明るくせず、真っ暗な所から次の空を開く。
+    if (upcoming != null && !stage.leaving) {
+      if (--pause > 0) return
+      val chosen = checkNotNull(series?.take())
+      playing = Show(chosen, ZonedDateTime.now())
+      stage.open(playing)
       open()
-      if (projector !== p) return
+    } else if (stage.tick()) {
+      open()
+      if (projector !== p || upcoming != null) return
     }
     val show = stage.show
     val leaving = stage.leaving
@@ -400,11 +459,14 @@ class Screening(
     }
     if (showing) peakVisible = max(peakVisible, visibleEntities)
     worstMillis = max(worstMillis, (System.nanoTime() - from) / 1e6)
-    if (showing && stage.elapsed >= checkNotNull(show).course.ticks) stop("上映が終わりました")
+    if (showing && stage.elapsed >= checkNotNull(show).course.ticks) {
+      if (series?.next == null) announce("上映が終わりました")
+      finish()
+    }
   }
 
   private fun swarms(course: Course): List<Swarm> {
-    val center = theater.center(checkNotNull(theater.bukkitWorld()))
+    val center = theater.center(checkNotNull(world()))
     return course.swarms.map { Swarm(plugin, center, it) }
   }
 
@@ -429,6 +491,9 @@ class Screening(
 
     /** 誰もいなくなってから片付けるまで。 */
     private const val LINGER = 200
+
+    /** 消えきってから次の上映まで、4秒間暗く保つ。 */
+    private const val INTERMISSION = 80
 
     /** 星を選ぶ操作の間隔（tick）。 */
     private const val CLICK_INTERVAL = 4

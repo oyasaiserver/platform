@@ -31,6 +31,8 @@ class Panel(
       val page: Int = 0,
   ) {
     val courses = category?.filter(all) ?: all
+    val seriesSlot = size(all.size) - 6
+    val shows = Series.candidates(courses).size
     val items = choices(courses.size, page).mapValues { courses[it.value] }
     val arrows = turns(courses.size, page)
 
@@ -89,8 +91,8 @@ class Panel(
     sky?.let { drawTools(holder, screening, player, it) }
     inventory.setItem(inventory.size - 1, icon("PAPER", "データの出典", CREDITS))
     val now = screening.course
-    holder.showingStop = now != null
-    if (now == null) {
+    holder.showingStop = screening.active
+    if (!screening.active) {
       val menu = holder.menu
       for ((slot, category) in tabs) {
         val selected = category == menu.category
@@ -100,6 +102,17 @@ class Panel(
         val lore = listOf("${count}本", if (selected) "クリックで最初のページへ" else "クリックで切り替える")
         inventory.setItem(slot, icon(category?.icon ?: "BOOKSHELF", name, lore, selected))
       }
+      val hint =
+          when (menu.shows) {
+            0 -> "対象の演目がありません　ほかのタブを選んでください"
+            1 -> "対象は1本です　1回だけ上映します"
+            else -> "対象の${menu.shows}本を順番を変えながら繰り返します"
+          }
+      val description = listOf(menu.category?.title ?: "すべて", "2分〜3分30秒のショーが対象です", hint)
+      inventory.setItem(
+          menu.seriesSlot,
+          icon(if (menu.shows == 0) "GRAY_DYE" else "JUKEBOX", "おまかせ連続上映", description),
+      )
       for ((slot, course) in menu.items) {
         val lore = course.description + course.length + "クリックで始める"
         inventory.setItem(slot, icon(course.icon, course.title, lore))
@@ -110,13 +123,23 @@ class Panel(
         inventory.setItem(slot, icon("ARROW", name, lore))
       }
     } else {
-      val left = screening.remainingSeconds
-      val lore = listOf("残り %d:%02d".format(left / 60, left % 60), "観客 ${screening.audience.size}人")
-      inventory.setItem(
-          STATUS,
-          icon("CLOCK", "上映中: ${now.title}", lore + if (now.players) DRAWING else HINT),
-      )
-      inventory.setItem(STOP, icon("BARRIER", "上映を止める", listOf("始めた人だけが止められます")))
+      val audience = "観客 ${screening.audience.size}人"
+      if (now == null) {
+        inventory.setItem(
+            STATUS,
+            icon("CLOCK", "連続上映の幕間", listOf("次は「${screening.upcoming?.title}」", audience)),
+        )
+      } else {
+        val left = screening.remainingSeconds
+        val lore = listOf("残り %d:%02d".format(left / 60, left % 60), audience)
+        val status = if (screening.continuous) "連続上映中" else "上映中"
+        inventory.setItem(
+            STATUS,
+            icon("CLOCK", "$status: ${now.title}", lore + if (now.players) DRAWING else HINT),
+        )
+      }
+      val stop = if (screening.canStop(player)) "クリックで上映を終了します" else "始めた人が中にいる間は本人と運営が止められます"
+      inventory.setItem(STOP, icon("BARRIER", "上映を止める", listOf(stop)))
     }
   }
 
@@ -125,6 +148,7 @@ class Panel(
     val now = screening.course
     val guide =
         when {
+          screening.continuous -> "連続上映が終わると描けます"
           now == null -> "押すと「${sky.title}」が始まり　星を結べます"
           now.players -> "上映中の空で　星を左クリックすると結べます"
           else -> "「${sky.title}」の上映中に描けます"
@@ -141,6 +165,10 @@ class Panel(
   /** 上映していなければ『おやさいの空』を始める。始まりには描き方が全員に伝わるので、途中のときだけ伝える。 */
   private fun startDrawing(player: Player, screening: Screening, sky: Course) {
     val now = screening.course
+    if (screening.continuous) {
+      player.sendMessage(Component.text("連続上映が終わってから　もう一度押してください", NamedTextColor.YELLOW))
+      return
+    }
     if (now != null && !now.players) {
       player.sendMessage(Component.text("「${now.title}」が終わってから　もう一度押してください", NamedTextColor.YELLOW))
       return
@@ -194,7 +222,7 @@ class Panel(
     val screening = screenings[holder.theater] ?: return
     if (!canUse(player, screening)) return
     // 表示の更新前に別の人が始めたり止めたりしたら、同じ場所の別のボタンを押させない。
-    if (holder.showingStop != (screening.course != null)) return draw(holder, screening, player)
+    if (holder.showingStop != screening.active) return draw(holder, screening, player)
     val size = holder.inventory.size
     val sky = sky
     if (sky != null && event.rawSlot == size - DRAW) {
@@ -202,7 +230,12 @@ class Panel(
       return startDrawing(player, screening, sky)
     }
     if (event.rawSlot == size - ERASE) return erase(holder, player, screening)
-    if (screening.course == null) {
+    if (!screening.active) {
+      if (event.rawSlot == holder.menu.seriesSlot) {
+        if (screening.startSeries(player, holder.menu.category)) player.closeInventory()
+        else player.sendMessage(Component.text("このカテゴリには連続上映できる演目がありません", NamedTextColor.YELLOW))
+        return
+      }
       holder.menu.navigate(event.rawSlot)?.let {
         holder.menu = it
         return draw(holder, screening, player)
@@ -215,7 +248,7 @@ class Panel(
         screening.stop("${player.name} さんが上映を止めました")
         player.closeInventory()
       } else {
-        player.sendMessage(Component.text("始めた人が中にいる間は、その人だけが止められます", NamedTextColor.RED))
+        player.sendMessage(Component.text("始めた人が中にいる間は本人と運営が止められます", NamedTextColor.RED))
       }
     }
   }

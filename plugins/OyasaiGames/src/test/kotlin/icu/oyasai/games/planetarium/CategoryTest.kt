@@ -72,11 +72,16 @@ class CategoryTest {
         assertEquals(category, current.category)
         val used =
             Panel.tabs.keys +
-                Panel.tools(all.size).toList() +
+                current.seriesSlot +
+                Panel.tools(all.size) +
                 current.items.keys +
                 current.arrows.keys
         assertEquals(
-            Panel.tabs.size + Panel.tools(all.size).size + current.items.size + current.arrows.size,
+            Panel.tabs.size +
+                1 +
+                Panel.tools(all.size).size +
+                current.items.size +
+                current.arrows.size,
             used.size,
         )
         assertTrue(used.all { it in 0 until size })

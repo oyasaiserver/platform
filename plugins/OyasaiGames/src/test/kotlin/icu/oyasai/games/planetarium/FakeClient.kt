@@ -149,8 +149,10 @@ class FakeClient {
     }
   }
 
+  val players = mutableListOf<Player>()
   val world: World = proxy { method, args ->
-    if (method.name != "spawn") null
+    if (method.name == "getPlayers") players
+    else if (method.name != "spawn") null
     else {
       val entity = display()
       @Suppress("UNCHECKED_CAST") (args.last() as Consumer<TextDisplay>).accept(entity)
@@ -171,11 +173,16 @@ class FakeClient {
     val visible = HashSet<Entity>()
     val pitches = ArrayList<Float>()
     val messages = ArrayList<String>()
+    val location = Location(world, .0, .0, .0)
+    var admin = false
     val player: Player = proxy { method, args ->
       when (method.name) {
         "getUniqueId" -> return@proxy id
         "getName" -> return@proxy name
         "isConnected" -> return@proxy true
+        "getWorld" -> return@proxy world
+        "getLocation" -> return@proxy location
+        "hasPermission" -> return@proxy admin && args[0] == Screening.ADMIN
         "getEyeLocation" -> return@proxy Location(world, .0, .0, .0)
         "showEntity" -> visible += args[1] as Entity
         "hideEntity" -> visible -= args[1] as Entity

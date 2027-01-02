@@ -192,8 +192,9 @@ class PlanetariumCommand(
   private fun info(sender: CommandSender, t: Theater) {
     val s = screenings.getValue(t.id)
     sender.say(describe(t))
+    val title = s.course?.title ?: s.upcoming?.let { "幕間（次は「${it.title}」）" } ?: "なし"
     sender.say(
-        "上映: ${s.course?.title ?: "なし"}、観客 ${s.audience.size}人、" +
+        "上映: $title、観客 ${s.audience.size}人、" +
             "表示 ${s.visibleEntities}/${s.entities}、" +
             "最大表示 ${s.peakVisible}、直近の更新 ${s.lastUpdated}（最長 ${"%.1f".format(s.worstMillis)}ms）"
     )
