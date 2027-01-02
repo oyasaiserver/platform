@@ -2,6 +2,7 @@ package icu.oyasai.games.bar.effect
 
 import icu.oyasai.games.bar.model.DrunkLevel
 import icu.oyasai.games.bar.util.addHiddenEffect
+import icu.oyasai.games.bar.util.mini
 import icu.oyasai.games.bar.util.mouthLocation
 import java.util.concurrent.ThreadLocalRandom
 import org.bukkit.Color
@@ -16,8 +17,14 @@ import org.bukkit.potion.PotionEffectType
 class LevelVisuals {
 
   companion object {
-    /** 1回の吐き出しが続く回数 (1.5秒) */
-    private const val BURST_DURATION_RUNS = 15L
+    /** 1回の吐き出しが続く回数 (2.5秒) */
+    private const val BURST_DURATION_RUNS = 25L
+
+    /** 1回の描画で、流れに沿って置く点の数 */
+    private const val BURST_POINTS = 12
+
+    /** 吐き出しが届く距離（マス） */
+    private const val BURST_REACH = 2.4
 
     /** 吐き出す汚いブロックの欠片 */
     private val DIRTY_BLOCKS =
@@ -40,6 +47,7 @@ class LevelVisuals {
 
     spawnAura(player, profile.aura)
     profile.shake?.let { shake(player, it, run) }
+    profile.slowness?.let { slow(player, it, run) }
     when (level) {
       DrunkLevel.ECSTASY -> sparkle(player, run)
       DrunkLevel.VERY_DRUNK -> retch(player, run)
@@ -58,10 +66,12 @@ class LevelVisuals {
 
   private fun shake(player: Player, shake: Shake, run: Long) {
     if (run % shake.intervalRuns != 0L) return
-    player.addHiddenEffect(PotionEffectType.NAUSEA, shake.durationTicks, shake.amplifier)
-    if (shake.withSlowness) {
-      player.addHiddenEffect(PotionEffectType.SLOWNESS, shake.durationTicks, shake.amplifier)
-    }
+    player.addHiddenEffect(PotionEffectType.NAUSEA, shake.durationTicks)
+  }
+
+  private fun slow(player: Player, amplifier: Int, run: Long) {
+    if (run % 10 != 0L) return
+    player.addHiddenEffect(PotionEffectType.SLOWNESS, 40, amplifier)
   }
 
   /** キラキラ覚醒: 星・エンチャント・花火の粒と鈴の音 */
@@ -91,29 +101,42 @@ class LevelVisuals {
     val mouth = player.mouthLocation()
     val forward = player.eyeLocation.direction.normalize()
     if (phase == 0L) {
-      world.playSound(mouth, Sound.ENTITY_LLAMA_SPIT, 0.8f, 0.6f)
-      world.playSound(mouth, Sound.ENTITY_PLAYER_BURP, 0.6f, 0.7f)
+      world.playSound(mouth, Sound.ENTITY_LLAMA_SPIT, 1.0f, 0.5f)
+      world.playSound(mouth, Sound.ENTITY_PLAYER_BURP, 1.0f, 0.5f)
+      player.sendActionBar(mini("<green><bold>🤮 オロロロロロ……！！</bold></green>"))
+    }
+    // 出ている間、びちゃびちゃと音を立て続ける
+    if (phase % 5 == 0L) {
+      world.playSound(mouth, Sound.ENTITY_SLIME_SQUISH, 0.9f, 0.6f)
     }
 
-    repeat(4) {
-      // 口から離れるほど下に落ちる
-      val distance = ThreadLocalRandom.current().nextDouble() * 1.4
+    repeat(BURST_POINTS) {
+      // 口から離れるほど下に落ち、横にも広がる
+      val distance = ThreadLocalRandom.current().nextDouble() * BURST_REACH
       val point =
           mouth
               .clone()
               .add(forward.clone().multiply(distance))
-              .subtract(0.0, distance * distance * 0.35, 0.0)
+              .subtract(0.0, distance * distance * 0.3, 0.0)
+      val spread = 0.04 + distance * 0.08
       world.spawnParticle(
           Particle.BLOCK,
           point,
-          3,
-          0.05,
-          0.05,
-          0.05,
+          5,
+          spread,
+          spread,
+          spread,
           DIRTY_BLOCKS.random().createBlockData(),
       )
-      world.spawnParticle(Particle.DUST, point, 1, DustOptions(SPARKLE_COLORS.random(), 0.8f))
+      world.spawnParticle(Particle.DUST, point, 2, DustOptions(SPARKLE_COLORS.random(), 1.4f))
     }
-    mouth.clone().add(forward).puff(Particle.END_ROD, 1, 0.2, 0.02)
+    // 落ちた先で飛び散る
+    val landing =
+        mouth
+            .clone()
+            .add(forward.clone().multiply(BURST_REACH))
+            .subtract(0.0, BURST_REACH * BURST_REACH * 0.3, 0.0)
+    landing.puff(Particle.ITEM_SLIME, 6, 0.3, 0.1)
+    mouth.clone().add(forward).puff(Particle.END_ROD, 3, 0.3, 0.05)
   }
 }

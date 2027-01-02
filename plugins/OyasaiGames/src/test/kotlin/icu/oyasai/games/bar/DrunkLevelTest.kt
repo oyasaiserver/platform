@@ -56,6 +56,6 @@ class DrunkLevelTest {
 
     val detox = AlcoholType.fromId("detox_water")
     assertNotNull(detox)
-    assertEquals(-5.0, detox?.bacIncrease)
+    assertEquals(-15.0, detox?.bacIncrease)
   }
 }

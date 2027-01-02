@@ -10,6 +10,7 @@ enum class AlcoholType(
     val bacIncrease: Double, // 魔力上昇量 (マイナスは魔力中和)
     val potionColor: Color,
     val description: String,
+    val tip: String, // メニューに出す、選ぶときの目安
     val price: Long, // 値段 (円)。config.yml の economy.prices で変更可能
 ) {
   BEER(
@@ -19,6 +20,7 @@ enum class AlcoholType(
       bacIncrease = 6.0,
       potionColor = Color.fromRGB(255, 200, 50),
       description = "黄金色に輝く爽快な微炭酸果実水。グビグビ飲めて喉ごし爽やか！",
+      tip = "いちばん弱い1杯。4杯でほんのり。ゆっくり楽しみたい人に",
       price = 100L,
   ),
   WINE(
@@ -28,6 +30,7 @@ enum class AlcoholType(
       bacIncrease = 10.0,
       potionColor = Color.fromRGB(150, 20, 40),
       description = "完熟野菜とルビーベリーを濃縮した極上果汁。豊かな香りと深いコク。",
+      tip = "2杯でほんのり。ゆっくり酔いたい人に",
       price = 200L,
   ),
   SAKE(
@@ -37,6 +40,7 @@ enum class AlcoholType(
       bacIncrease = 14.0,
       potionColor = Color.fromRGB(230, 240, 255),
       description = "霊峰の湧き水とお米で醸した至高の神撰飲料。じわじわ魔力が満ちる。",
+      tip = "3杯でキラキラ覚醒。お祝いの席に",
       price = 300L,
   ),
   WHISKY(
@@ -46,6 +50,7 @@ enum class AlcoholType(
       bacIncrease = 24.0,
       potionColor = Color.fromRGB(200, 100, 20),
       description = "オーク樽で熟成された琥珀色の一杯。2杯も飲めば魔力が高鳴る！",
+      tip = "2杯でキラキラ覚醒。手早く盛り上がりたい人に",
       price = 500L,
   ),
   TEQUILA(
@@ -55,6 +60,7 @@ enum class AlcoholType(
       bacIncrease = 32.0,
       potionColor = Color.fromRGB(180, 255, 120),
       description = "砂漠の太陽を浴びた情熱のパワーショット。一気に覚醒の世界へ！",
+      tip = "2杯で過熱。飲みすぎに注意！",
       price = 700L,
   ),
   SPIRYTUS(
@@ -64,15 +70,17 @@ enum class AlcoholType(
       bacIncrease = 70.0,
       potionColor = Color.fromRGB(220, 230, 255),
       description = "禁断の超高純度マナ結晶エキス。一口で体中の魔力回路が一気に過熱する！",
+      tip = "2杯で魔力暴走！水を用意してから飲んでください",
       price = 1000L,
   ),
   DETOX_WATER(
       id = "detox_water",
       displayName = "🥛 朝露ハーブミント水",
       abv = 0.0,
-      bacIncrease = -5.0,
+      bacIncrease = -15.0,
       potionColor = Color.fromRGB(100, 220, 255),
-      description = "天然ハーブとミントの清涼水。体内の魔力熱を冷まし、中和する。(魔力 -5%)",
+      description = "天然ハーブとミントの清涼水。体内の魔力熱を冷まし、中和する。(魔力 -15%)",
+      tip = "酔いざまし。飲みすぎたと思ったらこれ",
       price = 50L,
   );
 
