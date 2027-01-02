@@ -117,6 +117,22 @@ internal class KimodameshiStore(file: File) : AutoCloseable {
         }
       }
 
+  // 加算と復元待ちを、再開できなくなった試合の記録と同時に確定する。
+  fun finishRound(earned: Map<UUID, Double>, recoveries: Map<UUID, String>, waiting: String) {
+    db.autoCommit = false
+    try {
+      earned.forEach { (id, amount) -> if (amount > 0) setPoints(id, points(id) + amount) }
+      recoveries.forEach(::saveRecovery)
+      saveRuntime(waiting)
+      db.commit()
+    } catch (failure: Throwable) {
+      db.rollback()
+      throw failure
+    } finally {
+      db.autoCommit = true
+    }
+  }
+
   // 一時的な Skript 移行処理。本番で取り込み件数と保存値を確認したら、デコーダーとともに撤去する。
   // ゲームの一時変数・Skript のプレイヤー退避状態は取り込まない。ゲーム停止中に切り替える。
   fun importLegacy(file: File, logger: Logger): ImportCounts? {

@@ -69,8 +69,9 @@ internal fun KimodameshiSession.prepare(p: Player, role: String) {
     )
     return
   }
+  val snapshot = recovery[p.uniqueId]
   later(1) {
-    if (state != "preparing") return@later
+    if (state != "preparing" || recovery[p.uniqueId] !== snapshot) return@later
     try {
       if (!p.isOnline) {
         failed = true
@@ -138,10 +139,18 @@ private fun KimodameshiSession.runnerAttributes(p: Player) {
   nameHidden(p)
 }
 
-internal fun KimodameshiSession.finalize(p: Player) {
+internal fun KimodameshiSession.finalize(
+    p: Player,
+    maxHealthOf: (Player) -> Double = {
+      it.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH)?.value?.takeIf { value ->
+        value > 0.0
+      } ?: 20.0
+    },
+) {
   val id = p.uniqueId
   val data = recovery[id] ?: return
-  if (!data.getBoolean("pending") || !p.isOnline || !restoring.add(id)) return
+  if (!data.getBoolean("pending") || !p.isOnline || restoring[id] === data) return
+  restoring[id] = data
   try {
     InventoryProtection.acquire(id, "kimodameshi")
     console("effect clear ${p.name}")
@@ -150,19 +159,19 @@ internal fun KimodameshiSession.finalize(p: Player) {
     p.gameMode = originalMode
     check(p.gameMode == originalMode) { "Recovery game mode was cancelled" }
   } catch (e: Exception) {
-    restoring.remove(id)
-    recoveryFailed(p, e)
+    try {
+      recoveryFailed(p, e)
+    } finally {
+      restoring.remove(id, data)
+    }
     return
   }
   later(1) {
-    restoring.remove(id)
-    if (!p.isOnline) return@later
     try {
+      if (!p.isOnline || recovery[id] !== data || restoring[id] !== data) return@later
       clearItems(p)
       restoreKimodameshiInventory(p.inventory, data)
-      val maxHealth =
-          p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH)?.value?.takeIf { it > 0.0 }
-              ?: 20.0
+      val maxHealth = maxHealthOf(p)
       val savedHealth = data.getDouble("health", maxHealth).takeIf { it.isFinite() } ?: maxHealth
       p.health = savedHealth.coerceIn(0.0, maxHealth)
       p.foodLevel = data.getInt("food")
@@ -178,6 +187,7 @@ internal fun KimodameshiSession.finalize(p: Player) {
       p.performCommand("leave 2")
       p.performCommand("leave 3")
       if (Bukkit.getWorld("flat") != null) p.teleport(lobby())
+      if (recovery[id] !== data) return@later
       val earned = data.getDouble("earned")
       val reward = data.getDouble("reward")
       // 元スクリプトにも実アイテム配布はない。表示と一度限りの完了処理を保持。
@@ -190,16 +200,22 @@ internal fun KimodameshiSession.finalize(p: Player) {
       if (reward > 0) p.sendMessage("§a 獲得報酬 (狐火): ${number(reward)} 個")
       p.sendMessage("§6 現在の総イベントポイント: ${number(store.points(id))}")
       p.sendMessage("§e==============================")
-      teams.remove(id)
-      participants.remove(id)
+      // コマンドや移動イベントからの再入で別の退避に切り替わったら触らない。
+      if (recovery[id] !== data) return@later
+      if (teams.remove(id) != null) runtimeDirty = true
+      if (participants.remove(id)) runtimeDirty = true
       mechanics.clear(id)
-      persistRuntime()
+      if (runtimeDirty) persistRuntime()
       p.saveData()
+      if (recovery[id] !== data) return@later
       InventoryProtection.release(p, "kimodameshi")
+      if (recovery[id] !== data) return@later
       store.deleteRecovery(id)
       recovery.remove(id)
     } catch (e: Exception) {
       recoveryFailed(p, e)
+    } finally {
+      restoring.remove(id, data)
     }
   }
 }
@@ -216,8 +232,9 @@ private fun KimodameshiSession.recoveryFailed(p: Player, e: Exception) {
 internal fun KimodameshiSession.handleJoin(event: PlayerJoinEvent) {
   val p = event.player
   store.setName(p.uniqueId, p.name)
+  val data = recovery[p.uniqueId] ?: return
   later(2) {
-    val data = recovery[p.uniqueId] ?: return@later
+    if (!p.isOnline || recovery[p.uniqueId] !== data) return@later
     if (data.getBoolean("pending")) {
       finalize(p)
       return@later
@@ -226,7 +243,14 @@ internal fun KimodameshiSession.handleJoin(event: PlayerJoinEvent) {
       val role = team(p)
       p.gameMode = if (role == "spectator") GameMode.SPECTATOR else GameMode.ADVENTURE
       later(1) {
-        if (!p.isOnline) return@later
+        if (
+            !p.isOnline ||
+                !active() ||
+                !participant(p) ||
+                recovery[p.uniqueId] !== data ||
+                data.getBoolean("pending")
+        )
+            return@later
         if (role == "spectator") {
           clearItems(p)
           p.teleport(start())
