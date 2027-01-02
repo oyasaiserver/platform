@@ -1,5 +1,6 @@
 package io.oyasai.economy
 
+import io.oyasai.economy.api.WithdrawalStatus
 import java.math.BigInteger
 import java.sql.Connection
 import java.sql.DriverManager
@@ -31,6 +32,11 @@ internal class EconomyDatabase(
   @Volatile private var closing = false
   private val queue = ArrayBlockingQueue<Work>(queueSize)
   private var nextId = 1L
+
+  private data class Receipt(val currency: String, val payer: UUID, val amount: Long)
+
+  // Only tracked debits are indexed. A null entry reserves an ID while its write is queued.
+  private val withdrawals = mutableMapOf<UUID, Receipt?>()
   private var started = false
   val ledgers =
       policies
@@ -44,6 +50,7 @@ internal class EconomyDatabase(
       check(queryLong("SELECT COUNT(*) FROM accounts WHERE balance < 0") == 0L) { "負残高の口座があります" }
       check(invariant()) { "残高と履歴の合計が一致しません" }
       reloadLedgers()
+      loadWithdrawals()
       nextId =
           maxOf(
               meta("last_applied_tx_id")?.toLongOrNull() ?: 0,
@@ -78,6 +85,9 @@ internal class EconomyDatabase(
         FOREIGN KEY(currency,uuid) REFERENCES accounts(currency,uuid))"""
       )
       s.execute("CREATE INDEX IF NOT EXISTS idx_tx_uuid ON transactions(currency,uuid,id)")
+      s.execute(
+          "CREATE UNIQUE INDEX IF NOT EXISTS idx_withdrawal_request ON transactions(note) WHERE source='tracked_withdrawal'"
+      )
       s.execute("CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)")
       s.execute(
           """CREATE TABLE IF NOT EXISTS notification_outbox (
@@ -91,6 +101,33 @@ internal class EconomyDatabase(
       )
     }
   }
+
+  private fun loadWithdrawals() {
+    connection.createStatement().use { st ->
+      st.executeQuery(
+              "SELECT note,currency,uuid,delta,reason FROM transactions WHERE source='tracked_withdrawal'"
+          )
+          .use { row ->
+            while (row.next()) {
+              val id = UUID.fromString(row.getString(1))
+              val amount = Math.negateExact(row.getLong(4))
+              check(row.getString(5) == "api_withdraw" && amount > 0 && id !in withdrawals)
+              withdrawals[id] = Receipt(row.getString(2), UUID.fromString(row.getString(3)), amount)
+            }
+          }
+    }
+  }
+
+  fun withdrawalStatus(currency: String, payer: UUID, amount: Long, id: UUID): WithdrawalStatus =
+      synchronized(memoryLock) {
+        when {
+          !healthy || !accepting || amount <= 0 || ledgers[currency]?.contains(payer) != true ->
+              WithdrawalStatus.UNKNOWN
+          id !in withdrawals -> WithdrawalStatus.ABSENT
+          withdrawals[id] == Receipt(currency, payer, amount) -> WithdrawalStatus.COMMITTED
+          else -> WithdrawalStatus.UNKNOWN
+        }
+      }
 
   fun start() {
     check(!started && !closing)
@@ -106,6 +143,7 @@ internal class EconomyDatabase(
         }
         val entries = writes.map { Entry(nextId++, it) }
         val accepted = queue.offer(Work.Writes(entries, completion))
+        if (accepted) writes.singleOrNull()?.withdrawalId?.let { withdrawals[it] = null }
         if (!accepted) completion?.complete(false)
         accepted
       }
@@ -179,7 +217,15 @@ internal class EconomyDatabase(
       if (result.isSuccess)
           runCatching { onNotifications(result.getOrThrow()) }
               .onFailure { runCatching { onFailure(it) } }
-      jobs.forEach { it.completion?.complete(result.isSuccess) }
+      jobs.forEach { job ->
+        val write = job.entries.singleOrNull()?.write
+        if (result.isSuccess && write?.withdrawalId != null) {
+          synchronized(memoryLock) {
+            withdrawals[write.withdrawalId] = Receipt(write.currency, write.uuid, -write.delta)
+          }
+        }
+        job.completion?.complete(result.isSuccess)
+      }
     }
   }
 
@@ -203,7 +249,8 @@ internal class EconomyDatabase(
           s.setLong(5, w.balance)
           s.setLong(6, now)
           s.setLong(7, now)
-          s.executeUpdate()
+          val affected = s.executeUpdate()
+          if (w.withdrawalId != null) check(affected == 1) { "Missing tracked balance update" }
         }
     // Name changes share FIFO ordering but never create monetary history.
     if (w.reason == "name-update") return
@@ -219,11 +266,12 @@ internal class EconomyDatabase(
           s.setLong(5, w.delta)
           s.setLong(6, w.balance)
           s.setString(7, w.reason)
-          s.setString(8, w.source)
+          s.setString(8, if (w.withdrawalId == null) w.source else "tracked_withdrawal")
           s.setString(9, w.actorUuid?.toString())
           s.setString(10, w.transferId)
-          s.setString(11, w.note)
-          s.executeUpdate()
+          s.setString(11, w.withdrawalId?.toString() ?: w.note)
+          val affected = s.executeUpdate()
+          if (w.withdrawalId != null) check(affected == 1) { "Missing withdrawal receipt" }
         }
     w.notificationType?.let { type ->
       connection

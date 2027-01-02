@@ -1,0 +1,23 @@
+title: 土星 — 環の影をくぐる旅
+description: [天井いっぱいの環を　すれすれに横切り, 夜の側で　影に断ち切られた環を見上げる]
+icon: GOLD_BLOCK
+order: 96
+minutes: 2.8
+milky-way: false
+cosmos: saturn_shadow
+music: gas_giants
+sky:
+  - {at: 0, hour: 21.6, latitude: 35}
+  - {at: 2.8, hour: 24.4, latitude: 35}
+captions:
+  - {at: 0.03, text: 南の空に　ひときわ明るい　金色の星}
+  - {at: 0.22, text: 近づくと　星ではなくなる}
+  - {at: 0.5, text: 土星　地球が9つ並ぶ　大きさ}
+  - {at: 0.72, text: 環の黒いすき間は　カッシーニの間隙}
+  - {at: 0.96, text: 環の幅は　地球と月の距離ほど}
+  - {at: 1.2, text: 厚さは　わずか数十メートル}
+  - {at: 1.45, text: 氷の面を　すり抜ける}
+  - {at: 1.72, text: 太陽の反対側　夜の土星へ}
+  - {at: 2.03, text: 透ける環を　土星の影が断ち切る}
+  - {at: 2.28, text: 遠くに　もやをまとう月　タイタン}
+  - {at: 2.64, text: 地球の空では　またひとつの星}

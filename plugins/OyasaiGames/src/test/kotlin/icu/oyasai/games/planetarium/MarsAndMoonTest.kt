@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.bukkit.Location
 import org.joml.Vector3d
 import org.joml.Vector3f
 
@@ -32,6 +33,25 @@ class MarsAndMoonTest {
     val away = near(42.0, Vector3d(Sky.horizontal(160.0, 25.0)), 12.0)
     assertTrue(average(sun, 0) > average(sun, 16))
     assertTrue(average(away, 16) > 1.3 * average(away, 0))
+  }
+
+  @Test
+  fun `空と丘は、板が出そろってから明るくなる`() {
+    val client = FakeClient()
+    val swarm =
+        Swarm(client.plugin, Location(client.world, .0, .0, .0), show.course.swarms.single())
+    val audience = listOf(client.Viewer("a").player)
+    val dawn = show.course.tickAt(MarsAndMoon.DAWN / 60)
+    for (tick in 1..dawn) {
+      swarm.tick({ ahead -> show.Scene(show.course.timeAt(tick + ahead)) }, audience)
+      client.shown.forEach { it.receive(tick) }
+    }
+    val laid = parts.mapNotNull { it.pose(show.Scene(MarsAndMoon.DAWN / 60)) }
+    assertTrue(laid.size > 1500, "${laid.size}")
+    assertEquals(laid.size, client.shown.count { it.visible(dawn) })
+    // それまでは、どの板も空の暗さのまま
+    val bright = laid.maxOf { pose -> listOf(16, 8, 0).maxOf { pose.argb shr it and 255 } }
+    assertTrue(bright < 16, "$bright")
   }
 
   @Test

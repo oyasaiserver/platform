@@ -1,5 +1,7 @@
 package io.oyasai.directstate.update
 
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.integration.CushionItemData
 import io.papermc.paper.event.entity.EntityBreakEvent
 import java.util.logging.Level
@@ -146,5 +148,12 @@ internal class CushionSupport(
     }
     player.swingHand(hand)
     target.world.playSound(location, Sound.ENTITY_CUSHION_PLACE, 0.75f, 0.8f)
+    fireDirectStateAction(
+        player = player,
+        action = DirectStateAction.FORCE_PLACE,
+        location = location,
+        blocksAffected = 1,
+        detail = mapOf("entity" to "cushion"),
+    )
   }
 }

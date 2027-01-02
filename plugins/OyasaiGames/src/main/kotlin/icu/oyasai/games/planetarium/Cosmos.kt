@@ -22,6 +22,8 @@ enum class Cosmos(val key: String) {
   BINARY("binary_sun"),
   COMET("comet_tails"),
   RINGS("ring_occultation"),
+  SATURN("saturn_shadow"),
+  JUPITER("jupiter_moons"),
   MARS("mars_and_moon"),
   ICE("ice_giants");
 
@@ -37,6 +39,8 @@ enum class Cosmos(val key: String) {
             BINARY -> Binary.parts()
             COMET -> CometTails.parts()
             RINGS -> RingOccultation.parts()
+            SATURN -> Saturn.parts()
+            JUPITER -> Jupiter.parts()
             MARS -> MarsAndMoon.parts()
             ICE -> IceGiants.parts()
           },
@@ -58,9 +62,11 @@ enum class Cosmos(val key: String) {
         BINARY -> (.35 + .65 * ramp(s, 34.0, 60.0)) * (1 - ramp(s, 161.0, 167.0))
         COMET -> 1 - .55 * ramp(s, 24.0, 60.0) + .55 * ramp(s, 108.0, 138.0)
         RINGS -> 1.0
+        SATURN -> Saturn.stars(s)
+        JUPITER -> Jupiter.stars(s)
         MARS ->
-            1 - ramp(s, 2.9, 5.5) + .7 * ramp(s, 44.0, 56.0) - .7 * ramp(s, 60.0, 63.5) +
-                ramp(s, 66.5, 70.0) - ramp(s, 158.0, 165.0)
+            1 - ramp(s, MarsAndMoon.DAWN, 6.5) + .7 * ramp(s, 44.0, 56.0) -
+                .7 * ramp(s, 60.0, 63.5) + ramp(s, 66.5, 70.0) - ramp(s, 158.0, 165.0)
         ICE -> 1 - .5 * ramp(s, 132.0, 146.0) - .5 * ramp(s, 156.0, 163.0)
       }
 
@@ -84,6 +90,8 @@ enum class Cosmos(val key: String) {
         BINARY,
         COMET,
         RINGS,
+        SATURN,
+        JUPITER,
         ICE -> .0
       }
 
@@ -95,6 +103,8 @@ enum class Cosmos(val key: String) {
         SUPERNOVA -> if (star === Supernova.star) 1 - ramp(s, 6.0, 9.0) else 1.0
         BINARY -> Binary.veil(p, s)
         RINGS -> RingOccultation.veil(p, s)
+        SATURN -> Saturn.veil(p, s)
+        JUPITER -> Jupiter.veil(p, s)
         MARS -> MarsAndMoon.veil(p, s)
         ICE -> IceGiants.veil(p, s)
         else -> 1.0

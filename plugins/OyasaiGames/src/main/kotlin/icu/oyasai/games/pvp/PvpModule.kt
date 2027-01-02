@@ -69,7 +69,7 @@ class PvpModule(internal val plugin: OyasaiGamesPlugin) : Listener, TabExecutor 
           Bukkit.getServicesManager()
               .getRegistration(io.oyasai.economy.api.OyasaiEconomyApi::class.java)
               ?.provider
-      if (provider != null) economy = PvpEconomy(folder, provider).also { it.retry() }
+      if (provider != null) economy = PvpEconomy(folder, provider, plugin).also { it.retry() }
     }
     if (statsFile.exists()) stats.load(statsFile)
     reload()

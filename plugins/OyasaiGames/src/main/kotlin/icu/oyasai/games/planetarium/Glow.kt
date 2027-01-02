@@ -24,6 +24,7 @@ class Glow(
     life: Int,
     private val fade: Int,
     private val parts: List<Part>,
+    private val follows: CelestialTarget? = null,
 ) {
   /** 板1枚か文字1つ。[place] は、その時刻と呼吸（-1〜1）での姿。見えないときは null。 */
   class Part(
@@ -73,9 +74,14 @@ class Glow(
   fun tick(scene: (Int) -> Show.Scene, audience: List<Player>): Boolean {
     age++
     if (age > fadeAt + fade || entities.any { !it.isValid }) return false
+    if (follows is Hotspot) {
+      if (follows.position(scene(0)) == null) return false
+      if (!fading && follows.position(scene(fade)) == null) release()
+    }
+    val step = if (follows is Hotspot) Swarm.SWIFT else STEP
     // 見える空は [Projector.LAG] だけ遅れているので、同じだけ遅らせる
     if (age == 1) place(scene(-Projector.LAG), 0)
-    else if ((age - Period.LEAD) % STEP == 0) place(scene(STEP), STEP + Projector.LAG)
+    else if ((age - Period.LEAD) % step == 0) place(scene(step), step + Projector.LAG)
     // 文字の濃さはクライアントの補間に任せると途中で飛ぶので、1 tick ずつ送る
     for ((part, e) in parts.zip(entities)) {
       if (part.text == null) continue

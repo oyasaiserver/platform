@@ -15,7 +15,7 @@ import org.bukkit.permissions.PermissionDefault
 import org.bukkit.plugin.ServicePriority
 import org.bukkit.plugin.java.JavaPlugin
 
-class OyasaiEconomyPlugin : JavaPlugin(), OyasaiEconomyApi, Listener {
+class OyasaiEconomyPlugin : JavaPlugin(), TrackedWithdrawals, Listener {
   internal lateinit var database: EconomyDatabase
   private var adminNotifications = false
   private val commands = mutableListOf<Command>()
@@ -104,6 +104,16 @@ class OyasaiEconomyPlugin : JavaPlugin(), OyasaiEconomyApi, Listener {
   override fun withdraw(currency: String, uuid: UUID, amount: Long, notify: Boolean) =
       change(currency, uuid, amount, "api_withdraw", notify)
 
+  override fun withdrawalStatus(currency: String, uuid: UUID, amount: Long, requestId: UUID) =
+      database.withdrawalStatus(currency, uuid, amount, requestId)
+
+  override fun withdrawTracked(currency: String, uuid: UUID, amount: Long, requestId: UUID) =
+      synchronized(database.memoryLock) {
+        if (withdrawalStatus(currency, uuid, amount, requestId) != WithdrawalStatus.ABSENT)
+            return@synchronized rejected("取引番号が使用済みか、照合できません")
+        change(currency, uuid, amount, "api_withdraw", false, withdrawalId = requestId)
+      }
+
   override fun set(currency: String, uuid: UUID, amount: Long, notify: Boolean) =
       change(currency, uuid, amount, "admin_set", notify)
 
@@ -123,6 +133,7 @@ class OyasaiEconomyPlugin : JavaPlugin(), OyasaiEconomyApi, Listener {
       reason: String,
       notify: Boolean,
       actor: UUID? = null,
+      withdrawalId: UUID? = null,
   ): EconomyOperation =
       synchronized(database.memoryLock) {
         val ledger = database.ledgers[currency] ?: return@synchronized rejected("通貨が見つかりません")
@@ -143,7 +154,7 @@ class OyasaiEconomyPlugin : JavaPlugin(), OyasaiEconomyApi, Listener {
                 uuid,
                 amount,
                 reason,
-                MutationContext(actor, type.takeIf { notify }),
+                MutationContext(actor, type.takeIf { notify }, withdrawalId),
                 done,
             ) {
               fireChange(currency, it)

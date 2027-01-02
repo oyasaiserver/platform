@@ -28,9 +28,9 @@ internal object MarsAndMoon {
 
   fun parts(): List<List<Swarm.Part>> {
     val rng = Random(1_877)
-    val (rock, face) = Globe(rng, 130, 260, 150, ::potato).parts({ phobos(it) }, ::rock)
+    val (rock, face) = Sphere(rng, 130, 260, 150, ::potato).parts({ phobos(it) }, ::rock)
     val mars = sky(rng) + sunset(rng) + hills(rng, MARS) + rock + face + star()
-    val (ball, skin) = Globe(rng, 380, 1180, 400).parts({ earth(it) }, ::ground)
+    val (ball, skin) = Sphere(rng, 380, 1180, 400).parts({ earth(it) }, ::ground)
     val moon =
         hills(rng, MOON) + ball + skin + clouds(rng) + air(rng) + sun(rng) + corona(rng) + ring(rng)
     return relay(mars, moon, TURN).map(::listOf)
@@ -42,11 +42,14 @@ internal object MarsAndMoon {
   private val sinking = Curve(.0 to 21.0, 8.0 to 18.5, 30.0 to 8.5, 46.0 to .5, 54.0 to -4.0)
   private const val WEST = 268.0
 
+  /** 板は少しずつ出るので、空と丘を暗いまま敷き終えるこの時刻から、一斉に明るくする。 */
+  const val DAWN = 3.7
+
   /** 昼の明るさ。映り始めは黒い空から明け、日が沈むと夜になる。 */
   private val day =
       Curve(
-          1.2 to .0,
-          5.5 to 1.0,
+          DAWN to .0,
+          7.7 to 1.0,
           24.0 to .92,
           38.0 to .72,
           47.0 to .44,
@@ -65,7 +68,7 @@ internal object MarsAndMoon {
   /** 向き [p] の空の色。太陽のまわりだけが青い。 */
   private fun dust(s: Double, p: Vector3d, grain: Double): Int? {
     val light = day(s)
-    if (light < UNSEEN) return null
+    if (light < UNSEEN && s > DAWN + 1) return null
     val sun = lowSun(s)
     val away = Math.toDegrees(p.angle(sun))
     // 光は沈む太陽の上へ、縦に長く広がる
@@ -156,8 +159,8 @@ internal object MarsAndMoon {
           val grow = (i + 1) / 30.0
           Swarm.Part { scene ->
             val s = scene.t * 60
-            val lit = ramp(s, 1.5, 5.0)
-            if (day(s) < UNSEEN || lit < UNSEEN || s > 54) return@Part null
+            val lit = ramp(s, DAWN, 7.2)
+            if (s > 54) return@Part null
             val p = Vector3f(lowSun(s)).mul((25.3 + .5 * grow).toFloat())
             // 沈むにつれて縮め、丘の下の床際へはみ出させない
             val size = (.95 + 2.9 * grow.pow(1.6)) * ramp(sinking(s), -3.2, 1.0)
@@ -172,11 +175,11 @@ internal object MarsAndMoon {
           }
         }
     // 丘にすっかり隠れたら消す
-    fun lit(s: Double) = if (sinking(s) < -2) .0 else ramp(s, 1.5, 5.0)
+    fun lit(s: Double) = ramp(s, DAWN, 7.2)
     val core =
         disc(
             rng,
-            { s -> if (lit(s) < UNSEEN) null else Place(Vector3d(lowSun(s)).mul(25.0), .44) },
+            { s -> if (sinking(s) < -2) null else Place(Vector3d(lowSun(s)).mul(25.0), .44) },
         ) {
           Projector.dim(0xF7FBFF, lit(it))
         }
@@ -218,7 +221,7 @@ internal object MarsAndMoon {
           { a -> .75 + 1.25 * ramp(round(a, 3.2, 9.0, 2), -.14, .26) + .3 * round(a, 9.0, 5.0, 2) },
       ) { s, a, v, far, grain ->
         val light = day(s)
-        if (light < UNSEEN) return@Land null
+        if (light < UNSEEN && s > DAWN + 1) return@Land null
         val warm = exp(-((a - Math.toRadians(WEST)) / .7).pow(2)) * ramp(s, 20.0, 44.0)
         val rust = mixColor(if (far) 0x96583A else 0x6E3520, 0x3A1A12, .40 * v + .10 * grain)
         val color = mixColor(rust, 0x5E6C84, .40 * warm * (if (far) 1.0 else .5) * (1 - v))

@@ -9,6 +9,7 @@ import io.oyasai.oyasaiAdminTools.worldborder.WorldBorderData
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.logging.Logger
 
@@ -303,6 +304,10 @@ class AdminDb(private val file: File, private val logger: Logger) : AutoCloseabl
   fun <T> readFeature(block: (Connection) -> T): T = ordered { block(connection) }
 
   fun <T> writeFeature(block: (Connection) -> T): T = ordered { transaction { block(connection) } }
+
+  /** Complete only after commit. Never wait for the writer on the command thread. */
+  internal fun <T> writeFeatureAsync(block: (Connection) -> T): CompletableFuture<T> =
+      CompletableFuture.supplyAsync({ transaction { block(connection) } }, writer)
 
   fun flush() {
     ordered {}

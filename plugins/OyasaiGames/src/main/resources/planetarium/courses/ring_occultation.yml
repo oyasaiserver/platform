@@ -5,7 +5,7 @@ order: 94
 minutes: 2.7
 milky-way: false
 cosmos: ring_occultation
-music: trails_and_time
+music: ring_occultation
 sky:
   - {at: 0, hour: 5.65, latitude: 35}
   - {at: 0.1, hour: 5.75, latitude: 35}

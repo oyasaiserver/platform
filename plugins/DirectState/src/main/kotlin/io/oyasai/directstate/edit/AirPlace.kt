@@ -1,6 +1,8 @@
 package io.oyasai.directstate.edit
 
 import io.oyasai.directstate.Permissions
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.integration.PlacementStateAccess
 import io.oyasai.directstate.settings.PlayerSettingsStore
@@ -283,6 +285,14 @@ internal class AirPlace(
           sg.pitch * 0.8f,
       )
     }
+    fireDirectStateAction(
+        player = player,
+        action = DirectStateAction.AIR_PLACE,
+        location = target.location,
+        blocksAffected = plan.parts.size,
+        primaryMaterial = primaryData.material,
+        detail = if (plan.copiedBodyPresent == false) mapOf("hidden_body" to true) else emptyMap(),
+    )
     return target
   }
 

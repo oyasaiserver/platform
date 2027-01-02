@@ -43,10 +43,18 @@ private fun notes(kind: Cosmos): List<Note> {
   }
 }
 
-/** 透ける面を重ねて形を作る演目。 */
-private val LAYERED = listOf(Cosmos.COMET, Cosmos.RINGS, Cosmos.MARS, Cosmos.ICE)
-
 class CosmosTest {
+  /** 光を重ねて形を作る演目。 */
+  private val layered =
+      listOf(
+          Cosmos.COMET,
+          Cosmos.RINGS,
+          Cosmos.SATURN,
+          Cosmos.JUPITER,
+          Cosmos.MARS,
+          Cosmos.ICE,
+      )
+
   @Test
   fun `ブラックホールの影の中に星は見えない`() {
     val show = performance(Cosmos.HOLE)
@@ -75,7 +83,7 @@ class CosmosTest {
 
   @Test
   fun `同時に出る板は上限に収まり長い暗闇を挟まない`() {
-    assertEquals(22, TestCourses.library.all.size)
+    assertEquals(24, TestCourses.library.all.size)
     // 1演目ずつ通しで動かすので、同時に進める
     val problems = ConcurrentLinkedQueue<String>()
     Cosmos.entries.parallelStream().forEach { kind ->
@@ -99,6 +107,9 @@ class CosmosTest {
         projector.advance(tick, scene = frame)
         swarm.tick(frame, audience)
         val shown = projector.visible + swarm.size
+        // 2人の枠と名前（各5）、共鳴の外枠（4）、自分のカード（2）が重なっても収まる。
+        if (shown + 16 > Screening.COSMOS_LIMIT && frame(0).hotspots.isNotEmpty())
+            problems += "$kind 共鳴中 ${shown + 16}体 ($tick tick)"
         if (shown > peak) {
           peak = shown
           worst = tick / 20
@@ -118,8 +129,8 @@ class CosmosTest {
 
   /** 形の計算が壊れた板は、どこにも映らないまま枚数だけを使う。 */
   @Test
-  fun `重ねて形を作る板は、どれも決まった位置と大きさを持つ`() {
-    for (kind in LAYERED) {
+  fun `天体の板は、どれも決まった位置と大きさを持つ`() {
+    for (kind in layered) {
       val show = performance(kind)
       for (s in 0..(show.course.minutes * 60).toInt() step 3) {
         for (pose in litPoses(show, s.toDouble())) {
@@ -134,8 +145,8 @@ class CosmosTest {
 
   /** 薄すぎる光は、色の暗い板に置き換わって奥の光を遮る。灰色の角が残るので、薄くなる前に消す。 */
   @Test
-  fun `重ねて形を作る演目は、奥を遮る薄い板を出さない`() {
-    for (kind in LAYERED) {
+  fun `天体は、奥を遮る薄い板を出さない`() {
+    for (kind in layered) {
       val show = performance(kind)
       val parts = show.course.swarms.single().parts
       for (tick in 0..show.course.ticks step 15) {
@@ -150,8 +161,8 @@ class CosmosTest {
   fun `曲は演目と同じ名前か、決めた既存の曲を使う`() {
     val shared =
         mapOf(
-            Cosmos.COMET to "aurora",
-            Cosmos.RINGS to "trails_and_time",
+            Cosmos.SATURN to "gas_giants",
+            Cosmos.JUPITER to "gas_giants",
             Cosmos.MARS to "cosmic_web",
             Cosmos.ICE to "gargantua",
         )
@@ -170,6 +181,8 @@ class CosmosTest {
             Cosmos.BINARY to 165.0,
             Cosmos.COMET to 144.0,
             Cosmos.RINGS to 162.0,
+            Cosmos.SATURN to 165.0,
+            Cosmos.JUPITER to 165.0,
             Cosmos.MARS to 165.0,
             Cosmos.ICE to 162.5,
         )

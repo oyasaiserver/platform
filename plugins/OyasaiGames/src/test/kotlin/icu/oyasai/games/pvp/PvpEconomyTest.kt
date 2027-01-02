@@ -14,6 +14,9 @@ import org.bukkit.entity.Player
 import org.junit.jupiter.api.io.TempDir
 
 class PvpEconomyTest {
+  private fun bankForTest(folder: File, api: OyasaiEconomyApi) =
+      PvpEconomy(folder, api) { error("Expected synchronous test provider") }
+
   @Test
   fun `provider callback cannot overwrite ledger with a nested transaction`(@TempDir folder: File) {
     lateinit var bank: PvpEconomy
@@ -25,7 +28,7 @@ class PvpEconomyTest {
         assertFails { bank.payOnce("nested-event", id, 2L) }
       }
     }
-    bank = PvpEconomy(folder, economy)
+    bank = bankForTest(folder, economy)
     bank.pay(id, 5L)
     bank.retry()
     assertEquals(1, calls)
@@ -38,9 +41,9 @@ class PvpEconomyTest {
     val deposits = mutableListOf<Long>()
     val economy = provider { method, amount -> if (method == "deposit") deposits.add(amount) }
     val key = UUID.randomUUID().toString()
-    val bank = PvpEconomy(folder, economy)
+    val bank = bankForTest(folder, economy)
     bank.pay(id, 12L, key)
-    PvpEconomy(folder, economy).pay(id, 12L, key)
+    bankForTest(folder, economy).pay(id, 12L, key)
     bank.retry()
     assertEquals(listOf(12L), deposits)
   }
@@ -86,15 +89,44 @@ class PvpEconomyTest {
       } as OyasaiEconomyApi
 
   @Test
+  fun `interrupted settlement keeps debit and credit together across a restart`(
+      @TempDir folder: File
+  ) {
+    val done = CompletableFuture<EconomyResult>()
+    val queued = mutableListOf<Runnable>()
+    val key = bankForTest(folder, provider { _, _ -> }).charge(player(), 20)!!
+    fun ledger() = YamlConfiguration().apply { load(File(folder, "payments.yml")) }
+    val api =
+        Proxy.newProxyInstance(
+            OyasaiEconomyApi::class.java.classLoader,
+            arrayOf(OyasaiEconomyApi::class.java),
+        ) { _, method, _ ->
+          assertEquals("deposit", method.name)
+          assertEquals("settled", ledger().getString("debits.$key.state"))
+          assertEquals("uncertain", ledger().getString("credits.$key.state"))
+          EconomyOperation(true, done)
+        } as OyasaiEconomyApi
+    PvpEconomy(folder, api) { queued.add(it) }.refund(key)
+    val restarted = bankForTest(folder, provider { _, _ -> error("Refund replayed") })
+    restarted.retry()
+    restarted.refund(key)
+    done.complete(EconomyResult.Success(20, 20))
+    queued.single().run()
+    restarted.retry()
+    assertEquals("paid", ledger().getString("credits.$key.state"))
+    assertEquals("settled", ledger().getString("debits.$key.state"))
+  }
+
+  @Test
   fun `settlement and refunds are idempotent after process restart`(@TempDir folder: File) {
     val deposits = mutableListOf<Long>()
     val economy = provider { method, amount -> if (method == "deposit") deposits.add(amount) }
-    val bank = PvpEconomy(folder, economy)
+    val bank = bankForTest(folder, economy)
     val key = bank.charge(player(), 25L)
     bank.settle(key, 35L)
     bank.refund(key)
     bank.settle(key, 35L)
-    PvpEconomy(folder, economy).retry()
+    bankForTest(folder, economy).retry()
     assertEquals(listOf(35L), deposits)
   }
 
@@ -102,23 +134,23 @@ class PvpEconomyTest {
   fun `restart refunds an unfinished bet once and keeps consumed fees`(@TempDir folder: File) {
     val deposits = mutableListOf<Long>()
     val economy = provider { method, amount -> if (method == "deposit") deposits.add(amount) }
-    val bank = PvpEconomy(folder, economy)
+    val bank = bankForTest(folder, economy)
     bank.charge(player(), 25L)
     bank.consume(bank.charge(player(), 3L))
-    PvpEconomy(folder, economy).retry()
-    PvpEconomy(folder, economy).retry()
+    bankForTest(folder, economy).retry()
+    bankForTest(folder, economy).retry()
     assertEquals(listOf(25L), deposits)
   }
 
   @Test
   fun `uncertain transaction is never replayed automatically`(@TempDir folder: File) {
     val crash = provider { method, _ -> if (method == "deposit") error("simulated crash") }
-    val bank = PvpEconomy(folder, crash)
+    val bank = bankForTest(folder, crash)
     val key = bank.charge(player(), 25L)
     assertFails { bank.settle(key, 30L) }
     val deposits = mutableListOf<Long>()
     val recovered =
-        PvpEconomy(
+        bankForTest(
             folder,
             provider { method, amount -> if (method == "deposit") deposits.add(amount) },
         )
@@ -131,13 +163,13 @@ class PvpEconomyTest {
   @Test
   fun `withdrawal failure never charges again at restart`(@TempDir folder: File) {
     val bank =
-        PvpEconomy(
+        bankForTest(
             folder,
             provider { method, _ -> if (method == "withdraw") error("simulated crash") },
         )
     assertFails { bank.charge(player(), 25L) }
     val calls = mutableListOf<String>()
-    PvpEconomy(folder, provider { method, _ -> calls.add(method) }).retry()
+    bankForTest(folder, provider { method, _ -> calls.add(method) }).retry()
     assertTrue(calls.isEmpty())
     assertFailsWith<IllegalArgumentException> { bank.charge(player(), -1) }
   }
@@ -148,10 +180,10 @@ class PvpEconomyTest {
   ) {
     val calls = mutableListOf<Long>()
     val bank = provider { method, amount -> if (method == "deposit") calls.add(amount) }
-    val payments = PvpEconomy(folder, bank)
+    val payments = bankForTest(folder, bank)
     payments.payOnce("fictional-match:win", id, 20L)
     payments.payOnce("fictional-match:win", id, 20L)
-    PvpEconomy(folder, bank).payOnce("fictional-match:win", id, 20L)
+    bankForTest(folder, bank).payOnce("fictional-match:win", id, 20L)
     assertEquals(listOf(20L), calls)
     assertFails { payments.payOnce("fictional-match:win", id, 30L) }
   }
@@ -160,10 +192,10 @@ class PvpEconomyTest {
   fun `uncertain reward events remain blocked when explicitly submitted again`(
       @TempDir folder: File
   ) {
-    val crash = PvpEconomy(folder, provider { _, _ -> error("simulated unknown Vault response") })
+    val crash = bankForTest(folder, provider { _, _ -> error("simulated unknown Vault response") })
     assertFails { crash.payOnce("fictional-kill", id, 5L) }
     val calls = mutableListOf<Long>()
-    val recovered = PvpEconomy(folder, provider { _, amount -> calls.add(amount) })
+    val recovered = bankForTest(folder, provider { _, amount -> calls.add(amount) })
     recovered.payOnce("fictional-kill", id, 5L)
     recovered.retry()
     assertTrue(calls.isEmpty())

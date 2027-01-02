@@ -56,6 +56,9 @@ internal class UpdateMode(
     private val isConnector: (BlockData) -> Boolean = ConnectorUpdateAccess::isConnector,
     private val updateAdjacentConnector: (Block, BlockData, BlockFace, Block) -> BlockData? =
         ConnectorUpdateAccess::updateNeighbor,
+    private val writeBatch: (Player, List<Pair<Block, BlockData>>) -> Unit = { player, parts ->
+      parts.forEach { (block, data) -> write(player, block, data) }
+    },
 ) : Listener {
   /** UpdateGuardのキーに使う、ワールドとブロック座標。 */
   private data class Position(val world: UUID, val x: Int, val y: Int, val z: Int)
@@ -417,7 +420,7 @@ internal class UpdateMode(
         if (event.hand != EquipmentSlot.HAND) return
         val data = block.blockData as org.bukkit.block.data.type.DaylightDetector
         data.isInverted = !data.isInverted
-        write(player, block, data)
+        writeBatch(player, listOf(block to data))
         afterEdit(player, listOf(block))
       } else if (event.hand == EquipmentSlot.HAND && Permissions.has(player, Permissions.UPDATE)) {
         setDaylightLocked(block, false)
@@ -449,7 +452,7 @@ internal class UpdateMode(
         if (button && data.isPowered) return
         val previous = data.clone()
         data.isPowered = !data.isPowered
-        write(player, block, data)
+        writeBatch(player, listOf(block to data))
         if (button)
             buttons[position(block)] =
                 ButtonReset(
@@ -478,7 +481,7 @@ internal class UpdateMode(
             parts += other to otherData
           }
         }
-        parts.forEach { (part, state) -> write(player, part, state) }
+        writeBatch(player, parts)
       }
     } else {
       // 例: クワ/斧の操作や通常ブロック設置。非表示BlockEntityの保護は維持する。

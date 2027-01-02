@@ -31,9 +31,9 @@ internal object IceGiants {
 
   fun parts(): List<List<Swarm.Part>> {
     val rng = Random(1_989)
-    val (pale, mist) = Globe(rng, 300, 620, 340).parts({ uranus(it) }, ::haze)
-    val (deep, storm) = Globe(rng, 360, 860, 380).parts({ neptune(it) }, ::cobalt)
-    val (ice, frost) = Globe(rng, 150, 420, 200).parts({ triton(it) }, ::pink)
+    val (pale, mist) = Sphere(rng, 300, 620, 340).parts({ uranus(it) }, ::haze)
+    val (deep, storm) = Sphere(rng, 360, 860, 380).parts({ neptune(it) }, ::cobalt)
+    val (ice, frost) = Sphere(rng, 150, 420, 200).parts({ triton(it) }, ::pink)
     val first = pale + mist + moons(rng)
     val second = deep + storm + cirrus(rng) + ice + frost + plumes(rng)
     return (relay(first, second, TURN) +

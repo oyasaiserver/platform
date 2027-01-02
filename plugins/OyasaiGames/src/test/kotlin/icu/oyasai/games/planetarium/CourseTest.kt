@@ -232,41 +232,93 @@ class CourseTest {
   }
 
   @Test
-  fun `空きの分だけ足すと満席になり、その次からは後ろのコースが外れて知らせる`() {
-    fun add(id: String, order: Int) =
-        File(folder, "$id.yml").writeText("base: winter\ntitle: $id\norder: $order")
-    val own = List(CourseLibrary.MAX - CourseLibrary.BUNDLED.size) { "own$it" }
-    own.forEachIndexed { i, id -> add(id, 200 + i) }
+  fun `1ページに収まらない本数を足しても、コースは外れず並び順どおりに残る`() {
+    val added = List(30) { "own%02d".format(it) }
+    for (id in added) File(folder, "$id.yml").writeText("base: winter\ntitle: $id\norder: 95")
     val library = TestCourses.library(folder)
     assertEquals(emptyList(), library.load())
-    assertEquals(CourseLibrary.BUNDLED + own, library.all.map { it.id })
-    assertEquals(CourseLibrary.MAX, library.all.size)
-    // 並び順が先のコースを足すと、いちばん後ろの1本が外れる
-    add("early", 1)
-    assertTrue("${CourseLibrary.MAX}本まで" in library.load().single())
-    assertEquals(
-        listOf("early") + CourseLibrary.BUNDLED + own.dropLast(1),
-        library.all.map { it.id },
-    )
+    // order が同じなら ID の順。ring_occultation（94）と saturn_shadow（96）の間に入る
+    val (before, after) =
+        CourseLibrary.BUNDLED.partition {
+          it !in setOf("saturn_shadow", "jupiter_moons", "mars_and_moon", "ice_giants")
+        }
+    assertEquals(before + added + after, library.all.map { it.id })
+    assertEquals(3, Panel.pages(library.all.size))
   }
 
+  /** ページ分けをする前の、コースを置く場所の求め方。21本までは、ここから変えない。 */
+  private fun single(courses: Int) =
+      (0 until courses).chunked(7).flatMapIndexed { row, line ->
+        val gap = if (line.size <= 5) 2 else 1
+        line.indices.map { 9 * (row + 1) + 4 - (line.size - 1) * gap / 2 + it * gap }
+      }
+
   @Test
-  fun `操作パネルは本数に合わせて並べる`() {
+  fun `21本までは1ページのままで、並びも大きさも変わらない`() {
     assertEquals(listOf(11, 13, 15), Panel.slots(3))
     assertEquals(listOf(9, 11, 13, 15, 17), Panel.slots(5))
     assertEquals(27, Panel.size(0))
-    for (n in 1..CourseLibrary.MAX) {
-      val slots = Panel.slots(n)
-      assertEquals(n, slots.toSet().size)
-      assertTrue(slots.all { it in 9 until Panel.size(n) - 9 }, "$n")
+    for (n in 0..21) {
+      assertEquals(1, Panel.pages(n), "$n")
+      assertEquals(single(n).zip(0 until n).toMap(), Panel.choices(n, 0), "$n")
+      assertEquals(9 * (2 + maxOf(1, (n + 6) / 7)), Panel.size(n), "$n")
+      assertEquals(emptyMap(), Panel.turns(n, 0), "$n 切り替えボタンは出さない")
     }
-    // 4段でちょうど、チェスト画面のいちばん大きい6段になる
-    assertEquals(54, Panel.size(CourseLibrary.MAX))
-    // 同梱の22本は 7・7・7・1 の4段。いちばん下の段はボタンだけに使う
-    val rows = Panel.slots(TestCourses.library.all.size).groupBy { it / 9 }
-    assertEquals(listOf(7, 7, 7, 1), rows.values.map { it.size })
-    assertEquals(setOf(1, 2, 3, 4), rows.keys)
-    assertEquals(54, Panel.size(TestCourses.library.all.size))
-    assertEquals(6, CourseLibrary.MAX - TestCourses.library.all.size)
+    assertEquals(45, Panel.size(21))
+  }
+
+  @Test
+  fun `22本からはページが分かれ、どのスロットも1本ずつのコースに対応する`() {
+    for ((n, pages) in listOf(21 to 1, 22 to 2, 42 to 2, 43 to 3)) {
+      assertEquals(pages, Panel.pages(n), "$n")
+      assertEquals(45, Panel.size(n), "$n")
+      val all = (0 until pages).map { Panel.choices(n, it) }
+      // 全ページを続けて読むと、抜けも重なりもなく、一覧と同じ順に並ぶ
+      assertEquals((0 until n).toList(), all.flatMap { it.toSortedMap().values }, "$n")
+      for ((page, choices) in all.withIndex()) {
+        val expected = if (page < pages - 1) 21 else n - 21 * (pages - 1)
+        assertEquals(single(expected), choices.keys.toList(), "$n $page")
+        assertTrue(choices.keys.all { it in 9 until 36 }, "$n $page")
+      }
+    }
+    // 2ページ目の先頭は22本目、3ページ目の先頭は43本目
+    assertEquals(mapOf(13 to 21), Panel.choices(22, 1))
+    assertEquals(21, Panel.choices(42, 1).getValue(10))
+    assertEquals(mapOf(13 to 42), Panel.choices(43, 2))
+  }
+
+  @Test
+  fun `切り替えボタンは行ける向きにだけ出て、ほかのボタンと重ならない`() {
+    for (n in listOf(21, 22, 42, 43)) {
+      val last = Panel.pages(n) - 1
+      for (page in 0..last) {
+        val turns = Panel.turns(n, page)
+        val expected = listOf(page - 1, page + 1).filter { it in 0..last }
+        assertEquals(expected, turns.values.toList(), "$n $page")
+        val used = turns.keys + Panel.tools(n) + Panel.choices(n, page).keys
+        assertEquals(
+            turns.size + Panel.tools(n).size + Panel.choices(n, page).size,
+            used.size,
+            "$n $page",
+        )
+        assertTrue((turns.keys + Panel.tools(n)).all { it in 36 until 45 }, "$n $page")
+      }
+    }
+    // 前と次は、ページをめくってもいつも同じ場所にある
+    assertEquals(mapOf(36 to 0, 38 to 2), Panel.turns(43, 1))
+    assertEquals(setOf(40, 42, 44), Panel.tools(43))
+  }
+
+  @Test
+  fun `同梱の24本は2ページに分かれ、最後のページから最後の1本を始められる`() {
+    val all = TestCourses.library.all
+    assertEquals(24, all.size)
+    assertEquals(
+        listOf("saturn_shadow", "jupiter_moons", "mars_and_moon", "ice_giants"),
+        all.takeLast(4).map { it.id },
+    )
+    assertEquals("saturn_shadow", all[Panel.choices(all.size, 0).getValue(34)].id)
+    val rest = Panel.choices(all.size, 1).values.map { all[it].id }
+    assertEquals(listOf("jupiter_moons", "mars_and_moon", "ice_giants"), rest)
   }
 }

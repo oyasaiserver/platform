@@ -47,14 +47,19 @@ object WorldBorderManager {
     get() = message.replace(Regex("&([0-9a-fk-orA-FK-OR])"), "§$1")
 
   private var borderTask: BukkitTask? = null
+  internal lateinit var expansions: BorderExpansions
+    private set
 
   fun enable() {
     load()
+    expansions = BorderExpansions(plugin, ::publishExpansion)
     applyAllLoadedWorlds()
+    expansions.recover()
     startTimer()
   }
 
   fun disable() {
+    if (::expansions.isInitialized) expansions.close()
     borderTask?.cancel()
     borderTask = null
   }
@@ -64,7 +69,16 @@ object WorldBorderManager {
     borderTask = null
     load()
     applyAllLoadedWorlds()
+    expansions.recover()
     startTimer()
+  }
+
+  private fun publishExpansion(order: BorderExpansion) {
+    // A concurrent /wb reload can already have read the committed radii.
+    val current = borders[order.world]
+    check(current == order.before || current == order.after) { "Border changed during expansion" }
+    Bukkit.getWorld(order.world)?.let { applyToWorld(it) }
+    borders[order.world] = order.after
   }
 
   fun getBorder(worldName: String): WorldBorderData? = borders[worldName]

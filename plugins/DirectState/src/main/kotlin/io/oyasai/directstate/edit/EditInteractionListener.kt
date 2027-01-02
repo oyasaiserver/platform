@@ -1,6 +1,7 @@
 package io.oyasai.directstate.edit
 
 import io.oyasai.directstate.Permissions
+import io.oyasai.directstate.api.event.DirectStateAction
 import io.oyasai.directstate.edit.hand.HandEditor
 import io.oyasai.directstate.edit.hand.HandGeometry
 import io.oyasai.directstate.edit.hand.HangingEditor
@@ -9,6 +10,7 @@ import io.oyasai.directstate.edit.replace.BlockReplacement
 import io.oyasai.directstate.edit.replace.TypeReplaceMode
 import io.oyasai.directstate.edit.replace.TypeReplacement
 import io.oyasai.directstate.edit.shape.ShapeEditor
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import io.papermc.paper.event.player.PlayerStopUsingItemEvent
@@ -127,6 +129,17 @@ internal class EditInteractionListener(
     holdEditor.stop(player.uniqueId)
     afterEntityEdit(player, edited)
     history?.recordHanging(player, edited, before)
+    fireDirectStateAction(
+        player = player,
+        action = DirectStateAction.HAND_EDIT,
+        location = edited.location,
+        blocksAffected = 1,
+        detail =
+            mapOf(
+                "source" to if (handTool) "hand_stick" else "hand",
+                "entity" to edited.type.name.lowercase(),
+            ),
+    )
     player.swingHand(EquipmentSlot.HAND)
   }
 
@@ -178,6 +191,17 @@ internal class EditInteractionListener(
       val beforeColor = cushion.color
       cushion.color = targetColor
       history?.recordCushionColor(player, cushion, beforeColor)
+      fireDirectStateAction(
+          player = player,
+          action = DirectStateAction.REPLACE,
+          location = location,
+          blocksAffected = 1,
+          detail =
+              mapOf(
+                  "entity" to "cushion",
+                  "color" to colorName.lowercase(),
+              ),
+      )
       if (configured.editSound) {
         world.playSound(location, Sound.ENTITY_CUSHION_PLACE, 0.75f, 0.8f)
       }
@@ -252,6 +276,17 @@ internal class EditInteractionListener(
     if (cushion.teleport(to)) {
       recordHandEdit(player)
       history?.recordCushion(player, cushion, from)
+      fireDirectStateAction(
+          player = player,
+          action = DirectStateAction.HAND_EDIT,
+          location = to,
+          blocksAffected = 1,
+          detail =
+              mapOf(
+                  "source" to if (handTool) "hand_stick" else "hand",
+                  "entity" to "cushion",
+              ),
+      )
       player.swingHand(EquipmentSlot.HAND)
     }
   }
@@ -412,12 +447,18 @@ internal class EditInteractionListener(
       val result = handEditor.edit(data, hitInsideBlock, hitFace, blockEntityPresent, reverse)
       if (result != null) {
         recordHandEdit(player)
-        applyHandEdit(player, block, result)
+        val handTool = tools.isHandTool(event.item)
+        applyHandEdit(player, block, result, handTool)
         player.swingHand(EquipmentSlot.HAND)
       }
     } else {
       val edited = shapeEditor.edit(data, hitInsideBlock, hitFace, !leftClick)
-      edits.apply(player, listOf(BlockEdit(block, edited)))
+      edits.apply(
+          player,
+          listOf(BlockEdit(block, edited)),
+          action = DirectStateAction.HAND_EDIT,
+          detail = mapOf("source" to "simple_stick"),
+      )
     }
   }
 
@@ -462,6 +503,18 @@ internal class EditInteractionListener(
         val oldData = block.blockData.clone()
         holdEditor.stop(player.uniqueId)
         applyReplacedItem(player, block, placement.item)
+        fireDirectStateAction(
+            player = player,
+            action = DirectStateAction.REPLACE,
+            location = block.location,
+            blocksAffected = 1,
+            primaryMaterial = sampled,
+            detail =
+                mapOf(
+                    "source" to "metadata",
+                    "from" to oldData.material.name.lowercase(),
+                ),
+        )
         if (playSound && playerSettings.get(player.uniqueId).editSound) {
           val group = oldData.soundGroup
           player.playSound(
@@ -488,7 +541,21 @@ internal class EditInteractionListener(
     }
     val oldData = block.blockData.clone()
     holdEditor.stop(player.uniqueId)
-    if (!edits.apply(player, plan.changes, playDefaultFeedback = false)) return false
+    val replaceDetail =
+        mapOf(
+            "from" to oldData.material.name.lowercase(),
+            "mode" to typeReplace.name.lowercase(),
+        )
+    if (
+        !edits.apply(
+            player,
+            plan.changes,
+            playDefaultFeedback = false,
+            action = DirectStateAction.REPLACE,
+            detail = replaceDetail,
+        )
+    )
+        return false
     if (plan.changes.first().blockEntityPresent != false) {
       applyReplacedItem(player, block, placement.item)
     }
@@ -516,7 +583,12 @@ internal class EditInteractionListener(
   }
 
   /** Handの材質変更と複数ブロック変更を整えてから、共通の編集サービスへ渡す。 */
-  private fun applyHandEdit(player: Player, block: Block, result: HandEditor.Result) {
+  private fun applyHandEdit(
+      player: Player,
+      block: Block,
+      result: HandEditor.Result,
+      handTool: Boolean,
+  ) {
     val data =
         if (result.material == null) {
           result.data
@@ -532,7 +604,13 @@ internal class EditInteractionListener(
             changedBlocks += BlockEdit(other, otherData.apply { isOpen = data.isOpen })
       }
     }
-    edits.apply(player, changedBlocks, remember = true)
+    edits.apply(
+        player,
+        changedBlocks,
+        remember = true,
+        action = DirectStateAction.HAND_EDIT,
+        detail = mapOf("source" to if (handTool) "hand_stick" else "hand"),
+    )
     if (result.sound != null) player.playSound(block.location, result.sound, 0.7f, 1.0f)
   }
 

@@ -123,7 +123,7 @@ internal const val UNSEEN = .012
  *
  * [outline] は、向き（ラジアン）ごとの輪郭までの長さ。円なら1。
  */
-internal class Globe(
+internal class Sphere(
     private val rng: Random,
     private val beds: Int,
     private val soft: Int,
@@ -259,5 +259,5 @@ internal fun disc(
           }
         }
       }
-  return core + Globe(rng, 0, 0, 44).parts(place) { s, _, _, _, _ -> color(s) }.second
+  return core + Sphere(rng, 0, 0, 44).parts(place) { s, _, _, _, _ -> color(s) }.second
 }

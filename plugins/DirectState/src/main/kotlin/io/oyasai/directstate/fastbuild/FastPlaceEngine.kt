@@ -1,5 +1,7 @@
 package io.oyasai.directstate.fastbuild
 
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import java.util.UUID
 import org.bukkit.GameMode
 import org.bukkit.Location
@@ -464,7 +466,7 @@ internal class FastPlaceEngine(
           break
 
       val p =
-          BlockPlacementHelper.tryPlaceBlock(
+          tryPlaceAndNotify(
               player = player,
               hand = hand,
               material = mat,
@@ -473,10 +475,6 @@ internal class FastPlaceEngine(
               hitFace = hitFace,
               hitPos = hit.hitPosition,
               playSound = cfg.fastPlacePlaySound && placed == 0,
-              guard = reentrancyGuard,
-              itemStateApplier = itemStateApplier,
-              canIgnoreSelf = canIgnoreSelf,
-              applyItem = applyItem,
           )
       if (p == null || p == anchor) break
 
@@ -523,7 +521,7 @@ internal class FastPlaceEngine(
           BlockPos.of(hitBlock)
       else null
     }
-    return BlockPlacementHelper.tryPlaceBlock(
+    return tryPlaceAndNotify(
         player = player,
         hand = hand,
         material = mat,
@@ -532,11 +530,45 @@ internal class FastPlaceEngine(
         hitFace = hitFace,
         hitPos = hitPos,
         playSound = playSound,
-        guard = reentrancyGuard,
-        itemStateApplier = itemStateApplier,
-        canIgnoreSelf = canIgnoreSelf,
-        applyItem = applyItem,
     )
+  }
+
+  private fun tryPlaceAndNotify(
+      player: Player,
+      hand: EquipmentSlot,
+      material: Material,
+      consumeItem: Boolean,
+      against: Block,
+      hitFace: BlockFace,
+      hitPos: Vector,
+      playSound: Boolean,
+  ): BlockPos? {
+    val placed =
+        BlockPlacementHelper.tryPlaceBlock(
+            player = player,
+            hand = hand,
+            material = material,
+            consumeItem = consumeItem,
+            against = against,
+            hitFace = hitFace,
+            hitPos = hitPos,
+            playSound = playSound,
+            guard = reentrancyGuard,
+            itemStateApplier = itemStateApplier,
+            canIgnoreSelf = canIgnoreSelf,
+            applyItem = applyItem,
+        )
+    if (placed != null) {
+      fireDirectStateAction(
+          player = player,
+          action = DirectStateAction.FAST_PLACE,
+          location =
+              Location(player.world, placed.x.toDouble(), placed.y.toDouble(), placed.z.toDouble()),
+          blocksAffected = 1,
+          primaryMaterial = material,
+      )
+    }
+    return placed
   }
 
   companion object {

@@ -1,5 +1,7 @@
 package io.oyasai.directstate.edit
 
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.update.UpdateMode
 import java.util.UUID
@@ -72,6 +74,8 @@ internal class BlockEditService(
       requested: List<BlockEdit>,
       remember: Boolean = false,
       playDefaultFeedback: Boolean = true,
+      action: DirectStateAction? = null,
+      detail: Map<String, Any> = emptyMap(),
   ): Boolean {
     val edits =
         requested
@@ -98,6 +102,17 @@ internal class BlockEditService(
     }
     if (snapshots != null)
         history?.recordBlocks(player, snapshots, edits.map { snapshot(it.block) })
+    if (action != null) {
+      val first = edits.first()
+      fireDirectStateAction(
+          player = player,
+          action = action,
+          location = first.block.location,
+          blocksAffected = edits.size,
+          primaryMaterial = first.data.material,
+          detail = detail,
+      )
+    }
     // Paperが直後に上書きするため、ロウソクの状態だけ1tick後にもう一度反映する。
     val candleStates =
         edits

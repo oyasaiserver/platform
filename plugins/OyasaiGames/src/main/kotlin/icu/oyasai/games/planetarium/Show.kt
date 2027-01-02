@@ -38,6 +38,10 @@ class Show(val course: Course, now: ZonedDateTime) {
    */
   inner class Scene(val t: Double, val light: Double = 1.0) {
     val show = this@Show
+
+    /** カードと枠の全員分を、この時刻に一度だけ求める。 */
+    internal val hotspots by lazy(LazyThreadSafetyMode.NONE) { visibleHotspots() }
+
     val rotation: Quaternionf = sky(t)
     val limitingMagnitude = limitingMagnitude(t)
     val daylight = daylight(t)

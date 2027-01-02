@@ -5,6 +5,7 @@ import io.oyasai.directstate.update.UpdateMode
 import java.util.UUID
 import org.bukkit.DyeColor
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.Server
 import org.bukkit.block.BlockState
 import org.bukkit.block.data.BlockData
@@ -71,6 +72,13 @@ internal class EditHistory(
 
   data class Result(val applied: Int, val skipped: Int)
 
+  data class ReplayDetail(
+      val result: Result,
+      val blocksAffected: Int,
+      val location: Location?,
+      val primaryMaterial: Material?,
+  )
+
   private val histories = mutableMapOf<UUID, History>()
 
   fun findPlayer(name: String): UUID? =
@@ -114,19 +122,70 @@ internal class EditHistory(
   }
 
   /** WEと同じく履歴位置を前後させ、毎回保存済みのbefore/afterを再生する。 */
-  fun replay(player: Player, owner: UUID, count: Int, redo: Boolean): Result {
+  fun replay(player: Player, owner: UUID, count: Int, redo: Boolean): Result =
+      replayDetailed(player, owner, count, redo).result
+
+  /** 履歴を再生し、操作件数と合わせて実変更数・代表座標・代表材質も返す。 */
+  fun replayDetailed(player: Player, owner: UUID, count: Int, redo: Boolean): ReplayDetail {
     require(count > 0)
-    val history = histories[owner] ?: return Result(0, 0)
+    val history = histories[owner] ?: return ReplayDetail(Result(0, 0), 0, null, null)
     var applied = 0
     var skipped = 0
+    var blocksAffected = 0
+    var firstLocation: Location? = null
+    var firstMaterial: Material? = null
     repeat(count) {
       val index = if (redo) history.cursor else history.cursor - 1
-      val change = history.entries.getOrNull(index) ?: return Result(applied, skipped)
-      if (restore(player, change, redo)) applied++ else skipped++
+      val change =
+          history.entries.getOrNull(index)
+              ?: return ReplayDetail(
+                  Result(applied, skipped),
+                  blocksAffected,
+                  firstLocation,
+                  firstMaterial,
+              )
+      if (restore(player, change, redo)) {
+        applied++
+        blocksAffected += changeCount(change)
+        if (firstLocation == null) firstLocation = changeLocation(change, redo)
+        if (firstMaterial == null) firstMaterial = changeMaterial(change, redo)
+      } else {
+        skipped++
+      }
       history.cursor += if (redo) 1 else -1
     }
-    return Result(applied, skipped)
+    return ReplayDetail(Result(applied, skipped), blocksAffected, firstLocation, firstMaterial)
   }
+
+  private fun changeCount(change: Change): Int =
+      when (change) {
+        is Change.Blocks -> change.after.size
+        is Change.Hanging,
+        is Change.CushionMove,
+        is Change.CushionColor -> 1
+      }
+
+  private fun changeLocation(change: Change, redo: Boolean): Location? =
+      when (change) {
+        is Change.Blocks -> {
+          val first = (if (redo) change.after else change.before).firstOrNull() ?: return null
+          server.getWorld(first.world)?.let {
+            Location(it, first.x.toDouble(), first.y.toDouble(), first.z.toDouble())
+          }
+        }
+        is Change.Hanging -> change.position.location(server)
+        is Change.CushionMove -> (if (redo) change.after else change.before).location(server)
+        is Change.CushionColor -> change.position.location(server)
+      }
+
+  private fun changeMaterial(change: Change, redo: Boolean): Material? =
+      when (change) {
+        is Change.Blocks ->
+            (if (redo) change.after else change.before).firstOrNull()?.data?.material
+        is Change.Hanging,
+        is Change.CushionMove,
+        is Change.CushionColor -> null
+      }
 
   private fun restore(player: Player, change: Change, redo: Boolean): Boolean =
       when (change) {

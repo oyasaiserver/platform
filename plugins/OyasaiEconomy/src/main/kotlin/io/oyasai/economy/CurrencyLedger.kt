@@ -182,6 +182,7 @@ internal class CurrencyLedger(
           context.actorUuid,
           context.notificationType,
           policy.id,
+          withdrawalId = context.withdrawalId,
       )
 
   private fun <T> commit(

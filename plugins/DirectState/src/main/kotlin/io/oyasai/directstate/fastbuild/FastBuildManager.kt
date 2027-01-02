@@ -1,6 +1,8 @@
 package io.oyasai.directstate.fastbuild
 
 import io.oyasai.directstate.Permissions
+import io.oyasai.directstate.api.event.DirectStateAction
+import io.oyasai.directstate.fireDirectStateAction
 import io.oyasai.directstate.integration.BlockEntityAccess
 import io.oyasai.directstate.settings.PlayerSettingsStore
 import java.util.UUID
@@ -732,7 +734,22 @@ internal class FastBuildManager(
                   canIgnoreSelf = canIgnoreSelf,
                   applyItem = BlockEntityAccess::applyItem,
               )
-          if (placed != null) player.swingMainHand()
+          if (placed != null) {
+            fireDirectStateAction(
+                player = player,
+                action = DirectStateAction.FAST_PLACE,
+                location =
+                    Location(
+                        player.world,
+                        placed.x.toDouble(),
+                        placed.y.toDouble(),
+                        placed.z.toDouble(),
+                    ),
+                blocksAffected = 1,
+                primaryMaterial = held.type,
+            )
+            player.swingMainHand()
+          }
         }
       }
       return

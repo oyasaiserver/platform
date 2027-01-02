@@ -343,6 +343,53 @@ internal object Gargantua {
   private const val STARS = 260
   private const val ARC = 110
 
+  fun targets(s: Double) = buildList {
+    val f = frame(s)
+    // 地平線そのものは見えない。輪に囲まれた影の中心を入口にする。
+    if (s in 18.0..125.0)
+        add(
+            Hotspot(
+                "hole.horizon",
+                Vector3f(f.ahead).mul(29.2f),
+                min(9.0, Math.toDegrees(f.now) * .72),
+                0xBDACFF,
+                0,
+                "事象の地平線",
+                "光も戻れない境界",
+                "見えている黒い影の内側に",
+                "光さえ抜け出せない境界があります",
+            )
+        )
+    if (s in 18.0..158.0)
+        add(
+            Hotspot(
+                "hole.ring",
+                f.image(EDGE * 1.008, .0, 1.0, 29.2),
+                3.4,
+                0xFFF4CD,
+                4,
+                "光子リング",
+                "影の縁に沿う細い光",
+                "強い重力で道を曲げられた光が",
+                "ブラックホールを巡って届きます",
+            )
+        )
+    if (s in 41.0..117.0)
+        add(
+            Hotspot(
+                "hole.disk",
+                spot(f, 9.0, .0, .0, f.lift, false, 28.2).at,
+                5.0,
+                0xFFBD78,
+                2,
+                "降着円盤",
+                "渦を巻く高温のガス",
+                "ガスは回りながら内側へ進みます",
+                "奥の光も曲がって影の上に見えます",
+            )
+        )
+  }
+
   fun parts(): List<List<Swarm.Part>> {
     // 上映の途中で計算が重ならないよう、先に解いておく
     checkNotNull(table)

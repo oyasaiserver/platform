@@ -58,6 +58,10 @@ class KimodameshiModule(val plugin: OyasaiGamesPlugin) : Listener, CommandExecut
 
   fun clearItems(p: Player) = session.clearItems(p)
 
+  internal fun markRuntimeDirty() {
+    session.runtimeDirty = true
+  }
+
   fun checkRunnerCount() = session.checkRunnerCount()
 
   fun giveMission(p: Player, last: String) = session.giveMission(p, last)
@@ -79,7 +83,7 @@ class KimodameshiModule(val plugin: OyasaiGamesPlugin) : Listener, CommandExecut
       args: Array<out String>,
   ): Boolean {
     val result = session.handleCommand(sender, command, args)
-    session.persistRuntime()
+    if (session.runtimeDirty) session.persistRuntime()
     return result
   }
 

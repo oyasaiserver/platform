@@ -5,6 +5,7 @@ import icu.oyasai.games.kimodameshi.KimodameshiModule.Companion.hunterLimit
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.command.CommandSender
+import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.event.player.PlayerQuitEvent
 
 internal fun KimodameshiSession.handleQuit(event: PlayerQuitEvent) {
@@ -12,8 +13,11 @@ internal fun KimodameshiSession.handleQuit(event: PlayerQuitEvent) {
   if (participant(p) && active() && team(p) == "runner") {
     teams[p.uniqueId] = "spectator"
     broadcast("§c${p.name} は途中退出のため脱落しました。")
-    persistRuntime()
-    later(1) { checkRunnerCount() }
+    try {
+      persistRuntime()
+    } finally {
+      later(1) { checkRunnerCount() }
+    }
   }
 }
 
@@ -97,7 +101,12 @@ internal fun KimodameshiSession.tick() {
           it.saveData()
         }
         inventoryCheckpointed = true
+        persistRuntime()
       } catch (failure: Exception) {
+        // 中断処理の保存にも失敗した場合、次の tick や停止時に試合を再開可能にしない。
+        state = "preparing"
+        inventoryCheckpointed = false
+        failed = true
         plugin.logger.log(
             java.util.logging.Level.SEVERE,
             "Kimodameshi game inventory checkpoint failed",
@@ -114,6 +123,7 @@ internal fun KimodameshiSession.tick() {
   if (ticks % 20L == 0L && active()) {
     if (timer > 0) {
       timer--
+      runtimeDirty = true
       if (state == "grace" && timer <= 870) {
         state = "playing"
         broadcast("§c【警告】鬼が放出されました！")
@@ -124,7 +134,7 @@ internal fun KimodameshiSession.tick() {
       }
     } else endGame("time", true)
   }
-  if (ticks % 20L == 0L || state == "preparing") persistRuntime()
+  if (runtimeDirty && (state == "preparing" || ticks % 20L == 0L)) persistRuntime()
 }
 
 internal fun KimodameshiSession.checkRunnerCount() {
@@ -135,8 +145,27 @@ internal fun KimodameshiSession.checkRunnerCount() {
 
 internal fun KimodameshiSession.endGame(reason: String, award: Boolean) {
   if (state == "waiting" || state == "ending") return
-  state = "ending"
-  timer = 0
+  // 先に次の状態を別に作る。失敗時はメモリにも DB にも終了前の記録を残す。
+  val earned = participants.associateWith { id ->
+    if (award) (discovery[id] ?: 0.0) + (kills[id] ?: 0.0) else 0.0
+  }
+  val journals =
+      recovery
+          .filterKeys { it in participants }
+          .mapValues { (id, original) ->
+            val points = earned.getValue(id)
+            YamlConfiguration().apply {
+              original.getValues(false).forEach { (key, value) -> set(key, value) }
+              set("pending", true)
+              set("earned", points)
+              set("reward", points * 2)
+              set("award", award)
+            }
+          }
+  val waiting = waitingRuntime()
+  store.finishRound(earned, journals.mapValues { it.value.saveToString() }, waiting.saveToString())
+  recovery.putAll(journals)
+  applyRuntime(waiting)
   hideScoreboard()
   when (reason) {
     "time" -> broadcast("§b時間切れ！探索者の任務達成です！")
@@ -145,30 +174,6 @@ internal fun KimodameshiSession.endGame(reason: String, award: Boolean) {
   }
   control(1242, false)
   control(1240, false)
-  participants.forEach { id ->
-    val earned = if (award) (discovery[id] ?: 0.0) + (kills[id] ?: 0.0) else 0.0
-    if (earned > 0) store.setPoints(id, store.points(id) + earned)
-    if (id !in recovery) {
-      teams.remove(id)
-      mechanics.clear(id)
-    }
-    recovery[id]?.let { data ->
-      data.set("pending", true)
-      data.set("earned", earned)
-      data.set("reward", earned * 2)
-      data.set("award", award)
-      persist(id)
-    }
-    discovery.remove(id)
-    kills.remove(id)
-  }
   Bukkit.getOnlinePlayers().forEach { finalize(it) }
-  joined.values.forEach { it.clear() }
-  participants.clear()
-  missions.clear()
-  pending = 0
-  failed = false
-  state = "waiting"
   broadcast("§eゲームが終了しました。再予約が可能です。")
-  persistRuntime()
 }

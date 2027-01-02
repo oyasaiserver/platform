@@ -23,6 +23,7 @@ internal data class PlayerSettings(
     var editSound: Boolean = true,
     var pickBlockState: Boolean = true,
     var pickRelativeDirection: Boolean = false,
+    var slabHalfBreak: Boolean = false,
     var phaseEnabled: Boolean = false,
     var phaseScale: Double = PhaseSession.DEFAULT_SCALE,
     var phaseMargin: Double = PhaseSession.DEFAULT_MARGIN,

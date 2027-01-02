@@ -140,13 +140,13 @@ open class Star(
     val note: String?,
     /** 属する星座の略号。太陽は空。 */
     val constellation: String,
-    val id: String,
-) {
+    override val id: String,
+) : CelestialTarget {
   /** 地球から見た向き（赤道座標、長さ1）。 */
   val direction
     get() = body.direction
 
-  open val title: String
+  override val title: String
     get() = name ?: designation
 
   /** -0.0 と出ないよう、先に丸める。 */
@@ -154,7 +154,7 @@ open class Star(
     get() = "${(magnitude * 10).roundToInt() / 10.0}等星"
 
   /** 詳細カードの2行目から下。 */
-  open val lines: List<String>
+  override val lines: List<String>
     get() =
         listOfNotNull(
             if (name == null) brightness else "$designation　$brightness",

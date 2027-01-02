@@ -47,6 +47,9 @@ private constructor(
     /** 右向きに長さ [length]、いちばん太い中央が [width] のひし形。両端へ向かって細くなる。 */
     fun needle(length: Double, width: Double) = of(length / 2, -width / 2, length / 2, width / 2)
 
+    /** 右へ [length] の辺と、そこから右へ [lean]・上へ [height] の辺で囲んだ平行四辺形。 */
+    fun slant(length: Double, lean: Double, height: Double) = of(length, .0, lean, height)
+
     /** 長径 [length]・短径 [width] の楕円に内接する平行四辺形。[turn] を変えて重ねると、角のない楕円に近づく。 */
     fun ellipse(length: Double, width: Double, turn: Double): Cut {
       val (a, b) = length / sqrt(2.0) to width / sqrt(2.0)

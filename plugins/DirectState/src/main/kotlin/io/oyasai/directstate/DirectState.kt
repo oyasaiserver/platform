@@ -1,5 +1,6 @@
 package io.oyasai.directstate
 
+import io.oyasai.directstate.api.event.DirectStateAction
 import io.oyasai.directstate.command.DirectStateCommand
 import io.oyasai.directstate.edit.AirPlace
 import io.oyasai.directstate.edit.BlockEdit
@@ -8,6 +9,7 @@ import io.oyasai.directstate.edit.EditHistory
 import io.oyasai.directstate.edit.EditInteractionListener
 import io.oyasai.directstate.edit.PickBlockCopy
 import io.oyasai.directstate.edit.PlacementPreview
+import io.oyasai.directstate.edit.SlabHalfBreak
 import io.oyasai.directstate.edit.ToolItems
 import io.oyasai.directstate.edit.hand.HandEditor
 import io.oyasai.directstate.edit.hold.HoldEditor
@@ -145,7 +147,7 @@ class DirectState : JavaPlugin(), Listener {
               }
             },
         )
-    holdEditor = HoldEditor(server, tools::isHoldTool, ::applyEdit)
+    holdEditor = HoldEditor(server, tools::isHoldTool, ::applyHoldEdit)
 
     updateMode =
         UpdateMode(
@@ -154,7 +156,8 @@ class DirectState : JavaPlugin(), Listener {
             regionUpdateRule,
             ::personalUpdateEnabled,
             ::writeUpdateMode,
-            ::applyEdit,
+            ::applySilentEdit,
+            writeBatch = ::applyUpdateSuppressEdit,
             forcePlacementSetting = { playerSettings.get(it.uniqueId).forcePlacement },
             keepStateSetting = { playerSettings.get(it.uniqueId).keepState },
             adjustmentDivisor = { playerSettings.get(it.uniqueId).adjustmentDivisor },
@@ -305,6 +308,28 @@ class DirectState : JavaPlugin(), Listener {
     updateMode.registerListeners()
     server.pluginManager.registerEvents(pickBlockCopy, this)
     server.pluginManager.registerEvents(airPlace, this)
+    server.pluginManager.registerEvents(
+        SlabHalfBreak(
+            playerSettings = playerSettings,
+            tools = tools,
+            rayTraceBlock = phaseManager::rayTraceBlock,
+            applyEdit = { player, block, data ->
+              edits
+                  .apply(
+                      player,
+                      listOf(BlockEdit(block, data)),
+                      playDefaultFeedback = false,
+                      action = DirectStateAction.SLAB_HALF_BREAK,
+                  )
+                  .also { applied ->
+                    if (applied && ::phaseManager.isInitialized) {
+                      phaseManager.onBlockModified(block.location)
+                    }
+                  }
+            },
+        ),
+        this,
+    )
     server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
     prePacketHook =
         PrePacketHook(
@@ -390,11 +415,37 @@ class DirectState : JavaPlugin(), Listener {
     }
   }
 
-  /** 各Editorの単一ブロック編集を、共通の適用サービスへ渡す。 */
-  private fun applyEdit(player: Player, block: Block, data: BlockData) {
+  /** ホールド棒による単一ブロック編集を適用し、アクションイベントを発火する。 */
+  private fun applyHoldEdit(player: Player, block: Block, data: BlockData) {
+    edits.apply(
+        player,
+        listOf(BlockEdit(block, data)),
+        action = DirectStateAction.HAND_EDIT,
+        detail = mapOf("source" to "hold_stick"),
+    )
+    if (::phaseManager.isInitialized) {
+      phaseManager.onBlockModified(block.location)
+    }
+  }
+
+  /** 自動復元などプレイヤー操作を伴わない単一ブロック編集を適用する。 */
+  private fun applySilentEdit(player: Player, block: Block, data: BlockData) {
     edits.apply(player, listOf(BlockEdit(block, data)))
     if (::phaseManager.isInitialized) {
       phaseManager.onBlockModified(block.location)
+    }
+  }
+
+  /** 更新抑制中の直接操作（ドア・ボタン・日照センサー等）を1操作として適用する。 */
+  private fun applyUpdateSuppressEdit(player: Player, changes: List<Pair<Block, BlockData>>) {
+    edits.apply(
+        player,
+        changes.map { (block, data) -> BlockEdit(block, data) },
+        action = DirectStateAction.UPDATE_SUPPRESS,
+        detail = mapOf("source" to "toggle"),
+    )
+    if (::phaseManager.isInitialized) {
+      changes.forEach { (block, _) -> phaseManager.onBlockModified(block.location) }
     }
   }
 }
