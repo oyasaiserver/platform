@@ -1,0 +1,23 @@
+title: 木星と4つの月 — ガリレオが見た時計
+description: [空の半分を覆う　うねる雲と大赤斑, 雲の上を　月の黒い影が走っていく]
+icon: CLOCK
+order: 98
+minutes: 2.8
+milky-way: false
+cosmos: jupiter_moons
+music: binary_sun
+sky:
+  - {at: 0, hour: 5.2, latitude: 35}
+  - {at: 2.8, hour: 8.0, latitude: 35}
+captions:
+  - {at: 0.03, text: 1610年　ガリレオは木星に望遠鏡を向けた}
+  - {at: 0.14, text: そばに並ぶ　4つの小さな光}
+  - {at: 0.4, text: 木星　地球が11個並ぶ　大きさ}
+  - {at: 0.67, text: 大赤斑　地球より大きな　嵐の渦}
+  - {at: 0.98, text: イオ　エウロパ　ガニメデ　カリスト}
+  - {at: 1.22, text: 黒い円は　月が雲に落とす影}
+  - {at: 1.46, text: あの影の中では　日食が起きている}
+  - {at: 1.78, text: 木星の　夜の側へ}
+  - {at: 2.06, text: 両極をめぐる　青いオーロラ}
+  - {at: 2.34, text: イオの火山が　宇宙へ噴き上がる}
+  - {at: 2.66, text: 4つの月は　今夜も時を刻む}
