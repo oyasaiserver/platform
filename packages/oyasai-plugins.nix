@@ -1,61 +1,61 @@
 {
   buildGradlePackage,
   lib,
-  runCommand,
+  linkFarmFromDrvs,
   paperweight-userdev-setup-hook,
 }:
 
 let
-  final = buildGradlePackage {
-    name = "oyasai-plugins";
+  names = lib.attrNames (builtins.readDir ../plugins);
 
-    version = "0.0.0";
+  # The plugin itself and every plugin its build script references, transitively.
+  withDeps =
+    name:
+    let
+      script = builtins.readFile (../plugins + "/${name}/build.gradle.kts");
+      deps = lib.filter (dep: lib.hasInfix ''project(":plugins:${dep}")'' script) names;
+    in
+    [ name ] ++ lib.concatMap withDeps deps;
 
-    __darwinAllowLocalNetworking = true;
+  buildPlugin =
+    name:
+    buildGradlePackage {
+      name = "${name}.jar";
 
-    src = lib.fileset.toSource {
-      root = ../.;
-      fileset = lib.fileset.unions [
-        ../build.gradle.kts
-        ../gradle
-        ../plugins
-        ../settings.gradle.kts
+      __darwinAllowLocalNetworking = true;
+
+      src = lib.fileset.toSource {
+        root = ../.;
+        fileset = lib.fileset.unions (
+          [
+            ../build.gradle.kts
+            ../gradle
+            ../settings.gradle.kts
+          ]
+          ++ map (dep: ../plugins + "/${dep}") (withDeps name)
+        );
+      };
+
+      LC_ALL = "C.UTF-8";
+
+      lockFile = ../gradle.lock;
+
+      nativeBuildInputs = [ paperweight-userdev-setup-hook ];
+
+      gradleBuildFlags = [
+        ":plugins:${name}:build"
+        "--no-daemon"
       ];
+
+      installPhase = ''
+        runHook preInstall
+
+        cp plugins/${name}/build/libs/${name}.jar $out
+
+        runHook postInstall
+      '';
     };
 
-    lockFile = ../gradle.lock;
-
-    nativeBuildInputs = [ paperweight-userdev-setup-hook ];
-
-    gradleBuildFlags = [
-      "build"
-      "--no-daemon"
-    ];
-
-    LC_ALL = "C.UTF-8";
-
-    _JAVA_OPTIONS = "-Xmx8g -Xms1g -XX:MaxMetaspaceSize=512m -Djava.net.preferIPv4Stack=true";
-
-    installPhase = ''
-      runHook preInstall
-
-      mkdir -p $out
-      cp plugins/*/build/libs/*.jar $out
-
-      runHook postInstall
-    '';
-
-    passthru = lib.mapAttrs' (
-      name: _:
-      let
-        filename = "${name}.jar";
-      in
-      lib.nameValuePair (lib.toLower name) (
-        runCommand filename { } ''
-          cp ${final}/${filename} $out
-        ''
-      )
-    ) (builtins.readDir ../plugins);
-  };
+  plugins = lib.genAttrs' names (name: lib.nameValuePair (lib.toLower name) (buildPlugin name));
 in
-final
+linkFarmFromDrvs "oyasai-plugins" (lib.attrValues plugins) // plugins
