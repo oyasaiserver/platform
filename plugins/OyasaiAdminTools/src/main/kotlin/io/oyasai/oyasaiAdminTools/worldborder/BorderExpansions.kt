@@ -17,6 +17,7 @@ internal class BorderExpansions(
     private val publish: (BorderExpansion) -> Unit,
 ) {
   private val store = BorderExpansionStore(plugin.db)
+  private val logger = plugin.logger
   private val reserved = mutableMapOf<String, UUID>()
   private val running = mutableSetOf<UUID>()
   @Volatile private var closed = false
@@ -41,7 +42,7 @@ internal class BorderExpansions(
         running.add(order.id)
         applyPaid(order)
       } else {
-        plugin.logger.warning(
+        logger.warning(
             "Boundary expansion ${order.id} (${order.world}) requires payment reconciliation"
         )
       }
@@ -85,10 +86,17 @@ internal class BorderExpansions(
   }
 
   private fun recordPayment(order: BorderExpansion, payment: Payment) {
+    // The provider cannot store our order ID. Preserve its reply even when the journal
+    // write fails or the callback arrives during shutdown. Never infer a debit from a balance.
+    logger.info("Boundary expansion ${order.id} payment result: $payment")
     if (closed) return
     store.payment(order, payment == Payment.PAID).whenComplete { _, error ->
       when {
-        error != null -> onMain(order) { hold(order, "決済結果の記録を確認できません。", error) }
+        error != null ->
+            onMain(order) {
+              val result = if (payment == Payment.PAID) "支払い済み" else "引落しなし"
+              hold(order, "$result ですが、決済結果の記録を確認できません。", error)
+            }
         payment == Payment.PAID -> applyPaid(order)
         else ->
             onMain(order) {
@@ -131,7 +139,7 @@ internal class BorderExpansions(
 
   private fun hold(order: BorderExpansion, message: String, error: Throwable?) {
     running.remove(order.id)
-    plugin.logger.log(
+    logger.log(
         Level.SEVERE,
         "Boundary expansion ${order.id} (${order.world}): $message",
         error,

@@ -408,6 +408,7 @@ class KakutyoCommandTest {
         assertTrue(drain())
         pump()
         assertEquals(listOf("CHECK_PAYMENT"), states())
+        assertTrue(senderMessages.last().contains("支払い済み"))
         assertEquals(listOf(0, 0, 100, false, 0), observe())
         sql("DROP TRIGGER deny")
       }
@@ -605,6 +606,39 @@ class KakutyoCommandTest {
       pump()
       assertEquals(listOf("CHECK_PAYMENT"), states())
       assertEquals(listOf(0, 0, 100, false, 0), observe())
+    }
+  }
+
+  @Test
+  fun aDifferentStoredBorderStopsPaymentBeforeItIsSubmitted() {
+    fixture {
+      sql("UPDATE worldborder_borders SET radius_z=120")
+      runCommand()
+      pump()
+      assertEquals(0, debits)
+      assertTrue(states().isEmpty())
+      assertEquals(120, loadBorders().getValue("test").radiusZ)
+      assertEquals(listOf(0, 0, 100, false, 0), observe())
+    }
+  }
+
+  @Test
+  fun unchargedOrderClearedAfterReconciliationDoesNotExpandOnRestart() {
+    fixture {
+      runCommand()
+      flush()
+      val order = BorderExpansionStore(this).pending().single().first
+      assertEquals(0, debits)
+      sql(
+          "UPDATE expansion_orders SET state='REJECTED' WHERE id='${order.id}' AND state='CHECK_PAYMENT'"
+      )
+    }
+    fixture {
+      pump()
+      assertEquals(listOf("REJECTED"), states())
+      assertEquals(listOf(0, 0, 100, false, 0), observe())
+      assertEquals(0, debits)
+      assertFalse(WorldBorderManager.expansions.busy(sender, "test"))
     }
   }
 
