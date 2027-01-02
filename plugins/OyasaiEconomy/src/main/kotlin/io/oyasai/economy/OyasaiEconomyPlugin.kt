@@ -153,6 +153,35 @@ class OyasaiEconomyPlugin : JavaPlugin(), OyasaiEconomyApi, Listener {
                 false,
                 CompletableFuture.completedFuture(EconomyResult.InsufficientFunds(old, amount)),
             )
+        if (change != null) {
+          done.thenAccept { saved ->
+            if (saved && isEnabled) {
+              server.scheduler.runTask(
+                  this,
+                  Runnable {
+                    server.pluginManager.callEvent(
+                        io.oyasai.economy.api.event.OyasaiEconomyTelemetryEvent(
+                            domain = "economy",
+                            action = "tx",
+                            actorUuid = uuid,
+                            actorName = change.name,
+                            targetUuid = actor,
+                            entityKey = currency,
+                            numVal = change.delta.toDouble(),
+                            payload =
+                                mapOf(
+                                    "category" to reason,
+                                    "reason" to reason,
+                                    "balance_after" to change.newBalance,
+                                    "balance_before" to change.oldBalance,
+                                ),
+                        )
+                    )
+                  },
+              )
+            }
+          }
+        }
         operation(change, done)
       }
 
@@ -176,6 +205,36 @@ class OyasaiEconomyPlugin : JavaPlugin(), OyasaiEconomyApi, Listener {
                   fireChange(currency, movement.debit) &&
                   fireChange(currency, movement.credit)
             }
+        if (moved != null) {
+          done.thenAccept { saved ->
+            if (saved && isEnabled) {
+              server.scheduler.runTask(
+                  this,
+                  Runnable {
+                    server.pluginManager.callEvent(
+                        io.oyasai.economy.api.event.OyasaiEconomyTelemetryEvent(
+                            domain = "economy",
+                            action = "tx",
+                            actorUuid = from,
+                            actorName = moved.debit.name,
+                            targetUuid = to,
+                            targetName = moved.credit.name,
+                            entityKey = currency,
+                            numVal = (-amount).toDouble(),
+                            payload =
+                                mapOf(
+                                    "category" to "transfer",
+                                    "reason" to "transfer",
+                                    "balance_after" to moved.debit.newBalance,
+                                    "recipient_balance_after" to moved.credit.newBalance,
+                                ),
+                        )
+                    )
+                  },
+              )
+            }
+          }
+        }
         operation(moved?.debit, done)
       }
 

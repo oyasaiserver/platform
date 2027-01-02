@@ -120,6 +120,19 @@ class BanCommand(
             source.reply("§c${record.name} はすでにBANされています。")
           } else {
             source.reply("§a${record.name} をBANしました。")
+            val actor = source as? com.velocitypowered.api.proxy.Player
+            plugin.proxy.eventManager.fireAndForget(
+                io.oyasai.oyasaiban.api.event.OyasaiBanTelemetryEvent(
+                    action = "ban",
+                    actorUuid = actor?.uniqueId,
+                    actorName = record.operator,
+                    targetUuid = record.uuid,
+                    targetName = record.name,
+                    punishmentType = record.type.name.lowercase(),
+                    reason = record.reason,
+                    durationLabel = parsed.durationLabel,
+                )
+            )
             plugin.afterBan(record, parsed.durationLabel, parsed.notificationReason)
           }
         }
@@ -133,11 +146,27 @@ class BanCommand(
           if (uuid == null) {
             source.reply("§cプレイヤー '${args[0]}' のUUIDを解決できませんでした。")
             java.util.concurrent.CompletableFuture.completedFuture(null)
-          } else plugin.database.unban(uuid)
+          } else plugin.database.unban(uuid).thenApply { removed -> uuid to removed }
         }
-        .whenComplete { removed, error ->
+        .whenComplete { outcome, error ->
           if (error != null) return@whenComplete failed(source, "BAN解除", error)
-          if (removed == null) return@whenComplete
+          if (outcome == null) return@whenComplete
+          val (uuid, removed) = outcome
+          if (removed) {
+            val actor = source as? com.velocitypowered.api.proxy.Player
+            plugin.proxy.eventManager.fireAndForget(
+                io.oyasai.oyasaiban.api.event.OyasaiBanTelemetryEvent(
+                    action = "unban",
+                    actorUuid = actor?.uniqueId,
+                    actorName = actor?.username ?: "CONSOLE",
+                    targetUuid = uuid,
+                    targetName = args[0],
+                    punishmentType = "unban",
+                    reason = null,
+                    durationLabel = null,
+                )
+            )
+          }
           source.reply(if (removed) "§a${args[0]} のBANを解除しました。" else "§e有効なBANはありません。")
         }
   }

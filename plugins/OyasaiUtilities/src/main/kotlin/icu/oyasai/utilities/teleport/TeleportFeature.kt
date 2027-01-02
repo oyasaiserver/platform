@@ -608,6 +608,17 @@ class TeleportFeature(private val plugin: Main) : Listener, CommandExecutor, Tab
     target.sendMessage(
         "§6${player.name} が${if (here) "自分の場所への" else "あなたへの"}テレポートを申請しました。/tpaccept または /tpdeny (${settings.getLong("tpa-accept-cancellation")}秒)"
     )
+    plugin.server.pluginManager.callEvent(
+        icu.oyasai.utilities.api.event.OyasaiUtilitiesTelemetryEvent(
+            domain = "tp",
+            action = if (here) "tpahere_request" else "tpa_request",
+            actorUuid = player.uniqueId,
+            actorName = player.name,
+            targetUuid = target.uniqueId,
+            targetName = target.name,
+            location = player.location,
+        )
+    )
     player.sendMessage("§a申請を送りました。/tpacancel で取り消せます")
   }
 

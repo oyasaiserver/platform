@@ -239,6 +239,26 @@ internal class SlotSpins(
     }
     spin.task?.cancel()
     sessions.remove(key)
+    Bukkit.getPluginManager()
+        .callEvent(
+            icu.oyasai.games.api.event.OyasaiGamesTelemetryEvent(
+                domain = "casino",
+                action = "slot_spin",
+                actorUuid = player.uniqueId,
+                actorName = player.name,
+                location = player.location,
+                entityKey = machine.name,
+                numVal = (-machine.price).toDouble(),
+                payload =
+                    mapOf(
+                        "machineId" to machine.id.toString(),
+                        "price" to machine.price,
+                        "prizeKey" to spin.prize?.key,
+                        "won" to (spin.prize != null),
+                    ),
+                activityBit = 2048,
+            )
+        )
     display.showResult(player, machine, spin.inventory, spin.prize)
   }
 
@@ -252,6 +272,19 @@ internal class SlotSpins(
   private fun abort(key: Pair<UUID, UUID>, spin: Spin, reason: String) {
     if (sessions.remove(key) == null) return
     spin.task?.cancel()
+    Bukkit.getPluginManager()
+        .callEvent(
+            icu.oyasai.games.api.event.OyasaiGamesTelemetryEvent(
+                domain = "casino",
+                action = "slot_abort",
+                actorUuid = spin.player.uniqueId,
+                actorName = spin.player.name,
+                entityKey = spin.machine.name,
+                numVal = 0.0,
+                payload = mapOf("machineId" to spin.machine.id.toString(), "reason" to reason),
+                activityBit = 2048,
+            )
+        )
     if (spin.commandStarted) {
       plugin.logger.severe(
           "slot: COMMAND景品の実行開始後に中断しました (${spin.payment.phase})。自動返金せず経済ログとpaymentsを照合してください。"

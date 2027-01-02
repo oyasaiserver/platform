@@ -1351,6 +1351,16 @@
       "hash": "sha256-Pek+01R26ISyBkWuzL3yFGdio+b2n18aamY2owMsuFw="
     }
   },
+  "com.zaxxer:HikariCP:7.1.0": {
+    "HikariCP-7.1.0.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/zaxxer/HikariCP/7.1.0/HikariCP-7.1.0.jar",
+      "hash": "sha256-K+RcZBuEHoHfhykuGB8sIDUAxfDpoWdvE1knOH889As="
+    },
+    "HikariCP-7.1.0.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/zaxxer/HikariCP/7.1.0/HikariCP-7.1.0.pom",
+      "hash": "sha256-W43yaZkz6omKpQ1N70/CImsV5vTZk+NzoWBw9+1IAhY="
+    }
+  },
   "com.zaxxer:SparseBitSet:1.3": {
     "SparseBitSet-1.3.jar": {
       "url": "https://repo.maven.apache.org/maven2/com/zaxxer/SparseBitSet/1.3/SparseBitSet-1.3.jar",
@@ -4111,6 +4121,16 @@
     "junit-platform-launcher-1.10.1.pom": {
       "url": "https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-launcher/1.10.1/junit-platform-launcher-1.10.1.pom",
       "hash": "sha256-unroFwQMcqPCbTY6R/wTZIoc0MZOmjgYDd6YGKG1DjM="
+    }
+  },
+  "org.mariadb.jdbc:mariadb-java-client:4.0.0": {
+    "mariadb-java-client-4.0.0.jar": {
+      "url": "https://repo.maven.apache.org/maven2/org/mariadb/jdbc/mariadb-java-client/4.0.0/mariadb-java-client-4.0.0.jar",
+      "hash": "sha256-uxIR2sWe9MVLeorUdVqRPTbS6Bs0yh1Muf+p1WM98B8="
+    },
+    "mariadb-java-client-4.0.0.pom": {
+      "url": "https://repo.maven.apache.org/maven2/org/mariadb/jdbc/mariadb-java-client/4.0.0/mariadb-java-client-4.0.0.pom",
+      "hash": "sha256-TCcoQxhcxT8YlVkYOeNKOkk9u4Xw0RtzHyV50+J5JGc="
     }
   },
   "org.mockito:mockito-bom:5.20.0": {

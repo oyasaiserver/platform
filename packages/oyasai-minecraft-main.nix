@@ -65,6 +65,7 @@ oyasaiPurpur rec {
     oyasaipets
     oyasaisignshop
     oyasaitab
+    oyasaitelemetry
     oyasaiutilities
     oyasaivehicles
     oyasaivotifier

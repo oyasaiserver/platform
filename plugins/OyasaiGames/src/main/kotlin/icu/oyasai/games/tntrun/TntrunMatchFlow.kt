@@ -150,6 +150,27 @@ internal fun TntrunModule.finish(a: RunMatch, winner: RunMember?) {
     saveYaml(file, result)
     deliverResult(file, folder, data, bank)
     title(winner.player, "win")
+    for (member in a.members.values) {
+      Bukkit.getPluginManager()
+          .callEvent(
+              icu.oyasai.games.api.event.OyasaiGamesTelemetryEvent(
+                  domain = "game",
+                  action = "match_end",
+                  actorUuid = member.player.uniqueId,
+                  actorName = member.player.name,
+                  entityKey = a.id.toString(),
+                  numVal = if (member.player.uniqueId == winner.player.uniqueId) 1.0 else 0.0,
+                  payload =
+                      mapOf(
+                          "game" to "tntrun",
+                          "arena" to a.config.name,
+                          "victory" to (member.player.uniqueId == winner.player.uniqueId),
+                          "players" to a.rules.started,
+                      ),
+                  activityBit = 128,
+              )
+          )
+    }
     if (global.getBoolean("fireworksonwin", false)) {
       val firework =
           winner.player.world.spawn(

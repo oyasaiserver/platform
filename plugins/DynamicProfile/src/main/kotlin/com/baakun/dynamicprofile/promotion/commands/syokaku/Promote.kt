@@ -136,6 +136,32 @@ object Promote : CommandExecutor {
                                                           record,
                                                           moveBonus = 100,
                                                       )
+                                                      Bukkit.getPluginManager()
+                                                          .callEvent(
+                                                              com.baakun.dynamicprofile.api.event
+                                                                  .DynamicProfileTelemetryEvent(
+                                                                      domain = "lifecycle",
+                                                                      action = "rank_up",
+                                                                      actorUuid =
+                                                                          (sender
+                                                                                  as?
+                                                                                  org.bukkit.entity.Player)
+                                                                              ?.uniqueId,
+                                                                      actorName = sender.name,
+                                                                      targetUuid = player.uniqueId,
+                                                                      targetName = player.name,
+                                                                      entityKey =
+                                                                          nextRank.groupName,
+                                                                      payload =
+                                                                          mapOf(
+                                                                              "old" to
+                                                                                  currentRank
+                                                                                      .groupName,
+                                                                              "forced" to isForced,
+                                                                              "note" to note,
+                                                                          ),
+                                                                  )
+                                                          )
                                                       val notification =
                                                           PromotionNotification(
                                                               player.uniqueId,

@@ -78,6 +78,7 @@ oyasaiPurpur rec {
     luckperms
     oyasaichat
     oyasaitab
+    oyasaitelemetry
     plugmanx
     viaversion
     # keep-sorted end

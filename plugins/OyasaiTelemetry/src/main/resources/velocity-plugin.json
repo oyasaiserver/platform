@@ -1,0 +1,8 @@
+{
+  "authors": ["OyasaiServer"],
+  "description": "汎用原子テレメトリ基盤 (Velocity側: OyasaiBan等)",
+  "id": "oyasaitelemetry",
+  "main": "io.oyasai.telemetry.velocity.OyasaiTelemetryVelocityPlugin",
+  "name": "OyasaiTelemetry",
+  "version": "0.1.0"
+}

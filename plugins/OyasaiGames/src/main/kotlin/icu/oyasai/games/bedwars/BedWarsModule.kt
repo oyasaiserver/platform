@@ -998,6 +998,30 @@ class BedWarsModule(private val plugin: OyasaiGamesPlugin) : Listener, TabExecut
           ),
       )
       if (win) reward(id, "${match.id}:finish", "win")
+      val fighter = match.rules.fighters[id.toString()]
+      Bukkit.getPluginManager()
+          .callEvent(
+              icu.oyasai.games.api.event.OyasaiGamesTelemetryEvent(
+                  domain = "game",
+                  action = "match_end",
+                  actorUuid = id,
+                  actorName = Bukkit.getPlayer(id)?.name,
+                  entityKey = match.id,
+                  numVal = (fighter?.kills ?: 0).toDouble(),
+                  payload =
+                      mapOf(
+                          "game" to "bedwars",
+                          "arena" to match.config.name,
+                          "victory" to win,
+                          "team" to team,
+                          "kills" to (fighter?.kills ?: 0),
+                          "finalKills" to (fighter?.finalKills ?: 0),
+                          "deaths" to (fighter?.deaths ?: 0),
+                          "elapsedSec" to match.elapsed,
+                      ),
+                  activityBit = 128,
+              )
+          )
     }
     match.members.values.forEach { p ->
       if (winner == null) {

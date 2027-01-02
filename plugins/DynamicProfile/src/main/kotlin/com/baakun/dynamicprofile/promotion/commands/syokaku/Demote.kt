@@ -104,6 +104,25 @@ object Demote : CommandExecutor {
                                     )
 
                                 recordPromotion(player.uniqueId, record)
+                                Bukkit.getPluginManager()
+                                    .callEvent(
+                                        com.baakun.dynamicprofile.api.event
+                                            .DynamicProfileTelemetryEvent(
+                                                domain = "lifecycle",
+                                                action = "rank_down",
+                                                actorUuid =
+                                                    (sender as? org.bukkit.entity.Player)?.uniqueId,
+                                                actorName = sender.name,
+                                                targetUuid = player.uniqueId,
+                                                targetName = player.name,
+                                                entityKey = previousRank.groupName,
+                                                payload =
+                                                    mapOf(
+                                                        "old" to currentRank.groupName,
+                                                        "note" to note,
+                                                    ),
+                                            )
+                                    )
                                 val notification =
                                     PromotionNotification(
                                         player.uniqueId,

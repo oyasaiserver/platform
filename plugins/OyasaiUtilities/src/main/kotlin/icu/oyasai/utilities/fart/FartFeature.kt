@@ -131,6 +131,21 @@ object FartFeature : Listener, CommandExecutor, TabCompleter {
               }
         }
     val next = toggle(target.uniqueId, parsed.mode)
+    val actor = sender as? Player
+    Bukkit.getPluginManager()
+        .callEvent(
+            icu.oyasai.utilities.api.event.OyasaiUtilitiesTelemetryEvent(
+                domain = "fun_cmd",
+                action = "fart",
+                actorUuid = actor?.uniqueId,
+                actorName = actor?.name,
+                targetUuid = target.uniqueId,
+                targetName = target.name,
+                location = target.location,
+                entityKey = "fart",
+                payload = mapOf("mode" to (next?.name?.lowercase() ?: "off")),
+            )
+        )
     val message =
         when (next) {
           Mode.NORMAL -> "おならモード ON: しゃがむと出ます"

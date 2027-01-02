@@ -187,6 +187,19 @@ class ChatService(
 
   private fun commitPublicChat(player: Player, channel: ChannelDefinition, message: ChatMessage) {
     if (plugin.tempChannels.isTemporary(channel.id)) return
+    plugin.server.pluginManager.callEvent(
+        io.oyasai.chat.api.event.OyasaiPublicChatEvent(
+            channelId = channel.id,
+            source = "mc",
+            sender = player,
+            senderUuid = player.uniqueId,
+            senderName = player.name,
+            discordId = null,
+            origLang = player.locale().toLanguageTag().replace('-', '_').lowercase(),
+            rawText = message.original,
+            finalText = formatter.plain(formatter.body(message)),
+        )
+    )
     val group = config.network.groupFor(channel)
     if (group != null) {
       val sent =
@@ -242,6 +255,21 @@ class ChatService(
       return
     }
     val channel = config.channels.find(channelId) ?: return
+    if (!plugin.tempChannels.isTemporary(channel.id)) {
+      plugin.server.pluginManager.callEvent(
+          io.oyasai.chat.api.event.OyasaiPublicChatEvent(
+              channelId = channel.id,
+              source = "discord",
+              sender = null,
+              senderUuid = null,
+              senderName = senderName,
+              discordId = sender?.id,
+              origLang = null,
+              rawText = message,
+              finalText = message,
+          )
+      )
+    }
     deliverLocal(
         channel,
         senderName,

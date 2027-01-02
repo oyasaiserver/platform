@@ -1213,6 +1213,25 @@ open class ImageOnMap : JavaPlugin(), Listener, TabExecutor {
                                           message(player, "保存後の索引を読めません")
                                       else {
                                         deliver(player, splatter(poster))
+                                        org.bukkit.Bukkit.getPluginManager()
+                                            .callEvent(
+                                                icu.oyasai.frames.api.event
+                                                    .OyasaiFramesTelemetryEvent(
+                                                        domain = "frames",
+                                                        action = "picture_upload",
+                                                        actorUuid = player.uniqueId,
+                                                        actorName = player.name,
+                                                        location = player.location,
+                                                        entityKey = id.toString(),
+                                                        numVal = ids.size.toDouble(),
+                                                        payload =
+                                                            mapOf(
+                                                                "columns" to tiles.columns,
+                                                                "rows" to tiles.rows,
+                                                                "frames" to tiles.frames,
+                                                            ),
+                                                    )
+                                            )
                                         message(
                                             player,
                                             "画像を作成しました (${tiles.columns}×${tiles.rows}、${tiles.frames} コマ、地図 ${ids.size} 枚)",

@@ -1,0 +1,69 @@
+# OyasaiTelemetry configuration
+# Environment variables take precedence when set:
+#   OYASAI_TELEMETRY_SERVER_ID
+#   OYASAI_TELEMETRY_DB_URL
+#   OYASAI_TELEMETRY_DB_USER
+#   OYASAI_TELEMETRY_DB_PASSWORD
+#   OYASAI_TELEMETRY_IP_HASH_SALT
+
+server-id: "main"
+
+database:
+  enabled: true
+  # 例: jdbc:mariadb://mariadb:3306/oyasai_telemetry?sslMode=disable&useUnicode=true&characterEncoding=utf8mb4&rewriteBatchedStatements=true
+  url: ""
+  user: ""
+  password: ""
+  auto-create-database: true
+  pool-size: 4
+  connection-timeout-ms: 5000
+
+writer:
+  queue-capacity: 50000
+  flush-interval-seconds: 5
+  batch-size: 500
+  shutdown-drain-seconds: 5
+
+privacy:
+  # 未設定の場合は ip_hash を NULL として保存（ソルトなしハッシュ禁止）
+  ip-hash-salt: ""
+  # ホワイトリスト: これ以外のチャンネル (staff, pm, 一時ch 等) は物理的に t_public_chat へ保存しない
+  public-chat-channels:
+    - "global"
+    - "2"
+    - "3"
+    - "discord_bridge"
+  # DiscordSRV が有効な場合、この一覧に含まれる公開VCチャンネルIDの入退室のみ記録 (音声は一切扱わない)
+  public-vc-channel-ids: []
+
+sampling:
+  ping-interval-seconds: 30
+  look-sample-interval-seconds: 5
+  look-max-distance: 20.0
+  look-max-angle-deg: 15.0
+  nearby-chat-radius: 40.0
+  tp-min-distance: 8.0
+  mining-worlds:
+    - "shigen"
+    - "resource"
+    - "mining"
+
+# お遊び/いたずらコマンドとして t_events(domain='fun_cmd') に記録するコマンドラベル
+# (OyasaiUtilities の scale / fart 等は専用イベントで詳細記録するため二重記録防止で除外)
+fun-commands:
+  - "lightning"
+  - "strike"
+  - "smite"
+  - "skin"
+  - "sit"
+  - "lay"
+  - "crawl"
+  - "spin"
+  - "hat"
+  - "speed"
+  - "sokudo"
+  - "fireball"
+  - "kittycannon"
+  - "beezooka"
+  - "head"
+  - "size"

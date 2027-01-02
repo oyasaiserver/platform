@@ -213,6 +213,19 @@ object MileageTracker {
         }
         data.mileage += mileage0
       }
+      org.bukkit.Bukkit.getPluginManager()
+          .callEvent(
+              io.oyasai.vehicles.api.event.OyasaiVehiclesTelemetryEvent(
+                  domain = "car",
+                  action = "drive_end",
+                  actorUuid = player.uniqueId,
+                  actorName = player.name,
+                  location = player.location,
+                  numVal = mileage0,
+                  payload = mapOf("mileagePoint" to addMileagePoint),
+                  activityBit = 512,
+              )
+          )
     }
   }
 

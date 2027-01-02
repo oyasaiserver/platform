@@ -19,6 +19,7 @@ oyasaiVelocity {
     oyasaichat
     oyasaimusic
     oyasaitab
+    oyasaitelemetry
     # keep-sorted end
   ];
 

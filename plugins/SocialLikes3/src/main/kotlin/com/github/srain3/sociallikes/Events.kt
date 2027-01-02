@@ -153,6 +153,18 @@ object Events : Listener {
                 )
             )
     SLDatabase.recordEvent(id, "created", e.player.uniqueId, null, afterJson)
+    Bukkit.getPluginManager()
+        .callEvent(
+            com.github.srain3.sociallikes.api.event.SocialLikesTelemetryEvent(
+                domain = "sociallikes",
+                action = "build_create",
+                actorUuid = e.player.uniqueId,
+                actorName = e.player.name,
+                location = e.block.location,
+                entityKey = id.toString(),
+                payload = mapOf("title" to title),
+            )
+        )
 
     // GUIへ反映
     AllBuild.updateSLSignData(data)
@@ -319,6 +331,19 @@ object Events : Listener {
         Data.saveWithCompletion(data, e.player.uniqueId) {
           val likeEvent = LikeEvent(e.player.uniqueId, data.owner)
           Bukkit.getPluginManager().callEvent(likeEvent)
+          Bukkit.getPluginManager()
+              .callEvent(
+                  com.github.srain3.sociallikes.api.event.SocialLikesTelemetryEvent(
+                      domain = "sociallikes",
+                      action = "like_give",
+                      actorUuid = e.player.uniqueId,
+                      actorName = e.player.name,
+                      targetUuid = data.owner,
+                      location = data.loc,
+                      entityKey = data.id.toString(),
+                      payload = mapOf("title" to data.title),
+                  )
+              )
 
           if (e.player.uniqueId != data.owner) {
             Bukkit.dispatchCommand(

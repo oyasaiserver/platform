@@ -1,0 +1,44 @@
+name: OyasaiTelemetry
+version: "${version}"
+main: io.oyasai.telemetry.OyasaiTelemetryPlugin
+api-version: "1.21.11"
+description: 汎用原子テレメトリ基盤 (MariaDB一元収集)
+softdepend:
+  - OyasaiChat
+  - DirectState
+  - Zombies
+  - OyasaiUtilities
+  - OyasaiGames
+  - OyasaiEconomy
+  - SocialLikes3
+  - SocialVotes
+  - OyasaiVehicles
+  - OyasaiPets
+  - OyasaiMusic
+  - OyasaiFrames
+  - DynamicProfile
+  - OyasaiAdminTools
+  - EntityPose
+  - OyasaiSurvival
+  - floodgate
+  - DiscordSRV
+  - FastAsyncWorldEdit
+commands:
+  analytics:
+    description: 集計・分析の本人設定 (optout / alt / nickname)
+    usage: /analytics <status|optout [on|off]|alt <mcid|clear>|nickname <add|remove|list> [name]>
+  milestone:
+    description: サーバー全体の歴史マイルストーンを記録・閲覧
+    usage: /milestone <add <category> <title> [summary]|list [limit]>
+    permission: oyasaitelemetry.admin
+  telemetry:
+    description: OyasaiTelemetry 管理・状態確認コマンド
+    usage: /telemetry <status|flush>
+    permission: oyasaitelemetry.admin
+permissions:
+  oyasaitelemetry.use:
+    description: /analytics コマンドを使用する
+    default: true
+  oyasaitelemetry.admin:
+    description: /milestone および /telemetry コマンドを使用する
+    default: op
