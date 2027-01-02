@@ -174,19 +174,20 @@ private class FullOyasaiTabRuntime(
 
     players.forEach { player ->
       val profile = profiles.getValue(player)
-      player.sendPlayerListHeaderAndFooter(
-          legacy.deserialize(TablistFormatter.headerLegacy(version, profile.likes)),
-          legacy.deserialize(
-              TablistFormatter.footerLegacy(
-                  money = profile.money,
-                  tokens = profile.tokens,
-                  online = online,
-                  tps = tps,
-                  allLikes = allLikes,
-                  buildings = buildings,
-              )
-          ),
-      )
+      if (!player.hasMetadata("oyasaigames.tab_override"))
+          player.sendPlayerListHeaderAndFooter(
+              legacy.deserialize(TablistFormatter.headerLegacy(version, profile.likes)),
+              legacy.deserialize(
+                  TablistFormatter.footerLegacy(
+                      money = profile.money,
+                      tokens = profile.tokens,
+                      online = online,
+                      tps = tps,
+                      allLikes = allLikes,
+                      buildings = buildings,
+                  )
+              ),
+          )
       val playerListNameLegacy =
           TablistFormatter.playerNameLegacy(
               groupColor = profile.groupColor,

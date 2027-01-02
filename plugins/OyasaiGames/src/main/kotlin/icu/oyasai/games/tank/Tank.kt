@@ -39,6 +39,7 @@ internal class Tank(
     private val visuals: TankVisuals,
     val team: BattleTeam? = null,
     val participant: UUID? = driver?.uniqueId,
+    botName: String? = null,
 ) {
   companion object {
     private const val TAU = 6.2831855f
@@ -87,7 +88,7 @@ internal class Tank(
               if (side == BattleTeam.RED) Component.text("赤", NamedTextColor.RED)
               else Component.text("青", NamedTextColor.BLUE)
           label.text(
-              if (driver == null) teamName.append(Component.text(" [自動] ${spec.battleName}"))
+              if (driver == null) Component.text("$botName ${spec.battleName}", teamName.color())
               else teamName
           )
           label.billboard = Display.Billboard.VERTICAL

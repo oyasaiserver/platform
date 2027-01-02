@@ -49,6 +49,7 @@ internal class TankBattlePlayers(
     }
   }
 
+  var menu: (Player) -> Unit = {}
   private val store = PlayerStore(plugin.dataFolder.resolve(DIRECTORY))
   private val teleporting = mutableSetOf<UUID>()
 
@@ -175,6 +176,15 @@ internal class TankBattlePlayers(
     if (!isPlaying(event.player.uniqueId)) return
     val command = event.message.lowercase().split(' ').filter { it.isNotEmpty() }
     if (
+        command.firstOrNull() in setOf("/tank", "/oyasaigames:tank") &&
+            command.getOrNull(1) == "spawn"
+    ) {
+      event.isCancelled = true
+      event.player.sendMessage("試合中は待機中に右クリックの出撃メニューから車種を選んでください。")
+      menu(event.player)
+      return
+    }
+    if (
         command.firstOrNull() !in setOf("/tank", "/oyasaigames:tank") ||
             command.getOrNull(1) !in
                 setOf("join", "select", "leave", "status", "start", "stop", "pack")
@@ -186,7 +196,14 @@ internal class TankBattlePlayers(
 
   @EventHandler
   fun interact(event: PlayerInteractEvent) {
-    if (isPlaying(event.player.uniqueId)) event.isCancelled = true
+    if (!isPlaying(event.player.uniqueId)) return
+    event.isCancelled = true
+    if (
+        event.hand == org.bukkit.inventory.EquipmentSlot.HAND &&
+            event.action.isRightClick &&
+            event.item?.type == org.bukkit.Material.COMPASS
+    )
+        menu(event.player)
   }
 
   @EventHandler

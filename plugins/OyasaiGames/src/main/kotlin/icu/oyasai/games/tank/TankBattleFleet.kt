@@ -102,6 +102,7 @@ internal class TankBattleFleet(
               match.style(id),
               team,
               id,
+              match.stats.row(id).name,
           ) { self ->
             val target = destinations.getValue(id)
             val (allies, enemies) =

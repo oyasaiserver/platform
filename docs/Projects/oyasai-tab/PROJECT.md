@@ -37,6 +37,8 @@ TAB プラグインの本番で使っている部分（ヘッダー・フッタ�
 
 ### 構成
 
+戦車バトル中の参加者に `oyasaigames.tab_override` が付いている間だけ、Paper 側のヘッダーとフッターの送信を譲ります。名前・順序・ping・別サーバー向けの送信は続けます。印を外すと次の更新から通常表示に戻ります。
+
 - **1 つの jar に 2 つのエントリポイント**を持つ。Paper 側は `io.oyasai.oyasaitab.OyasaiTabPlugin`（`plugin.yml`）、Velocity 側は `io.oyasai.oyasaitab.velocity.OyasaiVelocityPlugin`（`velocity-plugin.json` と `@Plugin` 注釈）。
 - Paper 側の `plugin.yml` は `api-version: "26.3"`、`softdepend` に SocialLikes3・OyasaiEconomy・LuckPerms・OyasaiUtilities・DynamicProfile を宣言する。`depend` はないので、どれが欠けても読み込みは止まらない。
 - ビルド依存は Purpur API、LuckPerms API、Velocity API（`net.kyori` を除外）、DynamicProfile・OyasaiEconomy・SocialLikes3 のプロジェクト依存（すべて compileOnly）、Kotlin stdlib（implementation）。ShadowJar をルートの Gradle 設定で使う。
