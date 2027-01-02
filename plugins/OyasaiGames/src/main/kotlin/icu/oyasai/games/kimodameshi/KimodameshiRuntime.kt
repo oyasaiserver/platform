@@ -31,6 +31,7 @@ internal fun KimodameshiSession.loadRuntime() {
 }
 
 internal fun KimodameshiSession.persistRuntime() {
+  runtimeDirty = true
   val data = YamlConfiguration()
   data.set("state", state)
   data.set("inventory-checkpointed", inventoryCheckpointed)
@@ -45,4 +46,5 @@ internal fun KimodameshiSession.persistRuntime() {
   missions.forEachIndexed { i, item -> data.set("missions.$i", item) }
   mechanics.saveRuntime(data)
   store.saveRuntime(data.saveToString())
+  runtimeDirty = false
 }

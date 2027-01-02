@@ -26,11 +26,28 @@ internal class KimodameshiSession(val plugin: OyasaiGamesPlugin) {
   val participants = linkedSetOf<UUID>()
   val recovery = linkedMapOf<UUID, YamlConfiguration>()
   val restoring = mutableSetOf<UUID>()
+  // 同期保存が成功するまで残す。再試行ではその時点のセッションから作り直す。
+  var runtimeDirty = false
   var state = "waiting"
+    set(value) {
+      if (field != value) runtimeDirty = true
+      field = value
+    }
+
   var inventoryCheckpointed = false
   var timer = 0
   var pending = 0
+    set(value) {
+      if (field != value) runtimeDirty = true
+      field = value
+    }
+
   var failed = false
+    set(value) {
+      if (field != value) runtimeDirty = true
+      field = value
+    }
+
   var ticks = 0L
   var enabled = false
     private set
@@ -46,11 +63,11 @@ internal class KimodameshiSession(val plugin: OyasaiGamesPlugin) {
       recovery[id] = YamlConfiguration().apply { loadFromString(text) }
     }
     mechanics = KimodameshiMechanics(module)
-    enabled = true
     joined["normal"] = mutableListOf()
     joined["hunter"] = mutableListOf()
     joined["spectator"] = mutableListOf()
     loadRuntime()
+    runtimeDirty = false
     // Legacy runs have no proof that game items reached player data before a crash.
     state = recoveredKimodameshiState(state, inventoryCheckpointed)
     if (!active())
@@ -62,15 +79,16 @@ internal class KimodameshiSession(val plugin: OyasaiGamesPlugin) {
             persist(id)
           }
         }
+    if (runtimeDirty) persistRuntime()
+    enabled = true
   }
 
   fun disable() {
     // 待機中・退出中のプレイヤーもSQLite退避を残す。次回有効化後に復元。
+    val opened = enabled
     enabled = false
-    if (::store.isInitialized) {
-      if (::mechanics.isInitialized) persistRuntime()
-      store.close()
-    }
+    // open が途中で失敗した場合、読みかけの状態を上書きしない。
+    if (::store.isInitialized) store.use { if (opened) persistRuntime() }
   }
 
   fun later(ticks: Long, action: () -> Unit) {

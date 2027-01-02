@@ -101,6 +101,7 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
     event.isCancelled = true
     victim.health = maxHealth(victim)
     game.teams[victim.uniqueId] = "spectator"
+    game.markRuntimeDirty()
     val attacker = (event as? EntityDamageByEntityEvent)?.damager as? Player
     val caught = attacker != null && game.participant(attacker) && game.team(attacker) == "hunter"
     if (caught) {
@@ -278,6 +279,7 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
       sequences.add(uuid)
       val points = (game.discovery[uuid] ?: 0.0) + 1
       game.discovery[uuid] = points
+      game.markRuntimeDirty()
       p.inventory.removeItem(map.clone().apply { amount = 1 })
       sound(p, "entity.player.levelup", 1f, 1.2f)
       val display =
@@ -308,8 +310,7 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
 
   private fun typeMessage(p: Player, last: String, message: Int, character: Int) {
     if (!p.isOnline) {
-      radioNoise.remove(p.uniqueId)
-      sequences.remove(p.uniqueId)
+      finishSequence(p)
       return
     }
     if (message >= messages.size) {
@@ -336,8 +337,8 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
   }
 
   private fun finishSequence(p: Player) {
-    radioNoise.remove(p.uniqueId)
-    sequences.remove(p.uniqueId)
+    if (radioNoise.remove(p.uniqueId)) game.markRuntimeDirty()
+    if (sequences.remove(p.uniqueId)) game.markRuntimeDirty()
     if (p.isOnline) {
       p.showTitle(
           Title.title(

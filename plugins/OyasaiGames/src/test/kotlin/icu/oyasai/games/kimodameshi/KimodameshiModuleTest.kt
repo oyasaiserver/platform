@@ -3,6 +3,8 @@ package icu.oyasai.games.kimodameshi
 import icu.oyasai.games.OyasaiGamesPlugin
 import java.io.File
 import java.lang.reflect.Proxy
+import java.sql.DriverManager
+import java.sql.SQLException
 import java.util.UUID
 import java.util.logging.Logger
 import kotlin.test.*
@@ -321,5 +323,110 @@ class KimodameshiModuleTest {
       assertEquals(31.0, db { points(id) })
       assertEquals(22.0, recovery().getDouble("reward"))
     }
+  }
+
+  private fun sql(block: java.sql.Statement.() -> Unit) {
+    DriverManager.getConnection("jdbc:sqlite:${directory.resolve("kimodameshi.db")}").use { db ->
+      db.createStatement().use { it.block() }
+    }
+  }
+
+  private fun watchRuntime() = sql {
+    execute("CREATE TABLE writes(yaml TEXT)")
+    for (event in listOf("INSERT", "UPDATE")) {
+      execute(
+          "CREATE TRIGGER log_$event AFTER $event ON kimodameshi_runtime BEGIN INSERT INTO writes VALUES (NEW.yaml); END"
+      )
+    }
+  }
+
+  private fun writes(): List<String> = buildList {
+    sql {
+      executeQuery("SELECT yaml FROM writes ORDER BY rowid").use {
+        while (it.next()) add(it.getString(1))
+      }
+    }
+  }
+
+  // ワールドやチェストを用意せず、準備待ちや保存障害の境界から進める。
+  private fun KimodameshiModule.session() =
+      KimodameshiModule::class
+          .java
+          .getDeclaredField("session")
+          .apply { isAccessible = true }
+          .get(this) as KimodameshiSession
+
+  @Test
+  fun `idle ticks and score queries never write but reservations persist immediately`() {
+    withGame {
+      watchRuntime()
+      repeat(1200) { tick.run() }
+      assertTrue(writes().isEmpty())
+      assertTrue(execute(alice, "joingame", "normal"))
+      assertTrue(execute(alice, "points"))
+      repeat(40) { tick.run() }
+      assertEquals(1, writes().size)
+      assertEquals(listOf(id.toString()), runtime().getStringList("joined.normal"))
+    }
+    assertEquals(2, writes().size) // 停止時の最終保存
+    withGame {
+      repeat(40) { tick.run() }
+      assertEquals(2, writes().size)
+      assertEquals(listOf(id.toString()), session().joined.getValue("normal").map(UUID::toString))
+    }
+  }
+
+  @Test
+  fun `preparation saves only changes and checkpoints immediately before the first timer tick`() =
+      withGame {
+        val game = session()
+        watchRuntime()
+        game.state = "preparing"
+        game.pending = 3
+        repeat(100) { tick.run() }
+        assertEquals(1, writes().size)
+        assertEquals(3, runtime().getInt("preparation_pending"))
+        game.pending--
+        repeat(10) { tick.run() }
+        assertEquals(2, writes().size)
+        assertEquals(2, runtime().getInt("preparation_pending"))
+        game.pending = 0
+        tick.run()
+        assertEquals(3, writes().size)
+        assertEquals("grace", runtime().getString("state"))
+        assertTrue(runtime().getBoolean("inventory-checkpointed"))
+        assertEquals(900, runtime().getInt("timer"))
+        repeat(9) { tick.run() }
+        assertEquals(4, writes().size)
+        assertEquals(899, runtime().getInt("timer"))
+      }
+
+  @Test
+  fun `a failed reservation write retries the current state without losing a later edit`() =
+      withGame {
+        watchRuntime()
+        sql {
+          execute(
+              "CREATE TRIGGER fail BEFORE INSERT ON kimodameshi_runtime BEGIN SELECT RAISE(ABORT,'blocked'); END"
+          )
+        }
+        assertFailsWith<SQLException> { execute(alice, "joingame", "normal") }
+        assertTrue(writes().isEmpty())
+        sql { execute("DROP TRIGGER fail") }
+        repeat(20) { tick.run() }
+        assertEquals(listOf(id.toString()), runtime().getStringList("joined.normal"))
+        assertTrue(execute(alice, "joingame", "hunter"))
+        repeat(20) { tick.run() }
+        assertEquals(2, writes().size)
+        assertEquals(listOf(id.toString()), runtime().getStringList("joined.hunter"))
+        assertTrue(runtime().getStringList("joined.normal").isEmpty())
+      }
+
+  @Test
+  fun `a failed load must not replace the original runtime when the module shuts down`() {
+    val broken = "state: playing\nparticipants: [broken-uuid]\n"
+    db { saveRuntime(broken) }
+    assertFailsWith<IllegalArgumentException> { withGame { fail("invalid runtime") } }
+    assertEquals(broken, db { runtime() })
   }
 }

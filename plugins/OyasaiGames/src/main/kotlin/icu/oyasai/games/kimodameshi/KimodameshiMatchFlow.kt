@@ -97,6 +97,7 @@ internal fun KimodameshiSession.tick() {
           it.saveData()
         }
         inventoryCheckpointed = true
+        persistRuntime()
       } catch (failure: Exception) {
         plugin.logger.log(
             java.util.logging.Level.SEVERE,
@@ -114,6 +115,7 @@ internal fun KimodameshiSession.tick() {
   if (ticks % 20L == 0L && active()) {
     if (timer > 0) {
       timer--
+      runtimeDirty = true
       if (state == "grace" && timer <= 870) {
         state = "playing"
         broadcast("§c【警告】鬼が放出されました！")
@@ -124,7 +126,7 @@ internal fun KimodameshiSession.tick() {
       }
     } else endGame("time", true)
   }
-  if (ticks % 20L == 0L || state == "preparing") persistRuntime()
+  if (runtimeDirty && (state == "preparing" || ticks % 20L == 0L)) persistRuntime()
 }
 
 internal fun KimodameshiSession.checkRunnerCount() {

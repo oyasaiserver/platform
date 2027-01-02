@@ -58,6 +58,7 @@ internal fun KimodameshiSession.handleCommand(
         p.sendMessage("§c前回ゲームの復元処理が完了していません。再接続するか管理者に連絡してください。")
         return true
       }
+      val before = joined.mapValues { it.value.toList() }
       joined.values.forEach { it.remove(p.uniqueId) }
       if (joined.getValue("normal").size + joined.getValue("hunter").size >= 10) {
         joined.getValue("spectator").add(p.uniqueId)
@@ -67,13 +68,14 @@ internal fun KimodameshiSession.handleCommand(
         joined.getValue(if (hunter) "hunter" else "normal").add(p.uniqueId)
         p.sendMessage(if (hunter) "§b[予約] 鬼を希望して予約しました！" else "§b[予約] 通常参加として予約しました！")
       }
+      if (joined != before) runtimeDirty = true
     }
     "leavegame" -> {
       if (state != "waiting") {
         sender.sendMessage("§c現在は予約を取り消せません。")
         return true
       }
-      joined.values.forEach { it.remove((sender as Player).uniqueId) }
+      joined.values.forEach { if (it.remove((sender as Player).uniqueId)) runtimeDirty = true }
       sender.sendMessage("§a参加予約を取り消しました。")
     }
     "startgame" -> startGame(sender)
@@ -100,13 +102,14 @@ internal fun KimodameshiSession.handleCommand(
       if (args.size < 2) return false
       val p = requiredPlayer(0) ?: return true
       val role = args.drop(1).joinToString(" ")
-      teams[p.uniqueId] = role
+      if (teams.put(p.uniqueId, role) != role) runtimeDirty = true
       sender.sendMessage("§a${p.name} をチーム [$role] に設定しました。")
     }
     "clearteams" -> {
       if (state != "waiting")
           sender.sendMessage("§cゲーム中は /clearteams を使用できません。/stopgame で安全に復元してください。")
       else {
+        if (teams.isNotEmpty()) runtimeDirty = true
         teams.clear()
         sender.sendMessage("§c全プレイヤーのチーム情報をリセットしました。")
       }
@@ -153,8 +156,8 @@ internal fun KimodameshiSession.handleCommand(
           }
       if (!next.isFinite()) return false
       when (type.lowercase()) {
-        "discovery" -> discovery[id] = next
-        "kill" -> kills[id] = next
+        "discovery" -> if (discovery.put(id, next) != next) runtimeDirty = true
+        "kill" -> if (kills.put(id, next) != next) runtimeDirty = true
         "event" -> store.setPoints(id, next)
       }
       sender.sendMessage(
