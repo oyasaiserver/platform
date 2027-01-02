@@ -61,6 +61,7 @@
         ./nix/flake-parts/constants.nix
         ./nix/flake-parts/devshells.nix
         ./nix/flake-parts/docker.nix
+        ./nix/flake-parts/integration-tests.nix
         ./nix/flake-parts/misc.nix
         ./nix/flake-parts/oyasai-scope.nix
         ./nix/flake-parts/treefmt.nix

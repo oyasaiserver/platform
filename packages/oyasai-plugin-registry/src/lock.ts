@@ -2,7 +2,8 @@
 import { ok } from "node:assert/strict";
 import { hash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { argv, stderr } from "node:process";
+import { argv, env, stderr } from "node:process";
+import { lockLibraries } from "./libraries.ts";
 
 type RegistryEntry =
   | { type: "modrinth"; slug: string; skipVersionCheck?: boolean }
@@ -101,7 +102,9 @@ const zipMagic = [0x50, 0x4b, 0x03, 0x04] as const;
 
 const hashAlgo = "sha256" as const;
 
-async function computeHash(url: string): Promise<string> {
+async function fetchJar(
+  url: string,
+): Promise<{ bytes: Uint8Array; hash: string }> {
   const response = await fetch(url);
   const bytes = await response.bytes();
   ok(
@@ -109,7 +112,7 @@ async function computeHash(url: string): Promise<string> {
     `Expected a JAR (ZIP) file but got wrong magic bytes at ${url}`,
   );
   const digest = hash(hashAlgo, bytes, "base64");
-  return `${hashAlgo}-${digest}`;
+  return { bytes, hash: `${hashAlgo}-${digest}` };
 }
 
 if (import.meta.main) {
@@ -126,7 +129,14 @@ if (import.meta.main) {
     Record<string, RegistryEntry>
   >;
 
+  // Paper servers with the plugins that aren't in the registry, by MC version
+  ok(env.LOCK_SERVERS, "LOCK_SERVERS is not set. Run this through Nix.");
+  const servers = JSON.parse(env.LOCK_SERVERS) as Record<string, string>;
+
   const lock: LockFile = {};
+  const paperPlugins = Object.fromEntries(
+    mcVersions.map((v) => [v, new Map<string, Uint8Array>()]),
+  );
 
   for (const [id, platforms] of Object.entries(registry)) {
     for (const [platform, entry] of Object.entries(platforms)) {
@@ -134,7 +144,7 @@ if (import.meta.main) {
       if (UNVERSIONED_PLATFORMS.has(platform)) {
         stderr.write(`lock  ${id}@${platform} ... `);
         const url = await resolveStableUrl(id, platform, undefined, entry);
-        const hash = await computeHash(url);
+        const { hash } = await fetchJar(url);
         lock[id][platform] = { url, hash };
         stderr.write("done\n");
       } else {
@@ -145,13 +155,27 @@ if (import.meta.main) {
         for (const mcVersion of mcVersions) {
           stderr.write(`lock  ${id}@${platform}@${mcVersion} ... `);
           const url = await resolveStableUrl(id, platform, mcVersion, entry);
-          const hash = await computeHash(url);
+          const { bytes, hash } = await fetchJar(url);
           versionedEntry[mcVersion] = { url, hash };
+          if (platform === "paper") paperPlugins[mcVersion]?.set(id, bytes);
           stderr.write("done\n");
         }
       }
     }
   }
+
+  const libraries: Awaited<ReturnType<typeof lockLibraries>> = {};
+  for (const [mcVersion, plugins] of Object.entries(paperPlugins)) {
+    stderr.write(`lock  libraries@${mcVersion} ... `);
+    const server = servers[mcVersion];
+    ok(server, `No server to lock libraries with for ${mcVersion}`);
+    Object.assign(libraries, await lockLibraries(server, plugins));
+    stderr.write("done\n");
+  }
+  writeFileSync(
+    "libraries.lock.json",
+    `${JSON.stringify(libraries, Object.keys(libraries).sort().concat("hash", "url"), 2)}\n`,
+  );
 
   console.log(JSON.stringify(lock, null, 2));
 }

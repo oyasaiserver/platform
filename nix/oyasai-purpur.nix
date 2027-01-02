@@ -7,6 +7,7 @@
   writeShellApplication,
   writeTextFile,
   formats,
+  oyasai-plugin-registry,
   coreutils,
   purpurServers,
 }:
@@ -15,6 +16,7 @@
   name,
   version,
   plugins ? [ ],
+  pluginLibraries ? oyasai-plugin-registry.libraries,
   icon ? null,
   properties ? { },
   paperConfig ? null,
@@ -62,6 +64,11 @@ let
       # Cleaner to inject as `--add-plugin` but doesn't work with Plugman well :(
       ${lib.optionalString (plugins != [ ]) ''
         cp --no-preserve=ownership,mode ${lib.concatStringsSep " " plugins} plugins
+      ''}
+
+      # Libraries that plugins would otherwise download on startup
+      ${lib.optionalString (pluginLibraries != null) ''
+        cp --recursive --dereference --no-preserve=ownership,mode ${pluginLibraries}/. .
       ''}
 
       # Floodgate key.pem is 16 raw bytes (AES-128), base64-encoded in the envvar.
