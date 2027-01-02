@@ -9,6 +9,8 @@ import java.io.File
 import java.lang.reflect.Proxy
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.TimeUnit
 import kotlin.test.*
 import org.bukkit.configuration.file.YamlConfiguration
 import org.junit.jupiter.api.io.TempDir
@@ -17,6 +19,8 @@ class PayoutRecoveryTest {
   private val id = UUID.randomUUID()
   private val match = UUID.randomUUID().toString()
   private val success = EconomyResult.Success(20, 20)
+  private val tasks = ConcurrentLinkedQueue<Runnable>()
+  private val games = listOf("pvp", "bedwars", "tntrun")
 
   private fun bank(folder: File, deposit: () -> EconomyOperation): PvpEconomy {
     val api =
@@ -28,7 +32,7 @@ class PayoutRecoveryTest {
           assertEquals(listOf("yen", id, 20L, false), args!!.toList())
           deposit()
         } as OyasaiEconomyApi
-    return PvpEconomy(folder, api)
+    return PvpEconomy(folder, api) { tasks.add(it) }
   }
 
   private fun submit(folder: File, bank: PvpEconomy) {
@@ -72,7 +76,11 @@ class PayoutRecoveryTest {
     // Only start processing the FIFO after Games returns. Lose the completion on shutdown.
     PayoutDatabase(folder, false).use { db ->
       db.join(id)
-      val first = bank(folder) { db.deposit(id, 20) }
+      val first =
+          bank(folder) {
+            assertEquals("uncertain", state(folder))
+            db.deposit(id, 20)
+          }
       try {
         submit(folder, first)
       } finally {
@@ -80,6 +88,8 @@ class PayoutRecoveryTest {
       }
       db.drain()
       assertEquals(1L, db.deposits())
+      assertEquals(1, tasks.size)
+      tasks.clear()
     }
     PayoutDatabase(folder, true).use { db ->
       val restarted = bank(folder) { db.deposit(id, 20) }
@@ -95,7 +105,7 @@ class PayoutRecoveryTest {
 
   @Test
   fun `exceptional completion remains blocked across replay`(@TempDir root: File) {
-    for (game in listOf("pvp", "bedwars", "tntrun")) {
+    for (game in games) {
       val folder = File(root, game)
       submit(
           folder,
@@ -127,30 +137,138 @@ class PayoutRecoveryTest {
   }
 
   @Test
-  fun `known rejection or failed save is retried once`(@TempDir root: File) {
-    for (game in listOf("pvp", "bedwars", "tntrun")) {
-      for (accepted in listOf(false, true)) {
-        val folder = File(root, "$accepted/$game")
-        submit(
-            folder,
-            bank(folder) {
-              EconomyOperation(
-                  accepted,
-                  CompletableFuture.completedFuture(EconomyResult.Failed("rejected")),
-              )
-            },
-        )
-        var deposits = 0
-        val restarted =
-            bank(folder) {
-              deposits++
-              EconomyOperation(true, CompletableFuture.completedFuture(success))
-            }
-        repeat(2) { restarted.retry() }
-        submit(folder, restarted)
-        assertEquals(1, deposits)
-        assertEquals("paid", state(folder))
+  fun `rejection needs no completion and keeps a retryable payment`(@TempDir root: File) {
+    for (game in games) {
+      val folder = File(root, game)
+      submit(folder, bank(folder) { EconomyOperation(false, CompletableFuture()) })
+      assertEquals("retryable", state(folder))
+      var deposits = 0
+      val restarted =
+          bank(folder) {
+            deposits++
+            EconomyOperation(true, CompletableFuture.completedFuture(success))
+          }
+      repeat(2) { restarted.retry() }
+      submit(folder, restarted)
+      assertEquals(1, deposits)
+      assertEquals("paid", state(folder))
+    }
+  }
+
+  @Test
+  fun `accepted failure can follow a real commit`(@TempDir root: File) {
+    for (game in games) {
+      val folder = File(root, game).apply { mkdirs() }
+      PayoutDatabase(folder, true).use { db ->
+        db.join(id)
+        db.loseCommitReply()
+        lateinit var operation: EconomyOperation
+        submit(folder, bank(folder) { db.deposit(id, 20).also { operation = it } })
+        assertTrue(operation.accepted)
+        assertIs<EconomyResult.Failed>(operation.completion.get(10, TimeUnit.SECONDS))
+      }
+      while (tasks.isNotEmpty()) tasks.remove().run()
+      val restarted = bank(folder) { error("Lost acknowledgement replayed") }
+      restarted.retry()
+      submit(folder, restarted)
+      assertEquals("uncertain", state(folder))
+      PayoutDatabase(folder, true).use { db ->
+        assertEquals(listOf(20L, 1L), listOf(db.balance(id), db.deposits()))
       }
     }
+  }
+
+  @Test
+  fun `a late success is applied once on the game thread`(@TempDir root: File) {
+    for (game in games) {
+      val folder = File(root, game).apply { mkdirs() }
+      PayoutDatabase(folder, false).use { db ->
+        db.join(id)
+        try {
+          submit(folder, bank(folder) { db.deposit(id, 20) })
+          val reloaded = bank(folder) { error("In-flight payment replayed") }
+          reloaded.retry()
+          submit(folder, reloaded)
+          assertTrue(reloaded.hasUncertain(id))
+        } finally {
+          db.start()
+        }
+        db.drain()
+        assertEquals("uncertain", state(folder))
+        tasks.remove().run()
+        assertEquals("paid", state(folder))
+        assertTrue(tasks.isEmpty())
+      }
+      val restarted = bank(folder) { error("Paid twice") }
+      restarted.retry()
+      submit(folder, restarted)
+      assertFalse(restarted.hasUncertain(id))
+      PayoutDatabase(folder, true).use { db ->
+        assertEquals(listOf(20L, 1L), listOf(db.balance(id), db.deposits()))
+      }
+    }
+  }
+
+  @Test
+  fun `thrown cancelled and inconsistent deposits stay blocked`(@TempDir root: File) {
+    for (game in games) {
+      val folder = File(root, "throw/$game")
+      assertFailsWith<IllegalStateException> { submit(folder, bank(folder) { error("provider") }) }
+      val restarted = bank(folder) { error("Thrown deposit replayed") }
+      restarted.retry()
+      submit(folder, restarted)
+      assertTrue(restarted.hasUncertain(id))
+      for (cancel in listOf(true, false)) {
+        val dir = File(root, "$cancel/$game")
+        val future = CompletableFuture<EconomyResult>()
+        submit(dir, bank(dir) { EconomyOperation(true, future) })
+        if (cancel) future.cancel(false) else future.complete(EconomyResult.Success(19, 19))
+        tasks.remove().run()
+        bank(dir) { error("Uncertain deposit replayed") }.retry()
+        assertEquals("uncertain", state(dir))
+      }
+    }
+  }
+
+  @Test
+  fun `out of order completions reload the file and ignore superseded attempts`(
+      @TempDir folder: File
+  ) {
+    val a = CompletableFuture<EconomyResult>()
+    val b = CompletableFuture<EconomyResult>()
+    bank(folder) { EconomyOperation(true, a) }.pay(id, 20, "a")
+    bank(folder) { EconomyOperation(true, b) }.pay(id, 20, "b")
+    val file = File(folder, "payments.yml")
+    fun ledger() = YamlConfiguration().apply { load(file) }
+    val current = ledger()
+    current.set("credits.a.attempt", "replacement")
+    saveYaml(file, current)
+    b.complete(success)
+    a.complete(success)
+    repeat(2) { tasks.remove().run() }
+    assertEquals("paid", ledger().getString("credits.b.state"))
+    assertEquals("uncertain", ledger().getString("credits.a.state"))
+    assertEquals("replacement", ledger().getString("credits.a.attempt"))
+  }
+
+  @Test
+  fun `failure to publish a new state never authorizes a duplicate`(@TempDir folder: File) {
+    val obstacle = File(folder, "payments.yml.tmp")
+    val rejected = bank(folder) { EconomyOperation(false, CompletableFuture()) }
+    rejected.pay(id, 20, match)
+    assertTrue(obstacle.mkdir())
+    assertFailsWith<java.io.IOException> {
+      bank(folder) { error("Sent without a journal") }.retry()
+    }
+    assertEquals("retryable", state(folder))
+    assertTrue(obstacle.delete())
+    val done = CompletableFuture<EconomyResult>()
+    bank(folder) { EconomyOperation(true, done) }.retry()
+    assertTrue(obstacle.mkdir())
+    done.complete(success)
+    tasks.remove().run()
+    assertTrue(obstacle.delete())
+    bank(folder) { error("Replayed after a failed save") }.retry()
+    assertEquals("uncertain", state(folder))
   }
 }

@@ -6,6 +6,10 @@ import io.oyasai.economy.MutationContext;
 import io.oyasai.economy.api.EconomyOperation;
 import io.oyasai.economy.api.EconomyResult;
 import java.io.File;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +46,24 @@ final class PayoutDatabase implements AutoCloseable {
 
   void drain() {
     if (!db.drain()) throw new AssertionError("Economy worker failed");
+  }
+
+  // Let SQLite commit, then simulate losing the acknowledgement on the way back to the worker.
+  void loseCommitReply() throws ReflectiveOperationException {
+    drain();
+    var connection = db.getConnection();
+    var field = EconomyDatabase.class.getDeclaredField("connection");
+    field.setAccessible(true);
+    field.set(db, Proxy.newProxyInstance(getClass().getClassLoader(),
+        new Class<?>[] {Connection.class}, (proxy, method, args) -> {
+          try {
+            var result = method.invoke(connection, args);
+            if (method.getName().equals("commit")) throw new SQLException("lost commit reply");
+            return result;
+          } catch (InvocationTargetException e) {
+            throw e.getCause();
+          }
+        }));
   }
 
   long balance(UUID id) {

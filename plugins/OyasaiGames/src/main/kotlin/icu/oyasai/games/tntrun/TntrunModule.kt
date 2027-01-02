@@ -138,7 +138,7 @@ class TntrunModule(internal val plugin: OyasaiGamesPlugin) : Listener, TabExecut
       if (plugin.server.pluginManager.isPluginEnabled("OyasaiEconomy")) {
         provider =
             Bukkit.getServicesManager().getRegistration(OyasaiEconomyApi::class.java)?.provider
-        bank = provider?.let { PvpEconomy(folder, it) }
+        bank = provider?.let { PvpEconomy(folder, it, plugin) }
       }
       File(folder, "purchases")
           .listFiles()
