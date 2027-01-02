@@ -4,6 +4,8 @@ import io.oyasai.economy.OyasaiEconomyPlugin
 import io.oyasai.economy.api.EconomyOperation
 import io.oyasai.economy.api.EconomyResult
 import io.oyasai.economy.api.OyasaiEconomyApi
+import io.oyasai.economy.api.TrackedWithdrawals
+import io.oyasai.economy.api.WithdrawalStatus
 import io.oyasai.oyasaiAdminTools.OyasaiAdminTools
 import io.oyasai.oyasaiAdminTools.commands.KakutyoCommandExecutor
 import io.oyasai.oyasaiAdminTools.commands.WorldBorderCommandExecutor
@@ -100,11 +102,13 @@ class KakutyoCommandTest {
 
   private val sender = player("Staff", UUID(0, 1), senderMessages)
   private val target = player("Builder", targetId, targetMessages)
+  private var lookup = WithdrawalStatus.UNKNOWN
   private val economy =
-      fake<OyasaiEconomyApi> { method, args ->
+      fake<TrackedWithdrawals> { method, args ->
         when (method) {
           "balance" -> 100L
-          "withdraw" -> {
+          "withdrawalStatus" -> lookup
+          "withdrawTracked" -> {
             check(Thread.currentThread() === main)
             check(args!!.take(3) == listOf("token", targetId, 100L))
             debits++
@@ -388,16 +392,23 @@ class KakutyoCommandTest {
         pump()
         assertFalse(drain())
         pump()
-        assertEquals(listOf("REJECTED"), states())
+        assertEquals(listOf("CHECK_PAYMENT"), states())
         assertEquals(listOf(0, 0, 100, false, 0), observe())
       }
     }
     assertEquals(100L to 0, ledgerSnapshot())
+    withLedger {
+      fixture {
+        pump()
+        assertEquals(listOf("REJECTED"), states())
+        assertEquals(listOf(0, 0, 100, false, 0), observe())
+      }
+    }
     assertEquals(100, reloaded())
   }
 
   @Test
-  fun durableTokenPaymentWithMissingReceiptStaysIdentifiableAndHeld() {
+  fun paymentWithoutLocalReceiptIsHeldUntilTheRealLedgerIsAvailable() {
     withLedger {
       fixture {
         sql(
@@ -423,15 +434,14 @@ class KakutyoCommandTest {
       assertTrue(senderMessages.last().contains(order.id.toString()))
       assertEquals(0, debits)
       assertEquals(100, loadBorders().getValue("test").radiusX)
-      // A verified debit can be reconciled offline. No withdrawal or credit is replayed.
-      sql(
-          "UPDATE expansion_orders SET state='PAID' WHERE id='${order.id}' AND state='CHECK_PAYMENT'"
-      )
     }
-    fixture {
-      pump()
-      assertEquals(listOf("APPLIED"), states())
-      assertEquals(0, debits)
+    withLedger {
+      fixture {
+        pump()
+        assertEquals(listOf("APPLIED"), states())
+        assertEquals(listOf(1, 1, 150, true, 1), observe())
+        assertEquals(0, debits)
+      }
     }
     assertEquals(0L to 1, ledgerSnapshot())
     assertEquals(150, reloaded())
@@ -623,27 +633,63 @@ class KakutyoCommandTest {
   }
 
   @Test
-  fun unchargedOrderClearedAfterReconciliationDoesNotExpandOnRestart() {
+  fun sameAccountAndSameAmountUnderAnotherIdNeverProvePayment() {
+    withLedger {
+      fixture {
+        runCommand()
+        flush()
+        val order = BorderExpansionStore(this).pending().single().first
+        val api = provider as TrackedWithdrawals
+        val otherId = UUID.randomUUID()
+        assertTrue(api.withdrawTracked("token", targetId, 100, otherId).accepted)
+        assertTrue(drain())
+        assertEquals(
+            WithdrawalStatus.ABSENT,
+            api.withdrawalStatus("token", targetId, 100, order.id),
+        )
+      }
+    }
+    withLedger {
+      fixture {
+        pump()
+        assertEquals(listOf("REJECTED"), states())
+        assertEquals(listOf(0, 0, 100, false, 0), observe())
+        assertFalse(WorldBorderManager.expansions.busy(sender, "test"))
+      }
+    }
+    assertEquals(0L to 1, ledgerSnapshot())
+    assertEquals(100, reloaded())
+  }
+
+  @Test
+  fun untrackedProviderCannotChargeOrResolveAnOrder() {
     fixture {
       runCommand()
       flush()
-      val order = BorderExpansionStore(this).pending().single().first
-      assertEquals(0, debits)
-      sql(
-          "UPDATE expansion_orders SET state='REJECTED' WHERE id='${order.id}' AND state='CHECK_PAYMENT'"
-      )
     }
+    provider = fake<OyasaiEconomyApi> { _, _ -> error("legacy provider should not be called") }
     fixture {
       pump()
-      assertEquals(listOf("REJECTED"), states())
+      assertEquals(listOf("CHECK_PAYMENT"), states())
       assertEquals(listOf(0, 0, 100, false, 0), observe())
+    }
+  }
+
+  @Test
+  fun aNewOrderRequiresReceiptSupport() {
+    provider = fake<OyasaiEconomyApi> { _, _ -> error("legacy provider should not be called") }
+    fixture {
+      runCommand()
+      pump()
+      assertTrue(senderMessages.last().contains("取引番号"))
+      assertTrue(states().isEmpty())
       assertEquals(0, debits)
-      assertFalse(WorldBorderManager.expansions.busy(sender, "test"))
     }
   }
 
   @Test
   fun externallyChangedCenterIsNotOverwrittenOnRecovery() {
+    lookup = WithdrawalStatus.COMMITTED
     fixture {
       runCommand()
       pump()
@@ -666,6 +712,7 @@ class KakutyoCommandTest {
 
   @Test
   fun differentRadiiShapeAndCenterSurvivePaidRestart() {
+    lookup = WithdrawalStatus.COMMITTED
     val before = WorldBorderData(1.5, -2.25, 90, 120, false)
     AdminDb(file, logger).use { db ->
       db.open()

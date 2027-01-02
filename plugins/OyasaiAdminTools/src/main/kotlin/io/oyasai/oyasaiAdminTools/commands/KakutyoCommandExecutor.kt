@@ -2,6 +2,8 @@ package io.oyasai.oyasaiAdminTools.commands
 
 import io.oyasai.economy.api.EconomyResult
 import io.oyasai.economy.api.OyasaiEconomyApi
+import io.oyasai.economy.api.TrackedWithdrawals
+import io.oyasai.economy.api.WithdrawalStatus
 import io.oyasai.oyasaiAdminTools.OyasaiAdminTools
 import io.oyasai.oyasaiAdminTools.worldborder.BorderExpansion
 import io.oyasai.oyasaiAdminTools.worldborder.Payment
@@ -59,9 +61,14 @@ object KakutyoCommandExecutor : CommandExecutor, TabCompleter {
     val currentWorldName = sender.world.name
     val expansions = WorldBorderManager.expansions
     if (expansions.busy(sender, currentWorldName)) return true
-    val tmPlugin = Bukkit.getServicesManager().load(OyasaiEconomyApi::class.java)
+    val tmPlugin =
+        try {
+          Bukkit.getServicesManager().load(OyasaiEconomyApi::class.java) as? TrackedWithdrawals
+        } catch (_: LinkageError) {
+          null
+        }
     if (tmPlugin == null) {
-      sender.sendMessage("OyasaiEconomyが見つかりませんでした。; ;")
+      sender.sendMessage("§c取引番号を照合できる OyasaiEconomy が必要です。")
       return true
     }
     // 現在のトークン残高確認
@@ -112,7 +119,7 @@ object KakutyoCommandExecutor : CommandExecutor, TabCompleter {
       ) {
         return@start CompletableFuture.completedFuture(Payment.REJECTED)
       }
-      val operation = tmPlugin.withdraw("token", order.payer, points)
+      val operation = tmPlugin.withdrawTracked("token", order.payer, points, order.id)
       if (!operation.accepted) return@start CompletableFuture.completedFuture(Payment.REJECTED)
       operation.completion.thenApply { result ->
         when (result) {
@@ -120,8 +127,17 @@ object KakutyoCommandExecutor : CommandExecutor, TabCompleter {
             check(result.delta == -points) { "Unexpected withdrawal delta" }
             Payment.PAID
           }
-          is EconomyResult.InsufficientFunds,
-          is EconomyResult.Failed -> Payment.REJECTED
+          is EconomyResult.InsufficientFunds -> Payment.REJECTED
+          is EconomyResult.Failed -> {
+            // A stopped writer cannot rule out a commit followed by a lost reply.
+            check(
+                tmPlugin.withdrawalStatus("token", order.payer, points, order.id) ==
+                    WithdrawalStatus.ABSENT
+            ) {
+              "Cannot verify failed debit"
+            }
+            Payment.REJECTED
+          }
           null -> error("Missing withdrawal result")
         }
       }

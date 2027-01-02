@@ -17,11 +17,13 @@ internal data class BalanceWrite(
     val transferId: String? = null,
     val note: String? = null,
     val senderName: String? = null,
+    val withdrawalId: UUID? = null,
 )
 
 internal data class MutationContext(
     val actorUuid: UUID? = null,
     val notificationType: NotificationType? = null,
+    val withdrawalId: UUID? = null,
 )
 
 internal enum class NotificationType {

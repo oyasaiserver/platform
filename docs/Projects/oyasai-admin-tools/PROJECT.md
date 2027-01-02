@@ -6,6 +6,8 @@ source_of_truth: "plugins/OyasaiAdminTools/"
 related_paths:
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/OyasaiAdminTools.kt
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/storage/
+  - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/worldborder/
+  - plugins/OyasaiEconomy/src/main/kotlin/io/oyasai/economy/api/TrackedWithdrawals.kt
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/bulletin/
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/staff/
   - plugins/OyasaiAdminTools/src/main/kotlin/io/oyasai/oyasaiAdminTools/assistant/
@@ -124,14 +126,14 @@ last_validated: "2026-10-20"
 
 | `expansion_orders.state` | 保存した事実と復旧時の処理 |
 |---|---|
-| `CHECK_PAYMENT` | 引落し前に取引 UUID、ワールド、実行者と支払者の UUID、ポイント、開始時刻、変更前の中心・形状・両半径を記録した。引落し済みかは未確定。例外・応答不明・決済結果の記録失敗もこの状態で保留し、再引落しや自動返金をしない。 |
+| `CHECK_PAYMENT` | 引落し前に取引 UUID、ワールド、実行者と支払者の UUID、ポイント、開始時刻、変更前の中心・形状・両半径を記録した。起動時・再読込時に決済履歴が一致すれば `PAID`、該当なしが確定すれば `REJECTED` に進める。結果不明なら保留を続ける。 |
 | `REJECTED` | 引落し前の中止、受付拒否、決済の失敗確定。境界を更新しない。 |
-| `PAID` | 決済の完了結果が `Success` で引落額が一致したか、照合で支払いを確認した。起動時と `/wb reload` で境界保存だけを再試行する。元の境界と一致しなければ保留する。 |
+| `PAID` | 決済の完了結果が `Success` で引落額が一致したか、照合で支払いを確認した。起動時と `/wb reload` で決済履歴と元の境界が両方一致するときのみ境界保存を再試行する。 |
 | `APPLIED` | 変更後の両半径とこの状態を同じ SQLite トランザクションで保存した。起動時は保存値を読み込み、追加の引落し・加算・成功通知の再送はしない。 |
 
 処理中・要照合のワールドでは別の拡張と `/wb set`・`radius`・`clear` を止める。200 tick 後の確認中表示は処理を打ち切らず、遅れて確定した結果も受け取る。保存後にサーバースレッドで独自境界を差し替え、ロード済みならバニラ境界を reset し、オンラインの双方に通知する。反映失敗時は成功を通知せず、保存値は再読込できる。保存直後の停止や切断で通知を受け取れない場合がある。
 
-取引 UUID はこのプラグイン内の番号。現行の決済 API は呼出元の取引番号を受け取らない。決済応答が届いた場合は番号と結果をログにも残す。応答が残らず同額の引落しを区別できない場合、残高だけでは確定できない。
+`ExpansionPayment.kt` で [OyasaiEconomy](../oyasai-economy/PROJECT.md) の `TrackedWithdrawals` に取引 UUID、通貨 `token`、支払者 UUID、金額を照会する。支払いの有無を残高や同額の別取引から推測しない。照合時に再引落し・返金は行わない。サービスがない場合や旧版では新しい拡張を受け付けず、未解決の取引は保留する。
 
 ### イベント
 

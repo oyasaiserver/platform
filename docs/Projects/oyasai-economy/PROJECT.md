@@ -43,6 +43,18 @@ if (operation.accepted) {
 
 `balance` は利用できない通貨・口座に `null` を返す。`deposit`、`withdraw`、`set`、`reset`、`transfer` は `EconomyOperation` を返す。`accepted` はメモリ変更とキュー受付の即時判定、`completion` は保存結果を待てる `CompletableFuture<EconomyResult>`。結果は `Success`、`InsufficientFunds`、`Failed`。通知は既定で抑止し、`notify = true` で共通の通知を依頼できる。保存失敗後は操作を停止し、メモリ上の変更を巻き戻さない。
 
+### 取引番号を使う引落し
+
+既存のサービスが `TrackedWithdrawals` に対応していれば、`withdrawTracked(currency, uuid, amount, requestId)` で正の金額の引落しに呼出元の UUID を付けられる。番号は通貨・口座をまたいで一意にする。受付済み・保存済みの番号を再提出しても引き落とさない。再提出の拒否だけでは最初の引落しの結果は分からないため、`withdrawalStatus` に元の4引数を渡す。
+
+| 結果 | 意味 |
+|---|---|
+| `COMMITTED` | 取引番号、通貨、支払者、金額が一致する確定済みの履歴がある。 |
+| `ABSENT` | 照合可能で、この番号の履歴も処理中の引落しもない。 |
+| `UNKNOWN` | 書込中、引数の不一致、無効な金額、口座不明、保存障害や停止中。残高で推測せず照合を保留する。 |
+
+専用の引落しだけ `transactions` に `reason=api_withdraw`、`source=tracked_withdrawal`、`note=取引UUID` を記録する。残高と同じトランザクションで保存し、該当する履歴の `note` に部分一意インデックスを付ける。起動時にこの履歴から照合用の索引をメモリへ復元する。索引の大きさは番号付き引落しの件数に比例する。通常の `withdraw` や送金の `transfer_id` は変えない。
+
 ## イベントと表示
 
 `EconomyBalanceChangeEvent` と `EconomyTransferEvent` は通貨IDを持つ取消可能な共通イベント。キュー受付前に発火し、取消時は金額を変更しない。送金は送金イベントと両口座の残高イベントを通過した場合だけ、一つの保存処理で両側を変更する。イベントハンドラからの再入金額操作は拒否する。
@@ -66,5 +78,7 @@ API操作はメモリと有界FIFOキューだけを触る。専用ワーカー�
 コマンドは [player.md](player.md) を参照。権限は `oyasaieconomy.<id>.balance`、`.balance.others`、`.pay`、`.top`、`.admin` と `oyasaieconomy.reload`。balance/pay/topの既定は全員、others/admin/reloadはOP。旧権限名・旧動詞・旧別名は受け付けない。
 
 ## 検証
+
+`PluginIntegrationTest` は取引番号の重複を受付中・保存後・DB再オープン後に調べ、通貨・口座・金額の不一致、取消、履歴の挿入が無視された場合のロールバックを検査する。`OyasaiAdminTools` の `KakutyoCommandTest` は実台帳と境界の一時DBを再オープンして照合する。
 
 通貨IDをパラメータ化し、既定2通貨と追加通貨へ同じ操作・拒否条件を与える。SQLiteの制約・履歴照合・キュー満杯・drainも検査する。Bukkitを置き換える統合テストではAPI、コマンド、権限、イベント取消、giveall確認、オフライン通知を検査する。実サーバーの表示やクラスローダーは、このテストだけでは保証しない。

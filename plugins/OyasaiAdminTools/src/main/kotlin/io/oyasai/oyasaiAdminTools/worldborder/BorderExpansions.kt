@@ -38,14 +38,15 @@ internal class BorderExpansions(
     for ((order, paid) in pending) {
       if (order.id in running) continue
       reserved[order.world] = order.id
-      if (paid) {
-        running.add(order.id)
-        applyPaid(order)
-      } else {
+      val result = verifyPayment(order)
+      if (result == null || (paid && result != Payment.PAID)) {
         logger.warning(
             "Boundary expansion ${order.id} (${order.world}) requires payment reconciliation"
         )
+        continue
       }
+      running.add(order.id)
+      if (paid) applyPaid(order) else recordPayment(order, result)
     }
   }
 
@@ -86,8 +87,7 @@ internal class BorderExpansions(
   }
 
   private fun recordPayment(order: BorderExpansion, payment: Payment) {
-    // The provider cannot store our order ID. Preserve its reply even when the journal
-    // write fails or the callback arrives during shutdown. Never infer a debit from a balance.
+    // Preserve the response even if shutdown interrupts the local journal update.
     logger.info("Boundary expansion ${order.id} payment result: $payment")
     if (closed) return
     store.payment(order, payment == Payment.PAID).whenComplete { _, error ->
