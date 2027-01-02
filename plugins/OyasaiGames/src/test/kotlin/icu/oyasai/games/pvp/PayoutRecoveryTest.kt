@@ -88,7 +88,6 @@ class PayoutRecoveryTest {
       }
       db.drain()
       assertEquals(1L, db.deposits())
-      assertEquals(1, tasks.size)
       tasks.clear()
     }
     PayoutDatabase(folder, true).use { db ->
@@ -134,6 +133,51 @@ class PayoutRecoveryTest {
     restarted.retry()
     assertTrue(restarted.hasUncertain(id))
     assertEquals("uncertain", state(folder))
+  }
+
+  @Test
+  fun `reconciliation releases only the verified unpaid legacy credit`(@TempDir folder: File) {
+    val file = File(folder, "payments.yml")
+    fun read() = YamlConfiguration().apply { load(file) }
+    val initial = YamlConfiguration()
+    for (key in listOf("received", "unpaid", "unknown", "paid")) {
+      initial.set("credits.$key.player", id.toString())
+      initial.set("credits.$key.amount", 20)
+      initial.set(
+          "credits.$key.state",
+          when (key) {
+            "paid" -> "paid"
+            "unknown" -> "uncertain"
+            else -> "pending"
+          },
+      )
+    }
+    saveYaml(file, initial)
+    val old = bank(folder) { error("Unverified retry") }
+    old.retry()
+    assertTrue(old.hasUncertain(id))
+    val reviewed = read()
+    assertEquals("uncertain", reviewed.getString("credits.received.state"))
+    assertEquals("uncertain", reviewed.getString("credits.unpaid.state"))
+    reviewed.set("credits.received.state", "paid")
+    reviewed.set("credits.unpaid.state", "retryable")
+    saveYaml(file, reviewed)
+    var calls = 0
+    repeat(2) {
+      bank(folder) {
+            assertEquals("uncertain", read().getString("credits.unpaid.state"))
+            calls++
+            EconomyOperation(true, CompletableFuture.completedFuture(success))
+          }
+          .retry()
+    }
+    assertEquals(1, calls)
+    val after = read()
+    assertEquals("uncertain", after.getString("credits.unknown.state"))
+    for (key in listOf("received", "unpaid", "paid")) {
+      assertEquals("paid", after.getString("credits.$key.state"))
+      assertEquals(20L, after.getLong("credits.$key.amount"))
+    }
   }
 
   @Test

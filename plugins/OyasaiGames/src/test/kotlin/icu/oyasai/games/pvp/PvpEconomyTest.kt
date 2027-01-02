@@ -89,6 +89,35 @@ class PvpEconomyTest {
       } as OyasaiEconomyApi
 
   @Test
+  fun `interrupted settlement keeps debit and credit together across a restart`(
+      @TempDir folder: File
+  ) {
+    val done = CompletableFuture<EconomyResult>()
+    val queued = mutableListOf<Runnable>()
+    val key = bankForTest(folder, provider { _, _ -> }).charge(player(), 20)!!
+    fun ledger() = YamlConfiguration().apply { load(File(folder, "payments.yml")) }
+    val api =
+        Proxy.newProxyInstance(
+            OyasaiEconomyApi::class.java.classLoader,
+            arrayOf(OyasaiEconomyApi::class.java),
+        ) { _, method, _ ->
+          assertEquals("deposit", method.name)
+          assertEquals("settled", ledger().getString("debits.$key.state"))
+          assertEquals("uncertain", ledger().getString("credits.$key.state"))
+          EconomyOperation(true, done)
+        } as OyasaiEconomyApi
+    PvpEconomy(folder, api) { queued.add(it) }.refund(key)
+    val restarted = bankForTest(folder, provider { _, _ -> error("Refund replayed") })
+    restarted.retry()
+    restarted.refund(key)
+    done.complete(EconomyResult.Success(20, 20))
+    queued.single().run()
+    restarted.retry()
+    assertEquals("paid", ledger().getString("credits.$key.state"))
+    assertEquals("settled", ledger().getString("debits.$key.state"))
+  }
+
+  @Test
   fun `settlement and refunds are idempotent after process restart`(@TempDir folder: File) {
     val deposits = mutableListOf<Long>()
     val economy = provider { method, amount -> if (method == "deposit") deposits.add(amount) }

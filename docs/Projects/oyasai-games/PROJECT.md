@@ -102,7 +102,8 @@ OyasaiGames は、ミニゲーム・武器・生活アイテムをまとめた B
 ### 同期・非同期
 
 - Bukkit のコマンド、イベント、ワールド・インベントリ操作はサーバーのメインスレッドで実行します。ゲームの時間進行、Dice の物理更新、肝試しのスタミナ、線香花火、TNTRun の床更新などは Bukkit スケジューラーを使います。
-- ファイル・YAML・SQLite の読み書きと決済連携にも専用の非同期実行基盤はありません。特に肝試しの SQLite 操作、PvP の hard terrain snapshot（最大50万ブロック）、設定移行は呼び出し元スレッドで動きます。
+- ファイル・YAML・SQLite の読み書きに専用の非同期実行基盤はありません。特に肝試しの SQLite 操作、PvP の hard terrain snapshot（最大50万ブロック）、設定移行は呼び出し元スレッドで動きます。
+- PvP・BedWars・TNTRun の入金は経済 API の保存完了を待たずに戻り、遅れて届く結果をメインスレッドで台帳に反映します。台帳の同期書き込みと、参加費・賭け金・購入の引き落とし時の最大5秒の待ちは残ります。
 - BedWars のチャットは `AsyncChatEvent` からプレーンテキストを取り出し、プレイヤー・試合状態の処理をメインスレッドへ送ります。
 
 ### イベントと外部 API
@@ -348,6 +349,17 @@ T-34-85（`t34`）: 6.1×3.0×2.72 m、32 t、500 hp、54 km/h。85mm ZiS-S-53�
 経済連携は `io.oyasai.economy.api.OyasaiEconomyApi` を ServicesManager から取得する。金額はLongで、通貨IDを引数に渡す。円とトークンに別のAPIサービスは使わない。参照は既存口座だけを扱い、APIによる口座の自動作成はない。詳細は [OyasaiEconomy](../oyasai-economy/PROJECT.md) を参照。
 
 PvPの倍率設定modules.economy.bet.winFactorだけは有限で0以上の小数を許し、省略時は1とする。それ以外の金額設定と支払い記録は整数型だけを受け付ける。PvPの経済モジュールはEconomy/EconomyRefund、設定はmodules.economy、BedWarsの経済設定はeconomy。比例配当は倍率を掛けてから四捨五入（HALF_UP）してLongにし、Longの範囲を超えた試合は全員へ元金を返す。PvPの保存結果が不明な取引は自動再送しない。
+
+### PvP・BedWars・TNTRun の入金と再試行
+
+各ゲームの `payments.yml` に対し、`pvp/PvpEconomy.kt` が報酬・配当・返金を処理します。PvP の精算は引き落としと同じキー、BedWars はイベントから作ったキー、TNTRun は試合と勝者から作ったキーを使います。PvP の通常報酬は呼び出しごとに新しいキーを発行するため、重複防止は同じキーの範囲に限ります。
+
+1. 未送信の入金を `retryable` として保存します。精算では引き落としの `settled` と入金の作成を同じファイル置換で確定します。
+2. 送信前に `uncertain` と試行ごとの `attempt` を同期保存します。保存できなければ送信しません。精算額が0円の場合は送信せずに `paid` とし、0円の通常報酬は記録を作りません。
+3. 即時拒否（`accepted=false`）なら `retryable` に戻します。受付後は金額の一致する `Success` だけを `paid` にします。遅延完了時は台帳を読み直し、同じ試行が `uncertain` の場合だけ反映します。コミット後に応答を失うと `Failed` でも入金済みの場合があります。例外・キャンセル・停止・結果の保存失敗を含め、不明な入金は照合まで再送しません。
+4. 復旧時は旧版の `credits.*.state: pending` を金額・受取人・キーごと残して `uncertain` に移します。旧版では未送信と時間切れを区別できません。自動再送の対象は `retryable` だけです。経済サービスが利用可能なとき、PvP・BedWars は有効化時、TNTRun は既存データがあればゲーム無効時にも復旧します。外製 TNTRun が稼働中は復旧しません。
+
+`PayoutRecoveryTest` は経済サービスの窓口を模擬し、実際の書き込みキューと SQLite で残高と入金件数を再読込します。`DisabledTntrunPayoutTest` は Bukkit を模擬して無効時の起動処理を通します。
 
 ### PvP の旧経済設定の読み込み
 
