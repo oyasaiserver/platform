@@ -1,0 +1,380 @@
+package com.github.sahyuya.oyasaiMenu.engine
+
+import com.github.sahyuya.oyasaiMenu.model.PointShopItem
+import io.oyasai.economy.api.EconomyOperation
+import io.oyasai.economy.api.EconomyResult
+import io.oyasai.economy.api.OyasaiEconomyApi
+import java.lang.reflect.Proxy
+import java.nio.file.Path
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.logging.Logger
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.test.*
+import org.bukkit.Material
+import org.junit.jupiter.api.io.TempDir
+
+class ShopTradesTest {
+  @TempDir lateinit var directory: Path
+  private val id = UUID.randomUUID()
+  private val marker
+    get() = directory.resolve("$id.log")
+
+  private val messages = mutableListOf<String>()
+  private val calls = mutableListOf<Pair<String, Long>>()
+  private val tasks = mutableListOf<Pair<Long, () -> Unit>>()
+  private var tick = 0L
+  private var saved = 100L
+  private var reject = false
+  private var pending: CompletableFuture<EconomyResult>? = null
+  private var online = true
+  private var owned = false
+  private var closed = false
+  private var attempts = 0
+  private var delivered = 0
+  private var failAt = 0
+  private var refreshes = 0
+
+  // Keep the durable balance separate from acceptance. Complete writes only from the test.
+  private val api =
+      Proxy.newProxyInstance(javaClass.classLoader, arrayOf(OyasaiEconomyApi::class.java)) {
+          _,
+          method,
+          args ->
+        check(args[1] == id)
+        when (method.name) {
+          "balance" -> saved
+          "withdraw",
+          "deposit" -> {
+            val delta = (args[2] as Long) * if (method.name == "withdraw") -1 else 1
+            calls += (args[0] as String) to delta
+            if (reject || saved + delta < 0)
+                EconomyOperation(
+                    false,
+                    CompletableFuture.completedFuture(EconomyResult.Failed("rejected")),
+                )
+            else {
+              check(pending == null)
+              EconomyOperation(true, CompletableFuture<EconomyResult>().also { pending = it })
+            }
+          }
+          else -> error(method.name)
+        }
+      } as OyasaiEconomyApi
+
+  private fun newTrades() =
+      ShopTrades(
+          TradeJournal(directory) { it.run() },
+          { api },
+          { delay, task -> tasks += tick + delay to task },
+          { player, text ->
+            check(player == id)
+            messages += text
+          },
+          Logger.getAnonymousLogger().apply { useParentHandlers = false },
+      )
+
+  private val trades by lazy { newTrades() }
+
+  private fun advance(ticks: Long = 40) {
+    val until = tick + ticks
+    while (true) {
+      val next = tasks.minByOrNull { it.first } ?: break
+      if (next.first > until) break
+      tick = next.first
+      tasks.remove(next)
+      next.second()
+    }
+    tick = until
+  }
+
+  private fun complete(ok: Boolean = true, ticks: Long = 40) {
+    val operation = assertNotNull(pending)
+    pending = null
+    val delta = calls.last().second
+    if (ok) saved += delta
+    operation.complete(
+        if (ok) EconomyResult.Success(saved, delta) else EconomyResult.Failed("storage")
+    )
+    advance(ticks)
+  }
+
+  private val grant = "lp user %uuid% permission set example.permanent true"
+
+  private fun order(
+      cost: Long = 30L,
+      commands: List<String> = listOf("first", "second"),
+      close: Boolean = false,
+  ) =
+      PointOrder(
+          "test",
+          PointShopItem(
+              "item",
+              Material.STONE,
+              "stone",
+              emptyList(),
+              cost,
+              "success",
+              commands,
+              close,
+          ),
+      )
+
+  private fun buy(
+      order: PointOrder = order(),
+      confirmed: Boolean = true,
+      service: ShopTrades = trades,
+  ) {
+    order.submit(
+        confirmed,
+        service,
+        id,
+        { online },
+        { owned },
+        { closed = true },
+        {
+          attempts++
+          if (attempts == failAt) false
+          else {
+            delivered++
+            true
+          }
+        },
+        { messages += "success $it" },
+        { refreshes++ },
+    )
+    advance()
+  }
+
+  @Test
+  fun waitsForSaveAndDebitsExactlyOnceDespiteRepeatedClicks() {
+    buy()
+    assertEquals(listOf("token" to -30L), calls)
+    assertEquals(0, attempts)
+    assertTrue(messages.isEmpty())
+    buy()
+    assertContains(messages.single(), "処理中")
+    complete()
+    assertEquals(70, saved)
+    assertEquals(2, delivered)
+    assertEquals("success 70", messages.last())
+    assertEquals(1, calls.size)
+    assertEquals(1, refreshes)
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun failedWriteDoesNotDeliverRefundOrAnnounceSuccess() {
+    buy()
+    complete(false)
+    assertEquals(100, saved)
+    assertEquals(0, attempts)
+    assertEquals(1, calls.size)
+    assertContains(messages.single(), "引き落としに失敗")
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun rejectedChargeLeavesShopOpen() {
+    buy(order(101, close = true))
+    assertFalse(closed)
+    assertEquals(100, saved)
+    assertEquals(0, attempts)
+    assertContains(messages.single(), "ポイント不足")
+  }
+
+  @Test
+  fun firstFailureRefundsOnceAndWaitsForTheRefundWrite() {
+    failAt = 1
+    buy()
+    complete()
+    assertEquals(70, saved)
+    assertEquals(listOf("token" to -30L, "token" to 30L), calls)
+    assertTrue(messages.isEmpty())
+    buy()
+    complete()
+    assertEquals(100, saved)
+    assertEquals(0, delivered)
+    assertEquals(1, attempts)
+    assertEquals(2, calls.size)
+    assertContains(messages.last(), "返金しました")
+    assertEquals(1, refreshes)
+  }
+
+  @Test
+  fun refundSaveFailureNeverReportsARefundOrRetries() {
+    failAt = 1
+    buy()
+    complete()
+    complete(false)
+    assertEquals(70, saved)
+    assertEquals(0, delivered)
+    assertContains(messages.single(), "返金にも失敗")
+    assertContains(marker.readText(), "REFUND_FAILED")
+    buy()
+    assertEquals(2, calls.size)
+    assertContains(messages.last(), "未解決")
+  }
+
+  @Test
+  fun refundRejectionDoesNotRetry() {
+    failAt = 1
+    buy()
+    reject = true
+    complete()
+    assertEquals(2, calls.size)
+    assertEquals(70, saved)
+    assertContains(messages.single(), "返金にも失敗")
+  }
+
+  @Test
+  fun partialDeliveryLeavesAnAuditTrailAcrossRestartWithoutRefundOrReplay() {
+    failAt = 2
+    buy()
+    complete()
+    assertEquals(70, saved)
+    assertEquals(1, delivered)
+    assertContains(messages.single(), "一部")
+    val audit = marker.readText()
+    for (text in
+        listOf("before=100", "balance=70", "completed=1", "command=2", "PARTIAL")) assertContains(
+        audit,
+        text,
+    )
+    buy(service = newTrades())
+    assertEquals(1, calls.size)
+    assertEquals(2, attempts)
+    assertEquals(audit, marker.readText())
+    assertContains(messages.last(), "未解決")
+  }
+
+  @Test
+  fun timeoutKeepsTheOriginalOperationForLateSettlement() {
+    buy()
+    advance(220)
+    assertContains(messages.single(), "確認中")
+    buy()
+    assertEquals(0, attempts)
+    assertEquals(1, calls.size)
+    complete()
+    assertEquals(70, saved)
+    assertEquals(2, delivered)
+    assertEquals("success 70", messages.last())
+  }
+
+  @Test
+  fun unknownOutcomeCannotBeReplayedEvenByAFreshInstance() {
+    buy()
+    pending!!.completeExceptionally(IllegalStateException("unavailable"))
+    advance()
+    assertContains(messages.single(), "確認できません")
+    buy(service = newTrades())
+    assertEquals(1, calls.size)
+    assertEquals(0, attempts)
+    assertEquals(100, saved)
+  }
+
+  @Test
+  fun disconnectBeforeCloseRefunds() {
+    buy(order(close = true))
+    online = false
+    complete()
+    assertFalse(closed)
+    complete()
+    assertEquals(0, attempts)
+    assertEquals(100, saved)
+    assertContains(messages.single(), "返金しました")
+  }
+
+  @Test
+  fun disconnectBetweenCloseAndDispatchRefunds() {
+    buy(order(close = true))
+    complete(ticks = 2)
+    assertTrue(closed)
+    assertEquals(0, attempts)
+    online = false
+    advance()
+    complete()
+    assertEquals(0, attempts)
+    assertEquals(100, saved)
+  }
+
+  @Test
+  fun zeroPriceFailureNeverTouchesTheLedger() {
+    failAt = 1
+    buy(order(0))
+    assertTrue(calls.isEmpty())
+    assertEquals(0, delivered)
+    assertEquals(100, saved)
+    assertContains(messages.single(), "実行できません")
+    assertFalse(messages.single().contains("返金"))
+  }
+
+  @Test
+  fun confirmationDependsOnPermanentGrantsAndNotPrice() {
+    assertFalse(order(999999).needsConfirmation)
+    assertTrue(order(1, listOf("give something", grant)).needsConfirmation)
+    assertEquals(
+        setOf("sample", "group.builders"),
+        permanentGrants(
+            listOf(
+                "LP user %player% permission set sample",
+                "/lp user %uuid% parent add builders",
+                "lp user %uuid% permission settemp temp true 2d",
+                "lp user %uuid% permission set off false",
+            )
+        ),
+    )
+  }
+
+  @Test
+  fun cancelledPromptCannotBeReused() {
+    val offer = order(commands = listOf(grant))
+    buy(offer, confirmed = false)
+    buy(offer)
+    assertTrue(calls.isEmpty())
+    assertEquals(100, saved)
+    assertEquals(0, delivered)
+    assertTrue(messages.isEmpty())
+  }
+
+  @Test
+  fun alreadyOwnedAtConfirmationDoesNotCharge() {
+    owned = true
+    buy(order(commands = listOf(grant)))
+    assertTrue(calls.isEmpty())
+    assertEquals(100, saved)
+    assertEquals(0, attempts)
+    assertContains(messages.single(), "すでに所持")
+  }
+
+  @Test
+  fun ownershipChangedDuringPaymentIsCompensated() {
+    buy(order(commands = listOf(grant)))
+    owned = true
+    complete()
+    complete()
+    assertEquals(100, saved)
+    assertEquals(0, attempts)
+    assertContains(messages.single(), "返金しました")
+  }
+
+  @Test
+  fun asyncPermissionGrantMustBeObservedBeforeASecondOrder() {
+    val offer = order(commands = listOf(grant))
+    buy(offer)
+    complete(ticks = 10)
+    assertEquals(1, attempts)
+    assertTrue(messages.isEmpty())
+    buy(offer)
+    owned = true
+    advance()
+    assertEquals("success 70", messages.single())
+    buy(order(commands = listOf(grant)))
+    assertEquals(1, calls.size)
+    assertEquals(1, delivered)
+    assertEquals(70, saved)
+    assertContains(messages.last(), "すでに所持")
+  }
+}

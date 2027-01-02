@@ -5,10 +5,12 @@ import com.github.sahyuya.oyasaiMenu.engine.*
 import com.github.sahyuya.oyasaiMenu.item.MenuItem
 import com.github.sahyuya.oyasaiMenu.loader.*
 import com.github.sahyuya.oyasaiMenu.manager.*
+import java.util.concurrent.Executors
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.TabCompleter
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.plugin.java.JavaPlugin
 
@@ -29,7 +31,23 @@ class OyasaiMenu : JavaPlugin(), Listener {
   lateinit var pointShopEngine: PointShopEngine
   lateinit var adminEngine: AdminEngine
 
+  private val tradeWriter = Executors.newSingleThreadExecutor()
+  internal lateinit var trades: ShopTrades
+
   override fun onEnable() {
+    trades =
+        ShopTrades(
+            TradeJournal(dataFolder.toPath().resolve("pending-trades"), tradeWriter),
+            { EconomyManager.economy },
+            { ticks, action ->
+              if (isEnabled)
+                  server.scheduler.runTaskLater(this, Runnable { if (isEnabled) action() }, ticks)
+            },
+            { id, text ->
+              server.getPlayer(id)?.sendMessage(com.github.sahyuya.oyasaiMenu.util.GuiUtil.c(text))
+            },
+            logger,
+        )
     saveDefaultConfig()
 
     try {
@@ -102,7 +120,13 @@ class OyasaiMenu : JavaPlugin(), Listener {
     }
   }
 
+  @EventHandler
+  fun onPlayerJoin(event: PlayerJoinEvent) {
+    trades.joined(event.player.uniqueId)
+  }
+
   override fun onDisable() {
+    tradeWriter.shutdown()
     logger.info("OyasaiMenu を無効化しました。")
   }
 

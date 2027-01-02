@@ -6,7 +6,7 @@ import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 
 object EconomyManager {
-  private val economy
+  internal val economy
     get() = Bukkit.getServicesManager().load(OyasaiEconomyApi::class.java)
 
   fun init(plugin: OyasaiMenu) {
