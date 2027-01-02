@@ -23,6 +23,17 @@ class SignCreateListener : Listener {
     val dm = SocialVotes.dataManager
 
     val sv = dm.registerSign(loc, signName, creatorUuid)
+    e.player.server.pluginManager.callEvent(
+        com.github.sahyuya.socialvotes.api.event.SocialVotesTelemetryEvent(
+            domain = "socialvotes",
+            action = "contest_entry",
+            actorUuid = creatorUuid,
+            actorName = e.player.name,
+            location = loc,
+            entityKey = sv.id.toString(),
+            payload = mapOf("name" to signName),
+        )
+    )
 
     // 1tick後に確実にstateを更新
     Bukkit.getScheduler()

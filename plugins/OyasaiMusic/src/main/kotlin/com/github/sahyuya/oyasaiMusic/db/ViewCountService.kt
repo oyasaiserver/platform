@@ -65,9 +65,26 @@ class ViewCountService(
               )
                   return@Runnable
 
-              if (onRegistered != null) {
-                Bukkit.getScheduler().runTask(plugin, Runnable { onRegistered() })
-              }
+              Bukkit.getScheduler()
+                  .runTask(
+                      plugin,
+                      Runnable {
+                        Bukkit.getPluginManager()
+                            .callEvent(
+                                com.github.sahyuya.oyasaiMusic.api.event.OyasaiMusicTelemetryEvent(
+                                    domain = "music",
+                                    action = "play",
+                                    actorUuid = player.uniqueId,
+                                    actorName = player.name,
+                                    targetUuid = song.authorUuid,
+                                    entityKey = songId.toString(),
+                                    numVal = 1.0,
+                                    payload = mapOf("title" to song.title),
+                                )
+                            )
+                        onRegistered?.invoke()
+                      },
+                  )
             },
         )
   }

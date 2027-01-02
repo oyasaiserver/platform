@@ -594,6 +594,18 @@ class EntityClick : Listener {
       // 固定する時の処理
       FollowEntity.stop(player)
       event.isCancelled = true
+      player.server.pluginManager.callEvent(
+          me.ankokunsan.entityPose.api.event.EntityPoseTelemetryEvent(
+              domain = "build_tool",
+              action = "ep_edit",
+              actorUuid = player.uniqueId,
+              actorName = player.name,
+              location = entity.location,
+              entityKey = entity.type.name.lowercase(),
+              numVal = 1.0,
+              activityBit = 16,
+          )
+      )
       player.sendMessage("§6[EntityPose] §aエンティティを固定しました！")
     } else {
       val hand = player.inventory.itemInMainHand

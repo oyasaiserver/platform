@@ -213,6 +213,17 @@ class SignClickListener : Listener {
     sign.votes++
 
     dm.save()
+    p.server.pluginManager.callEvent(
+        com.github.sahyuya.socialvotes.api.event.SocialVotesTelemetryEvent(
+            domain = "socialvotes",
+            action = "vote_submit",
+            actorUuid = p.uniqueId,
+            actorName = p.name,
+            location = block.location,
+            entityKey = sign.id.toString(),
+            payload = mapOf("name" to sign.name, "group" to sign.group),
+        )
+    )
     p.playSound(p.location, Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 2.0f)
     p.sendActionBar(
         LegacyComponentSerializer.legacySection()

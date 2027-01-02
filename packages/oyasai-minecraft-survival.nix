@@ -26,6 +26,7 @@ oyasaiPurpur rec {
     oyasaichat
     oyasaisurvival
     oyasaitab
+    oyasaitelemetry
     plugmanx
     veinminer
     # keep-sorted end

@@ -6305,6 +6305,19 @@ class PetInteractionService {
 
     entity.statBrushes += 1
     entity.world.spawnParticle(Particle.HEART, entity.location.add(0.0, 1.0, 0.0), 6, 0.4, 0.4, 0.4)
+    Bukkit.getPluginManager()
+        .callEvent(
+            me.marzipan.OyasaiPets.api.event.OyasaiPetsTelemetryEvent(
+                domain = "pet",
+                action = "pet_stroke",
+                actorUuid = player.uniqueId,
+                actorName = player.name,
+                location = entity.location,
+                entityKey = entity.type.name.lowercase(),
+                numVal = 1.0,
+                payload = mapOf("petId" to entity.petId),
+            )
+        )
     // 代替音を使用（ITEM_BRUSH_BRUSHING_GENERICは1.21.8では非推奨の可能性）
     entity.world.playSound(entity.location, Sound.ENTITY_CAT_PURR, 1f, 1.2f)
     player.sendMessage(Component.text("なでなで...", AQUA))
@@ -6397,6 +6410,19 @@ class PetInteractionService {
           0.1,
       )
       sync(entity)
+      Bukkit.getPluginManager()
+          .callEvent(
+              me.marzipan.OyasaiPets.api.event.OyasaiPetsTelemetryEvent(
+                  domain = "pet",
+                  action = "level_up",
+                  actorUuid = player.uniqueId,
+                  actorName = player.name,
+                  location = entity.location,
+                  entityKey = entity.type.name.lowercase(),
+                  numVal = entity.foodLevel.toDouble(),
+                  payload = mapOf("petId" to entity.petId, "atypical" to entity.isAtypical()),
+              )
+          )
     }
   }
 

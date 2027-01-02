@@ -365,6 +365,20 @@ object SLSignLikes {
               null,
               afterJson,
           )
+          Bukkit.getPluginManager()
+              .callEvent(
+                  com.github.srain3.sociallikes.api.event.SocialLikesTelemetryEvent(
+                      domain = "sociallikes",
+                      action = "publicity",
+                      actorUuid = event.whoClicked.uniqueId,
+                      actorName = event.whoClicked.name,
+                      targetUuid = slData.owner,
+                      location = slData.loc,
+                      entityKey = slData.id.toString(),
+                      numVal = 10.0,
+                      payload = mapOf("title" to slData.title),
+                  )
+              )
 
           // 通知音
           Bukkit.getOnlinePlayers().forEach {

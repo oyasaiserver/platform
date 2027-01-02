@@ -96,6 +96,25 @@ object KakutyoCommandExecutor : CommandExecutor, TabCompleter {
     val success = tmPlugin.withdraw("token", targetPlayer.uniqueId, points).accepted
     if (success) {
       WorldBorderManager.setRadii(currentWorldName, newRadiusX, newRadiusZ)
+      org.bukkit.Bukkit.getPluginManager()
+          .callEvent(
+              io.oyasai.oyasaiAdminTools.api.event.OyasaiAdminToolsTelemetryEvent(
+                  domain = "lifecycle",
+                  action = "world_expand",
+                  actorUuid = (sender as? Player)?.uniqueId,
+                  actorName = sender.name,
+                  targetUuid = targetPlayer.uniqueId,
+                  targetName = targetPlayer.name,
+                  entityKey = currentWorldName,
+                  numVal = expansionRadius.toDouble(),
+                  payload =
+                      mapOf(
+                          "oldRadiusX" to currentRadiusX,
+                          "newRadiusX" to newRadiusX,
+                          "points" to points,
+                      ),
+              )
+          )
       sender.sendMessage("§b拡張成功！ ${targetName}から ${points}ポイント徴収しました。")
       targetPlayer.sendMessage("§gワールド拡張のため ${points}ポイント消費しました。")
     } else {

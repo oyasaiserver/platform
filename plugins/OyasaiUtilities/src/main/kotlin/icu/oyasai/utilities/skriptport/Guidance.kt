@@ -33,6 +33,7 @@ class Guidance(private val plugin: Main) : CommandExecutor, Listener {
   private val pairs = mutableMapOf<UUID, UUID>()
   private val pairNames = mutableMapOf<UUID, String>()
   private val guiding = mutableMapOf<UUID, UUID>()
+  private val guideStartMs = mutableMapOf<UUID, Long>()
   private val clickTicks = mutableMapOf<UUID, Int>()
   private var ready = false
 
@@ -55,6 +56,7 @@ class Guidance(private val plugin: Main) : CommandExecutor, Listener {
     pairs.clear()
     pairNames.clear()
     guiding.clear()
+    guideStartMs.clear()
     clickTicks.clear()
     ready = false
     store.close()
@@ -127,6 +129,18 @@ class Guidance(private val plugin: Main) : CommandExecutor, Listener {
     pairs[target.uniqueId] = player.uniqueId
     pairNames[target.uniqueId] = player.name
     guiding[player.uniqueId] = target.uniqueId
+    guideStartMs[player.uniqueId] = System.currentTimeMillis()
+    plugin.server.pluginManager.callEvent(
+        icu.oyasai.utilities.api.event.OyasaiUtilitiesTelemetryEvent(
+            domain = "guide",
+            action = "annai_start",
+            actorUuid = player.uniqueId,
+            actorName = player.name,
+            targetUuid = target.uniqueId,
+            targetName = target.name,
+            location = player.location,
+        )
+    )
     console("lp user ${player.uniqueId} parent add guide")
     player.displayName(
         LegacyComponentSerializer.legacyAmpersand().deserialize("${player.name}&7>&a${target.name}")
@@ -139,9 +153,25 @@ class Guidance(private val plugin: Main) : CommandExecutor, Listener {
 
   private fun turnOff(player: Player) {
     modes.remove(player.uniqueId)
-    guiding.remove(player.uniqueId)?.let {
-      pairs.remove(it)
-      pairNames.remove(it)
+    val startMs = guideStartMs.remove(player.uniqueId)
+    val noviceUuid = guiding.remove(player.uniqueId)
+    if (noviceUuid != null) {
+      pairs.remove(noviceUuid)
+      pairNames.remove(noviceUuid)
+      val durationSec = startMs?.let {
+        ((System.currentTimeMillis() - it) / 1000.0).coerceAtLeast(0.0)
+      }
+      plugin.server.pluginManager.callEvent(
+          icu.oyasai.utilities.api.event.OyasaiUtilitiesTelemetryEvent(
+              domain = "guide",
+              action = "annai_end",
+              actorUuid = player.uniqueId,
+              actorName = player.name,
+              targetUuid = noviceUuid,
+              location = player.location,
+              numVal = durationSec,
+          )
+      )
     }
     pairs.remove(player.uniqueId)
     console("lp user ${player.uniqueId} parent remove guide")
@@ -207,6 +237,18 @@ class Guidance(private val plugin: Main) : CommandExecutor, Listener {
     val name = pairNames[player.uniqueId] ?: "<none>"
     console("oyasaieconomy:token give $name 10")
     store.complete(player.uniqueId, signId, guide, name, System.currentTimeMillis())
+    plugin.server.pluginManager.callEvent(
+        icu.oyasai.utilities.api.event.OyasaiUtilitiesTelemetryEvent(
+            domain = "guide",
+            action = "annai_checkpoint",
+            actorUuid = guide,
+            actorName = name,
+            targetUuid = player.uniqueId,
+            targetName = player.name,
+            location = sign.location,
+            entityKey = signId,
+        )
+    )
     player.sendMessage("§a${signId}エリアの案内完了！ありがとうございました！")
     plugin.server
         .getPlayer(guide)

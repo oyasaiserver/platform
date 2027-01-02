@@ -277,6 +277,21 @@ object TimeAttackCommand : CommandExecutor, Listener {
                   color("[TA] &9$circuit&7:&b${costRateConvert(timeData.cost)}の自己ベスト更新!")
               )
             }
+            val totalSec = totalTime.toNanoOfDay() / 1_000_000_000.0
+            org.bukkit.Bukkit.getPluginManager()
+                .callEvent(
+                    io.oyasai.vehicles.api.event.OyasaiVehiclesTelemetryEvent(
+                        domain = "car",
+                        action = "race_finish",
+                        actorUuid = player.uniqueId,
+                        actorName = player.name,
+                        location = player.location,
+                        entityKey = circuit,
+                        numVal = totalSec,
+                        payload = mapOf("mode" to subCommand, "cost" to timeData.cost),
+                        activityBit = 512,
+                    )
+                )
           }
 
           if (subCommand == "lap") {

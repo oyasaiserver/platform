@@ -97,7 +97,50 @@ internal fun PvpModule.finish(arena: ArenaMatch, winners: Set<String>) {
         plugin.logger.warning("PvPの配当がLongの範囲を超えたため、すべての賭けの元金を返却します。")
         arena.bets.mapValues { it.value.amount }
       }
-  for ((id, entry) in arena.bets) economy?.settle(entry.charge, payouts.getValue(id))
+  for ((id, entry) in arena.bets) {
+    val payout = payouts.getValue(id)
+    economy?.settle(entry.charge, payout)
+    Bukkit.getPluginManager()
+        .callEvent(
+            icu.oyasai.games.api.event.OyasaiGamesTelemetryEvent(
+                domain = "casino",
+                action = "sumo_bet",
+                actorUuid = id,
+                actorName = Bukkit.getPlayer(id)?.name,
+                entityKey = arena.config.name,
+                numVal = (payout - entry.amount).toDouble(),
+                payload =
+                    mapOf("bet" to entry.amount, "payout" to payout, "target" to entry.target),
+                activityBit = 2048,
+            )
+        )
+  }
+  val matchId = "${arena.config.name}:${System.currentTimeMillis()}"
+  for (p in arena.members.values) {
+    val side = if (arena.config.goal.teams) p.team else p.player.uniqueId.toString()
+    val fighter = arena.rules.fighters[p.player.uniqueId.toString()]
+    Bukkit.getPluginManager()
+        .callEvent(
+            icu.oyasai.games.api.event.OyasaiGamesTelemetryEvent(
+                domain = "game",
+                action = "match_end",
+                actorUuid = p.player.uniqueId,
+                actorName = p.player.name,
+                entityKey = matchId,
+                numVal = (fighter?.kills ?: 0).toDouble(),
+                payload =
+                    mapOf(
+                        "game" to "pvp",
+                        "arena" to arena.config.name,
+                        "victory" to (side in winners),
+                        "kills" to (fighter?.kills ?: 0),
+                        "deaths" to (fighter?.deaths ?: 0),
+                        "elapsedSec" to arena.elapsed,
+                    ),
+                activityBit = 128,
+            )
+        )
+  }
   arena.bets.clear()
 }
 

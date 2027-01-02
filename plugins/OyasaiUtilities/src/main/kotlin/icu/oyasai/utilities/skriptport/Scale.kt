@@ -90,6 +90,20 @@ class Scale(private val plugin: Main) : CommandExecutor, Listener {
     }
     val scale = scaleMultiplier(number)
     target.getAttribute(Attribute.SCALE)?.baseValue = scale
+    plugin.server.pluginManager.callEvent(
+        icu.oyasai.utilities.api.event.OyasaiUtilitiesTelemetryEvent(
+            domain = "fun_cmd",
+            action = "scale",
+            actorUuid = player?.uniqueId,
+            actorName = player?.name,
+            targetUuid = target.uniqueId,
+            targetName = target.name,
+            location = target.location,
+            entityKey = "scale",
+            numVal = scale,
+            payload = mapOf("input" to number),
+        )
+    )
     val setting = "（設定: ${numberText(number)} / 実倍率: ${numberText(scale)}倍）"
     target.sendMessage("§a体の大きさを変更しました。$setting")
     if (player != null && player != target) {

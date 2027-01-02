@@ -161,6 +161,11 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
             DISCORDSRV_TOKEN: secret("DISCORDSRV_TOKEN"),
           }),
           FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
+          OYASAI_TELEMETRY_DB_PASSWORD: secret("MARIADB_PASSWORD"),
+          OYASAI_TELEMETRY_DB_URL:
+            "jdbc:mariadb://mariadb:3306/oyasai_telemetry?sslMode=disable&useUnicode=true&characterEncoding=utf8mb4&rewriteBatchedStatements=true",
+          OYASAI_TELEMETRY_DB_USER: "root",
+          OYASAI_TELEMETRY_SERVER_ID: "main",
           PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
         }),
         volumes: [
@@ -193,6 +198,11 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
         env: envs({
           FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
           MEMORY: this.isMaster ? "2G" : "1G",
+          OYASAI_TELEMETRY_DB_PASSWORD: secret("MARIADB_PASSWORD"),
+          OYASAI_TELEMETRY_DB_URL:
+            "jdbc:mariadb://mariadb:3306/oyasai_telemetry?sslMode=disable&useUnicode=true&characterEncoding=utf8mb4&rewriteBatchedStatements=true",
+          OYASAI_TELEMETRY_DB_USER: "root",
+          OYASAI_TELEMETRY_SERVER_ID: "lobby",
           PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
         }),
         volumes: [
@@ -220,6 +230,11 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
         env: envs({
           FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
           MEMORY: this.isMaster ? "6G" : "1G",
+          OYASAI_TELEMETRY_DB_PASSWORD: secret("MARIADB_PASSWORD"),
+          OYASAI_TELEMETRY_DB_URL:
+            "jdbc:mariadb://mariadb:3306/oyasai_telemetry?sslMode=disable&useUnicode=true&characterEncoding=utf8mb4&rewriteBatchedStatements=true",
+          OYASAI_TELEMETRY_DB_USER: "root",
+          OYASAI_TELEMETRY_SERVER_ID: "axiom",
           PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
           RCON_PASSWORD: randoms.rconPassword.result,
         }),
@@ -248,6 +263,11 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
         env: envs({
           FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
           MEMORY: this.isMaster ? "4G" : "1G",
+          OYASAI_TELEMETRY_DB_PASSWORD: secret("MARIADB_PASSWORD"),
+          OYASAI_TELEMETRY_DB_URL:
+            "jdbc:mariadb://mariadb:3306/oyasai_telemetry?sslMode=disable&useUnicode=true&characterEncoding=utf8mb4&rewriteBatchedStatements=true",
+          OYASAI_TELEMETRY_DB_USER: "root",
+          OYASAI_TELEMETRY_SERVER_ID: "survival",
           PAPER_VELOCITY_SECRET: randoms.velocityForwardingSecret.result,
           RCON_PASSWORD: randoms.rconPassword.result,
         }),
@@ -279,6 +299,11 @@ export class PlatformServices extends OyasaiPlatformTerraformStack {
       }),
       env: envs({
         FLOODGATE_KEY_PEM_B64: randoms.floodgateKey.base64,
+        OYASAI_TELEMETRY_DB_PASSWORD: secret("MARIADB_PASSWORD"),
+        OYASAI_TELEMETRY_DB_URL:
+          "jdbc:mariadb://mariadb:3306/oyasai_telemetry?sslMode=disable&useUnicode=true&characterEncoding=utf8mb4&rewriteBatchedStatements=true",
+        OYASAI_TELEMETRY_DB_USER: "root",
+        OYASAI_TELEMETRY_SERVER_ID: "velocity",
         VELOCITY_FORWARDING_SECRET: randoms.velocityForwardingSecret.result,
         MEMORY: this.isMaster ? "4G" : "2G",
       }),
