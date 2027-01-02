@@ -46,8 +46,12 @@ class Swarm(
     val swift = groups.take(swift).sumOf { it.size }
   }
 
-  /** 位置・向き・大きさと色（ARGB）。 */
-  class Pose(val at: Transformation, val argb: Int) {
+  /**
+   * 位置・向き・大きさと色（ARGB）。
+   *
+   * [solid] は、隙間なく敷いた不透明な板。空を暗くするとき、重なりが筋にならないよう、濃さではなく色を暗くする。
+   */
+  class Pose(val at: Transformation, val argb: Int, val solid: Boolean = false) {
     /** 板の中心。 */
     fun middle(): Vector3f {
       val p = at.rightRotation.transform(Vector3f(Projector.PLATE_CENTER)).mul(at.scale)
@@ -117,7 +121,9 @@ class Swarm(
   private fun refresh(p: Plate, next: Show.Scene, ticks: Int) {
     val pose = p.part.pose(next)
     val argb =
-        pose?.argb?.let { fade(it, next.light) }?.takeIf { it ushr 24 >= Projector.MIN_ALPHA } ?: 0
+        pose
+            ?.let { if (it.solid) shade(it.argb, next.light) else fade(it.argb, next.light) }
+            ?.takeIf { it ushr 24 >= Projector.MIN_ALPHA } ?: 0
     if (pose == null || argb == 0 && p.argb == 0) {
       if (p.shown) p.entity.viewRange = 0f
       p.shown = false
@@ -212,6 +218,10 @@ class Swarm(
     /** [argb] を、明るさ [light]（0〜1）まで弱める。 */
     fun fade(argb: Int, light: Double) =
         if (light == 1.0) argb else argb(argb and 0xFFFFFF, (argb ushr 24) / 255.0 * light)
+
+    /** [argb] の濃さを変えずに、色を明るさ [light]（0〜1）まで暗くする。真っ暗になったら片付ける。 */
+    private fun shade(argb: Int, light: Double) =
+        if (light <= .0) 0 else (argb ushr 24 shl 24) or Projector.dim(argb and 0xFFFFFF, light)
 
     private const val THINNEST = .11
 

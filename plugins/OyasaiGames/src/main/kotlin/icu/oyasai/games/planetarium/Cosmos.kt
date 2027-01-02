@@ -23,7 +23,9 @@ enum class Cosmos(val key: String) {
   COMET("comet_tails"),
   RINGS("ring_occultation"),
   SATURN("saturn_shadow"),
-  JUPITER("jupiter_moons");
+  JUPITER("jupiter_moons"),
+  FLIGHT("relativistic_flight"),
+  TRAPPIST("trappist_harmony");
 
   fun plan() =
       Swarm.Plan(
@@ -39,6 +41,8 @@ enum class Cosmos(val key: String) {
             RINGS -> RingOccultation.parts()
             SATURN -> Saturn.parts()
             JUPITER -> Jupiter.parts()
+            FLIGHT -> RelativisticFlight.parts()
+            TRAPPIST -> TrappistHarmony.parts()
           },
           blended = true,
           swift = if (this == SUPERNOVA) Supernova.SWIFT else 0,
@@ -60,6 +64,8 @@ enum class Cosmos(val key: String) {
         RINGS -> 1.0
         SATURN -> Saturn.stars(s)
         JUPITER -> Jupiter.stars(s)
+        FLIGHT -> RelativisticFlight.stars(s)
+        TRAPPIST -> TrappistHarmony.stars(s)
       }
 
   /** 星の名前の濃さ。爆発のあとの星雲や、星を隠す環に文字が重ならないように消しておく。 */
@@ -82,7 +88,9 @@ enum class Cosmos(val key: String) {
         COMET,
         RINGS,
         SATURN,
-        JUPITER -> .0
+        JUPITER,
+        FLIGHT,
+        TRAPPIST -> .0
       }
 
   /** 向き [p] にある星表の星 [star] が、手前の光にどれだけ紛れずに残るか。 */
@@ -95,7 +103,21 @@ enum class Cosmos(val key: String) {
         RINGS -> RingOccultation.veil(p, s)
         SATURN -> Saturn.veil(p, s)
         JUPITER -> Jupiter.veil(p, s)
+        FLIGHT -> RelativisticFlight.veil(p, s)
+        TRAPPIST -> TrappistHarmony.veil(p, s)
         else -> 1.0
+      }
+
+  /** 星の見える向きを、進み方や重さで変える演目か。 */
+  val bends
+    get() = this == HOLE || this == FLIGHT
+
+  /** 向き [p] から来るはずの星の光が、実際に見える向き。 */
+  fun bend(p: Vector3f, s: Double) =
+      when (this) {
+        HOLE -> Gargantua.lens(p, s)
+        FLIGHT -> RelativisticFlight.lens(p, s)
+        else -> p
       }
 }
 
