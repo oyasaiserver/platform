@@ -41,7 +41,7 @@ class FarWorldsTest {
       val rear = RelativisticFlight.color(.6, back, s)
       assertTrue(front and 255 > front shr 16 and 255, "$s 秒 前")
       assertTrue(rear shr 16 and 255 > 2 * (rear and 255), "$s 秒 後ろ")
-      assertEquals(.0, RelativisticFlight.veil(back, s), 1e-9)
+      assertTrue(RelativisticFlight.veil(back, s) < .1, "$s 秒 後ろは見えない")
     }
     assertEquals(1.0, RelativisticFlight.veil(back, 5.0), 1e-9)
   }

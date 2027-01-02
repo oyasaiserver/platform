@@ -219,9 +219,9 @@ class Swarm(
     fun fade(argb: Int, light: Double) =
         if (light == 1.0) argb else argb(argb and 0xFFFFFF, (argb ushr 24) / 255.0 * light)
 
-    /** [argb] の濃さを変えずに、色を明るさ [light]（0〜1）まで暗くする。 */
+    /** [argb] の濃さを変えずに、色を明るさ [light]（0〜1）まで暗くする。真っ暗になったら片付ける。 */
     private fun shade(argb: Int, light: Double) =
-        (argb ushr 24 shl 24) or Projector.dim(argb and 0xFFFFFF, light)
+        if (light <= .0) 0 else (argb ushr 24 shl 24) or Projector.dim(argb and 0xFFFFFF, light)
 
     private const val THINNEST = .11
 

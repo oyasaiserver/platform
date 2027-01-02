@@ -7,8 +7,8 @@ milky-way: false
 cosmos: relativistic_flight
 music: pillars_of_creation
 sky:
-  - {at: 0, hour: 3.5, latitude: 35}
-  - {at: 2.7, hour: 4.9, latitude: 35}
+  - {at: 0, hour: 3.2, latitude: 35}
+  - {at: 2.7, hour: 5.6, latitude: 35}
 figures:
   - {constellations: [オリオン座, おうし座, ぎょしゃ座, おおいぬ座, ふたご座, ペルセウス座], from: 0.06, to: 1.2}
 captions:
