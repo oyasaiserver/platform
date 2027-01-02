@@ -227,7 +227,8 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
   @EventHandler
   fun onInventoryClick(event: InventoryClickEvent) {
     val player = event.whoClicked as? Player ?: return
-    val state = (event.view.topInventory.holder as? ShopMenuHolder)?.state ?: return
+    val view = event.view.topInventory.holder as? ShopMenuHolder ?: return
+    val state = view.state
     if (event.clickedInventory == player.inventory) {
       if (event.isShiftClick || event.action == InventoryAction.COLLECT_TO_CURSOR) {
         event.isCancelled = true
@@ -253,20 +254,31 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
       in 0..44 -> {
         val item = category.getPage(state.page).getOrNull(slot) ?: return
         if (item.material == null) return
-        val inv = state.isInverted
-        when {
-          event.isShiftClick && event.isLeftClick ->
-              if (inv) handleSellAll(player, item) else handleBuy(player, item, 64)
-          event.isShiftClick && event.isRightClick ->
-              if (inv) handleBuy(player, item, 64) else handleSellAll(player, item)
-          event.isLeftClick ->
-              if (inv) handleSell(player, item, state.quantity.amount)
-              else handleBuy(player, item, state.quantity.amount)
-          event.isRightClick ->
-              if (inv) handleBuy(player, item, state.quantity.amount)
-              else handleSell(player, item, state.quantity.amount)
+        val refresh = {
+          if (
+              player.isOnline &&
+                  player.openInventory.topInventory.holder === view &&
+                  plugin.shopLoader.getCategory(state.categoryId) === category
+          ) {
+            buildBottomBar(
+                player.openInventory.topInventory,
+                player,
+                category,
+                view.state,
+            )
+          }
         }
-        refreshInventory(player, category, state)
+        if (!event.isLeftClick && !event.isRightClick) return
+        val buy = event.isLeftClick != state.isInverted
+        if (buy)
+            handleBuy(player, item, if (event.isShiftClick) 64 else state.quantity.amount, refresh)
+        else
+            handleSell(
+                player,
+                item,
+                if (event.isShiftClick) null else state.quantity.amount,
+                refresh,
+            )
       }
     }
   }
@@ -280,7 +292,7 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
     }
   }
 
-  private fun handleBuy(player: Player, item: ShopItem, quantity: Int) {
+  private fun handleBuy(player: Player, item: ShopItem, quantity: Int, refresh: () -> Unit) {
     if (player.gameMode == GameMode.CREATIVE) {
       player.sendMessage(c("&cクリエイティブモードではショップを使用できません。"))
       return
@@ -298,123 +310,70 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
           player.sendMessage(c("&c購入金額が上限を超えています。"))
           return
         }
-    val err = EconomyManager.withdraw(player, totalCost)
-    if (err != null) {
-      player.sendMessage(c(err))
-      return
-    }
     val give = ItemStack(item.material!!, actualQty)
     item.enchantments.forEach { (ench, lvl) -> give.addUnsafeEnchantment(ench, lvl) }
-    val leftover = player.inventory.addItem(give)
-    leftover.values.forEach { player.world.dropItemNaturally(player.location, it) }
-    player.sendMessage(
-        c(
-            "&a購入: &7${item.materialId} ×$actualQty  残高: &7${EconomyManager.format(EconomyManager.getBalance(player))}"
-        )
+    plugin.trades.purchase(
+        player.uniqueId,
+        "${item.materialId}x$actualQty",
+        Currency.YEN,
+        totalCost,
+        check = {
+          if (!player.isOnline || player.gameMode == GameMode.CREATIVE) "&c購入を取り消しました。" else null
+        },
+        deliver = {
+          player.receive(give)
+          Delivery.DONE
+        },
+        success = { balance ->
+          if (player.isOnline) {
+            player.sendMessage(
+                c("&a購入: &7${item.materialId} ×$actualQty  残高: &7${EconomyManager.format(balance)}")
+            )
+            player.playSound(
+                player.location,
+                org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP,
+                1f,
+                1.2f,
+            )
+          }
+        },
+        refresh = refresh,
     )
-    player.playSound(player.location, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f)
   }
 
-  private fun handleSell(player: Player, item: ShopItem, quantity: Int) {
-    if (player.gameMode == GameMode.CREATIVE) {
-      player.sendMessage(c("&cクリエイティブモードではショップを使用できません。"))
-      return
-    }
+  private fun handleSell(player: Player, item: ShopItem, quantity: Int?, refresh: () -> Unit) {
     if (!item.canSell) {
       player.sendMessage(c("&cこのアイテムは売却できません。"))
       return
     }
-    val removed = minOf(countInInventory(player, item), quantity)
-    if (removed <= 0) {
+    var remaining = quantity ?: Int.MAX_VALUE
+    val quantities = mutableMapOf<Int, Int>()
+    player.inventory.contents.forEachIndexed { slot, stack ->
+      if (remaining > 0 && stack != null && stack.amount > 0 && matchesShopItem(stack, item)) {
+        val take = minOf(stack.amount, remaining)
+        quantities[slot] = take
+        remaining -= take
+      }
+    }
+    val count = quantities.values.sum()
+    if (count == 0) {
       player.sendMessage(c(nothingToSellMessage(player, item)))
       return
     }
-    try {
-      Math.multiplyExact(item.sellPrice, removed.toLong())
-    } catch (_: ArithmeticException) {
-      player.sendMessage(c("&c売却金額が上限を超えています。"))
-      return
-    }
-    val removedItems = removeFromInventory(player, item, removed)
-    val totalEarned =
+    val earned =
         try {
-          Math.multiplyExact(item.sellPrice, removedItems.sumOf { it.amount }.toLong())
+          Math.multiplyExact(item.sellPrice, count.toLong())
         } catch (_: ArithmeticException) {
-          removedItems.forEach { stack ->
-            player.inventory.addItem(stack).values.forEach {
-              player.world.dropItemNaturally(player.location, it)
-            }
-          }
           player.sendMessage(c("&c売却金額が上限を超えています。"))
           return
         }
-    val error = EconomyManager.deposit(player, totalEarned)
-    if (error != null) {
-      removedItems.forEach { stack ->
-        player.inventory.addItem(stack).values.forEach {
-          player.world.dropItemNaturally(player.location, it)
-        }
-      }
-      player.sendMessage(c(error))
-      return
+    plugin.sell(player, quantities, earned, refresh = refresh) { balance ->
+      val label = if (quantity == null) "全売却" else "売却"
+      player.sendMessage(
+          c("&b$label: &7${item.materialId} ×$count  残高: &7${EconomyManager.format(balance)}")
+      )
+      player.playSound(player.location, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f)
     }
-    player.sendMessage(
-        c(
-            "&b売却: &7${item.materialId} ×$removed  残高: &7${EconomyManager.format(EconomyManager.getBalance(player))}"
-        )
-    )
-    player.playSound(player.location, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f)
-  }
-
-  private fun handleSellAll(player: Player, item: ShopItem) {
-    if (player.gameMode == GameMode.CREATIVE) {
-      player.sendMessage(c("&cクリエイティブモードではショップを使用できません。"))
-      return
-    }
-    if (!item.canSell) {
-      player.sendMessage(c("&cこのアイテムは売却できません。"))
-      return
-    }
-    val total = countInInventory(player, item)
-    if (total <= 0) {
-      player.sendMessage(c(nothingToSellMessage(player, item)))
-      return
-    }
-    try {
-      Math.multiplyExact(item.sellPrice, total.toLong())
-    } catch (_: ArithmeticException) {
-      player.sendMessage(c("&c売却金額が上限を超えています。"))
-      return
-    }
-    val removedItems = removeFromInventory(player, item, total)
-    val totalEarned =
-        try {
-          Math.multiplyExact(item.sellPrice, removedItems.sumOf { it.amount }.toLong())
-        } catch (_: ArithmeticException) {
-          removedItems.forEach { stack ->
-            player.inventory.addItem(stack).values.forEach {
-              player.world.dropItemNaturally(player.location, it)
-            }
-          }
-          player.sendMessage(c("&c売却金額が上限を超えています。"))
-          return
-        }
-    val error = EconomyManager.deposit(player, totalEarned)
-    if (error != null) {
-      removedItems.forEach { stack ->
-        player.inventory.addItem(stack).values.forEach {
-          player.world.dropItemNaturally(player.location, it)
-        }
-      }
-      player.sendMessage(c(error))
-      return
-    }
-    player.sendMessage(
-        c(
-            "&b全売却: &7${item.materialId} ×$total  残高: &7${EconomyManager.format(EconomyManager.getBalance(player))}"
-        )
-    )
-    player.playSound(player.location, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f)
   }
 
   private fun changePage(
@@ -484,29 +443,6 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
         }
     return if (onlyFilled) "&c${item.materialId} は中身が入っているため売却できません。"
     else "&c${item.materialId} を持っていません。"
-  }
-
-  private fun countInInventory(player: Player, item: ShopItem): Int =
-      player.inventory.contents
-          .filterNotNull()
-          .filter { matchesShopItem(it, item) }
-          .sumOf { it.amount }
-
-  private fun removeFromInventory(player: Player, item: ShopItem, quantity: Int): List<ItemStack> {
-    var remaining = quantity
-    val removedItems = mutableListOf<ItemStack>()
-    player.inventory.contents.forEachIndexed { i, stack ->
-      if (remaining <= 0 || stack == null || !matchesShopItem(stack, item)) return@forEachIndexed
-      removedItems.add(stack.clone().apply { amount = minOf(stack.amount, remaining) })
-      if (stack.amount <= remaining) {
-        remaining -= stack.amount
-        player.inventory.setItem(i, null)
-      } else {
-        stack.amount -= remaining
-        remaining = 0
-      }
-    }
-    return removedItems
   }
 
   private class ShopMenuHolder(var state: PlayerShopState) : InventoryHolder {

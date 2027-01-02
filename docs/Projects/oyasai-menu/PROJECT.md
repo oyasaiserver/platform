@@ -26,7 +26,7 @@ YAML で定義したメニュー、Popup、通常ショップ、ポイントシ�
 |---|---|
 | 実装の正本 | `plugins/OyasaiMenu/` |
 | 主要コード | `src/main/kotlin/com/github/sahyuya/oyasaiMenu/OyasaiMenu.kt`、`command/`、`engine/`、`loader/`、`manager/`、`item/` |
-| テスト | `src/test/kotlin/com/github/sahyuya/oyasaiMenu/item/`。`MenuItemTest` は初回参加者への付与、レシピクラフトのキャンセル文言、同じ tick の二重起動抑止、次 tick での起動、テンプレート不一致を確認します。`loader/PointShopLoaderTest` は cost の0・正値・負値・省略・不正型と enabled、`engine/PointShopCommandsTest` は失敗位置と後続中断を確認します。GUI、権限、経済・ポイント連携、Paper イベント実動作、保存失敗は保証しません。2026-10-26 に OyasaiMenu の build と全9テストの成功を確認しました。 |
+| テスト | `src/test/kotlin/com/github/sahyuya/oyasaiMenu/item/`。`MenuItemTest` は初回参加者への付与、レシピクラフトのキャンセル文言、同じ tick の二重起動抑止、次 tick での起動、テンプレート不一致を確認します。`loader/PointShopLoaderTest` は cost の0・正値・負値・省略・不正型と enabled、`engine/PointShopCommandsTest` は失敗位置と後続中断を確認します。`engine/ShopTradesTest` と `engine/SaleItemsTest` の確認範囲は後述します。 |
 | ビルド | `nix develop --command gradle :plugins:OyasaiMenu:build`。成果物は `plugins/OyasaiMenu/build/libs/OyasaiMenu.jar`。ルート Gradle の build は shadowJar に依存します。 |
 | Nix package | `packages/oyasai-plugins.nix` が `plugins/OyasaiMenu/` から `oyasaimenu` 属性を公開します。`packages/oyasai-minecraft-main.nix` のプラグイン一覧から参照されています。 |
 
@@ -169,10 +169,42 @@ items:
 - 容器の中身・任意の PDC はカスタム品判定条件ではありません。カスタム品はホワイトリストの判定だけに従うため、登録品と一致した容器は中身があっても売れ、中身を失います。ホワイトリストの照合も任意の PDC・容器の中身・本の本文を比較しません。本はタイトル・著者（前後空白除去）・ページ数を比較し、カスタム名はプレーンテキストで比較するため色・装飾を区別しません。比較の正本は `manager/SellWhitelistManager.kt` の hasCustomContent / matchesComponents です。
 - エンチャント付き商品の購入は Shift 操作でも1個固定ですが、通常売却は選択数量、Shift 売却は一致する所持分すべてです。エンチャント商品の表示数量・売却 lore が1個でも、売却処理の数量とは限りません（`engine/ShopEngine.kt`）。
 - 通常売却用の price map は Material ごとに1件です。ショップ読込時に後から処理された売却可能な同素材行が map の価格を上書きします。`/sell hand`、`/sell all`、売却 GUI はこの値を使います。通常ショップ GUI の売却は選択した商品行の sell price を使います。
-- 売却 GUI は上段0〜44を入力枠、45〜53を操作枠として使います。売却に失敗したときは入力アイテムを消費しません。未売却品は閉じるとプレイヤーへ戻し、入りきらない分は地面に落とします。InventoryDragEvent は操作枠へのドラッグだけキャンセルします。
-- ポイントショップはカテゴリ内キーを数値順に並べ、1ページ45件で表示します。`cost` は必須の0以上の整数で、省略・負値・整数以外は警告して読み飛ばします。`enabled` は既定 true で、false の商品は読み込みません。cost 0 はポイントを引かず、ポイント価格・不足の表示や購入ヒントの「(0P)」を出しません。コマンド側で円などを課金する商品にも使えます。購入時に正の cost だけ OyasaiEconomy から引き落とし、その後 YAML の commands をコンソールから順に実行します。最初に false が返った時点で中断し、最初のコマンドなら引いたポイントを返金します。2つ目以降は部分付与の可能性があるため返金しません。どちらも警告ログと運営への連絡案内を出し、返金自体に失敗した場合もその旨を通知します。close-on-purchase も同じ判定です。戻り値 true は商品の付与成功を保証しません。
+- 売却 GUI は上段0〜44を入力枠、45〜53を操作枠として使います。入金を送信できなかったときや、受付を拒否されたときは売却品を返します。未売却品は閉じるとプレイヤーへ戻し、入りきらない分は地面に落とします。InventoryDragEvent は操作枠へのドラッグだけキャンセルします。
+- ポイントショップはカテゴリ内キーを数値順に並べ、1ページ45件で表示します。`cost` は必須の0以上の整数で、省略・負値・整数以外は警告して読み飛ばします。`enabled` は既定 true で、false の商品は読み込みません。cost 0 ではポイントを引きません。コマンド側で円などを課金する商品にも使えます。商品定義の追加フィールドや価格による確認の閾値はありません。
 
-- PaintTools の `painttools canvas <player>` と `painttools dye <player>` はコンソールからオンラインプレイヤーへの付与・画面表示を終えると true、対象不在なら false を返します（`com/github/srain3/painttools/commands/PaintToolsCmd.kt`）。同梱商品12は canvas → dye → give → lp×3 の順に実行し、各コマンドが true を返せば最後まで進みます。
+#### 購入確認と付与
+
+- `PointOrder` は購入者を指す `lp user %uuid% permission set … true` や `parent add` を既存のコマンド列から検出します。`%player%`、`luckperms` も扱います。期限付き付与と false の設定は対象外です。確認画面に商品名、購入者、価格を示し、元の商品と違う枠で購入を確定します。閉じる、キャンセル、商品定義の再読み込みでは未確定の注文を破棄します。
+- 確認画面を開く前、引き落とし直前、付与前に権限を再確認します。すべての付与権限を所持している場合や、同梱商品の主な権限（クリエイティブ、キャンバス入手）をすでに使える場合は購入できません。支払後に条件が変わり、まだ付与していない場合は返金を試みます。付与コマンド実行後は権限の反映を5 tick 間隔で最大20回確認し、確認できなければ保留します。
+- コマンドは順番に実行します。先頭で false が返った場合、または最初の実行前に切断した場合は支払済みの金額を返金します。2件目以降の失敗や例外では、すでに付与された可能性があるため自動返金しません。コマンドが空の商品は課金前に止めます。
+
+#### ポイントから円への交換
+
+同梱の 98P → 100,000円と、既存の `pointshop.yml` にある同じ形式の商品は、円の入金も保存結果を待ちます。`PointOrder` は正のポイント価格で `commands` が `eco give %player% <正の整数>` 1件だけの商品を対象にします。商品キーや表示名は使いません。複数コマンドや別の宛先、独自コマンドの処理は従来どおりです。
+
+1. ポイント引き落としの保存後、同じ取引IDに円の入金額と入金前の参照残高を記録します。購入者の UUID で `deposit("yen", …)` を1回だけ呼び、コンソールの `eco give` は実行しません。
+2. 円の保存応答が `Success` で、`delta` が交換額と一致し、残高が入金額以上の場合に限り、円の保存残高を記録して購入成功を通知します。残高の単純な比較では他の入出金を区別できないため、今回の操作の応答を使います。
+3. 上限超過などの受付拒否や入金前の中断では、入金していないことが分かるのでポイントの返金を試みます。返金の保存が確認できなければ保留します。
+4. 受付後の `Failed` は保存障害時に入金がなかったことを保証できません。例外、増分の不一致も含め、未解決記録を残します。応答が遅いときは元の入金結果を待ち、再送や自動返金をしません。再起動後も未解決の取引を自動実行しません。
+
+#### 保存結果と障害時の境界
+
+`ShopTrades` がポイント購入、通常購入・売却、売却画面、`/sell hand` と `/sell all` を UUID ごとに直列化します。処理中の新しい要求は受け付けません。OyasaiEconomy の `accepted` は受付の判定に使います。購入品の付与、入金・返金の成功表示は `completion` で `Success`、増減額の一致、保存後の残高が0以上（入金時は入金額以上）であることを確認してから行います。200 tick 過ぎても応答がない場合は待機中と表示し、元の応答だけを待ちます。再送はしません。
+
+売却代金、通常購入・ポイント購入の引き落とし、返金、円への交換は共通の基準で判定します。
+
+- API がなく未送信の場合と `accepted=false` の場合は、引き落としを伴わず購入を終了するか、売却品を返します。円への交換で入金できなければ支払済みポイントの返金を試みます。返金自体が拒否された場合は未解決のままにします。
+- `accepted=true` の後で `Failed` が返っても、DB のコミット後に応答が失われた可能性があります。例外や増減額の不一致も含め、結果不明の場合は自動で付与・返却・返金・再送をしません。引き落とし（`DEBIT`）、売却入金（`DEPOSIT`）、返金（`REFUND`）、交換入金（`YEN`）のどこで止まったかを記録し、取引IDを案内します。運営は同じIDの記録と経済側の保存履歴、実際の所持品・権限を照合してください。
+
+`SaleItems` は売却するスロットと個数を記録し、全対象の一致を確かめてから取り分けます。未送信・受付拒否で返すときは元の枠を優先し、枠が変わった場合や画面を閉じた場合は持ち物、次に足元へ返します。切断中の返却は同じ起動中の次のログインで一度だけ試みます。結果不明のときは売却品を戻しません。
+
+`TradeJournal` は取引開始前に UUID ごとのファイルを排他的に作成します。取引ID、商品、通貨、金額、開始時の参照残高、保存結果で得た残高、各コマンドの進捗を記録します。売却品のバイト列は未解決ファイルだけに保持します。解決時はファイルを削除し、経過はサーバーログに残します。部分付与、返金失敗、結果不明、中断時にはファイルを残し、再起動後も同じ UUID の新しい取引を止めます。
+
+- 経済側の保存、インベントリ変更、外部コマンドと記録の書き込みは別々です。処理直後の強制終了では最後の操作の成否を記録だけで断定できません。未解決分の自動再実行や自動復元は行いません。
+- 経済側の参照残高には保存前の変更が含まれる場合があります。保存失敗時のメモリ残高の復元は経済側の責務です。
+- コマンドの true は実行受付を示します。外部機能での実際の付与、別途行う課金の保存結果、権限データの永続化は保証できません。別名や独自コマンド内の権限付与は自動判定できない場合があります。
+
+- PaintTools の `painttools canvas <player>` と `painttools dye <player>` はコンソールからオンラインプレイヤーへの付与・画面表示を終えると true、対象不在なら false を返します（`com/github/srain3/painttools/commands/PaintToolsCmd.kt`）。同梱の「表現の自由」は canvas → dye → give → lp×3 の順に実行し、各コマンドが true を返せば最後まで進みます。
 
 ### データ形式と永続化
 
@@ -183,6 +215,7 @@ items:
 | 通常ショップ | `menus/shop/shops.yml`、`menus/shop/custom_items.yml` | 商品価格とカスタム商品設定。in-game 編集で保存失敗してもコマンド側が成功表示する場合があります。 |
 | ポイントショップ | `menus/shop/pointshop.yml` | `cost` は必須で0以上の整数。0はポイント引き落としなし。`enabled: false` は読み込み対象外（既定 true）。`message` は購入者へ送る文字列、`commands` はコンソールコマンドです。 |
 | お知らせ | `announcements.yml` | announcements の先頭要素だけを読みます。空・解析失敗時は現在の値を消しません。 |
+| 未解決の売買 | `pending-trades/<UUID>.log` | 取引単位の追記記録。解決時に削除し、残っている間は新規取引を止めます。 |
 | 売却ホワイトリスト | `sell-whitelist.yml` | entries に ID、表示名、素材、売値、Base64 の ItemStack bytes を保存します。比較時は amount を1、damageを0、loreを空に正規化します。保存エラー時にメモリ状態を戻しません。 |
 | 配布用アイテム | `command-items.db` | SQLite。`command_items(name TEXT PRIMARY KEY, item BLOB NOT NULL)` に name=menu の行を保存します。テーブルがなければ作成します。 |
 
@@ -190,7 +223,7 @@ items:
 
 ### 同期・非同期処理
 
-- Bukkit のコマンド・イベント、YAML 読み込み、OyasaiEconomy/OyasaiEconomy 呼び出し、SQLite 読み書きは非同期 executor に移していません。通常は呼び出し元のメインスレッド上で処理します。
+- Bukkit 操作と経済 API の呼び出しはメインスレッドで行います。取引記録は専用のワーカーで書き込み、経済側の保存と記録の完了は非同期で待ちます。続きは Bukkit スケジューラーでメインスレッドに戻します。停止時は記録用ワーカーを終了し、次の処理は開始しません。
 - ActionEngine の画面遷移は1 tick後に予約します。Popup のアクションも通常1 tick後に実行し、close・suggest_command・op_player_cmd を含む場合は画面を閉じてさらに1 tick後に実行します。close-on-purchase のポイント商品も画面を閉じて次 tick にコマンドを実行します。
 - GUI click cooldown は通常メニュー・Popup・通常ショップ・ポイントショップ・管理画面で共有する System.currentTimeMillis() の UUID ごとのメモリ map で管理します。別画面へ移った直後も無言で無視され得ます。売却 GUI はこの確認を呼びません。初期値は100msです。sell コマンド cooldown は別 map で300ms、/sell hand と /sell all だけに使います。ログアウト時に両方の記録を消します。
 - メニューアイテムの SQLite 接続は起動時に開き、停止時に閉じます。sqlite.jdbc は implementation 依存で、JDBC 接続は同期です。保存失敗時に GUI 等の他機能を止めないよう初期化例外を局所的に捕捉します。
@@ -199,7 +232,7 @@ items:
 
 - MenuEngine、PopupMenuEngine、ShopEngine、PointShopEngine、AdminEngine は InventoryClickEvent を処理します。売却画面は InventoryClickEvent、InventoryDragEvent、InventoryCloseEvent を処理し、閉じると入力枠のアイテムを返します。
 - MenuItem は PlayerJoinEvent、PlayerQuitEvent、PlayerInteractEvent、PlayerInteractEntityEvent、PlayerInteractAtEntityEvent、CraftItemEvent を処理します。AIR 以外の登録テンプレートとメインハンドを isSimilar で照合し、右クリックで menu コマンドを実行します。名前やメタデータの変更で一致しなくなる場合があります。初回配布は保存個数のまま、/getmenu は1個です。空の手も保存できますが AIR は起動しません。クラフト欄に一致アイテムがあればクラフトをキャンセルします。同 tick の重複イベントはプレイヤーごとに抑止します。
-- 通常メニュー・Popup・ショップ・ポイントショップ・管理画面に InventoryDragEvent handler はありません。イベント上のクリックキャンセルだけでドラッグ移動も阻止されるかは未確認です。
+- 通常ショップとポイントショップでは確認画面を含め、上段へ移すドラッグをキャンセルします。
 
 ### 外部 API・依存
 
@@ -217,7 +250,9 @@ items:
 
 `MenuItemTest` は Bukkit object を proxy し、初回参加者だけに配ること、レシピ contents に一致アイテムがあると指定文言でキャンセルすること、1 tick 内の複数 activation を1回にすること、次 tick で再実行すること、テンプレート不一致では起動しないことを確認します。activation テストの item matcher はテストから注入され、本番の ItemStack.isSimilar や実イベント dispatch を検証していません。
 
-GUI 配置、コマンド権限、YAML の異常系、Economy/OyasaiEconomy/LuckPerms/DynamicProfile API、入金失敗時の実動作、drag、SQLite 破損・書込失敗、Paper 上の統合動作はテスト範囲外です。
+`ShopTradesTest` は経済 API とスケジューラーの応答を制御し、実際の注文・売買処理と一時ファイルを使って保存待ち、失敗、取消、連打、切断、再起動相当の再生成、権限反映、部分付与、返金の残高・回数・表示を検証します。売却入金、円とポイントの引き落とし・返金について、模擬残高を更新した後に `Failed` を返すケースと、受付拒否や未送信の場合を区別して検証します。`SaleItemsTest` はスロットの差し替え、分割、返却先を検証します。`YenExchangeTest` は同梱YAMLを読み、円の上限拒否、保存失敗、遅延成功、応答喪失、増分不一致、再起動相当の再生成で両通貨の残高・通知・入出金回数・未解決記録を照合します。
+
+ゲーム内の確認画面と操作、実際の経済 DB 障害、LuckPerms の権限反映、外部コマンドの結果、プロセス強制終了はこれらのテストでは確認していません。
 
 この資料作成時点ではビルド・テストを実行していません。上記はテストコードから読める検証範囲です。
 
