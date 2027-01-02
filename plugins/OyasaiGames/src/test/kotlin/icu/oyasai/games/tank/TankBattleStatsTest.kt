@@ -37,6 +37,7 @@ class TankBattleStatsTest {
     stats.damage(enemy, ally)
     stats.destroyed(enemy, null, null)
     assertTrue(stats.destroyed(enemy, killer, ArmorFace.FRONT).isEmpty())
+    assertEquals(1, stats.row(ally).assists)
     assertContains(stats.awards().first(), "[赤] A 5")
   }
 

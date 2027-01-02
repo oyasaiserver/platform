@@ -22,6 +22,8 @@ internal class TankStaging(private val create: (TankSpec, Location) -> TankVisua
   fun advanceRespawns(world: World, config: TankBattleConfig, members: Map<UUID, BattleMember>) {
     for ((id, member) in members) {
       if (member.alive || member.waitTicks == 0) continue
+      val previous = respawns[id]
+      if (previous != null && previous.key != member.vehicle.spec.key) release(id)
       val view =
           respawns
               .getOrPut(id) {

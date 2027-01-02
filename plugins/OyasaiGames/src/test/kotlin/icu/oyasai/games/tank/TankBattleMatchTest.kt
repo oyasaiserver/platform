@@ -274,4 +274,35 @@ class TankBattleMatchTest {
       assertTrue(rules.deploy(replacement))
     }
   }
+
+  @Test
+  fun requestsYieldHeavyOnNextLifeOnly() {
+    with(setup()) {
+      val driver = player(RED)
+      val other = player(RED)
+      val heavy = vehicles.getValue("heavy")
+      assertFalse(reserve(driver, heavy, 2))
+      assertFalse(reserve(driver, heavy, 0))
+      assertTrue(reserve(driver, vehicles.getValue("light"), 3))
+      assertEquals(2, home(driver))
+      assertEquals(3, point(driver))
+      launch()
+      deployed(driver)
+      assertNull(point(driver))
+      val bot = bots.first { rules.members.getValue(it).team == RED }
+      assertTrue(rules.members.getValue(bot).vehicle.heavy)
+      rules.destroy(driver, null)
+      assertTrue(reserve(driver, heavy, 2))
+      assertEquals(100, rules.members.getValue(driver).waitTicks)
+      assertTrue(rules.members.getValue(bot).alive)
+      advance(100)
+      assertTrue(rules.deploy(driver))
+      rules.destroy(other, null)
+      assertFalse(reserve(other, heavy, null))
+      rules.destroy(bot, null)
+      advance(1)
+      assertEquals("sherman", rules.members.getValue(bot).vehicle.spec.key)
+      assertEquals(239, rules.members.getValue(bot).waitTicks)
+    }
+  }
 }

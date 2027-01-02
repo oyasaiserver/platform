@@ -201,11 +201,22 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
       style: BotStyle,
       team: BattleTeam,
       id: UUID,
+      botName: String,
       mission: (Tank) -> BotMission,
   ): Tank {
     check(Bukkit.isPrimaryThread() && task != null)
     val skill = difficulty.read { (plugin.config.get(it) as? Number)?.toDouble() }
-    val tank = Tank(requireNotNull(at.world), at, null, spec, staging.take(id, at, spec), team, id)
+    val tank =
+        Tank(
+            requireNotNull(at.world),
+            at,
+            null,
+            spec,
+            staging.take(id, at, spec),
+            team,
+            id,
+            botName,
+        )
     tank.pilot = TankPilot(tank, tanks, skill, style, mission)
     tanks += tank
     return tank
@@ -273,11 +284,12 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         }
         player.inventory.setItem(controlSlot, controlItem())
         player.inventory.heldItemSlot = controlSlot
-        player.sendMessage(
-            "${spec.label}: ${spec.model}（${spec.gunName}、最高 ${spec.maxSpeedKmh.toInt()} km/h）。" +
-                "左クリックで主砲、右クリック長押しで機銃、W/S で前後、A/D で旋回、視線の方へ砲塔が回ります。" +
-                if (team == null) "Shift で降ります。" else "Shift で降りると出直しです。"
-        )
+        if (team == null)
+            player.sendMessage(
+                "${spec.label}: ${spec.model}（${spec.gunName}、最高 ${spec.maxSpeedKmh.toInt()} km/h）。" +
+                    "左クリックで主砲、右クリック長押しで機銃、W/S で前後、A/D で旋回、視線の方へ砲塔が回ります。" +
+                    "Shift で降ります。"
+            )
       }
       tanks += tank
       return tank
@@ -475,11 +487,15 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         if (tank.team != null) battle?.destroyed(tank, null)
         continue
       }
+      val ready = tank.team != null && tank.reload == 1 && tank.ammo > 0
       tank.tick(wheelRpm, if (tank.team != null) battle?.config else null)
       engineSound(tank)
       tank.pilot?.shoot(::fire)
       if (tank.mgUntil >= tickCount) machineGun(tank)
-      tank.driver?.let { hud(it, tank) }
+      tank.driver?.let {
+        if (ready) it.playSound(it.location, Sound.UI_BUTTON_CLICK, 0.4f, 1.8f)
+        hud(it, tank)
+      }
     }
     for (shell in shells.toList()) {
       if (shell in shells && !stepShell(shell)) shells.remove(shell)
@@ -513,11 +529,32 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
 
   private fun hud(player: Player, tank: Tank) {
     val total = (tank.spec.reloadSeconds * 20).toInt()
+    if (tank.team != null) {
+      val hp = tank.hp.toInt().coerceAtLeast(0)
+      val color =
+          when {
+            hp > 66 -> "§a"
+            hp > 33 -> "§e"
+            else -> "§c"
+          }
+      val tenths = (tank.reload + 1) / 2
+      val gun =
+          when {
+            tank.ammo == 0 -> "§c弾切れ"
+            tank.reload == 0 -> "§a● 発射可"
+            else -> "§e装填中 ${squares(5*(total-tank.reload)/total)} ${tenths/10}.${tenths%10}秒"
+          }
+      player.sendActionBar(
+          legacy.deserialize(
+              "§f${tank.spec.battleName} HP $color${squares(hp/20)} $hp §7| $gun §f残 ${tank.ammo} §7| §b${(tank.speed*72).toInt()} km/h"
+          )
+      )
+      return
+    }
     val bar = "■".repeat((total - tank.reload) * 10 / total).padEnd(10, '□')
-    val match = if (tank.team == null) "" else battle?.hud(tank).orEmpty()
     player.sendActionBar(
         legacy.deserialize(
-            "${match}§a${tank.spec.model} 耐久 ${tank.hp.toInt()} §7| §e主砲 $bar 残 ${tank.ammo} §7| §f${(tank.speed * 72).toInt()} km/h"
+            "§a${tank.spec.model} 耐久 ${tank.hp.toInt()} §7| §e主砲 $bar 残 ${tank.ammo} §7| §f${(tank.speed * 72).toInt()} km/h"
         )
     )
   }
@@ -730,7 +767,7 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
   /** 当たった面の装甲を、傾斜と入射角で実質の厚さにして貫通力と比べる。貫通したら true。 */
   private fun hit(target: Tank, hit: TankHit, shell: Shell, distance: Double): Boolean {
     if (target.team != null && target.team == shell.shooter.team) {
-      shell.shooter.driver?.sendMessage("味方の戦車にはダメージが入りません。")
+      shell.shooter.driver?.flash("§7味方にはダメージが入りません")
       return false
     }
     target.pilot?.hit()
@@ -761,9 +798,29 @@ class TankModule(private val plugin: OyasaiGamesPlugin) : Listener, CommandExecu
         legacy.deserialize(
             "$result §f${hit.box.label}${hit.face.label} ${plate.toInt()}mm（実質 ${effective.toInt()}mm）/ 貫通力 ${penetration.toInt()}mm・${distance.toInt()}m"
         )
-    // アクションバーは毎 tick の表示で上書きされるので、命中結果はチャットへ出す。
-    shell.shooter.driver?.sendMessage(message)
-    target.driver?.sendMessage(message)
+    if (target.team == null) {
+      shell.shooter.driver?.sendMessage(message)
+      target.driver?.sendMessage(message)
+    } else if (target.hp > 0) {
+      val mark =
+          when {
+            ricochet -> "◇"
+            pierced -> "◎"
+            else -> "×"
+          }
+      val detail =
+          "$mark$result §f${hit.face.label} ${plate.toInt()}→${effective.toInt()}mm / ${distance.toInt()}m"
+      shell.shooter.driver?.let {
+        it.flash(detail)
+        it.playSound(
+            it.location,
+            if (pierced) Sound.ENTITY_ARROW_HIT_PLAYER else Sound.BLOCK_ANVIL_LAND,
+            0.4f,
+            if (ricochet) 1.8f else 1f,
+        )
+      }
+      target.driver?.flash("§e被弾 $detail")
+    }
     if (target.hp <= 0.0) {
       explode(target)
       if (target.team != null) battle?.destroyed(target, shell.shooter, hit.face)
