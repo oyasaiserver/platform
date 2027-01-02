@@ -23,6 +23,18 @@ internal enum class Delivery {
   UNKNOWN,
 }
 
+/** Only a request that never reached the ledger or was refused is safe to compensate. */
+internal sealed interface Settlement {
+  data class Saved(val balance: Long) : Settlement
+
+  enum class NotApplied : Settlement {
+    NOT_SUBMITTED,
+    REJECTED,
+  }
+
+  data class Uncertain(val reason: String) : Settlement
+}
+
 /** Entry, inventory operations and all continuations run on the server thread. */
 internal class ShopTrades(
     private val journal: TradeJournal,
@@ -53,10 +65,16 @@ internal class ShopTrades(
       check()?.let {
         return@start finish("CANCELLED", it)
       }
-      val saved = if (price == 0L) balance() ?: 0L else change(-price)
-      if (saved == null) {
-        return@start finish("DEBIT_FAILED", "&c${currency.label}不足、または引き落としに失敗しました。")
-      }
+      val saved =
+          if (price == 0L) balance() ?: 0L
+          else
+              when (val debit = change(-price)) {
+                is Settlement.Saved -> debit.balance
+                is Settlement.NotApplied ->
+                    return@start finish("DEBIT_FAILED", "&c${currency.label}不足、または引き落としに失敗しました。")
+                is Settlement.Uncertain ->
+                    return@start hold("DEBIT_${debit.reason}", "引き落とし結果を確認できません。")
+              }
       record("DELIVER balance=$saved")
       val reason = check()
       val result = if (reason == null) deliver() else Delivery.NONE
@@ -71,9 +89,11 @@ internal class ShopTrades(
           val cause = reason ?: "&c商品を実行できませんでした。"
           if (price == 0L) return@start finish("NOT_DELIVERED", cause)
           record("REFUND balance=$saved")
-          val refunded = change(price)
-          if (refunded == null) hold("REFUND_FAILED", "商品を付与できず、返金にも失敗しました。")
-          else finish("REFUNDED balance=$refunded", "$cause 返金しました。")
+          when (val refund = change(price)) {
+            is Settlement.Saved -> finish("REFUNDED balance=${refund.balance}", "$cause 返金しました。")
+            is Settlement.NotApplied -> hold("REFUND_FAILED", "商品を付与できず、返金にも失敗しました。")
+            is Settlement.Uncertain -> hold("REFUND_${refund.reason}", "返金結果を確認できません。")
+          }
         }
       }
     }
@@ -93,17 +113,20 @@ internal class ShopTrades(
     start(player, "SELL $items", Currency.YEN, amount, refresh) {
       saveItems(snapshot())
       if (!reserve()) return@start finish("CANCELLED", "&c売却を取り消しました。持ち物と画面を確認してください。")
-      val saved = change(amount)
-      if (saved != null) {
-        finish("SOLD balance=$saved")
-        success(saved)
-      } else {
-        record("DEPOSIT_FAILED RETURN_ITEMS")
-        if (!restore()) {
-          suspendCoroutine { returns[player] = it }
-          if (!restore()) return@start hold("RETURN_PENDING", "売却品を返却できませんでした。")
+      when (val deposit = change(amount)) {
+        is Settlement.Saved -> {
+          finish("SOLD balance=${deposit.balance}")
+          success(deposit.balance)
         }
-        finish("RETURNED", "&c入金処理に失敗しました。売却品を返却しました。")
+        is Settlement.Uncertain -> hold("DEPOSIT_${deposit.reason}", "入金結果を確認できません。売却品の返却は保留中です。")
+        is Settlement.NotApplied -> {
+          record("DEPOSIT_FAILED RETURN_ITEMS")
+          if (!restore()) {
+            suspendCoroutine { returns[player] = it }
+            if (!restore()) return@start hold("RETURN_PENDING", "売却品を返却できませんでした。")
+          }
+          finish("RETURNED", "&c入金処理に失敗しました。売却品を返却しました。")
+        }
       }
     }
   }
@@ -154,64 +177,46 @@ internal class ShopTrades(
 
     fun balance() = economy()?.balance(currency.id, player)
 
-    suspend fun change(delta: Long): Long? {
-      val api = economy() ?: return null
+    suspend fun change(delta: Long, target: Currency = currency): Settlement {
+      val api = economy() ?: return Settlement.NotApplied.NOT_SUBMITTED
       try {
         val op =
-            if (delta < 0) api.withdraw(currency.id, player, -delta)
-            else api.deposit(currency.id, player, delta)
-        if (!op.accepted) return null
-        // A timeout is only a notice. Keep listening to this exact operation, never resubmit.
-        val result = await(op.completion, currency)
-        return when (result) {
-          is EconomyResult.Success -> {
-            check(result.delta == delta) { "Unexpected economy delta: $result" }
-            result.newBalance
-          }
-          is EconomyResult.Failed,
-          is EconomyResult.InsufficientFunds -> null
+            if (delta < 0) api.withdraw(target.id, player, -delta)
+            else api.deposit(target.id, player, delta)
+        if (!op.accepted) return Settlement.NotApplied.REJECTED
+
+        // Even Failed can follow a commit if the reply was lost. Never infer rollback or retry.
+        val result = await(op.completion, target)
+        if (result !is EconomyResult.Success) return Settlement.Uncertain("UNCONFIRMED")
+        if (result.delta != delta || result.newBalance < maxOf(0L, delta)) {
+          return Settlement.Uncertain("MISMATCH delta=${result.delta} balance=${result.newBalance}")
         }
+        return Settlement.Saved(result.newBalance)
       } catch (error: Exception) {
-        record("ECONOMY_UNKNOWN delta=$delta")
-        throw error
+        log.log(Level.SEVERE, "shop $id $player ${target.id} delta=$delta", error)
+        return Settlement.Uncertain("UNKNOWN")
       }
     }
 
-    /** A refused deposit can be compensated. Storage errors after acceptance may hide a commit. */
     suspend fun creditYen(amount: Long, valid: () -> Boolean): Delivery {
       val yen = Currency.YEN
       val before = economy()?.balance(yen.id, player)
       record("EXCHANGE ${yen.id} amount=$amount before=${before ?: "unknown"}")
-      val api = economy()
-      if (api == null || !valid()) {
-        record("YEN_NOT_SUBMITTED")
-        return Delivery.NONE
+      val credit = if (valid()) change(amount, yen) else Settlement.NotApplied.NOT_SUBMITTED
+      return when (credit) {
+        is Settlement.Saved -> {
+          record("YEN_SAVED delta=$amount balance=${credit.balance}")
+          Delivery.DONE
+        }
+        is Settlement.NotApplied -> {
+          record("YEN_$credit")
+          Delivery.NONE
+        }
+        is Settlement.Uncertain -> {
+          record("YEN_${credit.reason}")
+          Delivery.UNKNOWN
+        }
       }
-
-      val result =
-          try {
-            val op = api.deposit(yen.id, player, amount)
-            if (!op.accepted) {
-              record("YEN_REJECTED")
-              return Delivery.NONE
-            }
-            await(op.completion, yen)
-          } catch (error: Exception) {
-            record("YEN_UNKNOWN")
-            throw error
-          }
-
-      if (result !is EconomyResult.Success) {
-        record("YEN_UNCONFIRMED")
-        return Delivery.UNKNOWN
-      }
-      val actual = "delta=${result.delta} balance=${result.newBalance}"
-      if (result.delta != amount || result.newBalance < amount) {
-        record("YEN_MISMATCH $actual")
-        return Delivery.UNKNOWN
-      }
-      record("YEN_SAVED $actual")
-      return Delivery.DONE
     }
 
     suspend fun tick(ticks: Long = 1) =

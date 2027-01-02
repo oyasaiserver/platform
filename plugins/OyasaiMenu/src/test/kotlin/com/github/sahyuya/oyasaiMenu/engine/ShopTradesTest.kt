@@ -27,6 +27,7 @@ class ShopTradesTest {
   private var tick = 0L
   private var saved = 100L
   private var reject = false
+  private var available = true
   private var pending: CompletableFuture<EconomyResult>? = null
   private var online = true
   private var owned = false
@@ -67,7 +68,7 @@ class ShopTradesTest {
   private fun newTrades() =
       ShopTrades(
           TradeJournal(directory) { it.run() },
-          { api },
+          { api.takeIf { available } },
           { delay, task -> tasks += tick + delay to task },
           { player, text ->
             check(player == id)
@@ -99,6 +100,41 @@ class ShopTradesTest {
         if (ok) EconomyResult.Success(saved, delta) else EconomyResult.Failed("storage")
     )
     advance(ticks)
+  }
+
+  private fun loseCommitReply() {
+    saved += calls.last().second
+    complete(false)
+  }
+
+  private fun assertHeld(product: String, stage: String) {
+    val audit = marker.readText()
+    val transaction = audit.lineSequence().first().substringAfter("shop ").substringBefore(' ')
+    UUID.fromString(transaction)
+    assertContains(audit, "$transaction $id $product before=100")
+    assertContains(audit, "$transaction $id $stage")
+    assertContains(messages.last(), transaction)
+    assertContains(messages.last(), "確認できません")
+    assertFalse(messages.any { "返金しました" in it || "返却しました" in it })
+    assertFalse(
+        messages.any {
+          it.startsWith("success") || it.startsWith("sold") || it.startsWith("purchased")
+        }
+    )
+    val before = calls.toList()
+    online = true
+    trades.joined(id)
+    advance()
+    tasks.clear()
+    val restarted = newTrades()
+    restarted.joined(id)
+    buy(service = restarted)
+    assertContains(messages.last(), "未解決")
+    assertEquals(audit, marker.readText())
+    assertEquals(before, calls)
+    assertEquals(0, delivered)
+    assertEquals(0, returned)
+    assertEquals(0, refreshes)
   }
 
   private val grant = "lp user %uuid% permission set example.permanent true"
@@ -173,8 +209,18 @@ class ShopTradesTest {
     assertEquals(100, saved)
     assertEquals(0, attempts)
     assertEquals(1, calls.size)
-    assertContains(messages.single(), "引き落としに失敗")
-    assertFalse(marker.exists())
+    assertContains(messages.single(), "引き落とし結果")
+    assertHeld("BUY test/item token amount=30", "DEBIT_UNCONFIRMED")
+  }
+
+  @Test
+  fun lostPointDebitReplyKeepsTheChargeWithoutGrantOrRefund() {
+    buy()
+    loseCommitReply()
+    assertEquals(70, saved)
+    assertEquals(listOf("token" to -30L), calls)
+    assertHeld("BUY test/item token amount=30", "DEBIT_UNCONFIRMED")
+    assertEquals(0, attempts)
   }
 
   @Test
@@ -184,6 +230,11 @@ class ShopTradesTest {
     assertEquals(100, saved)
     assertEquals(0, attempts)
     assertContains(messages.single(), "ポイント不足")
+    assertFalse(marker.exists())
+    buy()
+    complete()
+    assertEquals(70, saved)
+    assertEquals(2, delivered)
   }
 
   @Test
@@ -212,11 +263,22 @@ class ShopTradesTest {
     complete(false)
     assertEquals(70, saved)
     assertEquals(0, delivered)
-    assertContains(messages.single(), "返金にも失敗")
-    assertContains(marker.readText(), "REFUND_FAILED")
-    buy()
+    assertContains(messages.single(), "返金結果")
     assertEquals(2, calls.size)
-    assertContains(messages.last(), "未解決")
+    assertHeld("BUY test/item token amount=30", "REFUND_UNCONFIRMED")
+  }
+
+  @Test
+  fun lostPointRefundReplyDoesNotRepeatTheRefund() {
+    failAt = 1
+    buy()
+    complete()
+    loseCommitReply()
+    assertEquals(100, saved)
+    assertEquals(listOf("token" to -30L, "token" to 30L), calls)
+    assertContains(marker.readText(), "REFUND balance=70")
+    assertHeld("BUY test/item token amount=30", "REFUND_UNCONFIRMED")
+    assertEquals(1, attempts)
   }
 
   @Test
@@ -414,7 +476,39 @@ class ShopTradesTest {
     complete(false)
     assertEquals(0, delivered)
     assertEquals(100, saved)
-    assertContains(messages.single(), "引き落としに失敗")
+    assertContains(messages.single(), "引き落とし結果")
+    assertHeld("BUY stonex4 yen amount=100", "DEBIT_UNCONFIRMED")
+  }
+
+  @Test
+  fun lostYenDebitReplyDoesNotGrantOrRefund() {
+    shopBuy()
+    loseCommitReply()
+    assertEquals(0, saved)
+    assertEquals(listOf("yen" to -100L), calls)
+    assertHeld("BUY stonex4 yen amount=100", "DEBIT_UNCONFIRMED")
+  }
+
+  @Test
+  fun mismatchedYenDebitStaysPendingWithoutDelivery() {
+    shopBuy()
+    saved = 1
+    assertNotNull(pending).complete(EconomyResult.Success(saved, -99))
+    advance()
+    assertHeld("BUY stonex4 yen amount=100", "DEBIT_MISMATCH delta=-99 balance=1")
+    assertEquals(listOf("yen" to -100L), calls)
+  }
+
+  @Test
+  fun lostYenRefundReplyDoesNotRepeatTheRefund() {
+    shopBuy()
+    online = false
+    complete()
+    loseCommitReply()
+    assertEquals(100, saved)
+    assertEquals(listOf("yen" to -100L, "yen" to 100L), calls)
+    assertContains(marker.readText(), "REFUND balance=0")
+    assertHeld("BUY stonex4 yen amount=100", "REFUND_UNCONFIRMED")
   }
 
   @Test
@@ -434,7 +528,7 @@ class ShopTradesTest {
   private var stock = 4
   private var returned = 0
 
-  private fun sell() {
+  private fun sell(disconnectAfterReserve: Boolean = false) {
     trades.sale(
         id,
         "0:STONEx4",
@@ -444,6 +538,7 @@ class ShopTradesTest {
           if (stock != 4) false
           else {
             stock = 0
+            if (disconnectAfterReserve) online = false
             true
           }
         },
@@ -479,24 +574,87 @@ class ShopTradesTest {
   }
 
   @Test
-  fun depositFailureReturnsReservedGoodsEvenAfterSlowResponse() {
+  fun lostCommitReplyDoesNotReturnPaidGoods() {
+    sell()
+    loseCommitReply()
+    assertEquals(128, saved)
+    assertEquals(listOf("yen" to 28L), calls)
+    assertContains(marker.readText(), "RESERVE_AND_DEPOSIT ITEMS 0=serialized")
+    assertContains(messages.single(), "売却品の返却は保留中")
+    assertHeld("SELL 0:STONEx4 yen amount=28", "DEPOSIT_UNCONFIRMED")
+    assertEquals(0, stock)
+    sell()
+    assertEquals(1, calls.size)
+    assertContains(messages.last(), "未解決")
+  }
+
+  @Test
+  fun restartBeforeDepositReplyLeavesReservedGoodsForReview() {
+    sell()
+    saved += calls.last().second
+    tasks.clear()
+    val audit = marker.readText()
+    assertContains(audit, "SELL 0:STONEx4 yen amount=28 before=100")
+    assertContains(audit, "RESERVE_AND_DEPOSIT ITEMS 0=serialized")
+    val restarted = newTrades()
+    restarted.joined(id)
+    buy(service = restarted)
+    assertContains(messages.single(), "未解決")
+    assertEquals(audit, marker.readText())
+    assertEquals(128, saved)
+    assertEquals(0, stock)
+    assertEquals(0, returned)
+    assertEquals(listOf("yen" to 28L), calls)
+  }
+
+  @Test
+  fun delayedDepositFailureStillCannotProveNoCredit() {
     sell()
     advance(230)
     assertEquals(0, stock)
     assertContains(messages.single(), "確認中")
     complete(false)
     assertEquals(100, saved)
+    assertEquals(1, calls.size)
+    assertHeld("SELL 0:STONEx4 yen amount=28", "DEPOSIT_UNCONFIRMED")
+    assertEquals(0, stock)
+  }
+
+  @Test
+  fun immediateDepositRejectionRestoresGoodsAndAllowsAnotherSale() {
+    reject = true
+    sell()
+    assertEquals(100, saved)
     assertEquals(4, stock)
     assertEquals(1, returned)
-    assertContains(messages.last(), "返却しました")
-    assertEquals(1, calls.size)
+    assertContains(messages.single(), "返却しました")
+    assertFalse(marker.exists())
+    reject = false
+    sell()
+    complete()
+    assertEquals(128, saved)
+    assertEquals(0, stock)
+    assertEquals(1, returned)
+    assertEquals(2, calls.size)
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun unavailableEconomyReturnsGoodsWithoutSubmitting() {
+    available = false
+    sell()
+    assertTrue(calls.isEmpty())
+    assertEquals(100, saved)
+    assertEquals(4, stock)
+    assertEquals(1, returned)
+    assertContains(messages.single(), "返却しました")
+    assertFalse(marker.exists())
   }
 
   @Test
   fun offlineRefundOfGoodsIsClaimedOnceOnLogin() {
-    sell()
-    online = false
-    complete(false)
+    reject = true
+    sell(disconnectAfterReserve = true)
     assertEquals(0, returned)
     assertContains(marker.readText(), "DEPOSIT_FAILED")
     assertContains(marker.readText(), "0=serialized")

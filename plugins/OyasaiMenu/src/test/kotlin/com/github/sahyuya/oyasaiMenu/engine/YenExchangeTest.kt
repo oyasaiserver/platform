@@ -245,8 +245,14 @@ class YenExchangeTest {
     settle(EconomyResult.Failed("storage"))
     assertEquals(exchange.take(1), calls)
     assertBalances(100, 500)
-    assertContains(messages.single(), "引き落としに失敗")
-    assertFalse(marker.exists())
+    assertContains(messages.single(), "引き落とし結果を確認できません")
+    val audit = marker.readText()
+    assertContains(audit, "DEBIT_UNCONFIRMED")
+    assertContains(audit, "exchange=yen:+100000 token amount=98")
+    buy(newTrades())
+    assertContains(messages.last(), "未解決")
+    assertEquals(audit, marker.readText())
+    assertEquals(exchange.take(1), calls)
   }
 
   @Test
