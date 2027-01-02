@@ -198,6 +198,8 @@ internal class Globe(
     private val small: Boolean = false,
     /** 小さな球の帯を沿わせる、天体の空間の軸。太陽がほぼ真後ろへ来る天体では、明暗の境目の向きが急に回るので、これで決める。 */
     private val axis: Vector3d? = null,
+    /** 表の帯から奥の下地までの遠さ。浅くすると、端の席から見ても下地が輪郭からはみ出さない。下地の広がりも少し狭める。 */
+    private val deep: Double = DEEP,
     /** 時刻、地表の点、正面から見ている度合い、1枚ごとのむら（0〜1）から色を決める。出さないなら null。 */
     private val paint: (Double, Vector3d, Double, Double) -> Int?,
 ) {
@@ -207,7 +209,7 @@ internal class Globe(
     val wide = sqrt(PI / beds)
     val under =
         strew(rng, beds) { anywhere(rng, .90) }
-            .map { patch(rng, it, 2.5 * wide, 1.7 * wide, 1.0, -1.2, .12, soft = false) }
+            .map { patch(rng, it, 2.5 * wide, 1.7 * wide, 1.0, -deep, .12, soft = false) }
     val fine = sqrt(PI / bands)
     val over =
         strew(rng, bands) { anywhere(rng, .965) }
@@ -236,7 +238,7 @@ internal class Globe(
     val n = f.ground(f.ahead)
     val color = paint(s, n, f.facing(n), .5) ?: return@Part null
     val wide = 2 * .94 * f.disc * far(s)
-    val p = Vector3f(f.ahead).mul((far(s) + 1.3).toFloat())
+    val p = Vector3f(f.ahead).mul((far(s) + deep + .1).toFloat())
     glow(p, LEVEL_X, wide, wide, PI / 2 * i / HEARTS, color, 1.0)
   }
 
@@ -267,7 +269,7 @@ internal class Globe(
       var l = min(length * dusk, .9 * round + .6 * width) * f.disc
       var w = width * f.disc
       // 角が輪郭から出ないところまで縮める
-      val limit = cos(.992 * f.disc)
+      val limit = cos((if (soft || deep == DEEP) .992 else .95) * f.disc)
       fun inside(x: Double, y: Double) =
           Vector3d(d)
               .add(Vector3d(along).mul(x * l / 2))
@@ -328,6 +330,7 @@ internal class Globe(
 
   companion object {
     private const val HEARTS = 12
+    private const val DEEP = 1.2
 
     /** 向き [d] に見える地表の点 [n] での、緯線の見える向き。 */
     fun level(f: Sight, d: Vector3d, n: Vector3d): Vector3d {

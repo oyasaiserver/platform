@@ -468,6 +468,7 @@ internal object TrappistHarmony {
                 { s -> body(p, s).far },
                 true,
                 axis = Vector3d(.0, .0, 1.0),
+                deep = .9,
             ) { s, n, facing, grain ->
               paint(p, s, n, facing, grain)
             }

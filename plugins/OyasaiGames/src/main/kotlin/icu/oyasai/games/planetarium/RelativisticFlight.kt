@@ -136,14 +136,16 @@ internal object RelativisticFlight {
       val area: Double,
   )
 
-  /** 天の川の写真を分けた表。 */
+  /** 天の川の写真を分けた表。帯から離れた小さな光（マゼラン雲）は、板の形が見えてしまうので使わない。 */
   private val cells by lazy {
-    Catalog.rows("milkyway.csv").map { r ->
-      val (l, b, w, h) = r.map { it.toDoubleOrNull() ?: .0 }
-      val rgb = r[4].toInt(16)
-      val light = maxOf(rgb shr 16 and 255, rgb shr 8 and 255, rgb and 255) / 255.0
-      Cell(l, b, rgb, light, w * h * cos(Math.toRadians(b)))
-    }
+    Catalog.rows("milkyway.csv")
+        .map { r ->
+          val (l, b, w, h) = r.map { it.toDoubleOrNull() ?: .0 }
+          val rgb = r[4].toInt(16)
+          val light = maxOf(rgb shr 16 and 255, rgb shr 8 and 255, rgb and 255) / 255.0
+          Cell(l, b, rgb, light, w * h * cos(Math.toRadians(b)))
+        }
+        .filter { abs(it.b) < 27 }
   }
 
   private fun near(l: Double, b: Double, turn: Double): Patch {
