@@ -8,6 +8,7 @@ import io.oyasai.directstate.edit.EditHistory
 import io.oyasai.directstate.edit.EditInteractionListener
 import io.oyasai.directstate.edit.PickBlockCopy
 import io.oyasai.directstate.edit.PlacementPreview
+import io.oyasai.directstate.edit.SlabHalfBreak
 import io.oyasai.directstate.edit.ToolItems
 import io.oyasai.directstate.edit.hand.HandEditor
 import io.oyasai.directstate.edit.hold.HoldEditor
@@ -305,6 +306,23 @@ class DirectState : JavaPlugin(), Listener {
     updateMode.registerListeners()
     server.pluginManager.registerEvents(pickBlockCopy, this)
     server.pluginManager.registerEvents(airPlace, this)
+    server.pluginManager.registerEvents(
+        SlabHalfBreak(
+            playerSettings = playerSettings,
+            tools = tools,
+            rayTraceBlock = phaseManager::rayTraceBlock,
+            applyEdit = { player, block, data ->
+              edits
+                  .apply(player, listOf(BlockEdit(block, data)), playDefaultFeedback = false)
+                  .also { applied ->
+                    if (applied && ::phaseManager.isInitialized) {
+                      phaseManager.onBlockModified(block.location)
+                    }
+                  }
+            },
+        ),
+        this,
+    )
     server.pluginManager.registerEvents(PhaseListener(phaseManager), this)
     prePacketHook =
         PrePacketHook(
