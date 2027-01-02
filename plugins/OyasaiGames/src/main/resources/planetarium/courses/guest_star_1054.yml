@@ -1,0 +1,31 @@
+title: 西暦1054年・客星 — 平安の青空に昼の星が光った日
+description: [夜明け前の空に　とつぜん現れた　明るすぎる星, 日が昇っても　青空の中で　光り続けた]
+icon: LIGHT_BLUE_DYE
+order: 120
+minutes: 2.8
+cosmos: guest_star_1054
+music: binary_sun
+sky:
+  - {at: 0, hour: 22.9, latitude: 35, year: 1054}
+  - {at: 0.7, hour: 24.25, latitude: 35, year: 1054}
+  - {at: 1.1, hour: 25.7, latitude: 35, year: 1054}
+  - {at: 1.6, hour: 26.8, latitude: 35, year: 1054}
+  - {at: 1.867, hour: 27.1, latitude: 35, year: 1054}
+  - {at: 2.433, hour: 27.8, latitude: 35, year: 2000}
+  - {at: 2.8, hour: 28.3, latitude: 35, year: 2000}
+star-names: [アルデバラン]
+captions:
+  - {at: 0.03, text: 西暦1054年7月　平安の都　夜明け前}
+  - {at: 0.16, text: 東の空に　おうし座が昇る}
+  - {at: 0.32, text: 角の先に　見知らぬ星}
+  - {at: 0.5, text: 金星よりも明るい　「客星」}
+  - {at: 0.75, text: 空が白み　星たちが消えていく}
+  - {at: 1.02, text: あの星だけが　消えない}
+  - {at: 1.24, text: 昼の青空に　23日のあいだ　見えたという}
+  - {at: 1.48, text: 藤原定家は　のちに古い記録を日記へ書き写した}
+  - {at: 1.7, text: 季節がめぐり　客星は夜の空で　薄れていく}
+  - {at: 1.9, text: それから　千年　その場所へ}
+  - {at: 2.1, text: 星の跡から　ガスが広がる}
+  - {at: 2.3, text: 今の姿　かに星雲　M1}
+  - {at: 2.47, text: あれは　星の最期　超新星だった}
+  - {at: 2.64, text: 今も　おうし座の角の先に}

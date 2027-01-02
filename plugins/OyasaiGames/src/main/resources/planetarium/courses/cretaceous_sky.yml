@@ -1,0 +1,31 @@
+title: 白亜紀の最後の夜空 — 恐竜が見上げた未知の星座
+description: [銀河を6600万年ぶん逆に回し　恐竜の時代の夜へ, 夜ごとに大きくなる光が　すべてを変える]
+icon: BONE
+order: 122
+minutes: 2.8
+cosmos: cretaceous_sky
+music: cosmic_web
+sky:
+  - {at: 0, hour: 4.7, latitude: 35}
+  - {at: 0.05, hour: 4.73, latitude: 35}
+  - {at: 2.72, hour: 6.1, latitude: 35}
+  - {at: 2.8, hour: 6.15, latitude: 35}
+figures:
+  - {constellations: [オリオン座], from: 0.03, to: 0.1}
+  - {constellations: [オリオン座], from: 2.43, to: 2.72}
+captions:
+  - {at: 0.02, text: 今夜の空　オリオン座}
+  - {at: 0.14, text: 天の川銀河を　真上から見おろす}
+  - {at: 0.28, text: 金色の点は　太陽系のいる所}
+  - {at: 0.44, text: 銀河を　6600万年　逆に回す}
+  - {at: 0.64, text: ひと回りの　四分の一あまり　昔の場所へ}
+  - {at: 0.84, text: 白亜紀の終わり　恐竜たちの夜}
+  - {at: 1.02, text: 星の並びは想像です　知っている星座は　ない}
+  - {at: 1.2, text: 南西の空に　見慣れない光}
+  - {at: 1.4, text: 一夜ごとに　大きくなる}
+  - {at: 1.6, text: 小惑星だったという説が有力　尾は演出です}
+  - {at: 1.79, text: 空が　落ちてくる}
+  - {at: 2.03, text: 塵が　空を閉ざす}
+  - {at: 2.2, text: 長い闇のあと　塵が晴れていく}
+  - {at: 2.38, text: 6600万年後　今夜の空}
+  - {at: 2.56, text: 生き残った命の　その先で　私たちが見上げる}
