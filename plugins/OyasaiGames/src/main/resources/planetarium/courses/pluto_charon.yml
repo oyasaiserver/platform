@@ -1,0 +1,35 @@
+title: 冥王星とカロン — 永遠に見つめ合うふたつの星
+description: [星が回っても　空の一点から動かない　巨大な月, 日食の先に浮かぶ　青い大気の輪]
+icon: LIGHT_GRAY_CONCRETE
+order: 112
+minutes: 2.75
+cosmos: pluto_charon
+music: trappist_harmony
+sky:
+  # 太陽は0時に南中する。24時間で冥王星の1日（地球の約6日と9時間）
+  - {at: 0, hour: -5.0, latitude: 28}
+  - {at: 0.42, hour: -4.5, latitude: 28}
+  - {at: 0.52, hour: -2.6, latitude: 28}
+  - {at: 1.3, hour: 40.5, latitude: 28}
+  - {at: 1.42, hour: 45.2, latitude: 28}
+  - {at: 1.57, hour: 47.3, latitude: 28}
+  - {at: 1.8, hour: 47.95, latitude: 28}
+  - {at: 1.98, hour: 50.2, latitude: 28}
+  - {at: 2.75, hour: 52.0, latitude: 28}
+figures:
+  - {constellations: [おおぐま座, カシオペヤ座, ペルセウス座, うしかい座, しし座, オリオン座, さそり座], from: 0.44, to: 1.5}
+captions:
+  - {at: 0.04, text: 太陽系の果て　冥王星の氷の平原}
+  - {at: 0.17, text: 白い点は　太陽　光でも5時間あまりの遠さ}
+  - {at: 0.3, text: 南の高い空に　大きな月　カロン}
+  - {at: 0.45, text: 時間を　早めてみよう}
+  - {at: 0.6, text: 星座も　天の川も　太陽もめぐる}
+  - {at: 0.78, text: カロンだけが　空の一点から動かない}
+  - {at: 0.97, text: 同じ場所で　満ちては　欠ける}
+  - {at: 1.16, text: たがいに同じ面を向けて　回り合うため}
+  - {at: 1.36, text: 日食の季節は　およそ120年に一度}
+  - {at: 1.56, text: カロンが　小さな太陽を隠す}
+  - {at: 1.8, text: 影の側の宇宙から　振り返る}
+  - {at: 2.02, text: 冥王星のうすい大気が　青い輪になる}
+  - {at: 2.24, text: 2015年　探査機がこの青を写した}
+  - {at: 2.5, text: ふたつの星は　今も見つめ合っている}

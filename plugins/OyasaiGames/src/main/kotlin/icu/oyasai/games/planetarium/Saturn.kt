@@ -156,7 +156,8 @@ internal object Saturn {
 
   // ---- 本体
 
-  private val BELTS =
+  /** 緯度（度）ごとの雲の色。 */
+  val BELTS =
       Palette(
           -90.0 to 0x9A8A6C,
           -68.0 to 0xB9A37A,

@@ -23,7 +23,9 @@ enum class Cosmos(val key: String) {
   COMET("comet_tails"),
   RINGS("ring_occultation"),
   SATURN("saturn_shadow"),
-  JUPITER("jupiter_moons");
+  JUPITER("jupiter_moons"),
+  PLUTO("pluto_charon"),
+  INSIDE("inside_rings");
 
   fun plan() =
       Swarm.Plan(
@@ -39,6 +41,8 @@ enum class Cosmos(val key: String) {
             RINGS -> RingOccultation.parts()
             SATURN -> Saturn.parts()
             JUPITER -> Jupiter.parts()
+            PLUTO -> PlutoCharon.parts()
+            INSIDE -> InsideRings.parts()
           },
           blended = true,
           swift = if (this == SUPERNOVA) Supernova.SWIFT else 0,
@@ -60,7 +64,13 @@ enum class Cosmos(val key: String) {
         RINGS -> 1.0
         SATURN -> Saturn.stars(s)
         JUPITER -> Jupiter.stars(s)
+        PLUTO -> PlutoCharon.stars(s)
+        INSIDE -> InsideRings.stars(s)
       }
+
+  /** 地球ではない星の空なら、赤道座標をその星の赤道座標へ移す回転。 */
+  val axis
+    get() = if (this == PLUTO) PlutoCharon.axis else null
 
   /** 星の名前の濃さ。爆発のあとの星雲や、星を隠す環に文字が重ならないように消しておく。 */
   fun names(s: Double) =
@@ -82,7 +92,9 @@ enum class Cosmos(val key: String) {
         COMET,
         RINGS,
         SATURN,
-        JUPITER -> .0
+        JUPITER,
+        INSIDE -> .0
+        PLUTO -> PlutoCharon.sky(s)
       }
 
   /** 向き [p] にある星表の星 [star] が、手前の光にどれだけ紛れずに残るか。 */
@@ -95,6 +107,8 @@ enum class Cosmos(val key: String) {
         RINGS -> RingOccultation.veil(p, s)
         SATURN -> Saturn.veil(p, s)
         JUPITER -> Jupiter.veil(p, s)
+        PLUTO -> PlutoCharon.veil(p, s)
+        INSIDE -> InsideRings.veil(p, s)
         else -> 1.0
       }
 }

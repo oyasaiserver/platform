@@ -107,7 +107,15 @@ class SwarmTest {
 
   @Test
   fun `彗星の尾と氷の環は、途中で止めても暗くなって片付く`() {
-    for (id in listOf("comet_tails", "ring_occultation", "saturn_shadow", "jupiter_moons")) {
+    for (id in
+        listOf(
+            "comet_tails",
+            "ring_occultation",
+            "saturn_shadow",
+            "jupiter_moons",
+            "pluto_charon",
+            "inside_rings",
+        )) {
       client.shown.clear()
       val show = show(id)
       val swarm = swarm(Swarm.of(show.course).single())
@@ -143,6 +151,8 @@ class SwarmTest {
             "ring_occultation",
             "saturn_shadow",
             "jupiter_moons",
+            "pluto_charon",
+            "inside_rings",
         )
     for (id in flying) {
       client.shown.clear()

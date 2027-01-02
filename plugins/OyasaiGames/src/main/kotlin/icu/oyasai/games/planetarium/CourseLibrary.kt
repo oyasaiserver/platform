@@ -129,6 +129,9 @@ class CourseLibrary(
             // ここから2ページ目にかかる。巨大惑星への旅
             "saturn_shadow",
             "jupiter_moons",
+            // 冥王星の空と、土星の環の中
+            "pluto_charon",
+            "inside_rings",
         )
 
     fun bundled(id: String): String =

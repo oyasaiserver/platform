@@ -94,6 +94,7 @@ class Show(val course: Course, now: ZonedDateTime) {
         if (course.tonight) Sky.sidereal(tonight.toInstant(), LONGITUDE) + hour * SIDEREAL_RATE
         else hour
     val rotation = Sky.rotation(sidereal, interpolate(t) { it.latitude })
+    course.cosmos?.axis?.let { rotation.mul(it) }
     val years = interpolate(t) { it.axisYear } - Course.PRESENT
     return if (years == 0.0) rotation else rotation.mul(Sky.precession(years))
   }
