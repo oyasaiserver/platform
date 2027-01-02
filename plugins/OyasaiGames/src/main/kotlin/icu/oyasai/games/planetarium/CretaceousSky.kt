@@ -213,20 +213,21 @@ internal object CretaceousSky {
           do {
             r = 1.02 * rng.nextDouble().pow(.62)
             t = rng.nextDouble(2 * PI)
-          } while (front && rng.nextDouble() > arm(r, t))
+          } while (front && rng.nextDouble() > arm(r, t).pow(1.5))
           val dust = Firmament.cloud(7 * r * cos(t) + 9, 7 * r * sin(t), 1.0)
           val fade = (1 - r / 1.06).coerceAtLeast(.0).pow(.8)
           val light =
-              (if (front) .07 + .66 * fade * (.55 + .7 * dust) * (.2 + .8 * arm(r, t))
+              (if (front)
+                  .02 + .72 * fade * (.55 + .7 * dust) * arm(r, t).pow(1.3) * ramp(r, .0, .45)
               else .03 + .24 * fade * dust)
           piece(
               r,
               t,
               .012 * rng.middling(),
-              (if (front) rng.nextDouble(.07, .15) else rng.nextDouble(.14, .26)) * (.55 + .6 * r),
+              (if (front) rng.nextDouble(.09, .17) else rng.nextDouble(.14, .26)) * (.25 + 1.0 * r),
               rng.nextDouble(.4, .75),
               tone(ARMS(r), light),
-              rng.nextDouble(.14, .20),
+              rng.nextDouble(.131, .165),
               if (front) .5 + .4 * rng.nextDouble() else .3 * rng.nextDouble(),
               true,
           )
@@ -244,7 +245,7 @@ internal object CretaceousSky {
               p.z,
               rng.nextDouble(.07, .16) * (1.15 - .7 * u),
               rng.nextDouble(.6, .95),
-              tone(0xFFDFAE, .28 + .72 * u),
+              tone(0xFFDFAE, .10 + .90 * u),
               rng.nextDouble(.15, .22),
               1.0 + .4 * u,
               true,
