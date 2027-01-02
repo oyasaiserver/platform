@@ -1,0 +1,32 @@
+title: 天王星・海王星 — 横倒しの環とペイル・ブルー・ドット
+description: [頭の上に立ちあがる　天王星の13本の環, 旅の終わりに　ふり返って見つける青い点]
+icon: BLUE_ICE
+order: 102
+minutes: 2.8
+milky-way: false
+cosmos: ice_giants
+music: gargantua
+sky:
+  - {at: 0, hour: 2.7, latitude: 35}
+  - {at: 0.1, hour: 2.8, latitude: 35}
+  - {at: 1.96, hour: 4.2, latitude: 35}
+  - {at: 2.06, hour: 4.7, latitude: 35}
+  - {at: 2.22, hour: 7.9, latitude: 35}
+  - {at: 2.32, hour: 8.5, latitude: 35}
+  - {at: 2.8, hour: 8.8, latitude: 35}
+captions:
+  - {at: 0.04, text: 太陽から　遠くはなれて}
+  - {at: 0.17, text: 南の高い空に　淡い水色の星}
+  - {at: 0.36, text: 天王星　98度　横倒しの惑星}
+  - {at: 0.56, text: 環が　車輪のように立ちあがる}
+  - {at: 0.76, text: 細い環は　13本}
+  - {at: 0.93, text: ミランダ　アリエル　縦に回る月}
+  - {at: 1.13, text: さらに　深い闇へ}
+  - {at: 1.34, text: 海王星　太陽系の最果ての惑星}
+  - {at: 1.52, text: 暗い嵐と　メタンの白い雲}
+  - {at: 1.7, text: トリトン　逆向きに回る　氷の月}
+  - {at: 1.86, text: 窒素の間欠泉が　風になびく}
+  - {at: 2.06, text: ふり返ると　遠い太陽}
+  - {at: 2.3, text: 光の帯の中に　水色の点がひとつ}
+  - {at: 2.45, text: 地球}
+  - {at: 2.56, text: すべての人と歴史が　この1粒の上に}

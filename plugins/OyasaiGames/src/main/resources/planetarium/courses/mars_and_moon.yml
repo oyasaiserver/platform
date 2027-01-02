@@ -1,0 +1,25 @@
+title: ふたつの夕焼け、青い地球 — 火星と月の空
+description: [火星の夕日は　まわりだけが青い, 月の空には　動かない大きな地球]
+icon: RED_SAND
+order: 100
+minutes: 2.8
+cosmos: mars_and_moon
+music: cosmic_web
+sky:
+  - {at: 0, hour: 14.8, latitude: 35}
+  - {at: 2.8, hour: 16.4, latitude: 35}
+captions:
+  - {at: 0.04, text: 火星の大地に　立つ}
+  - {at: 0.16, text: 細かい塵が　空を赤茶色に染める}
+  - {at: 0.3, text: 西の空　半分の大きさの太陽が沈む}
+  - {at: 0.48, text: 夕日のまわりだけ　青くなる}
+  - {at: 0.66, text: 西から昇り　東へ駆ける月　フォボス}
+  - {at: 0.86, text: 西の明るい星は　地球}
+  - {at: 1.17, text: 空気のない　月の夜}
+  - {at: 1.33, text: 頭の上に　三日月の形の地球}
+  - {at: 1.51, text: 地球は昇らず　沈まず　満ちていく}
+  - {at: 1.72, text: 満地球　満月の4倍の幅}
+  - {at: 1.92, text: 同じ場所で　欠けていく}
+  - {at: 2.1, text: 太陽が　地球のうしろへ}
+  - {at: 2.29, text: 赤い輪は　世界中の夕焼けと朝焼け}
+  - {at: 2.47, text: そのころ地球では　赤い月が見えている}
