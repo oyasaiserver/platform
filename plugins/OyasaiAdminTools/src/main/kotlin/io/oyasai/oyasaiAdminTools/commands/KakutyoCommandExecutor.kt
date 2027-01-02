@@ -1,8 +1,12 @@
 package io.oyasai.oyasaiAdminTools.commands
 
+import io.oyasai.economy.api.EconomyResult
 import io.oyasai.economy.api.OyasaiEconomyApi
 import io.oyasai.oyasaiAdminTools.OyasaiAdminTools
+import io.oyasai.oyasaiAdminTools.worldborder.BorderExpansion
+import io.oyasai.oyasaiAdminTools.worldborder.Payment
 import io.oyasai.oyasaiAdminTools.worldborder.WorldBorderManager
+import java.util.concurrent.CompletableFuture
 import org.bukkit.Bukkit
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -52,6 +56,9 @@ object KakutyoCommandExecutor : CommandExecutor, TabCompleter {
       return true
     }
 
+    val currentWorldName = sender.world.name
+    val expansions = WorldBorderManager.expansions
+    if (expansions.busy(sender, currentWorldName)) return true
     val tmPlugin = Bukkit.getServicesManager().load(OyasaiEconomyApi::class.java)
     if (tmPlugin == null) {
       sender.sendMessage("OyasaiEconomyが見つかりませんでした。; ;")
@@ -64,7 +71,6 @@ object KakutyoCommandExecutor : CommandExecutor, TabCompleter {
       return true
     }
 
-    val currentWorldName = sender.world.name
     val borderData = WorldBorderManager.getBorder(currentWorldName)
 
     if (borderData == null) {
@@ -75,31 +81,50 @@ object KakutyoCommandExecutor : CommandExecutor, TabCompleter {
     }
 
     // 100ポイント = 半径50ブロック
-    val expansionRadius = (points / 100) * 50
-    val currentRadiusX = borderData.radiusX
-    val currentRadiusZ = borderData.radiusZ
-    val centerX = borderData.x
-    val centerZ = borderData.z
-    val radiusX = currentRadiusX.toLong() + expansionRadius
-    val radiusZ = currentRadiusZ.toLong() + expansionRadius
-    if (radiusX !in 1..Int.MAX_VALUE.toLong() || radiusZ !in 1..Int.MAX_VALUE.toLong()) {
-      sender.sendMessage("§c拡張後の半径が上限 (${Int.MAX_VALUE}) を超えます。")
-      return true
-    }
-    val newRadiusX = radiusX.toInt()
-    val newRadiusZ = radiusZ.toInt()
+    val order =
+        try {
+          BorderExpansion(
+              currentWorldName,
+              targetPlayer.uniqueId,
+              sender.uniqueId,
+              points,
+              borderData.copy(),
+          )
+        } catch (_: ArithmeticException) {
+          sender.sendMessage("§c拡張後の半径が上限 (${Int.MAX_VALUE}) を超えます。")
+          return true
+        } catch (_: IllegalArgumentException) {
+          sender.sendMessage("§c拡張後の半径は正の整数でなければなりません。")
+          return true
+        }
 
-    sender.sendMessage("§aワールド §e$currentWorldName §aの拡張を開始します。")
-    sender.sendMessage("§8中心: ($centerX, $centerZ)")
-    sender.sendMessage("§8半径: $currentRadiusX -> $newRadiusX (+ $expansionRadius)")
+    sender.sendMessage("§aワールド §e$currentWorldName §aの拡張を開始します。取引 ${order.id}")
+    sender.sendMessage("§8中心: (${borderData.x}, ${borderData.z})")
+    sender.sendMessage(
+        "§8予定半径: ${borderData.radiusX} -> ${order.after.radiusX} (+ ${order.increase})"
+    )
 
-    val success = tmPlugin.withdraw("token", targetPlayer.uniqueId, points).accepted
-    if (success) {
-      WorldBorderManager.setRadii(currentWorldName, newRadiusX, newRadiusZ)
-      sender.sendMessage("§b拡張成功！ ${targetName}から ${points}ポイント徴収しました。")
-      targetPlayer.sendMessage("§gワールド拡張のため ${points}ポイント消費しました。")
-    } else {
-      sender.sendMessage("§cトークン消費に失敗したため、拡張を中止しました。")
+    expansions.start(order) {
+      if (
+          !targetPlayer.isOnline ||
+              !sender.isOnline ||
+              Bukkit.getServicesManager().load(OyasaiEconomyApi::class.java) !== tmPlugin
+      ) {
+        return@start CompletableFuture.completedFuture(Payment.REJECTED)
+      }
+      val operation = tmPlugin.withdraw("token", order.payer, points)
+      if (!operation.accepted) return@start CompletableFuture.completedFuture(Payment.REJECTED)
+      operation.completion.thenApply { result ->
+        when (result) {
+          is EconomyResult.Success -> {
+            check(result.delta == -points) { "Unexpected withdrawal delta" }
+            Payment.PAID
+          }
+          is EconomyResult.InsufficientFunds,
+          is EconomyResult.Failed -> Payment.REJECTED
+          null -> error("Missing withdrawal result")
+        }
+      }
     }
     return true
   }
