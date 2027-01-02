@@ -3,6 +3,7 @@ version: "1.0-SNAPSHOT"
 main: io.oyasai.oyasaiAdminTools.OyasaiAdminTools
 api-version: "1.21"
 softdepend:
+  - CoreProtect
   - FastAsyncWorldEdit
   - OyasaiEconomy
   - Essentials
@@ -10,6 +11,9 @@ softdepend:
   - SocialLikes3
   - LuckPerms
 commands:
+  cpbackup:
+    description: CoreProtect の DuckDB バックアップ（コンソールと RCON 専用）
+    usage: /cpbackup start|status|release <jobId>
   assistant:
     description: 運営の依頼を調べ、確認してからコマンドを実行する
     usage: /assistant <依頼>
