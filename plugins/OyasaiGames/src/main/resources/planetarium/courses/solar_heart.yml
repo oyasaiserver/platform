@@ -1,0 +1,26 @@
+title: 太陽の心臓 — 10万年の迷子とプロミネンスの巨大な橋
+description: [いま浴びている日ざしの　生まれた場所へ, 10万年の迷路を抜けて　炎の橋の下へ]
+icon: BLAZE_POWDER
+order: 132
+minutes: 2.8
+milky-way: false
+cosmos: solar_heart
+music: cosmic_web
+sky:
+  - {at: 0, hour: 13.2, latitude: 62}
+  - {at: 2.8, hour: 16.0, latitude: 62}
+captions:
+  - {at: 0.03, text: 太陽の　いちばん深い所へ}
+  - {at: 0.14, text: 水素が　ぶつかって　光が生まれる}
+  - {at: 0.3, text: 進んでは　すぐに跳ね返される}
+  - {at: 0.5, text: 出口までは　10万年ともいわれる}
+  - {at: 0.74, text: 放射層　まっすぐには　進めない}
+  - {at: 1.0, text: 対流層　煮え立つガスが　上へ}
+  - {at: 1.18, text: 真上に　黄金色の粒　太陽の表面}
+  - {at: 1.44, text: 炎の橋　プロミネンス}
+  - {at: 1.62, text: 南の空の青い粒が　同じ縮尺の地球}
+  - {at: 1.78, text: 磁力線が　熱いガスを　支えている}
+  - {at: 1.96, text: 光は　8分20秒で　地球へ}
+  - {at: 2.1, text: 太陽の嵐は　数日かけて　追いかける}
+  - {at: 2.28, text: 嵐が空に触れて　オーロラになる}
+  - {at: 2.56, text: 明日の日ざしも　10万年の旅のあと}

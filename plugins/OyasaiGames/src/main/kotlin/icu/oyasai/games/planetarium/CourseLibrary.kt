@@ -63,7 +63,7 @@ class CourseLibrary(
       }
     }
     val sorted = courses.sortedWith(compareBy(Course::order, Course::id))
-    if (sorted.size > MAX) problems += "操作パネルに出せるのは${MAX}本までです。残りは出しません"
+    if (sorted.size > MAX) problems += "読み込めるのは${MAX}本までです。残りは出しません"
     all = sorted.take(MAX)
     music.clear()
     for (name in all.mapNotNull { (it.music as? Music.Score)?.name }.distinct()) {
@@ -128,10 +128,13 @@ class CourseLibrary(
             // 3段目の続きは、星空に模式図を重ねるもの
             "comet_tails",
             "ring_occultation",
+            // 太陽と彗星の物語
+            "solar_heart",
+            "halley_2000",
         )
 
-    /** 操作パネルの3段分。 */
-    const val MAX = 21
+    /** 読み込む本数の上限。操作パネルに並ぶのは、先頭の [Panel.SHOWN] 本まで。 */
+    const val MAX = 64
 
     fun bundled(id: String): String =
         checkNotNull(javaClass.getResourceAsStream("/planetarium/courses/$id.yml")) { "$id がありません" }

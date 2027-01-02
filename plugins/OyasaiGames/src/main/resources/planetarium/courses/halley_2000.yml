@@ -1,0 +1,37 @@
+title: ハレー彗星と人類の2000年 — 古代から2061年の夜空へ
+description: [約76年に一度　人の一生と同じ長さで　帰ってくる星, 2000年前の空から　2061年の夏の夕空まで]
+icon: SPYGLASS
+order: 134
+minutes: 2.9
+milky-way: false
+cosmos: halley_2000
+music: universe_history
+sky:
+  - {at: 0, hour: 18.6, latitude: 34.3, year: -239}
+  - {at: 0.515, hour: 19.2, latitude: 34.3, year: -239}
+  - {at: 0.535, hour: 10.6, latitude: 51, year: 1066}
+  - {at: 0.965, hour: 11.2, latitude: 51, year: 1066}
+  - {at: 0.985, hour: 18.9, latitude: 35, year: 1910}
+  - {at: 1.73, hour: 19.7, latitude: 35, year: 1910}
+  - {at: 1.75, hour: 12.0, latitude: 35, year: 1986}
+  - {at: 2.14, hour: 12.5, latitude: 35, year: 1986}
+  - {at: 2.34, hour: 16.5, latitude: 35, year: 2061}
+  - {at: 2.9, hour: 17.0, latitude: 35, year: 2061}
+captions:
+  - {at: 0.03, text: 紀元前240年　古代中国}
+  - {at: 0.16, text: 東の空に　箒星　と書き残された}
+  - {at: 0.34, text: 約76年に一度　帰ってくる星}
+  - {at: 0.56, text: 1066年　中世ヨーロッパ}
+  - {at: 0.7, text: 人々は見上げ　布に　縫いとめた}
+  - {at: 0.98, text: 1910年　東の地平線から}
+  - {at: 1.14, text: 尾が　頭の上を　越えていく}
+  - {at: 1.32, text: 端から端まで　100度を超えた夜}
+  - {at: 1.56, text: 地球は　尾のすぐそばを　通った}
+  - {at: 1.76, text: 1986年　探査機ジオットが　近くへ}
+  - {at: 1.92, text: 炭より黒い　長さ15kmの核}
+  - {at: 2.06, text: 日なたから　ガスとちりが噴き出す}
+  - {at: 2.2, text: 時計を　2061年の夏へ}
+  - {at: 2.34, text: 7月末　日の沈んだ　北西の低い空}
+  - {at: 2.5, text: 明るさと尾の長さは　今の予想}
+  - {at: 2.66, text: 8月初めには　もう少し見つけやすく}
+  - {at: 2.8, text: 次は　あの空で　会いましょう}

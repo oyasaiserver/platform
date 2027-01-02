@@ -33,8 +33,12 @@ class Panel(
     override fun getInventory(): Inventory = content
   }
 
+  /** 画面に並べるコース。チェストは6段までなので、収まる分だけにする。 */
+  private val courses
+    get() = library.all.take(SHOWN)
+
   fun open(player: Player, screening: Screening) {
-    val holder = Holder(screening.theater.id, screening.theater.name, size(library.all.size))
+    val holder = Holder(screening.theater.id, screening.theater.name, size(courses.size))
     draw(holder, screening, player)
     player.openInventory(holder.inventory)
     if (Screening.isBedrock(player)) {
@@ -70,7 +74,7 @@ class Panel(
     inventory.setItem(inventory.size - 1, icon("PAPER", "データの出典", CREDITS))
     val now = screening.course
     if (now == null) {
-      for ((slot, course) in slots(library.all.size).zip(library.all)) {
+      for ((slot, course) in slots(courses.size).zip(courses)) {
         val lore = course.description + course.length + "クリックで始める"
         inventory.setItem(slot, icon(course.icon, course.title, lore))
       }
@@ -160,8 +164,8 @@ class Panel(
     }
     if (event.rawSlot == size - ERASE) return erase(holder, player, screening)
     if (screening.course == null) {
-      val index = slots(library.all.size).indexOf(event.rawSlot)
-      val chosen = library.all.getOrNull(index) ?: return
+      val index = slots(courses.size).indexOf(event.rawSlot)
+      val chosen = courses.getOrNull(index) ?: return
       screening.start(player, chosen)
       player.closeInventory()
     } else if (event.rawSlot == STOP) {
@@ -197,6 +201,9 @@ class Panel(
     /** 星座を描く・消すボタンの場所。下の段の右端から数える。 */
     private const val DRAW = 5
     private const val ERASE = 3
+
+    /** 並べられる本数。4段分で、上下の段と合わせてチェストの6段になる。 */
+    const val SHOWN = 28
 
     /** 1段に7つまで。上下を1段ずつ空ける。 */
     private const val PER_ROW = 7
