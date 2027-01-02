@@ -5,6 +5,8 @@ import java.lang.reflect.Proxy
 import java.nio.file.Files
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.logging.Logger
 import kotlin.test.*
 import org.bukkit.Bukkit
@@ -27,6 +29,85 @@ import sun.misc.Unsafe
  * rendering.
  */
 class PluginIntegrationTest {
+  @Test
+  fun trackedDebitsRejectReuseBeforeCommitAfterCommitAndAfterRestart() {
+    val id = UUID.randomUUID()
+    fixture { f ->
+      val api: TrackedWithdrawals = f.plugin
+      assertTrue(f.plugin.set("token", f.a, 500).accepted)
+      f.flush()
+      assertEquals(WithdrawalStatus.ABSENT, api.withdrawalStatus("token", f.a, 100, id))
+      val release = CountDownLatch(1)
+      assertTrue(f.db.submit { check(release.await(10, TimeUnit.SECONDS)) })
+      try {
+        assertTrue(api.withdrawTracked("token", f.a, 100, id).accepted)
+        assertEquals(WithdrawalStatus.UNKNOWN, api.withdrawalStatus("token", f.a, 100, id))
+        assertFalse(api.withdrawTracked("token", f.a, 100, id).accepted)
+      } finally {
+        release.countDown()
+      }
+      f.flush()
+      assertEquals(WithdrawalStatus.COMMITTED, api.withdrawalStatus("token", f.a, 100, id))
+      assertEquals(WithdrawalStatus.UNKNOWN, api.withdrawalStatus("yen", f.a, 100, id))
+      assertEquals(WithdrawalStatus.UNKNOWN, api.withdrawalStatus("token", f.b, 100, id))
+      assertEquals(WithdrawalStatus.UNKNOWN, api.withdrawalStatus("token", f.a, 50, id))
+      assertFalse(api.withdrawTracked("token", f.a, 100, id).accepted)
+      assertEquals(400L, api.balance("token", f.a))
+      f.db.close()
+      assertEquals(WithdrawalStatus.UNKNOWN, api.withdrawalStatus("token", f.a, 100, id))
+      EconomyDatabase(f.directory.resolve("economy.db").toString(), testPolicies()).use { reopened
+        ->
+        f.plugin.database = reopened
+        assertEquals(WithdrawalStatus.COMMITTED, api.withdrawalStatus("token", f.a, 100, id))
+        assertFalse(api.withdrawTracked("token", f.a, 100, id).accepted)
+        assertEquals(400L, api.balance("token", f.a))
+        assertEquals(
+            1L,
+            reopened.queryLong(
+                "SELECT COUNT(*) FROM transactions WHERE source='tracked_withdrawal' AND note='$id'"
+            ),
+        )
+      }
+    }
+  }
+
+  @Test
+  fun silentlySkippedReceiptCannotCommitTheDebit() = fixture { f ->
+    f.flush()
+    val id = UUID.randomUUID()
+    val amount = f.plugin.balance("token", f.a)
+    f.db.connection.createStatement().use {
+      it.execute(
+          "CREATE TRIGGER skip BEFORE INSERT ON transactions WHEN NEW.source='tracked_withdrawal' BEGIN SELECT RAISE(IGNORE); END"
+      )
+    }
+    val op = f.plugin.withdrawTracked("token", f.a, 1, id)
+    assertTrue(op.accepted)
+    assertIs<EconomyResult.Failed>(op.completion.get(10, TimeUnit.SECONDS))
+    assertEquals(WithdrawalStatus.UNKNOWN, f.plugin.withdrawalStatus("token", f.a, 1, id))
+    assertEquals(
+        amount,
+        f.db.queryLong("SELECT balance FROM accounts WHERE currency='token' AND uuid='${f.a}'"),
+    )
+    assertTrue(f.db.invariant())
+  }
+
+  @Test
+  fun cancelledAndInvalidRequestsDoNotProduceReceipts() = fixture { f ->
+    val id = UUID.randomUUID()
+    f.cancel = true
+    assertFalse(f.plugin.withdrawTracked("token", f.a, 1, id).accepted)
+    f.cancel = false
+    assertFalse(f.plugin.withdrawTracked("token", f.a, 0, id).accepted)
+    assertFalse(f.plugin.withdrawTracked("token", f.a, -1, id).accepted)
+    f.flush()
+    assertEquals(WithdrawalStatus.ABSENT, f.plugin.withdrawalStatus("token", f.a, 1, id))
+    assertEquals(
+        0L,
+        f.db.queryLong("SELECT COUNT(*) FROM transactions WHERE source='tracked_withdrawal'"),
+    )
+  }
+
   @ParameterizedTest
   @ValueSource(strings = ["yen", "token", "gem"])
   fun commandsPermissionsAndConfirmation(currency: String) = fixture { f ->
@@ -157,7 +238,7 @@ class PluginIntegrationTest {
     try {
       block(f)
     } finally {
-      f.db.close()
+      if (!f.db.connection.isClosed) f.db.close()
       serverField.set(null, previous)
       f.directory.toFile().deleteRecursively()
     }

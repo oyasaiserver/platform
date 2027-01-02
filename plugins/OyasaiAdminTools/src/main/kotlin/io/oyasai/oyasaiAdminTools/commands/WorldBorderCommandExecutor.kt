@@ -129,6 +129,7 @@ object WorldBorderCommandExecutor : CommandExecutor, TabCompleter {
       return true
     }
 
+    if (WorldBorderManager.expansions.busy(sender, worldName)) return true
     val center =
         when {
           sender is Player && sender.world.name == worldName -> sender.location
@@ -193,6 +194,7 @@ object WorldBorderCommandExecutor : CommandExecutor, TabCompleter {
       sender.sendMessage("§c半径はノックバック距離 (${WorldBorderManager.knockBack}) より大きくしてください。")
       return true
     }
+    if (WorldBorderManager.expansions.busy(sender, worldName)) return true
     WorldBorderManager.setRadii(worldName, radiusX, radiusZ)
     sender.sendMessage("§aRadius has been set. " + WorldBorderManager.describe(worldName))
     return true
@@ -256,6 +258,7 @@ object WorldBorderCommandExecutor : CommandExecutor, TabCompleter {
               sender.sendMessage("§cワールド名を指定してください。")
               return true
             }
+    if (WorldBorderManager.expansions.busy(sender, name)) return true
     if (WorldBorderManager.removeBorder(name)) {
       sender.sendMessage("§aRemoved border for world \"$name\".")
     } else {
