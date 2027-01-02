@@ -2,6 +2,7 @@ package io.oyasai
 
 import io.oyasai.anybuilder.aircraftbuilder.AircraftBuilder
 import io.oyasai.anybuilder.carbuilder2.CarBuilder2
+import io.oyasai.anybuilder.carbuilder2.pack.CarResourcePackManager
 import io.oyasai.anybuilder.network.NmsMetadataFilterService
 import io.oyasai.anybuilder.runtime.EntityRuntime
 import io.oyasai.milepoint.MileagePoint
@@ -32,6 +33,7 @@ class OyasaiVehicles : JavaPlugin() {
 
     VehicleGarageService.enableFix()
     CarBuilder2.onEnable()
+    CarResourcePackManager.enable(this)
     AircraftBuilder.onEnable()
 
     MileagePoint.enableFix(server.onlinePlayers.toMutableList())
@@ -41,6 +43,7 @@ class OyasaiVehicles : JavaPlugin() {
 
   override fun onDisable() {
     NmsMetadataFilterService.disable()
+    CarResourcePackManager.disable()
     CarBuilder2.onDisable()
     AircraftBuilder.onDisable()
     VehicleGarageService.disableFix()

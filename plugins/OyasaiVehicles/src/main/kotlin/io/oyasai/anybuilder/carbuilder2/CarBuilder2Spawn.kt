@@ -11,7 +11,7 @@ import io.oyasai.getEntityLimitByPermission
 import java.util.*
 import kotlin.math.*
 import org.bukkit.Location
-import org.bukkit.entity.BlockDisplay
+import org.bukkit.entity.Display
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.util.Vector
@@ -42,7 +42,7 @@ object CarBuilder2Spawn {
 
     BuilderSpawnSupport.beginTrialSpawn(owner, spawnPlayer, oldSpawnCarData)
 
-    val seatMap =
+    val spawnedSeats =
         BuilderSpawnSupport.spawnSeat(
             loc,
             seatList.entries.map { it.key to it.value },
@@ -54,62 +54,28 @@ object CarBuilder2Spawn {
     val x = size.x
     val y = size.y
     val maxSize = sqrt(x * x + size.z * size.z)
-    val bodyArmorStandInt = (totalEntity.toDouble() / 100.0).roundToInt() + 1
     val bodyArmorStandList =
         BuilderSpawnSupport.spawnBodyArmorStands(
             loc,
-            bodyArmorStandInt,
+            0,
             yaw,
             createFirst = { ArmorStandSpawner.spawn(loc, x, y) },
         )
+    val displayAnchor = BuilderSpawnSupport.spawnDisplayAnchor(loc, yaw)
 
+    val (cullWidth, cullHeight) = computeCullingBounds(data)
+    // Keep layout and axle geometry even when no display is needed.
     val displayMap =
-        mutableMapOf<
-            CarBuilder2EntityType,
-            MutableMap<Pair<Int, Vector>, MutableSet<BlockDisplay>>,
-        >()
-
-    displayMap[CarBuilder2EntityType.Body] =
-        mutableMapOf(
-            (0 to Vector()) to
-                BuilderSpawnSupport.spawnBlockDisplay(
-                    loc,
-                    bodyArmorStandList,
-                    data.body,
-                    data.config.getSize(CarBuilder2BaseDataType.Body),
-                    data.boxSize[CarBuilder2BaseDataType.Body],
-                )
-        )
-
-    displayMap[CarBuilder2EntityType.Wheel] =
-        spawnAutoFlip(
-            loc,
-            bodyArmorStandList,
-            data.wheel,
-            data.config.getOffset(CarBuilder2BaseDataType.Wheel),
-            data.config.getSize(CarBuilder2BaseDataType.Wheel),
-            data.boxSize[CarBuilder2BaseDataType.Wheel],
-        )
-
-    displayMap[CarBuilder2EntityType.Wheel2] =
-        spawnAutoFlip(
-            loc,
-            bodyArmorStandList,
-            data.wheel2,
-            data.config.getOffset(CarBuilder2BaseDataType.Wheel2),
-            data.config.getSize(CarBuilder2BaseDataType.Wheel2),
-            data.boxSize[CarBuilder2BaseDataType.Wheel2],
-        )
-
-    displayMap[CarBuilder2EntityType.HeadLight] =
-        spawnAutoFlip(
-            loc,
-            bodyArmorStandList,
-            data.headLight,
-            data.config.getOffset(CarBuilder2BaseDataType.HeadLight),
-            data.config.getSize(CarBuilder2BaseDataType.HeadLight),
-            data.boxSize[CarBuilder2BaseDataType.HeadLight],
-        )
+        mutableMapOf<CarBuilder2EntityType, MutableMap<Pair<Int, Vector>, MutableSet<Display>>>()
+    for (type in CarBuilder2EntityType.entries) {
+      val offsets =
+          if (type == CarBuilder2EntityType.Body) mapOf(0 to Vector())
+          else data.config.getOffset(CarBuilder2BaseDataType.valueOf(type.name))
+      displayMap[type] =
+          offsets.entries.associateTo(linkedMapOf()) { (idx, vec) ->
+            (idx to vec) to linkedSetOf<Display>()
+          }
+    }
 
     val meta = item.itemMeta
     val carMode = CarBuilder2Item.getCarMode(meta)
@@ -127,7 +93,7 @@ object CarBuilder2Spawn {
 
     val cEntity =
         CarBuilder2EntityData(
-            seatMap,
+            spawnedSeats.seatMounts,
             bodyArmorStandList,
             displayMap,
             vehicle,
@@ -137,6 +103,11 @@ object CarBuilder2Spawn {
             carMode == "Real",
             yaw,
             item,
+            displayAnchorRef = displayAnchor,
+            seatHitboxesRef = spawnedSeats.hitboxesBySeatUuid,
+            seatMountByHitboxRef = spawnedSeats.seatMountByHitboxUuid,
+            cullingWidth = cullWidth,
+            cullingHeight = cullHeight,
         )
 
     CarBuilder2EntityList.addEntity(cEntity)

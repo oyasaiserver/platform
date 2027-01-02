@@ -81,7 +81,9 @@ fun CarBuilder2EntityData.exitTaskImpl() {
 
   EntityLifecycleCommon.teardownBossBar(this.bossBar, this.bossBarKey)
   EntityLifecycleCommon.removeEntities(this.bodyArmorStands)
+  EntityLifecycleCommon.removeEntities(listOfNotNull(this.displayAnchor))
   EntityLifecycleCommon.removeEntities(this.seatArmorStands.keys.map { it.second })
+  EntityLifecycleCommon.removeEntities(this.seatHitboxes.values)
   EntityLifecycleCommon.removeDisplays(this.display.values.flatMap { it.values })
   CarBuilder2EntityList.removeEntity(this)
 }

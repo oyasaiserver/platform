@@ -13,3 +13,20 @@ vehicleTuning:
     coastFriction: 0.9925
     turnFriction: 0.99
     brakeMultiplier: 1.15
+carResourcePack:
+  enabled: false
+  url: ""
+  prompt: "車両表示を軽量化するリソースパックを適用しますか？"
+  autoSendOnJoin: true
+  autoPushOnRebuild: false
+  bedrockPrefix: "."
+  includeCars: []
+  http:
+    enabled: false
+    bind: "0.0.0.0"
+    port: 25580
+    publicUrl: ""
+fallbackDisplay:
+  mode: compact
+  near: 32
+  far: 40

@@ -81,7 +81,9 @@ fun CarBuilder2EntityData.startImpl() {
                 addYaw,
                 this@startImpl.bodyArmorStands,
                 this@startImpl.seatArmorStands,
-                this@startImpl.getCarPlayers(),
+                if (addYaw == 0f) emptyList() else this@startImpl.getCarPlayers(),
+                this@startImpl.displayAnchor,
+                this@startImpl.seatHitboxes,
             )
           }
 

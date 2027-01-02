@@ -1,5 +1,6 @@
 package io.oyasai.anybuilder.common.event
 
+import io.oyasai.anybuilder.common.EntityLifecycleCommon
 import io.oyasai.anybuilder.runtime.VehicleEntityData
 import java.util.UUID
 import org.bukkit.Location
@@ -30,7 +31,7 @@ abstract class VehicleEventListenerBase : Listener {
             event.cause == EntityDamageEvent.DamageCause.SUFFOCATION
     ) {
       val entity = event.entity
-      if (entity is Player && checkSeatPlayerUUID(entity.uniqueId)) {
+      if (entity is Player && entity.vehicle?.uniqueId?.let(::checkSeatArmorStand) == true) {
         event.isCancelled = true
       }
     }
@@ -58,9 +59,10 @@ abstract class VehicleEventListenerBase : Listener {
     onTrackedVehicle(data, player.uniqueId)
   }
 
-  protected fun isEmptyDriverSeat(data: VehicleEntityData, armorStandUUID: UUID): Boolean {
+  protected fun isEmptyDriverSeat(data: VehicleEntityData, entityUUID: UUID): Boolean {
     val driverSeat = data.seatArmorStands.keys.firstOrNull { it.first == 0 }?.second ?: return false
-    return driverSeat.uniqueId == armorStandUUID && driverSeat.passengers.isEmpty()
+    val resolvedSeatUuid = data.seatMountByHitbox[entityUUID]?.uniqueId ?: entityUUID
+    return driverSeat.uniqueId == resolvedSeatUuid && driverSeat.passengers.isEmpty()
   }
 
   protected fun <T : VehicleEntityData> handleArmorStandDamage(
@@ -70,7 +72,8 @@ abstract class VehicleEventListenerBase : Listener {
       shouldMarkExit: (EntityDamageEvent) -> Boolean = { true },
       onEmptyDriverSeat: ((T) -> Unit)? = null,
   ) {
-    if (event.entity.type != EntityType.ARMOR_STAND) return
+    val entityType = event.entity.type
+    if (entityType != EntityType.ARMOR_STAND && entityType != EntityType.INTERACTION) return
     val uuid = event.entity.uniqueId
     if (!isVehicleArmorStand(uuid)) return
 
@@ -145,7 +148,11 @@ abstract class VehicleEventListenerBase : Listener {
     val dataSet =
         event.entities
             .asSequence()
-            .filter { it.type == EntityType.ARMOR_STAND }
+            .filter {
+              it.type == EntityType.ARMOR_STAND ||
+                  it.type == EntityType.INTERACTION ||
+                  it.type == EntityType.BLOCK_DISPLAY
+            }
             .mapNotNull { getData(it.uniqueId) }
             .toSet()
 
@@ -156,14 +163,20 @@ abstract class VehicleEventListenerBase : Listener {
       event: PlayerInteractAtEntityEvent,
       isSeatArmorStand: (UUID) -> Boolean,
       getDrivingSeatData: (UUID) -> T?,
+      resolveSeatEntity: (UUID) -> Entity? = { null },
       onDrivingSeatMounted: (Player, T) -> Unit,
   ) {
-    val entity = event.rightClicked
-    if (entity.type != EntityType.ARMOR_STAND || entity.passengers.isNotEmpty()) return
-    val uuid = entity.uniqueId
+    val clicked = event.rightClicked
+    val entityType = clicked.type
+    if (entityType != EntityType.ARMOR_STAND && entityType != EntityType.INTERACTION) return
+    val uuid = clicked.uniqueId
     if (!isSeatArmorStand(uuid)) return
 
-    entity.addPassenger(event.player)
+    val seatMount = resolveSeatEntity(uuid) ?: clicked
+    if (seatMount.passengers.isNotEmpty()) return
+
+    seatMount.addPassenger(event.player)
+    EntityLifecycleCommon.setSeatMarker(seatMount, null)
     event.isCancelled = true
 
     val data = getDrivingSeatData(uuid) ?: return
@@ -176,10 +189,17 @@ abstract class VehicleEventListenerBase : Listener {
       deniedMessage: String,
       isSeatArmorStand: (UUID) -> Boolean,
       getDrivingSeatData: (UUID) -> T?,
+      resolveSeatEntity: (UUID) -> Entity? = { null },
       onDrivingSeatMounted: (Player, T) -> Unit,
   ) {
-    val entity = event.rightClicked
-    if (entity.type != EntityType.ARMOR_STAND || !isSeatArmorStand(entity.uniqueId)) return
+    val clicked = event.rightClicked
+    val entityType = clicked.type
+    if (
+        (entityType != EntityType.ARMOR_STAND && entityType != EntityType.INTERACTION) ||
+            !isSeatArmorStand(clicked.uniqueId)
+    ) {
+      return
+    }
     if (!canRide(event.player)) {
       event.player.sendMessage(deniedMessage)
       return
@@ -188,11 +208,12 @@ abstract class VehicleEventListenerBase : Listener {
         event = event,
         isSeatArmorStand = isSeatArmorStand,
         getDrivingSeatData = getDrivingSeatData,
+        resolveSeatEntity = resolveSeatEntity,
         onDrivingSeatMounted = onDrivingSeatMounted,
     )
   }
 
-  protected abstract fun checkSeatPlayerUUID(uuid: UUID): Boolean
+  protected abstract fun checkSeatArmorStand(uuid: UUID): Boolean
 }
 
 fun detachPassengers(entity: Entity) {

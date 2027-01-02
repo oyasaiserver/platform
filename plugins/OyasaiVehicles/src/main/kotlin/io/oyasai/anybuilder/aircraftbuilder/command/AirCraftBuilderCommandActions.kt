@@ -8,6 +8,7 @@ import io.oyasai.anybuilder.aircraftbuilder.model.AircraftBuilderBaseCache
 import io.oyasai.anybuilder.aircraftbuilder.model.AircraftBuilderBaseData
 import io.oyasai.anybuilder.aircraftbuilder.model.AircraftBuilderConfig
 import io.oyasai.anybuilder.aircraftbuilder.model.AircraftBuilderSchematic
+import io.oyasai.anybuilder.carbuilder2.pack.CarResourcePackManager
 import io.oyasai.canCreateAircraftBuilder
 import io.oyasai.canUseAircraftBuilder
 import io.oyasai.getEntityLimitByPermission
@@ -334,6 +335,7 @@ fun AircraftBuilderCommand.handleAircraftBuilderSave(
               if (!vehicleData.isEmpty()) {
                 vehicleData.config.set("owner", ownerUUID.toString())
                 vehicleData.config.save()
+                CarResourcePackManager.onAircraftDataChanged(name)
                 player.sendMessage(
                     "[AircraftBuilder] Finished saving $name. Entity count: ${vehicleData.totalEntity()}"
                 )

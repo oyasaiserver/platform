@@ -101,10 +101,10 @@ object MileageTracker {
   private const val MAX_DISTANCE_PER_TICK = 16.0
   private val oldVecMap: MutableMap<Entity, Location> = mutableMapOf()
   private val mileage: MutableMap<Entity, Double> = mutableMapOf()
-  private val mileagePercentMap: MutableMap<Pair<ArmorStand, Entity?>, Double> = mutableMapOf()
+  private val mileagePercentMap: MutableMap<Pair<Entity, Entity?>, Double> = mutableMapOf()
 
   data class VehicleData(
-      val seats: MutableSet<Pair<Int, ArmorStand>>,
+      val seats: MutableSet<Pair<Int, Entity>>,
       val addMileagePercent: Double,
   )
 
@@ -140,7 +140,7 @@ object MileageTracker {
               }
 
               val currentVec = mainArmorStand.location
-              val playerList = mutableMapOf<Pair<Int, ArmorStand>, Entity?>()
+              val playerList = mutableMapOf<Pair<Int, Entity>, Entity?>()
 
               for (seatArmorStands in data.seats) {
                 val player =
@@ -159,7 +159,7 @@ object MileageTracker {
 
   private fun task(
       newVec: Location,
-      list: Map<Pair<Int, ArmorStand>, Entity?>,
+      list: Map<Pair<Int, Entity>, Entity?>,
       addMileageP: Double,
   ) {
     for ((bodyArmorStands, player) in list) {
@@ -188,7 +188,7 @@ object MileageTracker {
     }
   }
 
-  private fun vehicleExitTask(player: Entity, pairKey: Pair<ArmorStand, Entity?>) {
+  private fun vehicleExitTask(player: Entity, pairKey: Pair<Entity, Entity?>) {
     val percent = mileagePercentMap.remove(pairKey) ?: return
     val mileage0 = mileage.remove(player) ?: return
     oldVecMap.remove(player)
@@ -222,14 +222,14 @@ object MileageTracker {
 
   fun start(
       mainArmorStand: ArmorStand,
-      seatArmorStand: MutableSet<Pair<Int, ArmorStand>>,
+      seatArmorStand: MutableSet<Pair<Int, Entity>>,
       addMileagePercent: Double,
   ) {
     activeVehicles[mainArmorStand] = VehicleData(seatArmorStand, addMileagePercent)
     ensureTaskRunning()
   }
 
-  fun removeSeat(mainArmorStand: ArmorStand, removeSeat: Pair<Int, ArmorStand>) {
+  fun removeSeat(mainArmorStand: ArmorStand, removeSeat: Pair<Int, Entity>) {
     activeVehicles[mainArmorStand]?.seats?.remove(removeSeat)
   }
 }

@@ -3,6 +3,7 @@ package io.oyasai.anybuilder.aircraftbuilder.presentation
 import io.oyasai.VehicleMenuCommand
 import io.oyasai.anybuilder.aircraftbuilder.model.AircraftBuilderEntityData
 import io.oyasai.anybuilder.common.playVehicleStepSounds
+import io.oyasai.anybuilder.common.spawn.BuilderSpawnSupport
 import io.oyasai.anybuilder.runtime.EntityRuntime
 import io.oyasai.toolbox.ControlKey
 import io.oyasai.toolbox.Tools
@@ -116,6 +117,7 @@ fun AircraftBuilderEntityData.bodyLightTaskImpl() {
 }
 
 fun AircraftBuilderEntityData.setDisplayRotateImpl() {
+  val pivotY = BuilderSpawnSupport.DISPLAY_PIVOT_Y_OFFSET
   for (displaySet in this.display.values) {
     for (blockDisplay in displaySet) {
       val def = this.displayDef[blockDisplay]
@@ -126,7 +128,8 @@ fun AircraftBuilderEntityData.setDisplayRotateImpl() {
                 Vector3f(def.translation)
                     .add(this.bodyReOffset.toVector3f())
                     .rotateX(Math.toRadians(this.pitch.toDouble()).toFloat())
-                    .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat()),
+                    .rotateY(Math.toRadians(this.setYaw.toDouble()).toFloat())
+                    .add(0f, pivotY, 0f),
                 Quaternionf()
                     .rotationY(Math.toRadians(this.setYaw.toDouble()).toFloat())
                     .rotateX(Math.toRadians(this.pitch.toDouble()).toFloat()),
