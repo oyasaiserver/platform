@@ -54,6 +54,7 @@ class Course(
     /** プレイヤーの星と、みんなが描いた星座を出す。 */
     val players: Boolean,
     val cosmos: Cosmos?,
+    category: Category? = null,
 ) {
   /** [year] は西暦で、星の動きを決める。[axisYear] は地球の軸の向きを決める年。 */
   class Key(
@@ -78,6 +79,8 @@ class Course(
   class Mark(val place: Vector3f, val text: String, val span: Span)
 
   val seconds = (minutes * 60 / speed).roundToInt()
+
+  val category = category ?: Category.defaultFor(id, cosmos?.key, players, tonight)
 
   val ticks
     get() = seconds * 20
@@ -254,6 +257,9 @@ class Course(
               root.flag("players", false),
               root.textOrNull("cosmos")?.let { key ->
                 requireNotNull(Cosmos.entries.find { it.key == key }) { "cosmos「$key」はありません" }
+              },
+              root.textOrNull("category")?.let { key ->
+                requireNotNull(Category.entries.find { it.key == key }) { "category「$key」はありません" }
               },
           )
       all?.finish()
