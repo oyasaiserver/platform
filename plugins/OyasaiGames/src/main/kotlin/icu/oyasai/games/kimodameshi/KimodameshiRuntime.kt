@@ -5,7 +5,16 @@ import org.bukkit.configuration.file.YamlConfiguration
 
 internal fun KimodameshiSession.loadRuntime() {
   val text = store.runtime() ?: return
-  val data = YamlConfiguration().apply { loadFromString(text) }
+  applyRuntime(YamlConfiguration().apply { loadFromString(text) })
+}
+
+internal fun KimodameshiSession.applyRuntime(data: YamlConfiguration) {
+  joined.values.forEach { it.clear() }
+  participants.clear()
+  teams.clear()
+  discovery.clear()
+  kills.clear()
+  missions.clear()
   state = data.getString("state", "waiting")!!
   inventoryCheckpointed = data.getBoolean("inventory-checkpointed")
   timer = data.getInt("timer")
@@ -28,6 +37,17 @@ internal fun KimodameshiSession.loadRuntime() {
       .getItemStack("missions.$index")
       ?.let { missions.add(it) }
   mechanics.loadRuntime(data)
+  runtimeDirty = false
+}
+
+// 参加者以外に設定されたチーム・編集済みポイントは次の試合にも残す。
+internal fun KimodameshiSession.waitingRuntime(): YamlConfiguration {
+  val data = YamlConfiguration()
+  data.set("state", "waiting")
+  (teams - participants).forEach { (id, role) -> data.set("team.$id", role) }
+  (discovery - participants).forEach { (id, points) -> data.set("discovery.$id", points) }
+  (kills - participants).forEach { (id, points) -> data.set("kills.$id", points) }
+  return data
 }
 
 internal fun KimodameshiSession.persistRuntime() {

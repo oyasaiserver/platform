@@ -25,7 +25,7 @@ internal class KimodameshiSession(val plugin: OyasaiGamesPlugin) {
   val joined = linkedMapOf<String, MutableList<UUID>>()
   val participants = linkedSetOf<UUID>()
   val recovery = linkedMapOf<UUID, YamlConfiguration>()
-  val restoring = mutableSetOf<UUID>()
+  val restoring = mutableMapOf<UUID, YamlConfiguration>()
   // 同期保存が成功するまで残す。再試行ではその時点のセッションから作り直す。
   var runtimeDirty = false
   var state = "waiting"
@@ -67,9 +67,9 @@ internal class KimodameshiSession(val plugin: OyasaiGamesPlugin) {
     joined["hunter"] = mutableListOf()
     joined["spectator"] = mutableListOf()
     loadRuntime()
-    runtimeDirty = false
     // Legacy runs have no proof that game items reached player data before a crash.
-    state = recoveredKimodameshiState(state, inventoryCheckpointed)
+    val interrupted = state != recoveredKimodameshiState(state, inventoryCheckpointed)
+    if (interrupted) applyRuntime(waitingRuntime())
     if (!active())
         recovery.forEach { (id, data) ->
           if (!data.getBoolean("pending")) {
@@ -79,7 +79,7 @@ internal class KimodameshiSession(val plugin: OyasaiGamesPlugin) {
             persist(id)
           }
         }
-    if (runtimeDirty) persistRuntime()
+    if (interrupted) persistRuntime()
     enabled = true
   }
 

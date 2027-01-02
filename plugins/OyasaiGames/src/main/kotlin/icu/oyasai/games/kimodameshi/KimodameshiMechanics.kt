@@ -47,10 +47,10 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
   }
 
   fun clear(uuid: UUID) {
-    stamina.remove(uuid)
-    heartbeat.remove(uuid)
-    sequences.remove(uuid)
-    radioNoise.remove(uuid)
+    if (stamina.remove(uuid) != null) game.markRuntimeDirty()
+    if (heartbeat.remove(uuid) != null) game.markRuntimeDirty()
+    if (sequences.remove(uuid)) game.markRuntimeDirty()
+    if (radioNoise.remove(uuid)) game.markRuntimeDirty()
   }
 
   fun saveRuntime(data: YamlConfiguration) {
@@ -112,6 +112,7 @@ class KimodameshiMechanics(private val game: KimodameshiModule) : Listener {
     game.clearItems(victim)
     victim.gameMode = GameMode.SPECTATOR
     game.later(1) {
+      if (!game.active() || !game.participant(victim)) return@later
       if (victim.isOnline) game.clearItems(victim)
       victim.sendMessage(if (caught) "§c鬼に捕まりました！観戦者になります。" else "§c致命的なダメージを受けたため脱落し、観戦者になります。")
       game.plugin.server.broadcast(

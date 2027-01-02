@@ -10,13 +10,17 @@ import java.util.logging.Logger
 import kotlin.test.*
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
+import org.bukkit.GameMode
 import org.bukkit.Server
 import org.bukkit.command.CommandSender
 import org.bukkit.command.ConsoleCommandSender
 import org.bukkit.command.PluginCommand
 import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.configuration.serialization.ConfigurationSerialization
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.PlayerInventory
 import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.PluginManager
 import org.bukkit.plugin.java.JavaPlugin
@@ -428,5 +432,248 @@ class KimodameshiModuleTest {
     db { saveRuntime(broken) }
     assertFailsWith<IllegalArgumentException> { withGame { fail("invalid runtime") } }
     assertEquals(broken, db { runtime() })
+  }
+
+  @Test
+  fun `rollback of the last write leaves points and recovery untouched for one retry`() {
+    seedRound()
+    withGame {
+      admin = true
+      watchRuntime()
+      sql {
+        execute(
+            "CREATE TRIGGER fail BEFORE UPDATE ON kimodameshi_runtime BEGIN SELECT RAISE(ABORT,'blocked'); END"
+        )
+      }
+      try {
+        assertFailsWith<SQLException> { execute(alice, "stopgame") }
+      } finally {
+        sql { execute("DROP TRIGGER fail") }
+      }
+      assertEquals(20.0, db { points(id) })
+      assertFalse(recovery().getBoolean("pending"))
+      assertFalse(session().recovery.getValue(id).getBoolean("pending"))
+      assertTrue(active())
+      assertEquals("playing", runtime().getString("state"))
+      assertEquals(1.5, discovery[id])
+      assertTrue(execute(alice, "stopgame"))
+      assertFalse(active())
+      assertEquals(1, writes().size)
+      assertEquals(24.5, db { points(id) })
+      assertTrue(recovery().getBoolean("pending"))
+      assertEquals(4.5, recovery().getDouble("earned"))
+      assertEquals(3, recovery().getInt("held-slot"))
+      assertTrue(execute(alice, "stopgame"))
+      assertEquals(1, writes().size)
+    }
+    withGame {
+      assertFalse(active())
+      assertTrue(execute(alice, "stopgame"))
+      assertEquals(24.5, db { points(id) })
+      assertEquals(4.5, recovery().getDouble("earned"))
+    }
+  }
+
+  @Test
+  fun `timer expiry commits waiting once and remains settled across restart`() {
+    seedRound()
+    withGame {
+      session().timer = 0
+      watchRuntime()
+      repeat(80) { tick.run() }
+      assertEquals(1, writes().size)
+      assertEquals("waiting", runtime().getString("state"))
+      assertFalse(runtime().getBoolean("inventory-checkpointed"))
+      assertEquals(24.5, db { points(id) })
+    }
+    withGame {
+      assertFalse(active())
+      assertEquals(24.5, db { points(id) })
+      assertEquals(9.0, recovery().getDouble("reward"))
+    }
+  }
+
+  @Test
+  fun `a failed preparation queues original inventory without awarding match points`() {
+    seedRound()
+    withGame {
+      val game = session()
+      game.state = "preparing"
+      game.inventoryCheckpointed = false
+      game.failed = true
+      tick.run()
+      assertEquals("waiting", runtime().getString("state"))
+      assertTrue(recovery().getBoolean("pending"))
+      assertEquals(0.0, recovery().getDouble("earned"))
+      assertEquals(3, recovery().getInt("held-slot"))
+      assertEquals(20.0, db { points(id) })
+    }
+    withGame {
+      assertFalse(active())
+      assertEquals(20.0, db { points(id) })
+      assertFalse(participant(alice))
+    }
+  }
+
+  class SavedItem(val fields: Map<String, Any>) : ItemStack() {
+    override fun serialize() = fields
+  }
+
+  @Test
+  fun `a failed player save keeps all slots for one recovery after restart and never pays twice`() {
+    ConfigurationSerialization.registerClass(SavedItem::class.java)
+    try {
+      seedRound()
+      val data = recovery()
+      for (slot in listOf(0, 42)) data.set("slot.$slot", SavedItem(mapOf("slot" to slot)))
+      db { saveRecovery(id, data.saveToString()) }
+      withGame {
+        admin = true
+        execute(alice, "stopgame")
+      }
+
+      var selected = 8
+      var slots = arrayOfNulls<ItemStack>(43)
+      var mode = GameMode.ADVENTURE
+      var saves = 0
+      var kicks = 0
+      val inventory =
+          proxy<PlayerInventory> { method, args ->
+            when (method) {
+              "getSize" -> 43
+              "getHeldItemSlot" -> selected
+              "setHeldItemSlot" -> {
+                selected = args.single() as Int
+              }
+              "clear" -> slots.fill(null)
+              "setContents" -> {
+                @Suppress("UNCHECKED_CAST") val items = args.single() as Array<ItemStack?>
+                slots = items
+              }
+              else -> error(method)
+            }
+          }
+      lateinit var retry: () -> Unit
+      val player =
+          proxy<Player> { method, args ->
+            when (method) {
+              "isOnline",
+              "performCommand" -> true
+              "getName" -> "Alice"
+              "getUniqueId" -> id
+              "getInventory" -> inventory
+              "getGameMode" -> mode
+              "setGameMode" -> {
+                mode = args.single() as GameMode
+              }
+              "kick" -> kicks++
+              "saveData" -> {
+                saves++
+                assertTrue(db { recoveries().containsKey(id) })
+                retry()
+                if (saves == 1) error("failed player save")
+              }
+              else -> null
+            }
+          }
+      repeat(2) { attempt ->
+        withGame {
+          val game = session()
+          retry = { game.finalize(player) { 20.0 } }
+          retry()
+          if (attempt == 1) {
+            // 旧タスクが残っていても、置き換え後の退避を適用・削除しない。
+            game.recovery[id] = recovery()
+            retry()
+            nextTick.removeAt(0).run()
+            assertEquals(1, saves)
+            assertTrue(db { recoveries().containsKey(id) })
+          }
+          retry()
+          nextTick.single().run()
+          assertEquals(1, nextTick.size)
+          assertEquals(attempt + 1, saves)
+          assertEquals(1, kicks)
+          assertEquals(GameMode.SURVIVAL, mode)
+          assertEquals(3, selected)
+          assertEquals(43, slots.size)
+          assertEquals(0, (slots[0] as SavedItem).fields["slot"])
+          assertEquals(42, (slots[42] as SavedItem).fields["slot"])
+          assertTrue(slots.slice(1..41).all { it == null })
+          assertEquals(attempt == 0, db { recoveries().containsKey(id) })
+          assertEquals(24.5, db { points(id) })
+        }
+      }
+      withGame {
+        session().finalize(player)
+        assertTrue(nextTick.isEmpty())
+        assertEquals(24.5, db { points(id) })
+      }
+    } finally {
+      ConfigurationSerialization.unregisterClass(SavedItem::class.java)
+    }
+  }
+
+  @Test
+  fun `game inventory is saved before the round is resumable and failure aborts without points`() {
+    for (success in listOf(true, false)) {
+      var calls = 0
+      online.clear()
+      online.add(
+          proxy<Player> { method, _ ->
+            when (method) {
+              "getUniqueId" -> id
+              "isOnline" -> success
+              "saveData" -> {
+                calls++
+                assertEquals("preparing", runtime().getString("state"))
+                assertFalse(runtime().getBoolean("inventory-checkpointed"))
+                if (!success) error("game inventory save failed")
+              }
+              else -> null
+            }
+          }
+      )
+      seedRound()
+      withGame {
+        val game = session()
+        game.state = "preparing"
+        game.teams[id] = "hunter"
+        game.inventoryCheckpointed = false
+        game.persistRuntime()
+        tick.run()
+        assertEquals(1, calls)
+        assertEquals(success, active())
+        assertEquals(success, runtime().getBoolean("inventory-checkpointed"))
+        assertEquals(!success, recovery().getBoolean("pending"))
+      }
+      withGame {
+        assertEquals(success, active())
+        assertEquals(20.0, db { points(id) })
+        assertEquals(3, recovery().getInt("held-slot"))
+      }
+    }
+  }
+
+  @Test
+  fun `restart drops unfinished match scores but preserves the recovery and unrelated edits`() {
+    val other = UUID(0, 12)
+    seedRound("preparing", checkpointed = false)
+    val saved = runtime()
+    saved.set("kills.$other", 7.0)
+    db { saveRuntime(saved.saveToString()) }
+    repeat(2) {
+      withGame {
+        assertEquals("waiting", runtime().getString("state"))
+        assertFalse(participant(alice))
+        assertNull(team(alice))
+        assertNull(kills[id])
+        assertNull(discovery[id])
+        assertEquals(7.0, kills[other])
+        assertTrue(recovery().getBoolean("pending"))
+        assertEquals(3, recovery().getInt("held-slot"))
+        assertEquals(20.0, db { points(id) })
+      }
+    }
   }
 }
