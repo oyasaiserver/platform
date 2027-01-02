@@ -174,7 +174,7 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
     val confirmation = holder.confirmation
     if (confirmation != null) {
       event.isCancelled = true
-      if (event.isLeftClick && event.rawSlot in listOf(11, 15) && !holder.clicked) {
+      if (event.isLeftClick && (event.rawSlot == 11 || event.rawSlot == 15) && !holder.clicked) {
         holder.clicked = true
         val confirmed = event.rawSlot == holder.confirmSlot
         next {
@@ -255,7 +255,11 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
     val price = "${TokenCurrencyManager.format(item.cost)}P"
     inv.setItem(
         13,
-        makeItem(item.icon, title, listOf("&f購入者: ${player.name}", "&e価格: $price", "&c購入後に取り消せません")),
+        makeItem(
+            item.icon,
+            title,
+            listOf("&f購入者: ${player.name}", "&e価格: $price", "&c購入後に取り消せません"),
+        ),
     )
     inv.setItem(
         yes,
@@ -310,7 +314,8 @@ class PointShopEngine(private val plugin: OyasaiMenu) : Listener {
         },
         refresh = {
           if (player.isOnline && player.openInventory.topInventory.holder === holder) {
-            if (confirmed) openShop(player, state.categoryId, state.page)
+            if (confirmed || plugin.pointShopLoader.getCategory(state.categoryId) !== category)
+                openShop(player, state.categoryId, state.page)
             else {
               val inv = player.openInventory.topInventory
               val tokens = TokenCurrencyManager.getTokens(player)

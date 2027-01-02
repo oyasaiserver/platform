@@ -34,6 +34,7 @@ class ShopTradesTest {
   private var attempts = 0
   private var delivered = 0
   private var failAt = 0
+  private var throwAt = 0
   private var refreshes = 0
 
   // Keep the durable balance separate from acceptance. Complete writes only from the test.
@@ -135,6 +136,7 @@ class ShopTradesTest {
         { closed = true },
         {
           attempts++
+          if (attempts == throwAt) error("unknown")
           if (attempts == failAt) false
           else {
             delivered++
@@ -558,5 +560,99 @@ class ShopTradesTest {
     buy()
     assertEquals(1, calls.size)
     assertContains(marker.readText(), "DELIVERY_UNKNOWN")
+  }
+
+  @Test
+  fun successfulClosedOrderDispatchesOnlyAfterTheFollowingTick() {
+    buy(order(close = true))
+    complete(ticks = 2)
+    assertTrue(closed)
+    assertEquals(0, attempts)
+    advance(1)
+    assertEquals(1, attempts)
+    advance()
+    assertEquals(70, saved)
+    assertEquals(2, delivered)
+    assertEquals("success 70", messages.single())
+  }
+
+  @Test
+  fun commandExceptionPreservesLastKnownProgressWithoutRetry() {
+    throwAt = 2
+    buy()
+    complete()
+    assertEquals(70, saved)
+    assertEquals(1, delivered)
+    assertContains(marker.readText(), "COMMAND_UNKNOWN command=2 completed=1")
+    assertContains(messages.single(), "確認できません")
+    buy()
+    assertEquals(1, calls.size)
+    assertEquals(2, attempts)
+  }
+
+  @Test
+  fun balancesAndDeliveryCountMatchAfterAllAcceptedWritesSettle() {
+    buy()
+    if (pending != null) complete()
+    assertEquals(70, saved)
+    assertEquals(2, delivered)
+    assertEquals(listOf("success 70"), messages)
+  }
+
+  @Test
+  fun firstCommandFailureLeavesNoNetChargeAfterAllAcceptedWritesSettle() {
+    failAt = 1
+    buy()
+    if (pending != null) complete()
+    if (pending != null) complete()
+    assertEquals(100, saved)
+    assertEquals(1, attempts)
+    assertEquals(0, delivered)
+    assertContains(messages.single(), "返金しました")
+    assertEquals(listOf("token" to -30L, "token" to 30L), calls)
+  }
+
+  @Test
+  fun bundledPermissionsRequireConfirmationAndDetectThePrincipalRight() {
+    val prefix = "lp user %uuid% permission set "
+    val creative =
+        order(
+            commands =
+                listOf(
+                        "essentials.gamemode",
+                        "essentials.gamemode.survival",
+                        "essentials.gamemode.creative",
+                    )
+                    .map { "$prefix$it true" }
+        )
+    assertTrue(creative.needsConfirmation)
+    assertFalse(creative.owned { it.endsWith(".survival") })
+    assertTrue(creative.owned { it.endsWith(".creative") })
+    val canvas =
+        order(
+            commands =
+                listOf(
+                    "painttools canvas %player%",
+                    "${prefix}painttools.canvas.use true",
+                    "${prefix}painttools.command.painttools.canvas true",
+                )
+        )
+    assertTrue(canvas.needsConfirmation)
+    assertTrue(canvas.owned { it.endsWith(".canvas") })
+  }
+
+  @Test
+  fun restartBetweenPaymentAndDeliveryDoesNotReplay() {
+    buy()
+    complete(ticks = 1)
+    assertEquals(70, saved)
+    assertEquals(0, attempts)
+    tasks.clear()
+    assertContains(marker.readText(), "DELIVER balance=70")
+    buy(service = newTrades())
+    assertEquals(70, saved)
+    assertEquals(0, attempts)
+    assertContains(messages.single(), "未解決")
+    assertEquals(1, calls.size)
   }
 }

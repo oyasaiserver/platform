@@ -53,7 +53,7 @@ internal class ShopTrades(
       check()?.let {
         return@start finish("CANCELLED", it)
       }
-      val saved = if (price == 0L) balance() else change(-price)
+      val saved = if (price == 0L) balance() ?: 0L else change(-price)
       if (saved == null) {
         return@start finish("DEBIT_FAILED", "&c${currency.label}不足、または引き落としに失敗しました。")
       }
@@ -93,7 +93,6 @@ internal class ShopTrades(
     start(player, "SELL $items", Currency.YEN, amount, refresh) {
       saveItems(snapshot())
       if (!reserve()) return@start finish("CANCELLED", "&c売却を取り消しました。持ち物と画面を確認してください。")
-      record("RESERVED DEPOSIT")
       val saved = change(amount)
       if (saved != null) {
         finish("SOLD balance=$saved")
@@ -125,7 +124,7 @@ internal class ShopTrades(
     val run: suspend () -> Unit = {
       try {
         trade.record(
-            "$product ${currency.id} amount=$amount before=${trade.balance()}",
+            "$product ${currency.id} amount=$amount before=${trade.balance() ?: "unknown"}",
             begin = true,
         )
         trade.action()
@@ -153,23 +152,28 @@ internal class ShopTrades(
     var resolved = false
       private set
 
-    fun balance() = economy()?.balance(currency.id, player) ?: 0L
+    fun balance() = economy()?.balance(currency.id, player)
 
     suspend fun change(delta: Long): Long? {
       val api = economy() ?: return null
-      val op =
-          if (delta < 0) api.withdraw(currency.id, player, -delta)
-          else api.deposit(currency.id, player, delta)
-      if (!op.accepted) return null
-      // A timeout is only a notice. Keep listening to this exact operation, never resubmit.
-      val result = await(op.completion, notifySlow = true)
-      return when (result) {
-        is EconomyResult.Success -> {
-          check(result.delta == delta) { "Unexpected economy delta: $result" }
-          result.newBalance
+      try {
+        val op =
+            if (delta < 0) api.withdraw(currency.id, player, -delta)
+            else api.deposit(currency.id, player, delta)
+        if (!op.accepted) return null
+        // A timeout is only a notice. Keep listening to this exact operation, never resubmit.
+        val result = await(op.completion, notifySlow = true)
+        return when (result) {
+          is EconomyResult.Success -> {
+            check(result.delta == delta) { "Unexpected economy delta: $result" }
+            result.newBalance
+          }
+          is EconomyResult.Failed,
+          is EconomyResult.InsufficientFunds -> null
         }
-        is EconomyResult.Failed,
-        is EconomyResult.InsufficientFunds -> null
+      } catch (error: Exception) {
+        record("ECONOMY_UNKNOWN delta=$delta")
+        throw error
       }
     }
 
@@ -194,13 +198,14 @@ internal class ShopTrades(
         }
 
     suspend fun saveItems(snapshot: String) {
-      await(journal.record(player, "shop $id $player ITEMS $snapshot"))
+      await(journal.record(player, "shop $id $player RESERVE_AND_DEPOSIT ITEMS $snapshot"))
     }
 
     suspend fun record(stage: String, begin: Boolean = false, end: Boolean = false) {
       val line = "shop $id $player $stage"
+      if (!begin) log.info(line)
       await(journal.record(player, line, begin, end))
-      log.info(line)
+      if (begin) log.info(line)
     }
 
     suspend fun finish(stage: String, text: String? = null) {

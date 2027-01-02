@@ -34,6 +34,8 @@ internal class PointOrder(
 
   private var consumed = false
 
+  // The bundled products include supporting permissions (e.g. survival) shared by other ranks.
+  // Owning the principal permission alone also makes the corresponding product redundant.
   fun owned(has: (String) -> Boolean): Boolean =
       needsConfirmation &&
           (grants.all(has) ||
@@ -80,7 +82,13 @@ internal class PointOrder(
           var completed = 0
           val failed =
               dispatchPointShopCommands(item.commands) { command ->
-                val ok = valid() && dispatch(command)
+                val ok =
+                    try {
+                      valid() && dispatch(command)
+                    } catch (error: Exception) {
+                      record("COMMAND_UNKNOWN command=${completed + 1} completed=$completed")
+                      throw error
+                    }
                 if (ok) {
                   completed++
                   record("DISPATCHED completed=$completed/${item.commands.size}")

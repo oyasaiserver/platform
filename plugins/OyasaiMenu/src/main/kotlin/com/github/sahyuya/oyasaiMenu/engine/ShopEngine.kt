@@ -227,7 +227,8 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
   @EventHandler
   fun onInventoryClick(event: InventoryClickEvent) {
     val player = event.whoClicked as? Player ?: return
-    val state = (event.view.topInventory.holder as? ShopMenuHolder)?.state ?: return
+    val view = event.view.topInventory.holder as? ShopMenuHolder ?: return
+    val state = view.state
     if (event.clickedInventory == player.inventory) {
       if (event.isShiftClick || event.action == InventoryAction.COLLECT_TO_CURSOR) {
         event.isCancelled = true
@@ -253,7 +254,6 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
       in 0..44 -> {
         val item = category.getPage(state.page).getOrNull(slot) ?: return
         if (item.material == null) return
-        val view = event.view.topInventory.holder
         val refresh = {
           if (
               player.isOnline &&
@@ -264,7 +264,7 @@ class ShopEngine(private val plugin: OyasaiMenu) : Listener {
                 player.openInventory.topInventory,
                 player,
                 category,
-                (view as ShopMenuHolder).state,
+                view.state,
             )
           }
         }
